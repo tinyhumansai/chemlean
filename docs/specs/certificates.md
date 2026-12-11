@@ -80,8 +80,16 @@ number.
 | `happens` | that the count is not below zero, and falls at a fixed rate above zero, until the goal is met |
 | `repeats` | each claim for what the unknowns start at, and for what one step makes of them |
 | `joined` | that each theorem speaks of this motion, and that what it needs is true at that moment |
+| `reaches` | that no motion from the box can leave a tube, step by step, and that the goal is true at the end |
 
-The reason why each is enough is in [proofs for every case](every-case.md).
+The reason why each is enough is in [proofs for every case](every-case.md), and for the last in
+[following motions](orbits.md).
+
+`reaches` has tubes in place of steps. `many`, `most`, and `bits` say how many places and errors there are, which powers
+are kept, and that all numbers are whole multiples of 1 / 2^`bits`. Each of its `steps` has its `time`, a tube for each
+atom, how much each may `grow`, and how the errors are `turned` from the step before. A tube is a list of terms and a
+width. A term has a power of time, then one for each place and error. `when` is the time in the last step at which an
+equality comes true.
 
 ## Using another prover
 
@@ -99,9 +107,14 @@ authors.
 - We changed 480,000 of these files at random, in one or two places. It took 102,771 of them. That can be right, as
   a theorem with one more or one less thing given may still follow. So we looked for a case in which such a
   theorem is false, with random numbers, motions in small steps, and repeated steps. There was none. This does not try
-  out theorems that say that something happens in the end.
+  out `happens`.
+- For `reaches`, we changed another 196,000. It took 60,885, of which 6,077 said something else than before. We followed
+  motions from each of those boxes in small steps, and all came to the goal. The same test found false statements among
+  those that were refused.
 - An earlier version was caught in this way. It took `repeats` from a start that has no value, such as the root
   of a number below zero.
+- A review found what these changes did not: a goal that `joined` took over from another theorem was not asked to
+  have a value, so one with the root of -1 in it was accepted. Now each goal needs a proof of its own.
 
 ## Limits
 
@@ -109,7 +122,7 @@ authors.
   that the rate of an energy is 0 is written as `0 == 0`, and all of its work was in the arithmetic. Say it
   with `lasts` instead, and the checker works out the rate itself.
 - Units are not in the file. The prover has checked them.
-- It covers comparisons with an unknown in them, `show`, `lasts`, `happens`, `repeats`, and `joined`, where they are
+- It covers comparisons with an unknown in them, `show`, `lasts`, `happens`, `repeats`, `joined`, and `reaches`, where they are
   used in a theorem. What a theorem does with them in Python is not in the file. Nor are comparisons of numbers, measurements, and
   claims in an `assert`.
 - If what is given can never be true, anything follows. The prover looks for a case, and the checker does not.

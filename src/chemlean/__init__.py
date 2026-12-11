@@ -50,6 +50,7 @@ from chemlean.language import (
 from chemlean.library import use
 from chemlean.mechanisms import Mechanism, arrow, mechanism, site
 from chemlean.molecules import *
+from chemlean.orbits import arrival, reaches
 from chemlean.prover import Unknown, change, given, happens, lasts, repeats, show, unknown
 from chemlean.questions import Question, Verdict, question
 from chemlean.records import Record, record
@@ -85,6 +86,7 @@ __all__ = [
     "amount",
     "amplitude",
     "anticlockwise",
+    "arrival",
     "arrow",
     "balance",
     "balanced",
@@ -119,6 +121,7 @@ __all__ = [
     "pi",
     "quantity",
     "question",
+    "reaches",
     "reaction",
     "read_inchi",
     "read_smiles",

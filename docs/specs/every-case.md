@@ -26,6 +26,7 @@ bodies keep their energy, whatever they weigh and wherever they are.
 | `change(formula, [(x, v), (v, a)])` | how fast a formula changes, if `x` changes at the rate `v`, and `v` at `a` |
 | `lasts(rates, always=[...], never_falls=[...])` | what is true at the start is true at every later time |
 | `reasons(rates, always=[...], start=[...])` | [looks for](discovery.md) what `lasts` needs in `never_falls` |
+| `reaches(rates, start=[...], goal=[...], within=2)` | [follows](orbits.md) every motion from a box, in steps with a bound on each error |
 | `happens(goal, rates, counts_down=..., by=...)` | the goal comes true in the end, if the motion goes on |
 | `joined([a, b], rates, start=[...], always=[...])` | theorems about one motion, put together, with each join checked |
 | `theorem.where([(x, 2 * y)])` | a theorem with formulas in for its unknowns, for `joined` and for `using` |
@@ -243,7 +244,7 @@ said to hold at every moment or step, and what is taken as fixed.
     taken as fixed, having no rate: G M, c, start, w
 ```
 
-So that nothing goes missing, `given`, `lasts`, `happens`, `joined`, and `repeats` have to be in the theorem or `assert`
+So that nothing goes missing, `given`, `lasts`, `happens`, `joined`, `repeats`, and `reaches` have to be in the theorem or `assert`
 itself, and not in a helper outside it. `given` cannot be in a generator either. What a number is `above` is part of what
 the number is, and is not listed, but for a number that is new at each step.
 
