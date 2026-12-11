@@ -36,6 +36,7 @@ as such: no mistake in one of those can make an answer wrong.
 """
 
 from chemlean import *
+from chemlean import balls
 
 _fates = use("three_body_fates")
 body = _fates.body
@@ -495,6 +496,8 @@ class _Run:
         every = sum(self.pulls)
         pull = _log(every.numerator) - _log(every.denominator) + 256
         for arrow, speed in zip(*map(_three, (self.places, self.speeds)), strict=True):
+            if max(map(abs, arrow)).bit_length() < 16:  # As `_expand` says, but before a tiny step.
+                raise _Lost("two bodies are too close to tell apart")
             far, fast = (_log(sum(x * x for x in y)) // 2 - 256 * self.bits for y in (arrow, speed))
             logs.append(far - max(fast, (pull - far) // 2))
         return min(logs) - 512
@@ -939,7 +942,7 @@ def follow(bodies, strength, steps, bits=160):
     run = _Run(bodies, strength, max(bits, _LEAST))
     for _ in range(steps):
         run.step()
-        with digits(_enough(bits)):
+        with _keep(bits):
             now = run.now()
         yield run.clock(), now
 
@@ -972,9 +975,14 @@ def _check(bodies, strength, steps):
         raise ChemError("two of the bodies start in the same place")
 
 
-def _enough(bits):
-    """How many digits keep all that a run with these bits knows, as far as `digits` goes."""
-    return min(max(bits * 302 // 1000 + 10, 48), 3000)
+def _keep(bits):
+    """Keep all the digits that a run with these bits knows, in a `with` block.
+
+    `digits` would stop at 3000, as the series of some functions were argued up to that. Nothing
+    here uses one of those. There are sums, products, quotients, and roots, and the bound on each of
+    these holds for any number of digits.
+    """
+    return balls.Keeping(max(bits * 302 // 1000 + 10, 48) * 3322 // 1000 + 1)
 
 
 def fate(bodies, strength, steps=2000, bits=160, most_bits=4096):
@@ -1005,7 +1013,7 @@ def fate(bodies, strength, steps=2000, bits=160, most_bits=4096):
         return _answer("stays together", why, still, within=within)
     bits, reason = max(bits, _LEAST), "the steps ran out"
     while True:
-        with digits(_enough(bits)):
+        with _keep(bits):
             total = _fates.energy(bodies, strength)
             if total.least > 0:
                 why = "the energy is above zero, so they part unless they collide"
@@ -1606,6 +1614,29 @@ def steps_grow_as_the_bodies_part():
     for _ in range(150):
         run.step()
     return run.clock() > 1000000 * quantity("1 s")
+
+
+@theorem
+def two_that_are_too_close_ask_for_more_bits_at_once():
+    """Two at 2e-60 m from each other are in one place with 160 bits. That is seen before a step.
+
+    It used to choose a step of 2^-(2^31), and work for minutes on that.
+    """
+    rows = ((1, 0, 0, 0, 0), (1, "2e-60", 0, 0, 0), (1, 3, 0, 0, 0))
+    try:
+        _Run(_start(*rows), _G, 160).step()
+    except _Lost:
+        return True
+    return False
+
+
+@theorem
+def more_than_3000_digits_are_kept_if_there_are_bits_for_them():
+    """With 11000 bits, the bounds on a place are below 1e-3100 after one short step."""
+    run = _Run(_start((1, 0, 0, 0, 0), (1, 1, 0, 0, 1), (1, 0, 3, 1, 0)), _G, 11000)
+    run.step((1, 12))
+    with _keep(11000):
+        return all(x.most - x.least < Fraction(1, 10**3100) for one in run.now() for x in one.place)
 
 
 @theorem

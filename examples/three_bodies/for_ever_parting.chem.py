@@ -116,10 +116,11 @@ def leaves_a_loose_pair(bodies, strength, leaver, total):
 
 
 def _above(x):
-    """`x` if it may be above 0, with its lower end cut at 0, and 0 if it can not be."""
+    """A bound from 0 up to the most that `x` can be, or 0 if `x` can not be above 0."""
     if x.most <= 0:
-        return 0 * x
-    return abs(x)
+        return Quantity(Fraction(0), x.dimension)
+    half = x.most / 2
+    return Quantity.bounded(half, x.dimension, half)
 
 
 def never_this_near(bodies, strength, leaver, size, total):

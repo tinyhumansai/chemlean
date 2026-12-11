@@ -138,7 +138,7 @@ _THEN = {
     "hit": "they have hit",
     "part": "all three fly apart for ever, and no two ever hit",
     "clear": "it leaves for good, and the other two never hit and stay within a size",
-    "leaves": "it leaves for good, unless the other two hit later",
+    "leaves": "it leaves for good, unless two of them hit later",
 }
 
 
@@ -194,7 +194,7 @@ def _fate(kind, time, then, run=None, final=True, **parts):
 def _search(start, until, near, first, bits, count):
     """One try with this many bits. It raises `_Lost` if more are needed."""
     strength = start.strength
-    with digits(_ell._enough(bits)):
+    with _ell._keep(bits):
         total = _settled._fates.energy(start.bodies, strength)
         run = _settled._Watched(start.bodies, strength, bits)
         horizon = None if until is None else _settled._horizon(run, until)
@@ -206,6 +206,7 @@ def _search(start, until, near, first, bits, count):
             if run.steps % 4 and run.passed != horizon:
                 continue
             now = run.now()
+            _settled._distances(now)  # It asks for more bits if two cannot be told apart.
             speeds = _parting.all_part(now, strength)
             if speeds is not None:
                 return _fate("part", run.clock(), _THEN["part"], run, speeds=speeds)
@@ -256,7 +257,7 @@ def places_at(rows, size, time, within, strength=_G):
 
 def _followed(start, until, near, within, bits):
     """One try with this many bits. It raises `_Lost` if more are needed."""
-    with digits(_ell._enough(bits)):
+    with _ell._keep(bits):
         run = _settled._Watched(start.bodies, start.strength, bits)
         horizon, close = _settled._horizon(run, until), (near / run.length).value
         hit = None

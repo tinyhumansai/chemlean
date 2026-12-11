@@ -133,7 +133,10 @@ def _saved(run):
 
 
 def _length(parts):
-    return sqrt(sum(x**2 for x in parts))
+    square = sum(x**2 for x in parts)
+    if square.least < 0:
+        raise _ell._Lost("two bodies are too close to tell apart")
+    return sqrt(square)
 
 
 def _distances(bodies):
@@ -307,7 +310,7 @@ def _horizon(run, time):
 
 def _settle(bodies, strength, time, near, bits, count):
     """One try with this many bits. It raises `_Lost` if more are needed."""
-    with digits(_ell._enough(bits)):
+    with _ell._keep(bits):
         total = _fates.energy(bodies, strength)
         run = _Watched(bodies, strength, bits)
         horizon = _horizon(run, time)
