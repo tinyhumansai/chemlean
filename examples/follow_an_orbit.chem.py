@@ -86,6 +86,6 @@ def three_bodies_in_a_row_become_a_triangle_with_two_equal_sides():
 
 @main
 def a_stiff_spring():
-    print("It is let go at 1, and is at 0 for the first time when:")
+    print("It is let go at 1, and comes to 0 when:")
     for claim in arrival(_stiff, start=_drawn, goal=_place == 0, within=2, of=[_time, _speed]):
         print(f"  {claim}")

@@ -14,7 +14,17 @@ from dataclasses import dataclass
 from fractions import Fraction
 from typing import Any
 
-from chemlean.certificates import FORMAT, Atom, Tube, _atoms_in, _change, _power, _times
+from chemlean.certificates import (
+    FORMAT,
+    Atom,
+    Tube,
+    _add,
+    _atoms_in,
+    _change,
+    _power,
+    _times,
+    _vanishes,
+)
 from chemlean.errors import ChemError
 from chemlean.prover import (
     ByRoot,
@@ -114,6 +124,20 @@ class _Table:
         for key, power in one.below.items():
             total = _times(total, _power(_alone(self.inverse(key.base)), power))
         return total
+
+    def sum(self, one: Unknown) -> Polynomial:
+        """A formula as the sum that it was written as, which has smaller terms than one fraction.
+
+        It falls back on the fraction if the two are not seen to be the same.
+        """
+        total: Polynomial = {}
+        for below, top in one.pieces.items():
+            part = self.polynomial(top)
+            for key, power in below:
+                part = _times(part, _power(_alone(self.inverse(key.base)), power))
+            total = _add(total, part)
+        whole = self.formula(one)
+        return total if _vanishes(self.atoms, _add(total, whole, -1)) else whole
 
     def claim(self, claim: Claim) -> list[Any]:
         """A claim as `json` can write it."""
@@ -583,9 +607,9 @@ def _write_numbers(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
 
 def _motion(table: _Table, shown: Shown) -> tuple[dict[int, Polynomial], dict[str, Any]]:
     """The rates as polynomials in atoms, and as `json` can write them, with what is fixed."""
+    written = table.sum if shown.rule == "reaches" else table.formula
     rates = {
-        table.name(_names[number]): table.formula(rate)
-        for number, rate in (shown.rates or {}).items()
+        table.name(_names[number]): written(rate) for number, rate in (shown.rates or {}).items()
     }
     fixed = sorted(table.name(_names[number]) for number in sorted(shown.fixed))
     return rates, {"rates": [[n, _data(rate)] for n, rate in rates.items()], "fixed": fixed}
