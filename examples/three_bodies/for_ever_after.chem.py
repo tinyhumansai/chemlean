@@ -748,8 +748,8 @@ def the_mirror_breaks_no_faster_than_this():
             *((own / _beat, [x]) for x in (_beat * off[0], _beat * off[1], slip[0], slip[1])),
             (own / _beat, [_beat * off[2] + slip[2]]),
             *_mixed(both, off, slip, tugs),
-            *((_beat / both * whole**2, *some) for some in _pulls_differ(_up, turned)),
-            (_beat / both, whole - light, whole + light, [pull[2]]),
+            *((_beat, 1 / both, [whole], *some) for some in _pulls_differ(_up, turned)),
+            (_beat, 1 / both, whole - light, whole + light, [pull[2]]),
         )
 
 
@@ -782,7 +782,6 @@ _steep = [0 * _rise[0], 0 * _rise[1], _rise[2]], [0 * _lift[0], 0 * _lift[1], _l
 _mirrored = _even(*_flat, *_steep)
 _wide, _side = _size(_flat[0]), _size(_less(_mirrored[2].place, _mirrored[0].place))
 _spin = _m * (_way[0] * _turn[1] - _way[1] * _turn[0]) / 2
-_mirrored_energy = _fates.energy(_mirrored, _strength)
 
 
 def _not_turning():
@@ -809,7 +808,7 @@ def the_energy_is_above_the_floor_and_the_pull_of_the_third():
         # The root of c^2 / (m r^2) less the root of the floor, squared. Both are over root m.
         turning = _spin / _wide - _strength * _m**3 / (2 * _spin)
         return _adds_up(
-            _mirrored_energy
+            _fates.energy(_mirrored, _strength)
             + _floor(_strength, _m, _spin**2)
             + 2 * _strength * _m * _m3 / _side,
             (1 / _m, [turning]),
@@ -823,7 +822,7 @@ def the_energy_is_high_up_close():
     with given(_wide > 0, _side > 0):
         show(2 * _side - _wide >= 0, using=[4 * _side**2 >= _wide**2])
         return _adds_up(
-            _mirrored_energy
+            _fates.energy(_mirrored, _strength)
             + _strength * _m * (_m + 4 * _m3) / _wide
             - _spin**2 / (_m * _wide**2),
             (2 * _strength * _m * _m3 / (_wide * _side), 2 * _side - _wide),
