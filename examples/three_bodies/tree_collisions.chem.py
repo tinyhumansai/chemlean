@@ -328,8 +328,9 @@ def the_fourth_root_is_not_driven_to_zero():
     """K = 9 u^4 w^2 / 2 + 3 c / (2 u^2) falls or stays, as long as w <= 0, with c = L2 / 2.
 
     K' = 3 w (6 u^6 w^2 + 3 u^7 b - c) / u^3. The bracket is at least 3/4 (L2 + 2 E u^4) - c,
-    which is     not below 0 if 2 |E| u^4 <= L2 / 2. This is the `throughout` fact, and it is by hand that it
-    is the theorem above. The start has K = K0, and `w <= 0` is shown, by hand, near a collision.
+    which is not below 0 if 2 |E| u^4 <= L2 / 2. This is the `throughout` fact, and it is by hand
+    that it is the theorem above. The start has K = K0, and `w <= 0` is shown, by hand, near a
+    collision.
     """
     clock, u, w, b = unknown("t"), unknown("u", above=0), unknown("w"), unknown("b")
     k0, c = unknown("K0"), unknown("c", above=0)
@@ -398,7 +399,8 @@ def a_mirror_without_spin_and_with_energy_below_zero_has_two_that_collide():
     Two equal bodies, a third on the axis, no spin about it, and E < 0.
 
     The motion stays in one plane, with the third on the axis and the two the same height: by
-    hand, from `the_mirror_stays`, `the_spin_stays`, and `a_start_has_one_motion` (`for_ever_after`).
+    hand, from `the_mirror_stays`, `the_spin_stays`, and `a_start_has_one_motion`, all in
+    `for_ever_after`.
     With no spin, out x out' = 0, so the gap s = |out| is along a fixed line. Then, for as long as
     s > 0 (so the third is not on one of the two, by `the_third_on_the_axis...`):
 
@@ -460,7 +462,8 @@ def from_rest_at_the_corners_of_an_equilateral_triangle_all_three_meet():
     2. `that_bound_goes_below_zero`: it is below 0 at any t above 1 with kappa t / 2 > 1.
 
     So L reaches 0 before then, and all three meet at c. The spin is 0 here too, as
-    `with_spin_not_zero_the_three_never_meet_at_one_point` says that it has to be. The exact time is (pi / 2) sqrt(D^3 / (2 G M)), not shown.
+    `with_spin_not_zero_the_three_never_meet_at_one_point` says that it has to be.
+    The exact time is (pi / 2) sqrt(D^3 / (2 G M)), not shown.
     """
     return (
         an_equilateral_triangle_is_pulled_straight_at_its_centre()
@@ -531,13 +534,13 @@ def a_pair_whose_spin_has_lost_at_most_half_stays_apart():
 def a_pair_far_from_the_third_keeps_its_spin_for_a_while():
     """Question 5.4. Two bodies, far from the third, with a relative spin l0 about each other.
 
-    Let q be the arrow from one to the other, r = |q|, l = q x q' / 1 in the plane of the pair (the
+    Let q be the arrow from one to the other, r = |q|, l = q x q' in the plane of the pair (the
     spin per unit of reduced mass), and f the pull of the third on the one less on the other. Then:
 
     - `the_pull_of_the_pair_does_not_turn_its_spin`: l' = q x f. Only the third turns it.
     - `the_spin_of_a_pair_is_at_most...`, with (q, f) for (q, q'): |q x f| <= r |f|.
-      If |f| <= tau r, which `two_pulls_differ_by_at_most_this` in `for_ever_after` gives while the third is at least
-      D from both, with tau = 2 G m3 L / D^3 for its L, then |l'| <= tau r^2 <= kappa = tau R^2
+      If |f| <= tau r, which `two_pulls_differ_by_at_most_this` in `for_ever_after` gives while
+      the third is at least D from both, with tau = 2 G m3 L / D^3 for its L, then |l'| <= tau r^2 <= kappa = tau R^2
       if r <= R.
     - `a_spin_that_loses_at_most_kappa...`: l >= l0 - kappa t.
     - `a_pair_whose_spin_has_lost_at_most_half...`: so up to t = l0 / (2 kappa), r >= l0 / (2 V)
