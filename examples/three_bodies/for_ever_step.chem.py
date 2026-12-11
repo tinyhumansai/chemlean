@@ -10,16 +10,16 @@ A part of `for_ever.chem.py`, which says how the parts fit together. This one is
 4. `the_start_is_inside`: so is the rounding of the start in the first ellipsoid.
 
 **One step is open**, in `the_gap_of_the_tides_is_enough`. The reason that the program gives for
-that bound is wrong, as `a_mirrored_product_can_be_larger` shows. No case is known in which the bound
-itself fails.
+that bound is wrong, as `a_mirrored_product_can_be_larger` shows. No case is known in which the
+bound itself fails.
 
 **How to read the joins.** The machine checks each theorem and not that they fit together. Each
 docstring names the lines that it is about, and which name stands for what. These are by hand:
 
-- *An arrow and its size.* Sizes are in the mass norm unless it says "plain". Where a theorem is about
-  one direction, the squares of all directions add up.
-- *Sums over time.* If an arrow changes at a rate of size at most f, then it changes by at most the sum
-  of f over time. `what_is_added_is_at_most_the_sum_of_the_sizes` shows it for each direction.
+- *An arrow and its size.* Sizes are in the mass norm unless it says "plain". Where a theorem is
+  about one direction, the squares of all directions add up.
+- *Sums over time.* If an arrow changes at a rate of size at most f, then it changes by at most the
+  sum of f over time. `what_is_added_is_at_most_the_sum_of_the_sizes` shows it for each direction.
 - *The motion goes on.* While no distance gets to zero, Newton's law has a solution that goes on.
   This is a known theorem (Picard and Lindelof), and is taken for true.
 - *The program computes these formulas.* This was checked by reading, line by line.
@@ -61,8 +61,8 @@ def bounds_on_the_parts_bound_the_whole():
 def two_cuts_are_one():
     """Round down, divide by a whole number d, and round down again. It loses less than one unit.
 
-    After the first cut the number is whole. So what the second one cuts is at most (d - 1) / d. This
-    is about `_root`, about `_solve` (a pace is cut, and then the place from it), and about
+    After the first cut the number is whole. So what the second one cuts is at most (d - 1) / d.
+    This is about `_root`, about `_solve` (a pace is cut, and then the place from it), and about
     `_shorten`, which can cut twice if a step is tried again.
     """
     first, second, d = unknown("first cut"), unknown("second cut"), unknown("d")
@@ -123,7 +123,7 @@ def _norm(one, two):
 
 @theorem
 def the_mass_norm_has_two_parts():
-    """`reduced` in `_weigh`: one part for u12, and one for the third body from the centre of both."""
+    """`reduced` in `_weigh`: a part for u12, and one for the third body from the centre of both."""
     pair, every = _m1 + _m2, _m1 + _m2 + _m3
     centre = _two - _m2 / pair * _one
     return show(_norm(_one, _two) == _m1 * _m2 / pair * _one**2 + _m3 * pair / every * centre**2)
@@ -220,8 +220,8 @@ _t = unknown("t")
 def a_term_adds_its_coefficient():
     """The rate of t^k is k t^(k - 1), for any k, and over the step it adds 1.
 
-    The change of a product gives the rate of t^(k + 1) from that of t^k, in the first line. So c t^k
-    has a rate of one sign that adds |c|, and c t^j in a rate adds |c| / (j + 1).
+    The change of a product gives the rate of t^(k + 1) from that of t^k, in the first line. So c
+    t^k has a rate of one sign that adds |c|, and c t^j in a rate adds |c| / (j + 1).
     """
     power, rate = unknown("t^k"), unknown("rate of t^k")
     below, count = unknown("t^(k-1)"), unknown("k")
@@ -380,9 +380,9 @@ def no_place_on_the_way_is_much_nearer():
 def a_symmetric_matrix_is_as_large_as_its_form():
     """What `a_matrix_is_no_larger_than_its_largest_row` takes for granted.
 
-    Let w.(K w) be at most `most` |w|^2 in size for every w. `sum` and `less` are that form for v + w
-    and v - w, so v.(K w) is a quarter of their difference, as K is symmetric. Now take v = K w / most.
-    Then v.(K w) is q / most and |v|^2 is q / most^2, with q = |K w|^2. So |K w| <= most |w|.
+    Let w.(K w) be at most `most` |w|^2 in size for every w. `sum` and `less` are that form for v +
+    w and v - w, so v.(K w) is a quarter of their difference, as K is symmetric. Now take v = K w /
+    most. Then v.(K w) is q / most and |v|^2 is q / most^2, with q = |K w|^2. So |K w| <= most |w|.
     """
     vv, ww, vw = unknown("|v|^2"), unknown("|w|^2"), unknown("v.w")
     more, less = unknown("sum"), unknown("less")
@@ -544,8 +544,9 @@ def the_rest_obeys_the_linear_equations():
 def the_linear_defects_count_in_the_mass_norm():
     """`linear_place * start`: the defect of Y is per unit of the plain length of e.
 
-    `_sizes` has `loose` in it, so `start` is at least `loose` times the plain length of e. The defect
-    of Y e is at most `gap` times that plain length, and its mass norm at most `loose` times more.
+    `_sizes` has `loose` in it, so `start` is at least `loose` times the plain length of e. The
+    defect of Y e is at most `gap` times that plain length, and its mass norm at most `loose` times
+    more.
     """
     plain, loose = unknown("plain |e|"), unknown("loose", above=0)
     gap, start = unknown("gap"), unknown("start")
@@ -613,8 +614,8 @@ def a_mirrored_product_can_be_larger():
     """`_tides` works out a_i b_j for i <= j alone, and puts the same number at j, i.
 
     Here a is (3, 1), b is the error (1, 3) of a / |a|^5, and w is (1, 1). The matrix of all a_i b_j
-    has a size of |a| |b| = 10. But the mirrored one has the rows (3, 9) and (9, 3), and w.(matrix w)
-    is 12 |w|^2. So 3 in `_tides` is wrong to count the error as `longest * over_gap`.
+    has a size of |a| |b| = 10. But the mirrored one has the rows (3, 9) and (9, 3), and w.(matrix
+    w) is 12 |w|^2. So 3 in `_tides` is wrong to count the error as `longest * over_gap`.
     """
     a, b = (3, 1), (1, 3)
     mirrored = [[a[min(i, j)] * b[max(i, j)] for j in (0, 1)] for i in (0, 1)]
@@ -639,7 +640,7 @@ def a_mirrored_product_is_at_most_root_2_times_larger():
 
 @theorem
 def the_gap_of_the_tides_is_enough():
-    """`gap` from `_tides`, with its line `tide_gap = (tide_gap + longest * over_gap) * 3 + cube_gap`.
+    """`gap` from `_tides`, with its line for `tide_gap` that has `longest * over_gap` in it.
 
     All the rest of its argument is shown here or in the other two programs. Of `over_gap`, the part
     that comes from a times an error of |a|^-5, or from an error of a, gives a symmetric matrix, so
@@ -660,11 +661,11 @@ def the_gap_of_the_tides_is_enough():
         and _sums.a_polynomial_is_at_most_the_sum_of_its_coefficients()
         and _sums.rounding_each_term_costs_a_unit_an_order()
         and sorry(
-            "`_tides` in three_body_ellipsoid: with a for the cut arrow and b for what cutting leaves "
-            "out of a / |a|^5, |a| <= longest + arrow_gap and |b| <= lost, the matrix a_i b_j "
-            "(i <= j), mirrored, is covered by the rest of `gap`. It can be 1.2 times |a| |b| in a "
-            "plane. Either find the room for it, or multiply `longest * lost` by a bound on the root "
-            "of 2 in the program, after which the theorems here show it"
+            "`_tides` in three_body_ellipsoid: call the cut arrow x, and what cutting leaves out of "
+            "a / |a|^5 b, with |x| <= longest + arrow_gap and |b| <= lost.root(). The matrix x_i b_j "
+            "for i <= j, mirrored, is covered by the rest of `gap`. It can be 1.2 times |x| |b| in a "
+            "plane. Either find the room for it, or multiply lost.root() in `over_gap` by a bound on "
+            "the root of 2 in the program, and then the theorems here show it"
         )
     )
 
@@ -709,8 +710,8 @@ def the_linear_part_is_within_its_gap():
     """`_solve`, 1 to 3: Y' - Z and Z' - (true matrix) Y, summed over the step.
 
     The places lose one cut an order, as do the paces, and `count` covers each. Then come the orders
-    left out. Last, the true matrix is off by `gap`, times the size of Y, which is at most the sum of
-    `tops`.
+    left out. Last, the true matrix is off by `gap`, times the size of Y, which is at most the sum
+    of `tops`.
     """
     return (
         the_gap_of_the_tides_is_enough()
@@ -754,15 +755,20 @@ def the_rest_grows_as_said():
 def a_row_can_be_moved_past_a_matrix():
     """c.(M y) = (M^T c).y, for matrices of any size. So c.(M e) is a row of numbers times e.
 
-    The first `repeats` adds one row of M, over its parts j: d is the row made so far, and it becomes
-    d + c_i m. The second adds up the rows i, with `gain` for what the first one shows.
+    The first `repeats` adds one row of M, over its parts j: d is the row made so far, and it
+    becomes d + c_i m. The second adds up the rows i, with `gain` for what the first one shows.
 
     Use it for y = e: the old ellipsoid holds for the row M^T c. Use it for y = P (M^T c), and for
     each part of M P M^T c, and that gives (M^T c).P (M^T c) = c.(M P M^T) c.
     """
     before, after, row = unknown("d.y"), unknown("(d + ci m).y"), unknown("m.y")
     d, m, y, c = unknown("dj"), unknown("mj"), unknown("yj"), unknown("ci")
-    left, right, gain, value = unknown("c.(M y)"), unknown("d.y "), unknown("gain"), unknown("m.y ")
+    left, right, gain, value = (
+        unknown("c.(M y)"),
+        unknown("(M^T c).y"),
+        unknown("gain"),
+        unknown("(M y)i"),
+    )
     one_row = repeats(
         [(before, before + d * y), (after, after + (d + c * m) * y), (row, row + m * y)],
         start=[(before, 0), (after, 0), (row, 0)],
@@ -797,9 +803,9 @@ def the_last_cut_of_push_is_below_two_units():
 def cuts_leave_the_ellipsoid_large_enough():
     """If each part was cut by less than a unit, and n was added to the diagonal, it still holds e.
 
-    `form` is c.(P c), and `lost` what the cuts take from it, at most n |c|^2. This is for the start of
-    `_push`, for `_rescale`, and, with 2 units, for the end of `_push`. A cut that leaves P with more
-    bits than before is exact.
+    `form` is c.(P c), and `lost` what the cuts take from it, at most n |c|^2. This is for the start
+    of `_push`, for `_rescale`, and, with 2 units, for the end of `_push`. A cut that leaves P with
+    more bits than before is exact.
     """
     dot, form = unknown("c.e"), unknown("c.(P c)")
     lost, n, size = unknown("lost"), unknown("n"), unknown("|c|^2")
@@ -826,9 +832,9 @@ def a_new_unit_of_time_moves_the_ellipsoid():
 def the_pushed_ellipsoid_holds_the_sum():
     """The end of `_push`, with `_widen`. `moved` is c.(M e), and y and w are c1.z1 and c2.z2.
 
-    `form` is c.(P' c) for P' = M P M^T, and `new` the same for what stands in `errors` before the last
-    line. `place` and `pace` bound the plain sizes of z1 and z2, as they bound the mass norm. C and D
-    are |c1|^2 and |c2|^2. `_widen` is given root(8193) times both, as 1 + 1 / t is 8193.
+    `form` is c.(P' c) for P' = M P M^T, and `new` the same for what stands in `errors` before the
+    last line. `place` and `pace` bound the plain sizes of z1 and z2, as they bound the mass norm. C
+    and D are |c1|^2 and |c2|^2. `_widen` is given root(8193) times both, as 1 + 1 / t is 8193.
     """
     moved, y, w = unknown("c.(M e)"), unknown("c1.z1"), unknown("c2.z2")
     form, new = unknown("form"), unknown("new")
@@ -875,7 +881,8 @@ def the_start_is_inside():
     """Rounding the start down is off by less than a unit in each direction, for both arrows.
 
     `unit` bounds the mass norm of that, so the plain length too. h is 1, so it is the same for the
-    velocities. `errors` is 0, and `_widen` adds 2 unit^2 to the diagonal. y and w are c1.e1 and c2.e2.
+    velocities. `errors` is 0, and `_widen` adds 2 unit^2 to the diagonal. y and w are c1.e1 and
+    c2.e2.
     """
     y, w, unit = unknown("c1.e1"), unknown("c2.e2"), unknown("unit")
     c, d = unknown("|c1|^2"), unknown("|c2|^2")
