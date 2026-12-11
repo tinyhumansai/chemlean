@@ -578,9 +578,9 @@ def at_zero_energy_the_size_grows_for_ever():
     come back.
 
     I'' = U > 0 (`at_zero_energy_the_push_on_the_size_is_T_and_U`). Either I' <= 0 for
-    ever, which is false by `a_zero_energy_size_that_never_grows_is_pushed_by_at_least_c`, as I <= I0 then
-    bounds the distances (`a_size_that_is_at_most_I0_is_bounded`) so U >= c > 0, and joined as that
-    theorem says. Or I' > 0 at some time, taken as p1, and then
+    ever, which is false by `a_zero_energy_size_that_never_grows_is_pushed_by_at_least_c`, as
+    I <= I0 then bounds the distances (`a_size_that_is_at_most_I0_is_bounded`) so U >= c > 0, and
+    joined as that theorem says. Or I' > 0 at some time, taken as p1, and then
     `a_size_that_grows_once_grows_for_ever`: I is past any B, and
     stays past it, as I' >= p1 > 0. And I <= (1 / 2) sum of n_ij S^2 for S the largest distance,
     so S tends to infinity with I.
@@ -607,7 +607,8 @@ _v_i = unknown("v_i", "m/s")
 def at_zero_energy_all_speeds_shrink_with_the_distances():
     """T = U <= S / r (`the_pull_is_at_most_its_sum_over_the_nearest`), so m_i v_i^2 / 2 <= S / r.
 
-    If every distance is at least r, each speed is at most sqrt(2 S / (m_i r)), which tends to 0 as r goes to infinity.
+    If every distance is at least r, each speed is at most sqrt(2 S / (m_i r)), which tends to 0
+    as r goes to infinity.
     """
     with given(_sum / _small >= _T, _m_i * _v_i**2 <= 2 * _T, _T >= 0):
         return show(_m_i * _v_i**2 <= 2 * _sum / _small)

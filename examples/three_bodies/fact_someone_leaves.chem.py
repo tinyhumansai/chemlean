@@ -129,7 +129,7 @@ _least = unknown("d", "m", above=0)
 
 @theorem
 def a_pair_pulls_at_most_g_over_d():
-    """G m m' / r <= G m m' / d, as r >= d. Each of the three terms of U is so, and U is their sum."""
+    """G m m' / r <= G m m' / d, as r >= d. Each term of U is so, and U is their sum."""
     g, r = unknown("G m m'", "kg m^3 s^-2", above=0), unknown("r", "m", above=0)
     with given(r >= _least):
         return show(g / r <= g / _least, using=[g * (r - _least) >= 0])
@@ -189,7 +189,8 @@ def a_far_body_pulls_at_most_K_over_t_squared():
     """If r >= s t then G m / r^2 <= K / t^2 with K = G m / s^2, which is a length.
 
     So a body that is at least s t from the other two feels at most K / t^2 from each, with K the
-    sum of the two, and a pair at least s t apart feels that of each other. This is the `throughout` of
+    sum of the two, and a pair at least s t apart feels that of each other. This is the
+    `throughout` of
     the speed theorem above and of the ones for the ratio and the energy below, for a given s.
     """
     pull, gap = unknown("G m", "m^3 s^-2", above=0), unknown("r", "m", above=0)
@@ -323,7 +324,8 @@ def a_bound_pair_passes_the_test_of_leaves_sooner():
 
     r P <= g, as H = (kinetic part) - g / r is at least - g / r. And small is what is lost of the
     energy to the far one: the term E - n R'^2 / 2 - H of the cross energy, at most
-    G m3 M / (R - r) in size, and n G M / (R - A), with n w^2 / 2 - E = - H - cross - n G M / (R - A)
+    G m3 M / (R - r) in size, and n G M / (R - A), with
+    n w^2 / 2 - E = - H - cross - n G M / (R - A)
     for `leaves_sooner`. Both tend to 0 as R grows, with A fixed, so small <= hh / 4 in the end.
     """
     with given(
