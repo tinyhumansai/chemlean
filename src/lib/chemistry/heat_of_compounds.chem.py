@@ -154,12 +154,21 @@ def kopp_is_too_high_by_a_third_for_sapphire():
 
 @theorem
 def kopp_over_the_twelve_solids_spreads_from_minus_one_to_plus_thirty_one_percent():
-    """By Kopp's table the sums are 1% below to 31% above the measured heat. Half are within 3%."""
+    """By Kopp's table the sums are 1% below to 31% above the measured heat. Seven are within 3.5%."""
     off = [_off(n, False) for n in _SOLIDS]
     return (
         min(off) > exact("-0.02")
         and max(off) < exact("0.32")
-        and sum(1 for x in off if abs(x) < exact("0.03")) >= 6
+        and sum(1 for x in off if abs(x) < exact("0.035")) >= 7
+    )
+
+
+@theorem
+def with_measured_metals_the_sums_spread_from_minus_two_to_plus_twenty_six_percent():
+    """Using solid metals in place of Kopp's 26 is no better: from 2% below to 26% above."""
+    off = [_off(n, True) for n in _SOLIDS]
+    return min(off) > exact("-0.02") - exact("0.003") and abs(max(off) - exact("0.262")) < exact(
+        "0.005"
     )
 
 
