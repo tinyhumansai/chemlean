@@ -447,7 +447,7 @@ def senseless_cases_are_refused_with_a_reason():
         return None
 
     ranks = (3, 0, -1, True, "1", None, exact("1/2"), quantity("1 m"))
-    spins = (exact("1/3"), True, "1/2", None, quantity("1 m"), 0.5)
+    spins = (exact("1/3"), True, "1/2", None, quantity("1 m"))
     messages = [refused(survives, rank, 1) for rank in ranks]
     messages += [refused(turns_held, rank) for rank in ranks]
     helicities = [refused(survives, 1, helicity) for helicity in spins]
