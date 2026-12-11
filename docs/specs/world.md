@@ -254,8 +254,10 @@ Names are unique across the library.
 | `black_hole_paths` | light and bodies close to a black hole, still or turning | a steering rule that matches the curvature exactly; the shadow, the last orbit, falling in, and the way light winds round | the path stays over the equator, and the thing is far lighter than the hole | `einstein_equations` | defined |
 | `gravitational_waves` | two masses that circle each other | power from a changing shape; the chirp; shrinking orbits | slow masses in weak gravity, so not the last moment of a merger | `einstein_equations` | defined |
 | `expansion` | the universe on average, with its density and expansion rate | Hubble's law; the Friedmann equation; redshift | the same everywhere on the largest scales | `curved_spacetime` | defined |
-| `first_minutes` | neutrons and protons cooling with light, electron pairs, and neutrinos, from 5 MeV to 50 keV | the Boltzmann balance of neutrons and protons; the weak rate against the expansion; neutron decay; why deuterium waits for fewer photons; helium as 2n/(n+p); more neutrino families give more helium | the weak rate is 20 times the expansion for the balance; steps in time give 5% too much helium; lithium is not explained | `expansion` | defined |
+| `first_minutes` | neutrons and protons cooling with light, electron pairs, and neutrinos, from 5 MeV to 50 keV | the Boltzmann balance of neutrons and protons; the weak rate against the expansion; neutron decay; why deuterium waits for fewer photons; helium as 2n/(n+p); more neutrino families give more helium | the weak rate is 20 times the expansion for the balance; a simple rule for when helium starts gives 6% too much of it; lithium is not explained | `expansion` | defined |
+| `light_nuclei` | neutrons, protons, and the nuclei up to beryllium-7, from 200 keV to 10 keV | none of its own: eleven measured reactions run both ways while space cools; helium and deuterium come out as seen, and lithium three times too high | nuclei up to mass 7; weak rates without small corrections, which would add 1.84% to helium | `first_minutes`, `nuclear_reactions` | defined |
 | `oldest_light` | the glow of the sky, hydrogen atoms forming, sound in the early gas | the Saha balance; photon counting; the blackbody spectrum; three measures of the dipole; the sound horizon and the angle of the spots; the first peak; flatness | the gas is in equilibrium; the sky is blackbody; small angles | `statistical_mechanics` | defined |
+| `first_atoms` | electrons, protons, and hydrogen atoms in their first two levels, from redshift 1800 to 200 | none of its own: electrons are caught, torn loose, and stuck until light loses its pitch or two photons leave at once; when the light got out | the higher levels are in balance with the second; helium has its electrons; gas as warm as the light | `oldest_light`, `hydrogen` | defined |
 | `galaxies` | rotation speeds of stars and gas, clusters, gas clouds, lumps, lenses | circular speed from enclosed mass; visible matter against measured speed; mass inside grows in a flat curve; cluster mass from galaxy speeds; Tully-Fisher; Einstein ring; Jeans collapse; free fall; growth of lumps | round mass; Tully-Fisher above 50 km/s; Jeans ripples are linear and 1.1 Jeans lengths or more; growth is in the matter era; rings are small angles | `curved_spacetime` | defined |
 
 ## Experiments
@@ -344,9 +346,9 @@ and proposes an order for filling the gaps:
 - **Slow noise.** Flicker noise, which grows towards low frequencies (1/f), has no program, and a
   world follows no random kicks. Nor can a `Quantity` know that two errors have the same cause;
   `errors` takes that from the program.
-- **The early universe.** Helium comes out 5% too high, as nuclear reactions are not followed one by
-  one, and the other light nuclei are missing. So are inflation and the heights of the peaks in the
-  oldest light. Atoms are taken to form in balance, which puts the oldest light 18% too early.
+- **The early universe.** Inflation and the heights of the peaks in the oldest light are missing. Light
+  nuclei are followed up to beryllium-7, and atoms with two levels. The small corrections
+  to the decay of neutrons, which add 1.84% to helium, are quoted and not worked out.
 - **Stars that age.** Fusion gives the power of a layer, but stars are still built from one rule
   between pressure and density. So a star like the Sun comes out with half its power. How heat gets
   out, how gas is stirred, and how a star ages are missing, and so are dust between the stars and

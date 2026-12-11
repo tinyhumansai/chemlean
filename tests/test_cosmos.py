@@ -1,10 +1,12 @@
 """What the sky programs of the library refuse, and what they used to get wrong."""
 
+from itertools import pairwise
 from typing import Any
 
 import pytest
 
-from chemlean import ChemError, exact, measured, quantity, use
+from chemlean import ChemError, exact, exp, measured, quantity, use
+from chemlean.units import middle
 
 SOURCE = "test"
 MEV = quantity("1 MeV")
@@ -290,3 +292,186 @@ def test_the_tables_of_the_glow_leave_out_no_frequency() -> None:
     assert len(o.monopole_table) == 43
     assert o.monopole_table[-1] == (exact("21.33"), -432, 282)
     assert o.dipole_table[-1] == (exact("21.33"), 45, 139)
+
+
+def test_a_moment_out_of_reach_has_no_plasma() -> None:
+    f = use("first_minutes")
+    assert f.conditions(quantity("100 keV"), 3).growth > quantity("0 Hz")
+    for t in ("5 keV", "20 MeV"):
+        with pytest.raises(ChemError):
+            f.conditions(quantity(t), 3)
+
+
+def test_light_nuclei_are_followed_only_where_they_burn() -> None:
+    n = use("light_nuclei")
+    for t in ("5 keV", "200 keV", "1 MeV"):
+        with pytest.raises(ChemError, match="from 200 keV down to 10 keV"):
+            n.burn(until=quantity(t))
+    for ratio in (0, -1):
+        with pytest.raises(ChemError, match="from 1e-11 to 1e-9"):
+            n.burn(ratio=exact(ratio))
+
+
+@pytest.mark.parametrize("careful", ["0", "-1", "2"])
+def test_light_nuclei_need_steps_of_a_size_that_means_something(careful: str) -> None:
+    with pytest.raises(ChemError, match=r"from 0\.01 to 1"):
+        use("light_nuclei").burn(careful=careful)
+
+
+def test_first_atoms_need_steps_and_a_rate_above_zero() -> None:
+    a = use("first_atoms")
+    for steps in (0, -5, exact("121/2")):
+        with pytest.raises(ChemError, match="steps"):
+            a.follow(steps=steps)
+    for faster in (0, -1):
+        with pytest.raises(ChemError, match="above zero"):
+            a.follow(faster=exact(faster))
+    with pytest.raises(ChemError, match="redshift"):
+        a.ways_down(exact(-5), exact("1/2"))
+
+
+def test_light_nuclei_do_not_depend_on_where_the_steps_fall() -> None:
+    """A run that stops on its way, and one with finer steps, see the same nuclei."""
+    n = use("light_nuclei")
+    halfway = quantity("60 keV")
+    rough, fine = n.burn(until=halfway), n.burn(until=halfway, careful="0.1")
+    assert fine.steps > 2 * rough.steps
+    assert abs(rough.helium_share / fine.helium_share - 1) < exact("0.005")
+    assert abs(rough.deuterium / fine.deuterium - 1) < exact("0.02")
+
+
+def test_more_nucleons_leave_less_deuterium_and_more_lithium() -> None:
+    n = use("light_nuclei")
+    few, many = (n.burn(ratio=exact(x)) for x in ("5e-10", "8e-10"))
+    assert few.deuterium > many.deuterium
+    assert few.helium_4 < many.helium_4
+    assert few.beryllium < many.beryllium
+
+
+def test_first_atoms_refuse_a_path_or_a_share_that_makes_no_sense() -> None:
+    a = use("first_atoms")
+    for start, end in ((1700, 1700), (1600, 1700), (1700, 100)):
+        with pytest.raises(ChemError, match="the redshifts must fall"):
+            a.follow(start=start, end=end)
+    for share in (-1, 1):
+        with pytest.raises(ChemError, match="share of free electrons"):
+            a.ways_down(exact(1100), exact(share))
+    path = a.follow(end=1200, steps=60)
+    with pytest.raises(ChemError, match="does not reach"):
+        a.share_at(path, exact(1100))
+    with pytest.raises(ChemError, match="start it earlier"):
+        a.light_set_free([(exact(700), exact("0.002")), (exact(300), exact("0.0007"))])
+
+
+def test_the_share_of_free_electrons_only_falls() -> None:
+    a = use("first_atoms")
+    shares = [share for _, share in a.follow(steps=60)]
+    assert all(0 < later < earlier < 1 for earlier, later in pairwise(shares))
+
+
+def test_a_neutron_decays_slower_while_electrons_and_neutrinos_fill_the_room() -> None:
+    """At 200 keV it is 11% slower than a free one. The program used to take the free rate."""
+    f, life = use("first_minutes"), use("beta_spectrum").neutron_mean_life
+    # The life is measured, but it sets both rates, so its error is not in their ratio.
+    shares: list[Any] = [
+        middle(f.conditions(quantity(t), 3).decays * life) for t in ("200 keV", "10 keV")
+    ]
+    hot, cold = shares
+    assert exact("0.88") < hot < exact("0.91")
+    assert abs(cold - 1) < exact("0.001")
+
+
+def test_protons_turn_back_less_once_the_neutrinos_are_cooler_than_the_light() -> None:
+    """It used to follow the balance at the heat of the light, 1.6% too often at 0.5 MeV."""
+    f = use("first_minutes")
+    for t, low, high in (("5 MeV", "0.999", "1.001"), ("0.5 MeV", "0.975", "0.99")):
+        now = f.conditions(quantity(t), 3)
+        balance = exp(-f.mass_difference / quantity(t))
+        met = now.into_protons - now.decays
+        ratio = middle(now.into_neutrons / (met * balance))
+        assert exact(low) < ratio < exact(high)
+
+
+def test_steps_too_few_for_the_first_atoms_are_refused() -> None:
+    """With 5 steps the share of free electrons was -1.02, and nothing said so."""
+    a = use("first_atoms")
+    for steps in (1, 5, 10, 59):
+        with pytest.raises(ChemError, match="from 60 to 10000 steps"):
+            a.follow(steps=steps)
+
+
+def test_what_is_not_a_number_is_refused_by_the_early_universe() -> None:
+    a, n = use("first_atoms"), use("light_nuclei")
+    asks: list[tuple[Any, dict[str, Any]]] = [
+        (n.burn, {"ratio": "x"}),
+        (n.burn, {"careful": None}),
+        (a.follow, {"start": "a"}),
+        (a.follow, {"faster": "x"}),
+        (a.ways_down, {"redshift": exact(1300), "share": "x"}),
+    ]
+    for ask, given in asks:
+        with pytest.raises(ChemError, match="must be a number"):
+            ask(**given)
+    for path in ([], [(exact(1000), exact("1/2"))]):
+        with pytest.raises(ChemError, match="at least two points"):
+            a.light_set_free(path)
+
+
+@pytest.mark.parametrize("ratio", ["1", "1e-12", "1e-8"])
+def test_nucleons_for_each_photon_are_followed_only_near_what_is_seen(ratio: str) -> None:
+    with pytest.raises(ChemError, match="from 1e-11 to 1e-9"):
+        use("light_nuclei").burn(ratio=exact(ratio))
+
+
+@pytest.mark.parametrize("ratio", ["1e-11", "1e-9"])
+def test_no_amount_of_a_nucleus_falls_below_zero_at_the_ends_of_the_range(ratio: str) -> None:
+    """At 1e-8 nearly all deuterium burns, and steps in time left -1.4e-12 of it."""
+    made = use("light_nuclei").burn(ratio=exact(ratio))
+    for name in ("neutrons", "deuterium", "tritium", "helium_3", "lithium", "beryllium"):
+        assert getattr(made, name) > 0, name
+
+
+@pytest.mark.parametrize("end", [700, 1000, 1080])
+def test_a_path_that_ends_too_early_does_not_say_when_the_light_got_out(end: int) -> None:
+    """Below its end the share stays as it is. That gave 1086 for 700, and 635 for 1000."""
+    a = use("first_atoms")
+    with pytest.raises(ChemError, match="follow it to a lower redshift"):
+        a.light_set_free(a.follow(end=end))
+
+
+@pytest.mark.parametrize("start", [1200, 1400, 1599, 1900])
+def test_atoms_are_followed_only_from_where_the_balance_still_holds(start: int) -> None:
+    """From 1300 the light got out at 1104, as the share there was far below what it should be."""
+    with pytest.raises(ChemError, match="from 1600 to 1800"):
+        use("first_atoms").follow(start=start)
+
+
+def test_the_ends_of_the_path_hardly_move_the_light() -> None:
+    a = use("first_atoms")
+    usual = a.light_set_free(a.follow())
+    for start, end, near in ((1600, 200, "0.05"), (1800, 200, "0.05"), (1700, 400, "0.3")):
+        found = a.light_set_free(a.follow(start=start, end=end))
+        assert abs(found - usual) < exact(near), (start, end)
+
+
+def test_numbers_for_the_first_atoms_may_be_exact_or_text() -> None:
+    """They were let through, and then failed with a `TypeError`."""
+    a = use("first_atoms")
+    usual = a.follow(steps=60)
+    assert a.follow(steps=exact("60")) == usual
+    assert a.follow(start="1700", end="200", steps="60", faster="1") == usual
+    assert a.share_at(usual, "1100") == a.share_at(usual, 1100)
+    assert a.ways_down("1100", "0.5").torn_apart == a.ways_down(1100, exact("0.5")).torn_apart
+    for steps in ("x", None, "60.5", exact("121/2")):
+        with pytest.raises(ChemError, match="steps"):
+            a.follow(steps=steps)
+    with pytest.raises(ChemError, match="exact number"):
+        a.follow(steps=quantity("60"))
+    with pytest.raises(ChemError, match="`redshift` must be a number"):
+        a.share_at(usual, None)
+
+
+def test_the_nucleons_for_each_photon_may_be_text() -> None:
+    n = use("light_nuclei")
+    text, number = (n.burn(ratio=x, careful="0.8") for x in ("6e-10", exact("6e-10")))
+    assert text.helium_share == number.helium_share

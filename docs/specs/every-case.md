@@ -129,10 +129,10 @@ itself, and not in a helper or a generator. What a number is `above` is part of 
 - **We tried to fool it.** Of random claims with random things given, it showed 409. None failed on the cases
   tried. Of random motions, `lasts` showed 239, and none failed in 5,917 runs that followed them in small steps.
   Of random sums and steps, `repeats` showed 297, and none failed in about 57,000 exact steps. Versions that we
-  broke on purpose were caught in all three ways. One was not: a version that kept what is given about a number
-  that is new at each step got past the random steps, so only a unit test guards that. This finds mistakes, and cannot show that there
-  are none. Two reviews found five ways to a false theorem, which are now refused. One of them hung on what
-  had been written before: after `abs(sqrt(x))`, the root of `x` was taken to exist for every `x`.
+  broke on purpose were caught in all three ways, but for one: a version that kept what is given about a number
+  that is new at each step got past the random steps, so only a unit test guards that. This finds mistakes, and
+  cannot show that there are none. Reviews found six ways to a false theorem, which are now refused. Two of them
+  hung on what had been written before: after `abs(sqrt(x))`, the root of `x` was taken to exist for every `x`.
 - **What can never be true is refused.** From `x > 1` and `x < 0` anything follows. So one case has to meet all
   that is given. If none is found, name one: `given(..., example=[x == 2, y == 1])`.
 
