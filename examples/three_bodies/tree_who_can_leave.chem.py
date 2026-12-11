@@ -83,30 +83,18 @@ def _size_of(a, b, s):
 _pairs_sum = _m1 * _m2 + _m1 * _m3 + _m2 * _m3
 _hill_bound = 4 * _strength**2 * _pairs_sum**3 / _all  # f <= this at a tie
 
-_a, _b, _s = unknown("d12", "m"), unknown("d13", "m"), unknown("d23", "m")
-_da, _db, _ds = unknown("d12'", "m/s"), unknown("d13'", "m/s"), unknown("d23'", "m/s")
-_kept = unknown("-2 E c^2", "kg^3 m^6 s^-4")
-_room = unknown("room", "kg^3 m^6 s^-4", above=0)
+_a, _b, _s, _far = unknown("d12", "m"), unknown("d13", "m"), unknown("d23", "m"), unknown("L", "m")
+_p, _q = _pairs_sum, _strength
+
+import time
+def _t(label, f):
+    t = time.time(); r = f(); print(label, round(time.time() - t, 2)); return r
 
 
 @theorem
-def the_closest_pair_stays_closest():
-    ties = []
-    with given(_kept >= _hill_bound + _room):
-        return lasts(
-            [(_a, _da), (_b, _db), (_s, _ds)],
-            always=[_b - _a > 0, _s - _a > 0],
-            never_falls=[_kept - _hill_bound - _room >= 0],
-            throughout=[
-                _a > 0, _b > 0, _s > 0,
-                _a + _b >= _s, _a + _s >= _b, _b + _s >= _a,
-                _stored(_a, _b, _s) ** 2 * _size_of(_a, _b, _s) >= _kept * (_a * _b * _s) ** 2,
-            ],
-            example=[
-                _strength == quantity("1 m^3 kg^-1 s^-2"),
-                *[m == quantity("1 kg") for m in _masses],
-                _a == quantity("0.25 m"), _b == quantity("4 m"), _s == quantity("4 m"),
-                _kept == quantity("100 kg^3 m^6 s^-4"),
-                _room == quantity("1 kg^3 m^6 s^-4"),
-            ],
+def step_one():
+    with given(_a > 0, _b >= _a, _s >= _a, _far >= _b, _far >= _s):
+        return (
+            _t("u3", lambda: show(_stored(_a, _b, _s) <= _q * _p * _b * _s, using=[(_b - _a) * _s * _m1 * _m3, (_s - _a) * _b * _m2 * _m3]))
+            and _t("u2", lambda: show(_size_of(_a, _b, _s) * _all <= _p * _far**2, using=[(_far - _a) * (_far + _a), (_far - _b) * (_far + _b), (_far - _s) * (_far + _s)]))
         )
