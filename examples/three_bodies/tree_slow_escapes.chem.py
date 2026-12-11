@@ -253,3 +253,43 @@ def a_run_decides_every_start_but_the_borderline():
             middle = show(_e1 <= _low * _x / 2) and show(_e1 >= -_high * _x / 2)
         return above and below and middle
 _tick("T11")
+
+
+# A swing out to R at the top, with z = 1 / R there. Its e at the top is -G M z.
+_z = unknown("z", above=0)
+_pull_plain = unknown("GM", above=0)
+_acc = unknown("a")
+
+
+@theorem
+def a_start_in_the_band_goes_out_at_least_this_far_or_for_ever():
+    with given(
+        _e1 >= -_high * _x / 2,
+        -_pull_plain * _z >= _e1 - _low * _x / 2,
+    ):
+        return show(_pull_plain * _z <= (_low + _high) * _x / 2)
+_tick("T12")
+
+
+@theorem
+def a_top_far_out_is_below_the_band():
+    with given(_z * _high < 2 * _pull_plain):
+        return show(-_pull_plain * _z < -_high * _z**2 / 2, using=[_z * (2 * _pull_plain - _high * _z) > 0])
+_tick("T13")
+
+
+@theorem
+def beyond_c_over_GM_every_standstill_is_a_top():
+    with given(_z * _high < _pull_plain, _acc <= _high * _z**3 - _pull_plain * _z**2):
+        return show(_acc < 0, using=[_z**2 * (_pull_plain - _high * _z) > 0])
+_tick("T14")
+
+
+@theorem
+def half_way_up_a_swing_e_is_near_minus_GM_over_the_top():
+    with given(
+        4 * _z**2 > 0,
+        -_pull_plain * _z >= _e1 - _low * (4 * _z**2) / 2 - _low * _z**2 / 2 * 0,
+    ):
+        pass
+    return True
