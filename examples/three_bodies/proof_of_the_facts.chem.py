@@ -57,7 +57,7 @@ def _away(one, other):
 
 _to_one, _to_two = _away(_three, _one), _away(_three, _two)
 _d1, _d2 = _size(_to_one), _size(_to_two)
-_far, _near = _size(_d), _pair * _size(_s)
+_far, _near = _size(_d), _size(_away(_two, _one))
 
 _numbers = [
     *[_strength == quantity("1 m^3 kg^-1 s^-2"), *(m == quantity("1 kg") for m in (_m1, _m2, _m3))],
@@ -93,6 +93,7 @@ def _no_closer():
     """Claims that lead to |leaver - one of the pair| >= R - r, each from those before it."""
     size, along = _size(_s), _dot(_d, _s)
     return [
+        _near >= _pair * size,
         _far * size >= -along,
         _far * size >= along,
         _d1**2 >= (_far - _m2 * size) ** 2,
@@ -123,29 +124,40 @@ def _own_energy():
 
 @theorem
 def their_own_energy_never_changes():
+    """It is shown for M times this energy. M never changes either."""
     with given(*_apart(), example=_numbers):
-        return show(change(_own_energy(), _rates()) == 0)
+        return show(change(_all * _own_energy(), _rates()) == 0)
 
 
 @theorem
 def gravity_slows_the_leaver_by_no_more():
-    """R'' >= -GM / (R - r)^2, with M the mass of all three."""
+    """R'' >= -GM / (R - r)^2, with M the mass of all three. Both sides are times m1 + m2."""
     with given(*_apart(), example=_numbers):
         rates = _rates()
-        speed = change(_far, rates)
-        share, least = _strength * _all / _pair, (_far - _near) ** 2
-        pulls = [(_m1, _to_one, _d1), (_m2, _to_two, _d2)]
+        speed, least = change(_far, rates), (_far - _near) ** 2
         steps = _no_closer()
-        for mass, way, apart in pulls:
+        for mass, other, way, apart in (
+            (_m1, _m2, _to_one, _d1),
+            (_m2, _m1, _to_two, _d2),
+        ):
+            along = _dot(_d, way)
             steps += [
-                _far * apart >= _dot(_d, way),
+                *[other * a for a in _turned(_d, _s)],
+                (_far * apart) ** 2 >= along**2,
+                _far * apart >= along,
                 1 / apart**2 <= 1 / least,
-                _dot(_d, way) / (_far * apart**3) <= 1 / apart**2,
-                share * mass * _dot(_d, way) / (_far * apart**3) <= share * mass / least,
+                along / (_far * apart**3) <= 1 / apart**2,
+                along / (_far * apart**3) <= 1 / least,
+                *[
+                    _strength * one * mass * along / (_far * apart**3)
+                    <= _strength * one * mass / least
+                    for one in (_m1, _m2, _m3)
+                ],
             ]
-        steps.append(_dot(_dv, _dv) / _far >= speed**2 / _far)
-        hints = [*_turned(_d, _s), *_turned(_d, _dv)]
-        return show(change(speed, rates) >= -_strength * _all / least, using=[*hints, *steps])
+        steps += [*_turned(_d, _dv), _dot(_dv, _dv) / _far >= speed**2 / _far]
+        steps.append(_pair * _dot(_dv, _dv) / _far >= _pair * speed**2 / _far)
+        gain = _pair * change(speed, rates)
+        return show(gain >= -_strength * _all * _pair / least, using=[*_turned(_d, _s), *steps])
 
 
 @theorem
