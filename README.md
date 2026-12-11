@@ -370,12 +370,14 @@ says where we looked, and how the search fooled us.
 
 The same laws reach the sky. In a white dwarf, the rest of a star like the Sun, only electrons that
 refuse to share a state hold up the weight, and it comes out about as large as the Earth. Light that
-comes too close to a black hole is caught, which gives the shadow in the pictures of 2019 and 2022:
+comes too close to a black hole is caught, which gives the shadow in the pictures of 2019 and 2022.
+And from its mass and what it is made of, a star like the Sun comes out with 94% of the real power,
+once one number is set to give the Sun its size. It was born fainter:
 
 ```python
 from chemlean import *
 
-dead_stars, paths, distances = use("compact_stars"), use("black_hole_paths"), use("distances")
+dead_stars, paths, stars = use("compact_stars"), use("black_hole_paths"), use("ageing_stars")
 solar_mass, solar_radius = use("stars").solar_mass, use("orbits").sun.radius
 
 # This one weighs 0.573 suns, as much as 40 Eridani B, a white dwarf near us.
@@ -386,35 +388,21 @@ assert abs(dwarf.radius / solar_radius - exact("0.0130")) < exact("0.0003")
 assert paths.is_caught(exact("5.19"))
 assert not paths.is_caught(exact("5.20"))
 
-# Light that was stretched to twice its length came from a galaxy that is this far away today.
-assert distances.distance_in_space(1) > 10**10 * distances.light_year
-```
-
-[One experiment](https://github.com/tinyhumansai/chemlean/blob/main/examples/experiments/picture_of_a_black_hole.chem.py)
-draws the black hole itself. With the force between neutrons taken from experiments on nuclei, the
-heaviest neutron star has 1.5 to 2.1 suns. The heaviest pulsar weighed by radio timing has 2.08(7),
-and one weighed by the light of its partner has 2.35(17), which would ask for stiffer matter.
-
-The [planets](https://github.com/tinyhumansai/chemlean/blob/main/src/lib/astronomy/solar_system.chem.py)
-turn each other's orbits a little, and leave 42 arcseconds a century of Mercury's to Einstein.
-[Other experiments](https://github.com/tinyhumansai/chemlean/blob/main/examples/experiments/README.md)
-find the first planet of another star, and read from the galaxies of 1929 that the universe grows.
-[Eleven nuclear reactions](https://github.com/tinyhumansai/chemlean/blob/main/src/lib/cosmos/light_nuclei.chem.py)
-in its first minutes leave the helium and deuterium that telescopes see, and three times too much
-lithium, which nobody can explain.
-
-From its mass and what it is made of, a star like the Sun
-[comes out](https://github.com/tinyhumansai/chemlean/blob/main/src/lib/astronomy/ageing_stars.chem.py)
-with 94% of the real power, once one number is set to give the Sun its size. It was born fainter:
-
-```python
-from chemlean import *
-
-stars = use("ageing_stars")
 young = stars.new_star(1)
 for star in (young, stars.older(young, stars.sun_age)):
     print(stars.look(star).power, "suns")  # 0.6716474599 suns, and then 0.9395577095 suns
 ```
+
+With the force between neutrons taken from experiments on nuclei, the heaviest neutron star has 1.5
+to 2.1 suns. The heaviest pulsar weighed by radio timing has 2.08(7). The
+[planets](https://github.com/tinyhumansai/chemlean/blob/main/src/lib/astronomy/solar_system.chem.py)
+turn each other's orbits a little, and leave 42 arcseconds a century of Mercury's to Einstein.
+[Eleven nuclear reactions](https://github.com/tinyhumansai/chemlean/blob/main/src/lib/cosmos/light_nuclei.chem.py)
+in the first minutes of the universe leave the helium and deuterium that telescopes see, and three
+times too much lithium, which nobody can explain.
+[Experiments](https://github.com/tinyhumansai/chemlean/blob/main/examples/experiments/README.md)
+draw a black hole, find the first planet of another star, and read from the galaxies of 1929 that the
+universe grows.
 
 ## Famous experiments
 
