@@ -6,6 +6,7 @@ const loaders = import.meta.glob<string>(
     "../../../ROADMAP.md",
     "../../../CONTRIBUTING.md",
     "../../../examples/**/*.chem.py",
+    "!../../../examples/three_bodies/**",
     "../../../src/lib/**/*.chem.py",
   ],
   { query: "?raw", import: "default" }
