@@ -321,8 +321,9 @@ def eight_sheets_keep_their_number_their_momentum_and_their_energy():
     (3.9e-5 here), a quarter of that at half the step, because the force is smooth.
 
     Fast sheets that pass each other (10 times those speeds): the sum is still exact, but the
-    force jumps when two meet, so the energy moves by 2.4%, 1.7% and 0.81% at steps of 1/16, 1/32, and 1/64, which only falls roughly as the step. This is what the
-    steps do, and not what the plasma does: the field, as a sum, is exact at each moment.
+    force jumps when two meet, so the energy moves by 2.4%, 1.7%, and 0.81% at steps of 1/16, 1/32,
+    and 1/64. That falls only roughly as the step. It is the stepping and not the plasma: at each
+    moment the field is exact.
     """
     slow = [v / 10 for v in _SPEEDS]
     near = [exact(2 * i + 1) / 16 + offset / 2 for i, offset in enumerate(_OFFSETS)]
