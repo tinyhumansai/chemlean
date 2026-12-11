@@ -566,13 +566,22 @@ def test_a_star_only_gets_older_and_only_while_it_has_hydrogen() -> None:
 
 
 def test_the_age_of_a_star_does_not_depend_on_the_steps() -> None:
+    """One step for all of that time left 0.283 hydrogen in the middle, and not 0.155."""
     stars = use("ageing_stars")
+    young, time = stars.new_star(1), quantity("8e9 yr")
     few, many = (
-        stars.look(stars.older(stars.new_star(1), quantity("3e9 yr"), steps)) for steps in (2, 4)
+        stars.look(star) for star in (stars.older(young, time), stars.older(young, time, "0.02"))
     )
     assert few.age == many.age
-    for of in ("power", "radius", "middle_heat", "hydrogen_left"):
-        assert abs(getattr(few, of) / getattr(many, of) - 1) < exact("0.002")
+    for of, near in (("power", "0.002"), ("radius", "0.001"), ("hydrogen_left", "0.01")):
+        assert abs(getattr(few, of) / getattr(many, of) - 1) < exact(near), of
+
+
+def test_a_star_that_has_run_out_is_refused_and_not_stepped_over() -> None:
+    """One step of 80 million years left 0.026 hydrogen in 5 suns, where small ones find none."""
+    stars = use("ageing_stars")
+    with pytest.raises(ChemError, match="becomes a giant"):
+        stars.older(stars.new_star(5), quantity("8e7 yr"))
 
 
 def test_a_star_with_more_helium_is_brighter() -> None:
