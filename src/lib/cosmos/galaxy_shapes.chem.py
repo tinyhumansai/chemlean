@@ -563,5 +563,5 @@ def three_points_of_ngc_4478_fix_a_curve_with_the_index_of_its_paper():
         and abs(half - fit_half) < exact("3") * exact("0.28")
         and abs(edge - fit_edge) < exact("3") * exact("0.05")
         and all(gap < exact("1/3") for gap in _gaps_to_the_rest(_N4478_TABLE, chosen, (n, half, edge)))
-        and _gap(deep, points[42]) > exact("1/3")
+        and _gap(deep, points[20]) > exact("1/3")
     )
