@@ -20,7 +20,7 @@ that nothing can be the first to fail.
 - A comparison of unknowns asks for a proof. As with bounds that overlap, what is not settled is an error.
 - A search in exact fractions looks for facts and squares that add up to the claim. It is not trusted. A short
   function adds them up again, as for `solve` and `graphs.match`.
-- `lasts` is the one rule for motion.
+- `lasts` is the one rule for motion. ([ADR 20](0020-prove-that-something-happens.md) added `happens`.)
 
 ## Consequences
 
