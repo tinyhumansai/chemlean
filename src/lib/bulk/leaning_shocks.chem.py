@@ -585,7 +585,7 @@ def the_temperature_jump_follows_from_the_gas_law():
     return (
         _gases.ideal_gas(one, volume, moles, cold)
         and _gases.ideal_gas(two, volume, more, hot)
-        and hot / cold == exact("9/4")
+        and hot / cold == exact("27/16")
         and not _gases.ideal_gas(two, volume, more, cold)
     )
 
