@@ -31,6 +31,7 @@ from chemlean.prover import (
     _Fact,
     _itself,
     _key,
+    _mentions,
     _Name,
     _names,
     _not_zero,
@@ -495,12 +496,18 @@ class _Writer:
                 found.append(None)
                 continue
             kind = table.atoms[atom].kind
+            of = Unknown(made_of[0], {}, ()) if kind == "inverse" else _itself(made_of)
             with self.within(given):
-                if kind == "inverse":
+                if not _mentions(of, by):
+                    value = of  # It is the same here, also where only the motion gives it a value.
+                elif kind == "inverse":
                     value = 1 / _put_in(made_of[0], by)
                 else:
                     value = _one_put_in(made_of, by)
-            formula = self.table.formula(value)
+            if kind == "inverse" and value is of:
+                formula = _alone(self.table.inverse(*made_of))
+            else:
+                formula = self.table.formula(value)
             self.let_exist(formula, given)
             if kind == "root":
                 with self.within(given):

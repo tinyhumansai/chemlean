@@ -582,14 +582,16 @@ def _check_numbers(s: Statement, data: Json, before: Sequence[Statement]) -> Non
 
 
 def _check_fixed(s: Statement, *followed: Polynomial) -> None:
-    """What was used at more than one moment is fixed, unless it has a rate and was followed.
+    """In a formula whose change was worked out, what has no rate counted as fixed, so it has to be.
 
-    What is given, and each bound that was used, is about every moment, and so has to be fixed.
+    Any other unknown without a rate was only used at one moment at a time. What is given, and each
+    bound, is said of every moment. Neither may be about what moves, as a reader of `given` would
+    take it to be about the start.
     """
     held = _unknowns(s.atoms, *(of for _, of in s.given)) | s.bounds
     _ask(not held & s.rates.keys(), "what is given is about something that moves")
-    need = held | (_unknowns(s.atoms, *followed) - s.rates.keys())
-    _ask(need <= s.fixed, "an unknown has no rate, and is not said to be fixed")
+    still = _unknowns(s.atoms, *followed) - s.rates.keys()
+    _ask(still <= s.fixed, "an unknown has no rate, and is not said to be fixed")
 
 
 def _check_lasts(s: Statement, data: Json, before: Sequence[Statement]) -> None:
@@ -707,12 +709,12 @@ def _check_joined(s: Statement, data: Json, before: Sequence[Statement]) -> None
         placed.ask_for(other.throughout, link["throughout"])
         placed.ask_for_bounds(link["bounds"])
         placed.ask_for(other.start, link["start"], at(link["begins"], True))
-        says = {}
+        says: dict[str, list[Claim]] = {}
         for word, claims in (("goal", other.goal), ("always", other.always)):
             says[word] = [(kind, _polynomial(of, len(s.atoms))) for kind, of in link[word]]
             _ask(len(says[word]) == len(claims), "it says something else")
-            for (kind, here), (there, of) in zip(says[word], claims, strict=True):
-                _ask(kind == there and run.same(here, placed.put(of)), "it says something else")
+            for (kind, here), (known, of) in zip(says[word], claims, strict=True):
+                _ask(kind == known and run.same(here, placed.put(of)), "it says something else")
         if other.goal:
             begun, now, waits = [], says["goal"], True
         ever += says["always"]
