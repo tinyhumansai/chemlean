@@ -315,23 +315,29 @@ _most_ball_drag = measured("0.50(2)", _NASA)
 
 
 @theorem
-def a_lopsided_body_feels_no_drag_as_the_panels_get_finer():
-    """The sum is 0 over the width, and a quarter as large for twice the panels.
+def a_lopsided_body_feels_no_drag_and_the_sum_gets_exact_faster_than_any_power():
+    """The sum is 0 over the width, and 16 to 64 panels shrink it by far more than a power.
 
     Nothing here makes the two sides alike: the body is not symmetric and it has a circulation.
     Its pressure is high at the nose, low over the back, and the sum along the flow still cancels.
+    For a smooth closed curve the error of a midpoint rule falls faster than any power of the
+    step, and here doubling the panels from 16 to 32 and from 32 to 64 divides it by over a
+    hundred and by over a thousand. A sum along chords would only have fallen to a quarter.
     """
     shape, circulation, incidence = _shapes[0], quantity("5 m^2/s"), exact("1/10")
     width = 2 * shape.radius
+    scale = _AIR * _WIND**2 * width
 
     def drag(panels):
-        return panel_force(shape, _AIR, _WIND, circulation, incidence, panels)[0]
+        return abs(panel_force(shape, _AIR, _WIND, circulation, incidence, panels)[0])
 
-    coarse, fine = drag(128), drag(256)
+    sixteen, thirty_two, sixty_four, wide = drag(16), drag(32), drag(64), drag(256)
     return (
-        abs(fine) < _AIR * _WIND**2 * width / 10_000
-        and 7 * abs(fine) / 2 < abs(coarse) < 9 * abs(fine) / 2
-        and d_alembert(0 * fine, _AIR, _WIND, width, _sound)
+        sixteen > scale / 1000
+        and 100 * thirty_two < sixteen
+        and 1000 * sixty_four < thirty_two
+        and wide < scale / 10**9
+        and d_alembert(wide, _AIR, _WIND, width, _sound, _NO_FRICTION)
     )
 
 
