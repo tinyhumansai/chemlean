@@ -285,8 +285,11 @@ def zener_hollomon(stress, rate, temperature, melting, energy, alpha, exponent, 
 
     The stress follows Z = A sinh(alpha stress)^n (Sellars and Tegart's form). A fit, and not a
     law of nature: Q, alpha, n, and A belong to one alloy in one state. Approximate: to 20% of
-    the stress, which is the spread of four published stresses of 7050 aluminium alloy about
-    their own fit (3% to 18%).
+    the stress. That is the real size of the disagreement of the one alloy that was tried: the
+    published equation misses four published peak stresses of 7050 aluminium by 3% to 18%
+    (the paper itself reports a mean error of 2.15% over all its tests, which these four, the
+    ones it prints, do not reproduce). A factor of 3 in Z at 450 C is behind the 18%, and no
+    rounding of the printed constants comes near it. Other alloys have not been tried.
     The range is half the melting temperature up, where flow is by climb of dislocations. Colder
     metal hardens as Hollomon says, and its stress is no function of Z.
     """
@@ -501,8 +504,9 @@ def hooke_ends_before_the_steel_starts_to_flow():
     """
     stiffness = quantity("200 GPa")
     proof = quantity("205 MPa")
+    below = quantity("199 MPa")
     return (
-        _solids.hooke(quantity("199 MPa"), stiffness, quantity("199 MPa") / stiffness)
+        _solids.hooke.applies(below, stiffness, below / stiffness)
         and not _solids.hooke.applies(proof, stiffness, proof / stiffness)
         and proof < quantity("285 MPa")
     )
