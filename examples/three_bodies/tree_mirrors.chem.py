@@ -683,7 +683,7 @@ def the_point_test_holds_wherever_least_speed_finds_something():
     speed, high, reach = unknown("v", "m/s"), unknown("h", "m", above=0), unknown("A", "m", above=0)
     with given(
         reach < high,
-        speed**2 - 2 * _pull / (high - reach) > 0,
+        (speed**2 - 2 * _pull / (high - reach)) * (high - reach) > 0,
         example=[
             reach == quantity("1 m"),
             high == quantity("8 m"),
