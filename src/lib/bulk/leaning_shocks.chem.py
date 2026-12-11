@@ -282,7 +282,7 @@ def _supersonic(ratio, mach):
     of=_try_every_lean,
     when=_supersonic,
     tried=[(air, exact("3/2")), (air, exact(2)), (air, exact(5)), (exact("5/3"), exact(3))],
-    within=exact("1e-3"),
+    within=exact("3e-4"),
 )
 def largest_turn_by_formula(ratio, mach):
     """The slope of the largest turn, from the closed form for the lean at which it happens.
@@ -291,3 +291,143 @@ def largest_turn_by_formula(ratio, mach):
     a turn that is a little too small.
     """
     return largest_turn(ratio, mach)
+
+
+# A wall: the flow behind the leaning shock must be turned back along it.
+
+
+def _line_of_sound(mach_squared):
+    """The slope of the shock that leans along a line of sound, 1 / sqrt(M^2 - 1)."""
+    return 1 / sqrt(mach_squared - 1)
+
+
+def _behind(ratio, mach, slope):
+    """The turn, and the square of the Mach number behind, of a leaning shock."""
+    _need_shock(ratio, mach)
+    if not (slope > 0 and _leans(mach**2, slope)):
+        raise ChemError(f"a shock at Mach {mach} must lean steeper than 1 / sqrt(M^2 - 1)")
+    return _quick(ratio, mach**2, slope)
+
+
+def _can_turn_back(ratio, mach, slope):
+    """The gas behind the shock is supersonic, and a second shock can turn it by as much."""
+    turn, behind = _behind(ratio, mach, slope)
+    if not behind > 1:
+        return False
+    return turn <= largest_turn(ratio, sqrt(behind))
+
+
+def _bounds_of_reflection(ratio, mach, slope):
+    """The ratio of heat capacities and the Mach number are above 1, and the shock steeper than sound."""
+    return _steep(ratio, mach, slope)
+
+
+@law(when=_bounds_of_reflection)
+def detachment_criterion(ratio, mach, slope):
+    """A shock can reflect from a wall regularly only if its turn is within the largest of a second.
+
+    The gas behind the shock must still be supersonic, and the turn that the first shock gave
+    must be at most the largest that a shock can give to gas at the Mach number behind. This
+    holds for gas of fixed heat capacities and for straight shocks in steady flow. Between this
+    and the criterion of von Neumann a regular reflection is possible, but it is not the only
+    pattern that can form.
+    """
+    return _can_turn_back(ratio, mach, slope)
+
+
+def reflected_slope(ratio, mach, slope):
+    """The slope of the weaker of the two second shocks that turn the gas back along the wall."""
+    if not _can_turn_back(ratio, mach, slope):
+        raise ChemError("no second shock can turn the gas back: the reflection cannot be regular")
+    turn, behind = _behind(ratio, mach, slope)
+    sin_squared, cot = _largest(ratio, behind)
+    ends = _line_of_sound(behind), 1 / cot
+
+    def enough(t):
+        """The second shock leaning at this slope turns the gas at least this far."""
+        return _turn(ratio, behind, t**2 / (1 + t**2), 1 / t) >= turn
+
+    return _bisect(enough, ends[0], ends[1], 60)
+
+
+def _regular(ratio, mach, slope, reflected):
+    """The first shock leans steeper than sound, and so does the second to the gas behind it."""
+    if not _steep(ratio, mach, slope):
+        return False
+    behind = _quick(ratio, mach**2, slope)[1]
+    return behind > 1 and reflected > 0 and _leans(behind, reflected)
+
+
+@law(when=_regular)
+def regular_reflection(ratio, mach, slope, reflected):
+    """Two shocks turn the gas back along the wall: the second turn undoes the first.
+
+    The first shock leans at `slope` to the flow, and the second at `reflected` to the gas that
+    has crossed the first. Each turns the gas by the theta-beta-Mach relation. It holds for
+    straight shocks in steady flow, and for gas that is still supersonic behind the first shock.
+    """
+    turn, behind = _quick(ratio, mach**2, slope)
+    return agrees(_quick(ratio, behind, reflected)[0], turn)
+
+
+def _stem_pressure(ratio, mach, slope):
+    """Whether the pressure after two shocks is at least that behind a normal shock."""
+    turn, behind = _behind(ratio, mach, slope)
+    second = reflected_slope(ratio, mach, slope)
+    first = _squeeze(ratio, mach**2 * slope**2 / (1 + slope**2))[0]
+    last = _squeeze(ratio, behind * second**2 / (1 + second**2))[0]
+    return first * last >= _squeeze(ratio, mach**2)[0]
+
+
+def _can_reflect(ratio, mach, slope):
+    """The shock is steeper than sound, and a regular reflection is possible, as in the criterion of detachment."""
+    return _steep(ratio, mach, slope) and _can_turn_back(ratio, mach, slope)
+
+
+@law(when=_can_reflect)
+def von_neumann_criterion(ratio, mach, slope):
+    """A Mach stem can form only if the pressure after two shocks is at least that of a normal shock.
+
+    The stem is a normal shock to the flow. It joins the gas behind it to that behind the reflected
+    shock at a triple point, and there the pressures must be equal. Below this lean, no stem can
+    form. It holds for straight shocks in steady flow, and where regular reflection is possible,
+    that is, where the criterion of detachment holds.
+    """
+    return _stem_pressure(ratio, mach, slope)
+
+
+def kind_of_reflection(ratio, mach, slope):
+    """Say if the reflection is "regular", "either" regular or with a Mach stem, or "Mach"."""
+    if not _can_turn_back(ratio, mach, slope):
+        return "Mach"
+    return "either" if _stem_pressure(ratio, mach, slope) else "regular"
+
+
+def _in_the_wedge(ratio, mach, steps, holds):
+    """Slope of the shock where `holds` turns from False to True, between sound and a square front."""
+    return _bisect(holds, _line_of_sound(mach**2), exact(20), steps)
+
+
+def detachment_slope(ratio, mach):
+    """The steepest shock that can reflect regularly."""
+    _need_shock(ratio, mach)
+
+    def beyond(t):
+        """No regular reflection is possible for a shock this steep."""
+        return not _can_turn_back(ratio, mach, t)
+
+    return _in_the_wedge(ratio, mach, 45, beyond)
+
+
+def von_neumann_slope(ratio, mach):
+    """The flattest shock from which a Mach stem can grow, if there is one that can also reflect regularly."""
+    top = detachment_slope(ratio, mach)
+    low = _line_of_sound(mach**2) * exact("1.0001")
+
+    def stem(t):
+        """A Mach stem is possible."""
+        return _stem_pressure(ratio, mach, t)
+
+    if not stem(top * exact("0.999999")):
+        raise ChemError(f"at Mach {mach} no shock both reflects regularly and can form a Mach stem")
+    return _bisect(stem, low, top * exact("0.999999"), 30)
