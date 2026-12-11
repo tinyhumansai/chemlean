@@ -327,7 +327,7 @@ def the_leaver_stays_away_from_both():
     done, size = True, _size(_s)
     with given(size > 0, *(d > 0 for d in _from_each)):
         for other, way, apart, sign in zip(
-            (_m2, _m1), _to_each, _from_each, (1, -1), strict=True
+            (_m2, _m1), _to_each, _from_each, (-1, 1), strict=True
         ):
             along = [sign * x for x in _s]
             done = done and _adds_up(
@@ -345,3 +345,153 @@ def a_larger_square_is_of_a_larger_length():
     one, two = unknown("d + r", "m", above=0), unknown("R", "m", above=0)
     with given(one**2 >= two**2):
         return show(one >= two)
+
+
+# Now the same as plain numbers, of which the facts above are known.
+
+_pull = unknown("G M", "m^3 s^-2", above=0)
+_inner = unknown("G m1 m2", "kg m^3 s^-2", above=0)
+_outer = unknown("G m3 (m1 + m2)", "kg m^3 s^-2", above=0)
+_share = unknown("n", "kg", above=0)
+_energy = unknown("E", "kg m^2 s^-2")
+_out, _speed, _gain = unknown("R", "m"), unknown("v", "m/s"), unknown("a", "m/s^2")
+_gain_rate = unknown("a'", "m/s^3")
+_within, _within_rate = unknown("r", "m"), unknown("r'", "m/s")
+_gap, _gap_rate = unknown("e", "m"), unknown("e'", "m/s")
+_reach, _first = unknown("A", "m", above=0), unknown("R at the start", "m", above=0)
+_least = unknown("w", "m/s", above=0)
+
+_thrown_case = [
+    _pull == quantity("1 m^3 s^-2"),
+    _inner == quantity("20 kg m^3 s^-2"),
+    _outer == quantity("1 kg m^3 s^-2"),
+    _share == quantity("1 kg"),
+    _energy == quantity("-15 kg m^2 s^-2"),
+    _out == quantity("20 m"),
+    _speed == quantity("3 m/s"),
+    _gain == quantity("0 m/s^2"),
+    _gain_rate == quantity("0 m/s^3"),
+    _within == quantity("1 m"),
+    _within_rate == quantity("0 m/s"),
+    _gap == quantity("19 m"),
+    _gap_rate == quantity("0 m/s"),
+    _reach == quantity("2 m"),
+    _first == quantity("20 m"),
+    _least == quantity("1 m/s"),
+]
+
+
+def _kept(speed, pull, room):
+    """The `kept` of `least_speed`: the square of the speed that it gives back."""
+    return speed**2 - 2 * pull / room
+
+
+def _bound(kept, total, outer, share, room):
+    """The `bound` of `least_speed`, which is the K of its docstring."""
+    return share * kept / 2 - outer / room - total
+
+
+@theorem
+def thrown_out_lasts():
+    """If `least_speed` gives w at some moment, then r < A < R and R' > 0 at every later one.
+
+    And R'^2 - 2 G M / (R - A) never falls below w^2. What is given and what is to be true at the
+    start are the tests of `least_speed`, see `the_tests_of_least_speed_are_enough`. What holds at
+    every moment are the three facts above, and r > 0: the pair has not met.
+    """
+    with given(_first > _reach, _out > _reach, _gap > 0, _within > 0, example=_thrown_case):
+        room = _out - _reach
+        bound = _bound(_least**2, _energy, _outer, _share, _first - _reach)
+        with given(bound > _inner / _reach, example=_thrown_case):
+            return lasts(
+                [
+                    *[(_out, _speed), (_speed, _gain), (_gain, _gain_rate)],
+                    *[(_within, _within_rate), (_gap, _gap_rate)],
+                ],
+                always=[_out > _reach, _speed > 0, _within < _reach],
+                never_falls=[_out >= _first, _kept(_speed, _pull, room) >= _least**2],
+                throughout=[
+                    _within > 0,
+                    _triangle(_out, _within, _gap) >= 0,
+                    _slowing(_gain, _gap, _pull) >= 0,
+                    _binding(_within, _speed, _gap, _energy, _inner, _outer, _share) >= 0,
+                ],
+                using=[
+                    _gap >= room,
+                    _pull / room**2 >= _pull / _gap**2,
+                    _gain + _pull / room**2 >= 0,
+                    _speed**2 >= _least**2,
+                    _share * _speed**2 >= _share * _least**2,
+                    _outer / (_first - _reach) >= _outer / _gap,
+                    _inner / _within > _inner / _reach,
+                ],
+                example=_thrown_case,
+            )
+
+
+@theorem
+def the_leaver_is_faster_than_w_and_never_collides():
+    """While `thrown_out_lasts` holds, R' > w, and both of the pair are over R(0) - A away."""
+    with given(_out > _reach, _speed > 0, _within < _reach, _out >= _first):
+        with given(_kept(_speed, _pull, _out - _reach) >= _least**2, example=_thrown_case):
+            faster = show(_speed > _least, using=[_pull / (_out - _reach) > 0])
+        with given(_triangle(_out, _within, _gap) >= 0, example=_thrown_case):
+            return faster and show(_gap > _first - _reach)
+
+
+@theorem
+def the_leaver_gets_further_at_least_at_w():
+    """R >= R(0) + w t at every later time t, as R' > w all the while."""
+    return lasts(
+        [(_clock, exact(1)), (_out, _speed), (_speed, _gain)],
+        always=[],
+        never_falls=[_out >= _first + _least * _clock],
+        throughout=[_speed > _least],
+    )
+
+
+@theorem
+def the_tests_of_least_speed_are_enough():
+    """They imply what `thrown_out_lasts` is given, with A = R / 8, R / 4, or R / 2, and w^2 = kept.
+
+    The code tests r < A, R' > 0, kept > 0, bound > 0, and G m1 m2 / bound < A, each for the worst
+    ends of its bounds. So they are true of the true numbers, if those are inside.
+    """
+    bound = unknown("K", "kg m^2 s^-2", above=0)
+    with given(_inner / bound < _reach):
+        enough = show(bound > _inner / _reach)
+    return enough and all(show(_first > _first / part) for part in (8, 4, 2))
+
+
+_sun = quantity("1 m^3 kg^-1 s^-2")  # Strong enough for small things to circle in seconds.
+
+
+def _start(*rows):
+    metre, pace, weight = quantity("1 m"), quantity("1 m/s"), quantity("1 kg")
+    return [
+        _fates.body(exact(m) * weight, [exact(x) * metre for x in p], [exact(v) * pace for v in q])
+        for m, p, q in rows
+    ]
+
+
+@theorem
+def least_speed_works_out_these_formulas():
+    """It gives the root of `_kept` for one start. For all of them, read it next to `_kept`.
+
+    A pair of masses 1 and 2 is 1 m wide. The third is 30 m from its centre and leaves at 2 m/s.
+    """
+    start = _start(
+        ("1", ("-2/3", 0, 0), (0, "-1", 0)),
+        ("2", ("1/3", 0, 0), (0, "1/2", 0)),
+        ("1/2", (18, 24, 0), ("6/5", "8/5", 0)),
+    )
+    far, speed, pull = quantity("30 m"), quantity("2 m/s"), _sun * quantity("7/2 kg")
+    inner, outer = _sun * quantity("2 kg^2"), _sun * quantity("3/2 kg^2")
+    share, room = quantity("3/7 kg"), far - far / 8
+    kept = _kept(speed, pull, room)
+    bound = _bound(kept, _fates.energy(start, _sun), outer, share, room)
+    return (
+        bound > 0 * bound
+        and inner / bound < far / 8
+        and agrees(_fates.least_speed(start, _sun, 2), sqrt(kept))
+    )
