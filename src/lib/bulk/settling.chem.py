@@ -92,7 +92,7 @@ def spreading_cloud(s, D, omega, start):
 
 
 def _buoyant(mass, s, D, v, rho, T):
-    """The spread and the temperature are above zero, and the particle is not as dense as the liquid."""
+    """The spread and temperature are above zero, and the particle is not as dense as the liquid."""
     return D > 0 * D and T > 0 * T and v * rho != 1
 
 
@@ -177,8 +177,9 @@ def _distance_by_cells(s, D, omega, meniscus, bottom, time):
     that spreading takes to cross a slice, and keeps every one of them (the whole number of
     particles is the same at the end). The plateau is the amount per volume where, walking in
     from the bottom (where particles pile up), it stops falling by a millionth from one slice to
-    the next. The boundary is where the amount per volume first reaches half of it, read linearly between the centres of two slices. Nothing in it
-    knows that the boundary moves as exp(s w^2 t). The answer is the distance from the meniscus.
+    the next. The boundary is where the amount per volume first reaches half of it, read linearly
+    between the centres of two slices. Nothing in it knows that the boundary moves as
+    exp(s w^2 t). The answer is the distance from the meniscus.
     """
     _exact_only(s, D, omega, meniscus, bottom, time)
     width = (bottom - meniscus) / _CELLS
@@ -320,7 +321,8 @@ def measured_s_and_d_give_the_mass_of_haemoglobin():
     """The mass from s and D is the mass from the structure.
 
     The mass of 64.6 kg/mol is from the amino acids, and s and D are from the cell. It comes out
-    62.7 kg/mol, 3% under. `s` was quoted by Erickson without an error, so its bound of 2% is a guess
+    62.7 kg/mol, 3% under. `s` was quoted by Erickson without an error, so its bound of 2% is a
+    guess
     that covers the other value, 4.31 S.
     """
     return svedberg_equation(
@@ -514,7 +516,7 @@ def _bounded(s, D, omega, time):
 
 @theorem
 def the_boundary_sinks_as_exp_s_w_squared_t_to_the_edges_of_its_range():
-    """Six cases at the edges of the range (narrow cells, long spins, short ones) are within 0.5%."""
+    """Six cases at the edges of the range (narrow cells, long and short spins) are within 0.5%."""
     edge = [
         _bounded("3 ps", "1.7e-10 m^2/s", "5000 s^-1", "900 s"),
         _bounded("3 ps", "1.7e-10 m^2/s", "5000 s^-1", "600 s"),
