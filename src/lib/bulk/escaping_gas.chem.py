@@ -71,8 +71,8 @@ def _free(density, area, mass, size, temperature, *more):
     return _is_free(density, area, size)
 
 
-def _free_pair(gas1, gas2, density, area, temperature):
-    """Each gas has a mean free path over 10 times the width of the hole (Knudsen number over 10)."""
+def _free_pair(gas1, gas2, density, area, temperature, *more):
+    """Each gas has a mean free path over 10 times the hole's width (Knudsen number over 10)."""
     return _is_free(density, area, gas1.size) and _is_free(density, area, gas2.size)
 
 
@@ -419,7 +419,8 @@ def diffusion_through_nitrogen_is_not_graham_s_effusion():
     """In nitrogen, helium diffuses 3.7 times as fast as argon, and Graham's rule says 3.2.
 
     Neon against argon is 1.7 against 1.4. Both are above the rule, by 17% and 19%, though the
-    bounds of these ratios are up to 10%. Argon against krypton is 1.28 against 1.45, 12% below it. Between
+    bounds of these ratios are up to 10%. Argon against krypton is 1.28 against 1.45, 12% below
+    it. Between
     molecules of equal size, the theory of collisions would give 2.2 for helium against argon,
     which is worse. Sizes differ, so no rule of mass alone is right for diffusion. For a gas in
     a pore narrower than its free path, diffusion is effusion, and Graham's rule holds there.
