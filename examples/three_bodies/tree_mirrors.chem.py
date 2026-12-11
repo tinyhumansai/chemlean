@@ -397,7 +397,8 @@ def the_motion_goes_on():
     """
     return sorry(
         "for gravity, a solution that is defined for a time can be taken further, unless "
-        "two bodies         "come together or one goes to infinity in finite time; for three bodies, that is a theorem "
+        "two bodies come together or one goes to infinity in finite time; for three bodies, "
+        "that is a theorem "
         "(Painleve), but the prover has no words for equations of motion"
     )
 
