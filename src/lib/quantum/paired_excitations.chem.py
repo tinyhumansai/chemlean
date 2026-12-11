@@ -8,6 +8,8 @@ pushing condensate with E = sqrt(e (e + 2 g n)): sound at small momentum, free a
 fermions have E = sqrt(xi^2 + gap^2) (Bogoliubov and Valatin).
 """
 
+from numbers import Rational as _Rational
+
 from chemlean import *
 
 _cold = use("cold_atoms")
@@ -45,7 +47,7 @@ def _must_be_numbers(**values):
     """The mix and energies of the pair matrix are plain numbers, not units or truth values."""
     plain = quantity("1").dimension
     for name, x in values.items():
-        ok = (isinstance(x, int) and not isinstance(x, bool)) or (
+        ok = (isinstance(x, _Rational) and not isinstance(x, bool)) or (
             isinstance(x, Quantity) and x.dimension == plain
         )
         if not ok:
