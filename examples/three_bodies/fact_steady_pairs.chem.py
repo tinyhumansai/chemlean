@@ -61,7 +61,7 @@ _r, _dr = unknown("r", "m", above=0), unknown("r'", "m/s")
 _arrow = [unknown(f"X{k}", "m") for k in "xyz"]
 _pace = [unknown(f"V{k}", "m/s") for k in "xyz"]
 _drift = [unknown(f"Y{k}", "m/s") for k in "xyz"]
-_dot, _gain = unknown("X.Y", "m^2/s"), unknown("r' - r/t", "m/s")
+_gain = unknown("gain", "m/s")
 _drift2 = unknown("|Y|^2", "m^2 s^-2")
 
 
@@ -92,18 +92,9 @@ def a_length_gains_on_the_time_along_its_arrow():
 
 @theorem
 def a_length_gains_at_most_as_fast_as_its_arrow_drifts():
-    """(r' - r / t)^2 <= |Y|^2 for Y = V - X / t, from the two theorems above."""
-    with given(
-        _r * _gain == _dot,
-        _dot**2 <= _r**2 * _drift2,
-        example=[
-            _r == quantity("1 m"),
-            _gain == quantity("0 m/s"),
-            _dot == quantity("0 m^2/s"),
-            _drift2 == quantity("0 m^2 s^-2"),
-        ],
-    ):
-        return show(_gain**2 <= _drift2, using=[_r**2 * _gain**2 <= _r**2 * _drift2])
+    """(r' - r / t)^2 <= |Y|^2 for Y = V - X / t, as r (r' - r / t) = X.Y, by the two above."""
+    with given((_r * _gain) ** 2 <= _r**2 * _drift2):
+        return show(_gain**2 <= _drift2)
 
 
 @theorem
@@ -169,7 +160,7 @@ def the_pair_moves_by_at_most_the_pull_and_P0():
 
 @theorem
 def the_same_in_pure_numbers():
-    """q^2 N^2 <= G1 / q^2 + G2 / w2 + G3 / w3 + G0. Nothing is near or far here: it always holds."""
+    """q^2 N^2 <= G1 / q^2 + G2 / w2 + G3 / w3 + G0. It holds near or far."""
     inside = sum(g / w for g, w in zip(_parts, (_q**2, _w2, _w3), strict=True))
     with given(_z >= 1, _moving <= _pull + _p0 / _time**2):
         return show(
