@@ -12,11 +12,13 @@ body that leaves two that are bound to each other. What was missing:
 
 **Why each is found some day.** Far apart, gravity is weak, and what it can still take adds up to
 less and less. Each test compares that with what there is to spare. So when the motion has something
-to spare, the test says yes from some time on: see the theorems `..._is_found_some_day`.
+to spare, the test says yes from some time on: see the theorems that end in `found_some_day`.
 
 **What is joined by hand,** by reading: that the code computes these formulas, and that the facts in
 `throughout` are Newton's gravity, for which each docstring gives the few lines that it takes.
 """
+
+from fractions import Fraction
 
 from chemlean import *
 
@@ -424,3 +426,134 @@ def the_square_of_r_r_is_what_is_said():
     return show(_dot(x, v) ** 2 == _dot(x, x) * _dot(v, v) - turn) and show(
         r**2 * pace == 2 * h * r**2 + 2 * _hold * r
     )
+
+
+# --- 4. Each test says yes some day, if there is something to spare. ---
+
+
+@theorem
+def three_that_part_are_found_some_day():
+    """If each distance grows at b or more, and is b t / 2 or more, `all_part` says yes in the end.
+
+    The three lengths grow as a straight line in time, with three speeds above 0, so some b will do
+    for all from some time on. Then w = s / 2 is at least b / 2, and w r at least b^2 t / 4. With C
+    for the sum of the three pulls, what is lost is at most 4 C / (b^2 t). From t = 8 C / b^3 on it
+    is below w.
+    """
+    b, t, c = (
+        unknown("b", "m/s", above=0),
+        unknown("t", "s", above=0),
+        unknown("C", "m^3 s^-2", above=0),
+    )
+    with given(b**3 * t > 8 * c):
+        return show(b / 2 - 4 * c / (b**2 * t) > 0)
+
+
+@theorem
+def a_leaver_of_a_loose_pair_is_found_some_day():
+    """If the pair has no speed to spare, `leaves_a_loose_pair` says yes in the end.
+
+    The leaver tends to a speed V, which is 1 here, as all speeds can be measured by it. The pair
+    grows slower than time, and slows down to nothing. So E = n / 2 exactly. Take w = R' (1 - e)
+    with e = (m / (m + n)) / 32, which is k = 5 in the test. From some time on R' is within e / 4 of
+    1, and for A = R / 64 the pull G m1 m2 / A is at most m / 128, and r < A.
+
+    Then B is at most m / 24, so u^2 is below w^2 / 4, and w / (w - u) below 2. And R'^2 - w^2 is at
+    least e, while 4 G M / (R - A) falls below that.
+    """
+    m, n = unknown("m", above=0), unknown("n", above=0)
+    e, speed = unknown("e", above=0), unknown("R'", above=0)
+    w = speed * (1 - e)
+    with given(e <= Fraction(1, 32), speed >= 1 - e / 4, speed <= 1 + e / 4):
+        slow = show(speed * (1 - e) >= 1 - 5 * e / 4)
+        low = show(w**2 >= 1 - 5 * e / 2, using=[speed * (1 - e) >= 1 - 5 * e / 4])
+        some = show(speed**2 - w**2 >= e, using=[speed**2 >= 1 - e / 2, 2 - e >= Fraction(63, 32)])
+    with given(32 * e * (m + n) <= m, w**2 >= 1 - 5 * e / 2):
+        spare = show(n / 2 - n * w**2 / 2 <= m / 24, using=[n * w**2 >= n * (1 - 5 * e / 2)])
+    spread, square = unknown("u^2"), unknown("w^2")
+    with given(m * spread <= 2 * (m / 24 + m / 128), e <= Fraction(1, 32), square >= 1 - 5 * e / 2):
+        held = show(spread < square / 4, using=[spread <= Fraction(19, 192)])
+    return slow and low and some and spare and held
+
+
+@theorem
+def what_a_far_leaver_can_still_do_is_as_small_as_asked():
+    """G m3 A^2 / (w L^2) is below any margin above 0 once L is great enough. So is the other one.
+
+    So p and q come as near to c and h as asked. With one A and one w for ever, which the first yes
+    of `leaves_sooner` gives, c and h tend to two numbers, and the test of `never_this_near` to
+    2 h d^2 + 2 g d < c^2 for those. If that is true, it has something to spare, and is found.
+    """
+    size, margin = unknown("G m3 A^2 / w", above=0), unknown("margin", above=0)
+    room = unknown("L", above=0)
+    with given(room >= 1, room * margin > size):
+        return show(size / room**2 < margin, using=[room**2 * margin >= room * margin])
+
+
+# --- 5. Some starts. ---
+
+_m, _s, _kg = quantity("1 m"), quantity("1 s"), quantity("1 kg")
+_G = quantity("1 m^3 kg^-1 s^-2")
+
+
+def _start(*rows):
+    return [
+        _fates.body(
+            exact(mass) * _kg, [exact(x) * _m for x in place], [exact(v) * _m / _s for v in pace]
+        )
+        for mass, place, pace in rows
+    ]
+
+
+@theorem
+def three_fast_ones_part_and_slow_ones_may_not():
+    """Corners of a triangle 10 m wide, outward at 2 m/s or at 1/2 m/s, or inward."""
+
+    def corners(v):
+        return _start((1, (0, 10), (0, v)), (1, (9, -5), (v, -v / 2)), (1, (-9, -5), (-v, -v / 2)))
+
+    found = all_part(corners(exact(2)), _G)
+    return (
+        found is not None
+        and min(x.least for x in found) > 1
+        and all_part(corners(exact("1/2")), _G) is None
+        and all_part(corners(exact(-2)), _G) is None
+    )
+
+
+def _loose_pair(v, pace):
+    """Two of mass 1 that part with a speed of `pace`, 10 m apart, and one at 5000 m, at v."""
+    return _start((1, (0, -5), (0, -pace / 2)), (1, (0, 5), (0, pace / 2)), (1, (5000, 0), (v, 0)))
+
+
+@theorem
+def a_loose_pair_is_outrun_only_by_a_fast_one():
+    """2 / 10 = v^2 / 4 is a pair with no speed to spare, so v is about 0.632. Here it has 0.633.
+
+    `leaves_sooner` wants a pair that is bound, and finds nothing. At 1/10 m/s the third is too slow
+    for either.
+    """
+
+    def ask(v, test):
+        bodies = _loose_pair(exact(v), exact("0.633"))
+        return test(bodies, _G, 2, _fates.energy(bodies, _G))
+
+    return (
+        ask(3, leaves_a_loose_pair) is not None
+        and ask(3, _sooner.leaves_sooner) is None
+        and ask("1/10", leaves_a_loose_pair) is None
+    )
+
+
+@theorem
+def the_pair_that_is_left_is_judged_by_its_nearest_point():
+    """Two of mass 1 at 1 m and 1 m/s across: e = 1/2, so they come as near as 1/3 m.
+
+    With a third at 1000 m they never come within 0.33 m, and that is found. For 0.34 m it is not.
+    """
+    bodies = _start(
+        (1, (0, "-1/2"), ("-1/2", 0)), (1, (0, "1/2"), ("1/2", 0)), (1, (1000, 0), (3, 0))
+    )
+    total = _fates.energy(bodies, _G)
+    ask = lambda size: never_this_near(bodies, _G, 2, exact(size) * _m, total)  # noqa: E731
+    return ask("0.33") is not None and ask("0.34") is None

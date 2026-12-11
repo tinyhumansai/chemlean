@@ -1,0 +1,226 @@
+"""The general theorem: what one method can say of any three bodies, from any exact start.
+
+Take any three masses above 0, any places apart from each other, and any velocities, in up to three
+directions, as exact fractions. Take any strength of gravity, and any size d at which two bodies
+hit. `what_happens_to` of `any_start.chem.py` is the method. Then:
+
+1. **By any time, an answer.** For every start and every time T it ends, and what it says is true:
+   two hit, one leaves, all part, they stay, or all are still together at T.
+2. **Above zero energy, for ever.** If the energy is above 0 it ends with no T at all. It says which
+   one leaves for good, or that all three part, or that two hit. If it is also asked whether two
+   hit later, it still ends, unless those two part with exactly no speed to spare.
+3. **Whenever it can be seen.** At any energy it ends with no T if two ever hit, or if one leaves
+   with speed to spare and leaves two that are bound.
+4. **What is left.** With no T, and energy of 0 or below, it goes on for ever only if no two ever
+   hit and no one leaves with speed to spare. Then, by a theorem of Chazy, the three stay within
+   some size, or one leaves with exactly no speed to spare, or one swings out farther and farther
+   and comes back each time. At an energy of exactly 0, all three part with no speed to spare.
+   `stay` finds some of the first kind.
+
+So the fate of every start is either given, or is one of the kinds in 4. **Whether a method can tell
+those apart from a start is open**, and not only here (note 5). That is the one place
+where this theorem stops.
+
+    uv run chemlean --sorries examples/three_bodies/general_theorem.chem.py
+
+lists what is not shown. Each is a fact from a textbook, but for the one in
+`what_is_left_is_open`. How the theorems of other files join here was checked by reading.
+"""
+
+from chemlean import *
+
+_parting = use("for_ever_parting")
+_settled = use("settled_by_proof")
+_sooner = use("tree_escapes_sooner")
+
+
+# --- 1. By any time, an answer. ---
+
+
+@theorem
+def what_is_final_is_true():
+    """`part` and `leaves`, with and without `final`, last for ever, in every case.
+
+    - `part`: `distances_that_outrun_gravity_grow_for_ever`. All distances grow, so none is hit.
+    - `leaves`, two bound: `the_sooner_tests_last`. The leaver keeps w, and the two stay within A.
+    - `leaves`, two loose: `a_leaver_outruns_a_loose_pair_for_ever`, with the cover below it.
+    - `leaves` and final: `a_pair_with_this_much_spin_is_never_d_apart`.
+
+    The last three hold until the two hit. In the last one they never do.
+    """
+    return (
+        _parting.distances_that_outrun_gravity_grow_for_ever()
+        and _sooner.the_sooner_tests_last()
+        and _parting.the_cover_outgrows_the_pair()
+        and _parting.the_energy_leaves_the_pair_at_most_B()
+        and _parting.a_leaver_that_outruns_the_cover_gains_on_it()
+        and _parting.a_leaver_outruns_a_loose_pair_for_ever()
+        and _parting.the_spin_and_energy_of_the_pair_settle()
+        and _parting.the_square_of_r_r_is_what_is_said()
+        and _parting.a_pair_with_this_much_spin_is_never_d_apart()
+    )
+
+
+@theorem
+def by_any_time_there_is_an_answer():
+    """For every exact start and time T the method ends, and what it says is true.
+
+    `settled_by_proof.every_start_is_settled` is this for A, B, and C. The method here takes the
+    same steps, and stops at the same hits and at the same time. More tests are asked, and none of
+    them can keep it from going on. Each is true for ever when it says yes, by the theorem before.
+    """
+    return _settled.every_start_is_settled() and what_is_final_is_true()
+
+
+# --- 2. Above zero energy, for ever. ---
+
+
+@theorem
+def above_zero_energy_someone_leaves():
+    """With E > 0 and no hit, the motion is one of three kinds. Each has a body with speed to spare.
+
+    1. All three distances grow as a speed above 0 times the time.
+    2. One leaves with a speed above 0, and the other two stay within some size of each other.
+    3. One leaves with a speed above 0, and the other two part with a speed that tends to 0.
+
+    The size of the three grows at least as fast as time: I'' is T + E for I, the sum of
+    n_ij r_ij^2 / 2 over pairs, and T is at least 0. So I'' is at least E, which is shown here from
+    I'' = 2 T - U and E = T - U.
+    """
+    moving, pull, energy = (unknown(x, "kg m^2 s^-2") for x in ("T", "U", "E"))
+    with given(moving >= 0, pull >= 0, energy > 0, energy == moving - pull):
+        grows = show(2 * moving - pull >= energy)
+    return grows and sorry(
+        "textbook: J. Chazy, Ann. Sci. Ecole Norm. Sup. 39 (1922) 29-130, the final motions of"
+        " three bodies; and C. Marchal and D. G. Saari, J. Differential Equations 20 (1976)"
+        " 150-186: without a collision, each place is A t + O(t^(2/3)) unless the size grows"
+        " faster than time, which three bodies cannot do without a collision"
+    )
+
+
+@theorem
+def each_kind_of_leaving_is_found():
+    """One test for each kind, and each says yes from some time on, if two do not hit before.
+
+    1. `all_part`, by `three_that_part_are_found_some_day`.
+    2. `leaves_sooner`, as it says yes wherever `least_speed` does, and that is found by
+       `for_ever_escapes.every_clean_escape_is_found`. Here the two that stay are the nearest by
+       far, so `loner` names the right one.
+    3. `leaves_a_loose_pair`, by `a_leaver_of_a_loose_pair_is_found_some_day`. `loner` names it, as
+       the two grow apart slower than time.
+
+    They are strict inequalities with something to spare, so tight enough bounds show them. And
+    the bounds get as tight as asked at any one time, by `enough_bits_keep_every_error_below...`.
+    A run with too few bits stops for lack of them, and the next has more.
+    """
+    return (
+        _parting.three_that_part_are_found_some_day()
+        and _parting.a_leaver_of_a_loose_pair_is_found_some_day()
+        and _sooner.the_old_test_says_yes_only_where_the_new_one_does()
+        and _settled.enough_bits_keep_every_error_below_any_margin()
+    )
+
+
+@theorem
+def a_later_hit_is_decided_too():
+    """Once one has left two that are bound, it is found whether they ever come within d.
+
+    Their energy h and spin c tend to two numbers, by `what_a_far_leaver_can_still_do...`, with
+    h < 0 in the end. So their nearest point of each turn tends to a distance q.
+
+    - If q > d, then 2 h d^2 + 2 g d < c^2 in the end, as d is nearer than the nearest. That is
+      strict, so `never_this_near` says yes some day.
+    - If q <= d, then in some turn they come within d (1 + 1/100), and the steps see it.
+
+    So there is no tie: the margin of the hit takes it. Below is the first of the two, for the
+    last orbit: with a e the distance from q to the middle, and q = a (1 - e), the test at d is
+    h (d - q) (d - Q) 2 < 0 with Q = a (1 + e), for d below q and h below 0.
+    """
+    level, d = unknown("-h", "m^2 s^-2", above=0), unknown("d", "m", above=0)
+    q, far = unknown("q", "m"), unknown("Q", "m")
+    hold, square = level * (q + far), 2 * level * q * far  # g and c^2, from the two ends
+    with given(q > d, far >= q):
+        nearer = show(-2 * level * d**2 + 2 * hold * d < square, using=[(q - d) * (far - d) > 0])
+    return (
+        nearer
+        and _parting.what_a_far_leaver_can_still_do_is_as_small_as_asked()
+        and sorry(
+            "textbook: two bound bodies under a push that fades, with a finite sum over all time,"
+            " turn for ever on ellipses that tend to one, and pass the nearest point each turn"
+        )
+    )
+
+
+@theorem
+def above_zero_energy_the_method_ends():
+    """E > 0: with `first` it ends for every start. Without, for all but kind 3 of those above.
+
+    In kind 3 two part with exactly no speed to spare. Then no moment shows that they never turn
+    back. Who leaves is known there too. If two hit, that is seen at once, by 1.
+    """
+    return (
+        above_zero_energy_someone_leaves()
+        and each_kind_of_leaving_is_found()
+        and a_later_hit_is_decided_too()
+        and by_any_time_there_is_an_answer()
+    )
+
+
+# --- 3 and 4. Any energy, and what is left. ---
+
+
+@theorem
+def a_hit_or_a_leaver_with_speed_to_spare_is_always_found():
+    """At any energy, for a leaver of two that are bound. It is the same as above, with no use of E.
+
+    A hit comes at some time. Take a T after it in `by_any_time_there_is_an_answer`.
+    """
+    return (
+        by_any_time_there_is_an_answer()
+        and each_kind_of_leaving_is_found()
+        and a_later_hit_is_decided_too()
+    )
+
+
+@theorem
+def what_goes_on_for_ever_is_one_of_three_kinds():
+    """No hit, and no one leaves with speed to spare. Then, for E < 0, it is one of these:
+
+    1. They stay within some size for ever.
+    2. One leaves, and its speed tends to 0.
+    3. One goes out farther than any size, and comes back each time (Sitnikov).
+
+    For E = 0 it is another one: all three part, and all speeds tend to 0.
+    """
+    return sorry(
+        "textbook: the theorem of Chazy (1922), as in V. I. Arnold, V. V. Kozlov, and A. I."
+        " Neishtadt, Mathematical Aspects of Classical and Celestial Mechanics, section 2.4"
+    )
+
+
+@theorem
+def what_is_left_is_open():
+    """Can a method tell these kinds apart, for each exact start? Nobody is known to know.
+
+    For the first kind, some starts are settled: those that `stay` finds, and those of
+    `for_ever_staying`, `for_ever_fence`, and `for_ever_fence_named`.
+    """
+    return sorry(
+        "open: a finite calculation that tells, for every exact start with energy of 0 or below,"
+        " whether the three stay within some size, or one leaves with no speed to spare, or one"
+        " swings out for ever"
+    )
+
+
+# --- The theorem. ---
+
+
+@theorem
+def the_general_theorem():
+    """Parts 1 to 4 of the top of this file. It does not need `what_is_left_is_open`."""
+    return (
+        by_any_time_there_is_an_answer()
+        and above_zero_energy_the_method_ends()
+        and a_hit_or_a_leaver_with_speed_to_spare_is_always_found()
+        and what_goes_on_for_ever_is_one_of_three_kinds()
+    )

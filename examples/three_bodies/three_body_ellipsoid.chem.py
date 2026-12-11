@@ -507,8 +507,8 @@ class _Run:
         pairs, speeds = self._expand(h)
         count = len(pairs[0].square)
         stiff, bend, pull_gap = self._bound_pulls(pairs, length * length)
-        # Coefficients 1 to count + 1 of the places are rounded down, and 1 to count of the
-        # velocities. Each is off by less than a unit, and so is its term in the rate, summed over
+        # Coefficients 1 to count + 1 of the places are rounded, and 1 to count of the velocities.
+        # Each is off by less than a unit, and so is its term in the rate, summed over
         # the step. `_shorten` adds one more unit at the start.
         unit = self.unit.scaled(-bits)
         # By how many bits the gap is above the rounding. `_expand` stops after some small orders.
@@ -1593,6 +1593,19 @@ def the_bounds_overlap_with_those_of_the_old_solver():
                 if not all(agrees(x, y, within=unit / 10**25) for x, y in pairs):
                     return False
     return True
+
+
+@theorem
+def steps_grow_as_the_bodies_part():
+    """Three that fly apart are past 10^6 s after 150 steps, as each step can be longer.
+
+    When the smallest numbers below 0 were rounded down to -1, steps stopped growing at about 200 s,
+    and 150 steps came to about 10^4 s.
+    """
+    run = _Run(_start((1, 0, 0, 0, 0), (1, 1, 0, 0, 3), (1, 0, 1, -3, 0)), _G, 160)
+    for _ in range(150):
+        run.step()
+    return run.clock() > 1000000 * quantity("1 s")
 
 
 @theorem

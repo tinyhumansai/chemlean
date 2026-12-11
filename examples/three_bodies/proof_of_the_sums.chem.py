@@ -33,16 +33,17 @@ def a_polynomial_is_at_most_the_sum_of_its_coefficients():
 
 @theorem
 def rounding_each_term_costs_a_unit_an_order():
-    """Each coefficient is rounded down by less than a unit. So n of them are off by n at most."""
+    """Each coefficient is off by less than a unit, up or down. So n are off by n at most."""
     gap, count, power = unknown("gap"), unknown("n"), unknown("t^k")
     cut = unknown("cut")
     with given(*_PART):
         return repeats(
             [(gap, gap + cut * power), (count, count + 1), (power, power * _t)],
             start=[(gap, 0), (count, 0), (power, 1)],
-            keeps=[gap >= 0, gap <= count, power >= 0, power <= 1],
+            keeps=[-count <= gap, gap <= count, power >= 0, power <= 1],
             new=[cut],
-            each=[cut >= 0, cut <= 1],
+            each=[cut >= -1, cut <= 1],
+            using=[cut * power <= power, -power <= cut * power],
         )
 
 

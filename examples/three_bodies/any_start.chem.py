@@ -1,47 +1,52 @@
 """Three bodies, from any exact start: one function that says what happens, and where they are.
 
-    what_happens_to(rows, time, size, strength) -> an answer, always
-    places_at(rows, time, size, within, strength) -> where the three are then, as near as asked
+    what_happens_to(rows, size) -> what becomes of them, for ever
+    what_happens_to(rows, size, time) -> what is known by that time. This always has an answer
+    places_at(rows, size, time, within) -> where the three are then, as near as asked
 
 A start is three rows of (mass, place, velocity), as exact numbers in kg, m, and m/s, in one, two,
 or three directions. The masses need not be alike, and nothing about the start has to be special.
 `size` is how near counts as a hit. Think of it as the size of the bodies.
 
-**The answer is the first of these that is found.** No start is without one.
-
 | Answer | What is proved | For how long |
 | --- | --- | --- |
 | `stay` | They stay within a distance of each other. No two are ever within `size`. | For ever. |
+| `part` | All three fly apart, and no two ever hit. | For ever. |
+| `leaves` | One, named, leaves for good. The other two stay near, and never hit. | For ever. |
 | `hit` | Two, named, come within `size` (give or take 1%), at the time given. | It happened. |
-| `leaves` | One, named, leaves for good. | For ever, unless the other two hit. |
 | `together` | No two came within `size`. Each distance at `time` has bounds. | Until `time`. |
 
-**`together` says nothing of what comes after `time`.** It is the one answer that a longer time can
-change. `then` has what the exact questions of `the_tree.chem.py` say of for ever, and for most
-starts that is nothing. A general method without a time is not known, for this or any other
-program, and whether there can be one is open (note 5). So this is not a formula for the fate of
-every start. It is a complete method for every start *and every time*.
+The first four are final, and say so in `final`. A `leaves` can also come without that, if the time
+is over before it is known whether the other two hit.
 
-**How it works.** It joins two programs, and adds no test of its own:
+**Without a time** it goes on until the answer is final. For a start with energy above 0 that comes
+some day, but for one rare case. For one below 0 it comes if two hit, or if one leaves with speed to
+spare. A start that does neither, and that the exact questions do not know, is followed for ever.
+`general_theorem.chem.py` says this in full. Give a `budget` if you cannot wait.
+
+**With a time** an answer always comes. `together` is the one that a longer time can change. `then`
+has what the exact questions of `the_tree.chem.py` say of for ever, and often that is nothing.
+
+**How it works.**
 
 1. The questions that need no run: those of `the_tree.chem.py` but number 6. They find `stay` for
    a mirror with spin and for a shape that never changes, if `size` is below the least distance
    that they ever have. For a mirror that least is c^2 / (G m^2 (m + 4 m3)), from
    `for_ever_after.with_energy_below_zero_the_two_stay_between_these`, or half of it for the third.
-2. `settled_by.chem.py`, which follows the motion and gives `hit`, `leaves`, or `together`.
-   `settled_by_proof.chem.py` shows that one of them always comes, and is true.
+2. The steps of `settled_by.chem.py`, which miss no moment at which two are within `size`.
+3. Every 4 steps, the tests of `for_ever_parting.chem.py` and `leaves_sooner`.
 
-`places_at` follows the motion in the same way, but goes on after a body has left. It ends at
-`time`, or at a hit. If its bounds are wider than `within`, it starts over with more bits.
+`places_at` takes the same steps, and goes on after a body has left. It ends at `time`, or at a hit.
+If its bounds are wider than `within`, it starts over with more bits.
 
 **What it leaves out.** The start and G are exact. One that was measured is refused, as many fates
 fit it. Bodies are points with a size at which they hit, with no spin of their own, and gravity is
 that of Newton. Nothing is said after a hit. The time is rounded down by less than 2^-64 of itself,
 and the answer gives the time that it speaks of. There is no limit on how long it takes. It grows
-with the time asked, and with how much the start magnifies small errors.
+with the time, with how near two bodies circle, and with how much the start magnifies small errors.
 
-**What is joined by hand,** by reading: that the two programs are asked about one start, and that
-`size` means the same in both. What they rest on is said in their own files.
+**What is joined by hand,** by reading: that the tests are asked about the bounds that the steps
+give, and that `size` means the same everywhere. What they rest on is said in their own files.
 """
 
 from fractions import Fraction
@@ -287,6 +292,9 @@ _mirror = (
     (1, (0, 0, 1), (0, 0, 0)),
 )
 _line = ((1, (-1, 0), (0, -1)), (1, (0, 0), (0, 0)), (1, (1, 0), (0, 1)))
+_fast = ((1, (0, 0), (0, 0)), (1, (1, 0), (0, 3)), (1, (0, 1), (-3, 0)))
+# A pair that comes near once a turn, and starts far apart, with a third that leaves at once.
+_late = ((1, (0, -1), ("-6/25", 0)), (1, (0, 1), ("6/25", 0)), ("1/10", (40, 0), (3, 0)))
 _round = _G * Fraction(4, 5)  # With this strength, `_line` turns as one, in a circle.
 
 
@@ -336,10 +344,11 @@ def some_number_of_bits_is_enough_for_any_accuracy():
 @theorem
 def an_ordinary_start_gets_an_answer_and_places():
     """Three unlike masses, in all directions: together at 10 s, and where, to 1e-12 m."""
-    got = what_happens_to(_uneven, 10, "1/100")
-    state = places_at(_uneven, 10, "1/100", "1e-12")
+    got = what_happens_to(_uneven, "1/100", 10)
+    state = places_at(_uneven, "1/100", 10, "1e-12")
     return (
         got.kind == "together"
+        and not got.final
         and state.pair is None
         and all(x.most - x.least <= Fraction(2, 10**12) for b in state.bodies for x in b.place)
         and all(
@@ -351,25 +360,57 @@ def an_ordinary_start_gets_an_answer_and_places():
 
 @theorem
 def a_body_that_leaves_is_followed_after_that():
-    """The visitor leaves for good at about 4 s. Its place at 20 s is found all the same."""
-    got = what_happens_to(_visitor, 20, "1/100")
-    state = places_at(_visitor, 20, "1/100", "1/1000000")
+    """The visitor leaves for good at about 4 s. Its place at 20 s is found all the same.
+
+    The pair that it leaves never comes within 1/100 m, and stays within the size that is given.
+    """
+    got = what_happens_to(_visitor, "1/100")
+    state = places_at(_visitor, "1/100", 20, "1/1000000")
+    pair = _settled._distances(state.bodies)[0]
     return (
         got.kind == "leaves"
+        and got.final
         and got.leaver == 2
-        and got.time < 5 * _s
+        and got.time < 20 * _s
         and state.pair is None
         and state.time > 19 * _s
+        and pair.most < got.within.least
     )
+
+
+@theorem
+def who_leaves_is_known_before_the_rest():
+    """With `first` it stops as the visitor is sure to leave, and says that a hit may still come."""
+    soon, full = what_happens_to(_visitor, "1/100", first=True), what_happens_to(_visitor, "1/100")
+    return soon.leaver == full.leaver and not soon.final and soon.time <= full.time
+
+
+@theorem
+def a_pair_that_hits_after_the_third_has_left_is_found():
+    """The pair comes as near as 0.26 m each turn. For a size of 3/10 m, it hits. It is not missed.
+
+    With `first` the answer is that one leaves, if that is known before the hit.
+    """
+    got = what_happens_to(_late, "3/10")
+    clear = what_happens_to(_late, "1/10")
+    return got.kind == "hit" and got.pair == (0, 1) and clear.kind == "leaves" and clear.final
+
+
+@theorem
+def three_that_fly_apart_are_settled_for_ever():
+    """Energy above 0 and none near another. With a time of 5 s as well, it is for ever."""
+    got = what_happens_to(_fast, "1/100")
+    return got.kind == "part" and got.final and all(x.least > 0 for x in got.speeds)
 
 
 @theorem
 def a_mirror_is_answered_for_ever_if_the_bodies_are_small_enough():
     """c^2 = 1 here, so no distance is ever down to 1/10 m. A size above that needs a run."""
-    got = what_happens_to(_mirror, 1000000, "1/100")
-    wide = what_happens_to(_mirror, "1/10", "1/5")
+    got = what_happens_to(_mirror, "1/100")
+    wide = what_happens_to(_mirror, "1/5", "1/10")
     return (
         got.kind == "stay"
+        and got.final
         and got.steps == 0
         and got.least == exact("1/10") * _m
         and wide.kind == "together"
@@ -379,8 +420,8 @@ def a_mirror_is_answered_for_ever_if_the_bodies_are_small_enough():
 @theorem
 def a_line_that_turns_as_one_stays_for_ever():
     """Its nearest two are 1 m apart all the time. For a size of 1 m or more it is a hit at once."""
-    got = what_happens_to(_line, 1000000, "1/100", _round)
-    large = what_happens_to(_line, 1, 1, _round)
+    got = what_happens_to(_line, "1/100", strength=_round)
+    large = what_happens_to(_line, 1, strength=_round)
     return got.kind == "stay" and got.steps == 0 and large.kind == "hit" and large.time == 0 * _s
 
 
@@ -388,54 +429,46 @@ def a_line_that_turns_as_one_stays_for_ever():
 def both_functions_find_the_same_hit():
     """Two fall onto each other with a third far off: the same pair, and the same time."""
     rows = ((1, (0,), (0,)), (1, (1,), (0,)), (1, (50,), (0,)))
-    got, state = what_happens_to(rows, 1, "1/10"), places_at(rows, 1, "1/10", "1/1000")
+    got, state = what_happens_to(rows, "1/10"), places_at(rows, "1/10", 1, "1/1000")
     return got.kind == "hit" and got.pair == state.pair == (0, 1) and got.time == state.time
 
 
 @theorem
 def what_cannot_be_followed_is_refused():
-    """A time, size, or error of 0, four directions, gravity that pushes, or two in a place."""
+    """A time, size, or error of 0, four directions, gravity that pushes, or two in a place.
+
+    And a budget that is too small for an answer.
+    """
     four = [(1, (n, 0, 0, 1), (0, 0, 0, 0)) for n in range(3)]
     same = [(1, (0, 0), (0, 0))] * 3
     said = [
-        _refused(lambda: what_happens_to(_visitor, 0, 1)),
         _refused(lambda: what_happens_to(_visitor, 1, 0)),
-        _refused(lambda: places_at(_visitor, 1, "1/100", 0)),
-        _refused(lambda: what_happens_to(four, 1, "1/100")),
-        _refused(lambda: what_happens_to(_visitor, 1, "1/100", -1 * _G)),
-        _refused(lambda: what_happens_to(same, 1, "1/100")),
+        _refused(lambda: what_happens_to(_visitor, 0)),
+        _refused(lambda: places_at(_visitor, "1/100", 1, 0)),
+        _refused(lambda: what_happens_to(four, "1/100")),
+        _refused(lambda: what_happens_to(_visitor, "1/100", strength=-1 * _G)),
+        _refused(lambda: what_happens_to(same, "1/100")),
+        _refused(lambda: what_happens_to(_uneven, "1/100", budget=5)),
     ]
     words = ("time must", "size must", "error above 0", "directions", "must pull", "same place")
-    return all(a is not None and b in a for a, b in zip(said, words, strict=True))
+    return all(a is not None and b in a for a, b in zip(said, (*words, "budget"), strict=True))
 
 
-# Prints:
-#
-#     three unlike bodies: together, at 10 s
-#       what comes after this time is not known
-#     a visitor: leaves, at 3.91114 s
-#       one body leaves for good, until two of the other pair hit
-#     a mirror: stay, for ever
-#       they stay together for ever, and no two ever hit
-#     a line that turns: stay, for ever
-#       they stay together for ever, and no two ever hit
-#     the unlike ones at 10 s, to 1e-12 m:
-#       3.108949595533, 2.901480305914, 0.058473069729
-#       3.848080201991, 1.696332816860, 4.120603955546
-#       0.541222222869, 4.723696336914, -0.066273291893
 @main
 def ask_about_some_starts():
-    for name, rows, time, strength in (
-        ("three unlike bodies", _uneven, 10, _G),
-        ("a visitor", _visitor, 20, _G),
-        ("a mirror", _mirror, 1000, _G),
-        ("a line that turns", _line, 1000, _round),
+    for name, rows, strength in (
+        ("three unlike bodies", _uneven, _G),
+        ("a visitor", _visitor, _G),
+        ("three fast ones", _fast, _G),
+        ("a mirror", _mirror, _G),
+        ("a line that turns", _line, _round),
     ):
-        got = what_happens_to(rows, time, "1/100", strength)
-        when = "for ever" if got.time is None else f"at {float(got.time.value):.6g} s"
-        print(f"{name}: {got.kind}, {when}")
+        got = what_happens_to(rows, "1/100", strength=strength)
+        when = "from the start" if got.time is None else f"sure at {float(got.time.value):.6g} s"
+        who = "" if got.leaver is None else f" (body {got.leaver})"
+        print(f"{name}: {got.kind}{who}, {when}")
         print(f"  {got.then}")
-    state = places_at(_uneven, 10, "1/100", "1e-12")
+    state = places_at(_uneven, "1/100", 10, "1e-12")
     print("the unlike ones at 10 s, to 1e-12 m:")
     for one in state.bodies:
         print("  " + ", ".join(f"{float(x.value):.12f}" for x in one.place))
