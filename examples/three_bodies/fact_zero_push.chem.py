@@ -178,7 +178,7 @@ def the_size_goes_past_every_length():
         counts_down=_far - rho,
         by=_least,
         throughout=[u > 0, P >= P0, _least**2 * _far <= P0],
-        using=[while_the_size_is_small_it_grows_fast],
+        using=[_least**2 <= u**2, u >= _least],
     )
 
 
