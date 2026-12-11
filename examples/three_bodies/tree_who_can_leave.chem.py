@@ -70,55 +70,25 @@ def the_spin_stays():
         return True
 
 
-def _stored(a, b, s):
-    """U a b s: G times the sum of m_i m_j over the distance, times the product of the three."""
-    return _strength * (_m1 * _m2 * b * s + _m1 * _m3 * a * s + _m2 * _m3 * a * b)
+_third = [unknown(f"u{p}{k}", "kg m^2 s^-1") for p in "123" for k in "xyz"]
 
-
-def _size_of(a, b, s):
-    """I, the sum over pairs of m_i m_j d^2 / M."""
-    return (_m1 * _m2 * a**2 + _m1 * _m3 * b**2 + _m2 * _m3 * s**2) / _all
-
-
-_pairs_sum = _m1 * _m2 + _m1 * _m3 + _m2 * _m3
-_hill_bound = 4 * _strength**2 * _pairs_sum**3 / _all  # f <= this at a tie
-
-_a, _b, _s, _far = unknown("d12", "m"), unknown("d13", "m"), unknown("d23", "m"), unknown("L", "m")
-_p, _q = _pairs_sum, _strength
-_kept = unknown("-2 E c^2", "kg^3 m^6 s^-4")
-
-import time
-def _t(label, f):
-    t = time.time(); r = f(); print(label, round(time.time() - t, 2), flush=True); return r
-
-
-_case = [
-    _q == quantity("1 m^3 kg^-1 s^-2"),
-    *[m == quantity("1 kg") for m in _masses],
-    _a == quantity("0.25 m"), _b == quantity("4 m"), _s == quantity("4 m"), _far == quantity("4 m"),
-    _kept == quantity("40 kg^3 m^6 s^-4"),
-]
-
-
-_u, _i = unknown("U", "kg m^2 s^-2"), unknown("I", "kg m^2")
-_case2 = [*_case, _u == quantity("4.5 kg m^2 s^-2"), _i == quantity("10.6875 kg m^2")]
+def _centre_spin():
+    centre = [sum(m * x[k] for m, x in zip(_masses, _places, strict=True)) / _all for k in range(3)]
+    drift = [sum(m * v[k] for m, v in zip(_masses, _speeds, strict=True)) / _all for k in range(3)]
+    total = [0, 0, 0]
+    for m, x, v in zip(_masses, _places, _speeds, strict=True):
+        turn = _cross(_less(x, centre), _less(v, drift))
+        total = [t + m * a for t, a in zip(total, turn, strict=True)]
+    return total
 
 
 @theorem
-def step_two():
-    gp = _q * _p
-    with given(_a > 0, _b >= _a, _s >= _a, _far >= _b, _far >= _s, _kept * _all > 4 * gp**2 * _p,
-               _u * _a * _b * _s == _stored(_a, _b, _s), _i * _all == _all * _size_of(_a, _b, _s),
-               _u**2 * _i >= _kept, _u > 0, _i > 0, example=_case2):
-        k1 = _u * _a <= gp
-        k2 = _i * _all <= _p * _far**2
-        k3 = (_u * _a) ** 2 <= gp**2
-        k4 = _u**2 * _a**2 * _i * _all <= gp**2 * _p * _far**2
-        k5 = _kept * _all * _a**2 <= gp**2 * _p * _far**2
-        k6 = _far > 2 * _a
-        show(k1, using=[(_b - _a) * _s * _m1 * _m3, (_s - _a) * _b * _m2 * _m3])
-        _t("c2", lambda: show(k2, using=[(_far - _a) * (_far + _a), (_far - _b) * (_far + _b), (_far - _s) * (_far + _s)]))
-        _t("c3", lambda: show(k3, using=[k1, (gp - _u * _a) * (gp + _u * _a)]))
-        _t("c4", lambda: show(k4, using=[k2, k3, (gp**2 - (_u * _a) ** 2) * _i * _all >= 0, gp**2 * (_p * _far**2 - _i * _all) >= 0]))
-        _t("c5", lambda: show(k5, using=[k4, (_u**2 * _i - _kept) * _all * _a**2 >= 0]))
-        return _t("c6", lambda: show(k6, using=[k5, (_kept * _all - 4 * gp**2 * _p) * _a**2 > 0, gp**2 * _p > 0]))
+def pair_spin():
+    with given(_all > 0):
+        return all(show(a == b) for a, b in zip(_spin(), _centre_spin(), strict=True))
+
+@theorem
+def cross_small():
+    a, b = _arrow("a", "m"), _arrow("b", "m/s")
+    big = _size(_cross(a, b))
+    return show(big <= _size(a) * _size(b), using=[big, _size(a), _size(b)])
