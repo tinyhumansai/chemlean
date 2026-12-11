@@ -18,6 +18,9 @@ def tried_by_the_library() -> Iterator[Tried]:
 
     Each is checked once for all tests, so this listens from the start. It leaves out what
     examples and tests try themselves, since the library must show both sides on its own.
+
+    Some programs are checked even before, while tests are collected. Those results are dropped. So
+    each process has them from its own tests only, whichever tests it runs and in whatever order.
     """
     answers: Tried = defaultdict(set)
 
@@ -35,4 +38,5 @@ def tried_by_the_library() -> Iterator[Tried]:
     with pytest.MonkeyPatch.context() as patch:
         listen(Law, "test")
         listen(Reduction, "formula")
+        library.forget()
         yield answers

@@ -9,6 +9,7 @@ States are lists of numbers: how much of each member of a set of functions they 
 the table of the energy between each two functions, and `s` the table of their overlaps.
 """
 
+from itertools import compress as _compress
 from math import isqrt as _isqrt
 
 from chemlean import *
@@ -89,11 +90,34 @@ def states(h, s):
 
     The tables and the results are whole numbers of steps of 2^-128.
     """
-    back = _factor(s)
-    across = [list(row) for row in zip(*back, strict=True)]
-    levels, turns = _turned(_product(_product(back, h), across))
-    found = zip(*_product(across, turns), strict=True)
-    return sorted(zip(levels, (list(x) for x in found), strict=True))
+    found = []
+    for some in _groups(h, s):
+        back = _factor([[s[i][j] for j in some] for i in some])
+        across = [list(row) for row in zip(*back, strict=True)]
+        near = [[h[i][j] for j in some] for i in some]
+        levels, turns = _turned(_product(_product(back, near), across))
+        for level, short in zip(levels, zip(*_product(across, turns), strict=True), strict=True):
+            state = [0] * len(h)
+            for i, x in zip(some, short, strict=True):
+                state[i] = x
+            found.append((level, state))
+    return sorted(found)
+
+
+def _groups(h, s):
+    """Groups of functions without any energy or overlap between one group and another.
+
+    A state never needs functions of two groups, so each group can be solved on its own.
+    """
+    left, groups = set(range(len(h))), []
+    while left:
+        some = new = {min(left)}
+        while new:
+            new = {j for i in new for j in left if h[i][j] or s[i][j] or h[j][i] or s[j][i]} - some
+            some = some | new
+        left -= some
+        groups.append(sorted(some))
+    return groups
 
 
 def lowest_state(h, s, near, rounds=4):
@@ -198,14 +222,23 @@ def products(first, second):
 
 def between(table, one, two, off=2):
     """one . table . two, for a table of whole numbers that are each off by `off` at most."""
-    v, e = zip(*one, strict=True)
-    w, f = zip(*two, strict=True)
+    # What is multiplied by zero adds nothing.
+    some = [bool(x) for x, _ in two]
+    amounts = [x for x, _ in two if x]
+    value = sum(
+        x * sum(map(int.__mul__, _compress(row, some), amounts))
+        for (x, _), row in zip(one, table, strict=True)
+        if x
+    )
+    return bounded(value, [max(max(row), -min(row)) for row in table], one, two, off)
+
+
+def bounded(value, largest, one, two, off):
+    """Such a sum as a number with its bound, from the size of the largest entry in each row."""
+    e, (w, f) = [y for _, y in one], zip(*two, strict=True)
     sizes, others = [abs(x) + y for x, y in one], [abs(x) + y for x, y in two]
-    halfway = [sum(map(int.__mul__, row, w)) for row in table]
-    value = sum(map(int.__mul__, halfway, v))
     # The table's own error, and then the errors of the two lists.
     error = off * sum(sizes) * sum(others)
-    largest = [max(map(abs, row)) for row in table]
     error += sum(map(int.__mul__, largest, sizes)) * sum(f)
     error += sum(map(int.__mul__, largest, e)) * sum(map(abs, w))
     return number((value >> 2 * BITS, (error >> 2 * BITS) + 2))

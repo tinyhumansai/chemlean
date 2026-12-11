@@ -58,3 +58,12 @@ def test_several_readings_through_a_formula_that_bends_too_much_are_refused() ->
 def test_a_best_mean_refuses_a_spread_that_is_not_above_zero(spread: str) -> None:
     with pytest.raises(ChemError, match="a spread must be above 0"):
         ERRORS.best_mean([(exact(1), exact(spread)), (exact(2), exact(1))])
+
+
+def test_what_was_checked_before_the_first_test_is_checked_again() -> None:
+    """`ERRORS` is loaded while tests are collected, when `tried_by_the_library` cannot listen yet.
+
+    If that result were kept, the tests of the map would miss what this program tries. Whether they
+    did depended on which tests ran before them.
+    """
+    assert use("errors").spread_after is not ERRORS.spread_after
