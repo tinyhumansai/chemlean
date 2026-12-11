@@ -76,7 +76,7 @@ def sheet_energy(places, speeds):
     """The energy of motion plus (n / 2) times the integral of the field squared over the box,
     which is the work that moving the sheets takes against `sheet_pushes`."""
     n, c = len(places), sum(places) / len(places) - exact("1/2")
-    edges, field = [0] + sorted(places) + [1], 0
+    edges, field = [0, *sorted(places), 1], 0
     for j in range(n + 1):
         low, high = j / n - edges[j] + c, j / n - edges[j + 1] + c
         field += (low * low + low * high + high * high) * (edges[j + 1] - edges[j]) / 3
@@ -382,8 +382,14 @@ def waves_of_a_fifth_of_a_debye_length_swing_within_half_a_percent_of_bohm_and_g
     edge = exact("199/1000")
     plasmas = [
         (quantity(f"{n} m^-3"), quantity(f"{t} K"))
-        for n, t in (("1e10", "1e3"), ("1e14", "1e4"), ("1e18", "1e6"), ("1e24", "1e8"))
-        + (("1e10", "1e8"), ("1e24", "1e3"))
+        for n, t in (
+            ("1e10", "1e3"),
+            ("1e14", "1e4"),
+            ("1e18", "1e6"),
+            ("1e24", "1e8"),
+            ("1e10", "1e8"),
+            ("1e24", "1e3"),
+        )
     ]
     cases = [_case(edge, n, t) for n, t in plasmas]
     outside = [_case(r, *plasmas[2]) for r in (exact("1/4"), exact("3/10"), exact("1/2"))]
@@ -428,8 +434,8 @@ def a_wave_of_half_a_debye_length_loses_15_percent_of_its_size_per_radian_as_lan
     1e-3. Twice and four times the step move each by under 1e-4.
 
     The cold plasma has no damping, and Bohm and Gross' formula is 6.6% low in the frequency
-    there and out of range: neither says that the wave falls to 1/e in 6.5 time units with no collisions. At
-    0.3 the damping is 0.0128, a twelfth of that, since few charges move at the speed of the wave.
+    there and out of range: neither says that the wave falls to 1/e in 6.5 time units with no
+    collisions. At 0.3 the damping is 0.0128, a twelfth of that, since few charges move at the speed of the wave.
 
     There is no measurement here. Malmberg and Wharton (1964) measured this damping for waves on
     a plasma, but the paper could not be opened, so its numbers are left out.
