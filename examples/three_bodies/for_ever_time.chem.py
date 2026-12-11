@@ -14,8 +14,9 @@ first made the claim false for a time that needs very many bits. The second cost
   got there. An earlier version of this file said otherwise.
 
 `the_program_leaves_room_for_many_orders` has the case for each, and what mended it. The program has
-both changes. The rest needed three more, which are listed after it. The program has those too. **No start is known for which it failed without them.** They make it possible
-to show that none does.
+both changes. The rest needed three more, which are listed after it. The program has those too.
+**No start is known for which it failed without them.** They make it possible to show that none
+does.
 
 **The argument.** Until some time T, let all distances stay above some d > 0.
 
@@ -154,11 +155,14 @@ def the_program_leaves_room_for_many_orders():
 #    is over 2^24 times as long as a safe one, more bits would not have helped. Bodies that pull on
 #    each other turn too fast for that, as far as is known here, but a proof would have to follow
 #    all orders.
-# 2. `_expand` stops after 2 + later small orders. Nothing shows that the orders after them are small
-#    too. If they are not, the gap of the pulls is large. It is counted, so the bounds hold, but more
-#    bits may not make it smaller. So `_one` refuses such a step, and works out more orders for the
-#    next try. It also refuses a linear part that is off by as much as the error.
-# 3. `step` raises `_Lost` after 2^16 guard steps. Nothing else ended a run that has too few bits and
+# 2. `_expand` stops after 2 + later small orders. Nothing shows that the orders after them
+#    are small
+#    too. If they are not, the gap of the pulls is large. It is counted, so the bounds hold,
+#    but more bits may not make it smaller. So `_one` refuses such a step, and works out more
+#    orders for the next try. It also refuses a linear part that is off by as much as the
+#    error.
+# 3. `step` raises `_Lost` after 2^16 guard steps. Nothing else ended a run that has too few
+#    bits and
 #    makes ever shorter steps.
 
 
