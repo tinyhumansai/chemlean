@@ -179,7 +179,10 @@ def _view(start):
     are rational, so a tie is found and is refused (`None` for the whole view).
     """
     pairs = [(0, 1), (0, 2), (1, 2)]
-    squares = [_dot(_minus(start.places[i], start.places[j]), _minus(start.places[i], start.places[j])) for i, j in pairs]
+    squares = [
+        _dot(_minus(start.places[i], start.places[j]), _minus(start.places[i], start.places[j]))
+        for i, j in pairs
+    ]
     low = min(squares)
     if squares.count(low) > 1:
         return None
@@ -193,11 +196,19 @@ def _view(start):
     across, rate = _minus(x[k], centre), _minus(v[k], drift)
     gap, slip = _minus(x[j], x[i]), _minus(v[j], v[i])
     return SimpleNamespace(
-        i=i, j=j, k=k, g=g, masses=m,
-        pair_mass=pair_mass, total=total, reduced=reduced,
-        r2=_dot(gap, gap), v2=_dot(slip, slip),
+        i=i,
+        j=j,
+        k=k,
+        g=g,
+        masses=m,
+        pair_mass=pair_mass,
+        total=total,
+        reduced=reduced,
+        r2=_dot(gap, gap),
+        v2=_dot(slip, slip),
         spin2=_dot(gap, gap) * _dot(slip, slip) - _dot(gap, slip) ** 2,
-        R2=_dot(across, across), V2=_dot(rate, rate),
+        R2=_dot(across, across),
+        V2=_dot(rate, rate),
         far_spin2=_dot(across, across) * _dot(rate, rate) - _dot(across, rate) ** 2,
     )
 
@@ -272,7 +283,9 @@ def swing(view):
     gm = view.g * view.total
     # Speed at the pericentre q: v^2 = 2 (energy + G M / q), with q at least `nearest`.
     q = nearest * 2
-    speed = _root(2 * (far[0][1] + gm / q)) if far[0][1] + gm / q > 0 else (Fraction(0), Fraction(0))
+    speed = (
+        _root(2 * (far[0][1] + gm / q)) if far[0][1] + gm / q > 0 else (Fraction(0), Fraction(0))
+    )
     turn = _mul(_num(7), _root(a_f[1] ** 3 / gm))
     path = _mul(speed, turn)
     reduced_far = view.masses[view.k] * view.pair_mass / view.total
@@ -290,7 +303,12 @@ def _flat(start):
     """Whether all arrows between places and speeds lie in one plane (so: rank at most 2)."""
     p, v = start.places, start.velocities
     pad = lambda row: list(row) + [0] * (3 - len(row))  # noqa: E731
-    arrows = [pad(_minus(p[1], p[0])), pad(_minus(p[2], p[0])), pad(_minus(v[1], v[0])), pad(_minus(v[2], v[0]))]
+    arrows = [
+        pad(_minus(p[1], p[0])),
+        pad(_minus(p[2], p[0])),
+        pad(_minus(v[1], v[0])),
+        pad(_minus(v[2], v[0])),
+    ]
     for a in range(4):
         for b in range(a + 1, 4):
             for c in range(b + 1, 4):
@@ -340,7 +358,10 @@ def _a_mirror_with_spin(start, steps=0):
     i, j, k = found
     ratio = start.masses[k] / (2 * start.masses[i])
     listed = ratio in _FENCED
-    return True, f"bodies {i} and {j} mirror each other, M/2m = {ratio}, {'listed' if listed else 'not listed'}"
+    return (
+        True,
+        f"bodies {i} and {j} mirror each other, M/2m = {ratio}, {'listed' if listed else 'not listed'}",
+    )
 
 
 def _a_listed_mirror(start, steps=0):
@@ -558,13 +579,28 @@ def _nodes():
         "S3": (own["3b"].text, own["3b"].ask, _ONE_POINT, "S4", None),
         "S4": (own["3c"].text, own["3c"].ask, _SAME_SHAPE, "S5", None),
         "S5": (own["4"].text, own["4"].ask, _TOGETHER, "M", None),
-        "M": ("Do two equal ones mirror each other with spin, the third on the axis?",
-              _a_mirror_with_spin, "M2", "P", None),
-        "M2": ("Is M / 2m one of the ratios that `for_ever_fence` fences?",
-               _a_listed_mirror, _MIRROR_LISTED, _MIRROR_OPEN, None),
+        "M": (
+            "Do two equal ones mirror each other with spin, the third on the axis?",
+            _a_mirror_with_spin,
+            "M2",
+            "P",
+            None,
+        ),
+        "M2": (
+            "Is M / 2m one of the ratios that `for_ever_fence` fences?",
+            _a_listed_mirror,
+            _MIRROR_LISTED,
+            _MIRROR_OPEN,
+            None,
+        ),
         "P": ("Do all places and speeds lie in one plane?", _in_a_plane, "H", "H", None),
-        "H": ("Do two bodies never leave (Hill)?", _closest_pair_never_changes,
-              "Y.F", "N.F", "N.F"),
+        "H": (
+            "Do two bodies never leave (Hill)?",
+            _closest_pair_never_changes,
+            "Y.F",
+            "N.F",
+            "N.F",
+        ),
     }
     for prefix, label, box in (
         ("Y.", "only the far body can leave", "who can leave holds on the box; the leaf is open"),
@@ -713,6 +749,100 @@ def a_calm_orbit_ends_at_the_far_leaves():
     return got.leaf.title.startswith("only the far body can leave")
 
 
+# Prints:
+#
+#        0. Is E below 0?
+#             yes: S1
+#             no: not here
+#       S1. Do all places and speeds lie on one line?
+#             yes: collide on a line
+#             no: S2
+#       S2. Do two equal ones mirror each other in a plane that the third never leaves?
+#             yes: collide in a mirror
+#             no: S3
+#       S3. Does their shape stay the same, until all three meet?
+#             yes: all three meet
+#             no: S4
+#       S4. Does their shape stay the same for ever?
+#             yes: keep their shape
+#             no: S5
+#       S5. Do two equal ones mirror each other, with spin, and too little energy to part?
+#             yes: stay together
+#             no: M
+#        M. Do two equal ones mirror each other with spin, the third on the axis?
+#             yes: M2
+#             no: P
+#       M2. Is M / 2m one of the ratios that `for_ever_fence` fences?
+#             yes: mirror, mass ratio fenced
+#             no: mirror, no fence
+#        P. Do all places and speeds lie in one plane?
+#             yes: H
+#             no: H
+#        H. Do two bodies never leave (Hill)?
+#             yes: Y.F
+#             no: N.F
+#      Y.F. Is the far body more than 4 pair sizes off (R > 4 r)?
+#             yes: Y.B
+#             no: only the far body can leave, three comparable
+#             not found: only the far body can leave, no closest pair
+#      Y.B. Is the far body bound to the pair (its Kepler energy below 0)?
+#             yes: Y.D
+#             no: only the far body can leave, far body loose
+#      Y.D. Is the pair bound (its own Kepler energy below 0)?
+#             yes: Y.T
+#             no: only the far body can leave, pair loose
+#      Y.T. Is the far time of a turn above 10 times the pair's?
+#             yes: Y.W
+#             no: only the far body can leave, scales not apart
+#      Y.W. Is the far energy above the most that one orbit can change it, if the window holds?
+#             yes: only the far body can leave, far body bound by more than a swing
+#             no: only the far body can leave, far energy within a swing
+#             not found: only the far body can leave, no window
+#      N.F. Is the far body more than 4 pair sizes off (R > 4 r)?
+#             yes: N.B
+#             no: any body may leave, three comparable
+#             not found: any body may leave, no closest pair
+#      N.B. Is the far body bound to the pair (its Kepler energy below 0)?
+#             yes: N.D
+#             no: any body may leave, far body loose
+#      N.D. Is the pair bound (its own Kepler energy below 0)?
+#             yes: N.T
+#             no: any body may leave, pair loose
+#      N.T. Is the far time of a turn above 10 times the pair's?
+#             yes: N.W
+#             no: any body may leave, scales not apart
+#      N.W. Is the far energy above the most that one orbit can change it, if the window holds?
+#             yes: any body may leave, far body bound by more than a swing
+#             no: any body may leave, far energy within a swing
+#             not found: any body may leave, no window
+#
+#     calm orbit: only the far body can leave, far energy within a swing (box: who can leave holds on the box; the leaf is open)
+#       0. yes: E is below 0
+#       S1. no: they span more than a line
+#       S2. no: no pair of equal masses mirrors in a plane
+#       S3. no: the shape changes
+#       S4. no: the shape changes
+#       S5. no: no pair of equal masses mirrors with enough spin and too little energy
+#       M. no: no pair of equal masses mirrors with spin
+#       P. yes: all lie in one plane
+#       H. yes: bodies 0 and 1 never leave, so only body 2 can
+#       Y.F. yes: R^2 / r^2 is above 16 (100)
+#       Y.B. yes: the far body's energy per reduced mass is between -0.101 and -0.101
+#       Y.D. yes: the pair's energy is between -1.02 and -1.02
+#       Y.T. yes: (T_far / T_pair)^2 is between 1.02e+03 and 1.02e+03
+#       Y.W. no: swing at most 1.97 J, far energy 0.000101 J up
+#
+#     close visitor: any body may leave, three comparable (box: unsettled)
+#       0. yes: E is below 0
+#       S1. no: they span more than a line
+#       S2. no: no pair of equal masses mirrors in a plane
+#       S3. no: the shape changes
+#       S4. no: the shape changes
+#       S5. no: no pair of equal masses mirrors with enough spin and too little energy
+#       M. no: no pair of equal masses mirrors with spin
+#       P. yes: all lie in one plane
+#       H. no: the spin and the energy let the closest pair change
+#       N.F. no: R^2 / r^2 is at most 16 (10)
 @main
 def send_starts_down_the_tree():
     print(draw())
