@@ -133,7 +133,7 @@ def _classical_beam(limit, time, energy, radius):
 
 @law(when=_classical_beam)
 def sokolov_ternov(limit, time, energy, radius):
-    """A beam in a bend of one radius polarizes up to 8 / (5 sqrt 3) in 8 m rho^3 / (5 sqrt 3 r_e hbar gamma^5).
+    """A beam in a bend of one radius polarizes to 8 / (5 sqrt 3), in a time 8 m rho^3 / (5 sqrt 3 r_e hbar gamma^5).
 
     Holds for a flat ring with no spin rotators and no depolarization, which only lower the limit
     and change the time. The photon takes under 1% of the energy: where it takes more, the rates
@@ -188,7 +188,7 @@ def _within_five_times(energy, radius, time):
     return (
         _in_range(energy, radius)
         and _like(time, "s")
-        and 0 <= time <= 5 * build_up_time(energy, radius)
+        and 0 * time <= time <= 5 * build_up_time(energy, radius)
     )
 
 
@@ -469,7 +469,7 @@ def a_spin_flips_much_less_often_than_the_beam_loses_energy():
 
 @theorem
 def a_ring_polarizes_what_a_laboratory_magnet_cannot():
-    """At 1 T and 300 K the surplus is 0.2% (`magnetic_moments`); the ring's limit is 92% at any field.
+    """At 1 T and 300 K the surplus is 0.2% (`magnetic_moments`); a ring's limit is 92%.
 
     The limit has no field, energy or temperature in it, and it is the same at two very
     different rings: it comes from the flips, not from heat.
