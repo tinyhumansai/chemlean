@@ -189,10 +189,9 @@ def energy_bounds_the_speeds():
     m1, m2, m3 = (unknown(f"m{i}", "kg", above=0) for i in (1, 2, 3))
     u, w = unknown("v12", "m/s"), unknown("v13", "m/s")
     double = m1 * m2 * u**2 + m1 * m3 * w**2 + m2 * m3 * (w - u) ** 2  # This is 2 M T.
-    fast = show(
-        m1 * m2 * (m1 + m2 + m3) * u**2 <= (m1 + m2) * double,
-        using=[m3 * ((m1 + m2) * w - m2 * u) ** 2 >= 0],
-    )
+    side = unknown("(m1 + m2) v13 - m2 v12", "kg m/s")
+    room = (m1 + m2) * double - m1 * m2 * (m1 + m2 + m3) * u**2
+    fast = show(room == m3 * ((m1 + m2) * w - m2 * u) ** 2) and show(m3 * side**2 >= 0)
     return near and stored and fast
 
 
@@ -583,8 +582,8 @@ def forty_tries_are_enough_in_the_other_cases():
     return sorry(
         "two cases. Light pairs: with m3 |pull 13 - pull 23| bounded by the tides, 2 m3 r12 / r^3, "
         "in place of the sum of both pulls, h is safe if h^2 (m_i + m_j) / r_ij^3 is small for "
-        "each pair on its own. Steps over 2^23 `time`: with enough bits, h / (k + 2) is below 1/2 long "
-        "before the orders end, and the rounding of the first orders dies out"
+        "each pair on its own. Steps over 2^23 `time`: with enough bits, h / (k + 2) is below 1/2 "
+        "long before the orders end, and the rounding of the first orders dies out"
     )
 
 
