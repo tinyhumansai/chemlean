@@ -148,6 +148,7 @@ def _stepped(first, count, sigma, steps, start):
         into[i] = int(exact("1/4") * r * (1 + sigma * r / 2) / volume[i - 1] * (1 << _SHIFT))
         out[i] = int(exact("1/4") * r * (1 - sigma * r / 2) / volume[i] * (1 << _SHIFT))
     amount = [start(i, volume[i]) for i in range(count)]
+    kept = sum(amount)
     for _ in range(steps):
         cross = [0] + [
             (into[i] * amount[i - 1] - out[i] * amount[i]) >> _SHIFT for i in range(1, count)
@@ -155,6 +156,8 @@ def _stepped(first, count, sigma, steps, start):
         cross.append(0)
         for i in range(count):
             amount[i] += cross[i] - cross[i + 1]
+    if sum(amount) != kept:
+        raise ChemError("the cells lost or made a particle, which the steps cannot do")
     return walls, volume, amount
 
 
@@ -182,7 +185,6 @@ def _boundary_by_cells(s, D, omega, meniscus, bottom, time):
     first = (meniscus / width).value
     steps = int((time * D / width**2).value * 4)
     walls, volume, amount = _stepped(first, _CELLS, sigma, steps, _evenly(_TOTAL, first, _CELLS))
-    assert sum(amount) == _TOTAL
     density = [exact(amount[i]) / 1 / volume[i] for i in range(_CELLS)]
     pile = int(6 / (sigma * walls[-1])) + 1
     plateau = max(density[: _CELLS - pile])
@@ -248,7 +250,6 @@ def _slope_by_cells(s, D, omega, inner, outer):
     walls, volume, amount = _stepped(
         first, _SLOPE_CELLS, sigma, steps, _evenly(_TOTAL, first, _SLOPE_CELLS)
     )
-    assert sum(amount) == _TOTAL
     return (exact(amount[-1]) / volume[-1]) / (exact(amount[0]) / volume[0])
 
 

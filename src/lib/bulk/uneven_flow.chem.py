@@ -228,14 +228,10 @@ def free_ball_spin(centre_speed, ball_radius, pipe_radius, offset):
 
 
 _water, _mu, _bead = quantity("1000 kg/m^3"), quantity("0.93 mPa s"), quantity("0.77 um")
-_no_speed, _no_turn, _no_force, _no_torque = (
-    quantity("0 m/s"),
-    quantity("0 s^-1"),
-    quantity("0 N"),
-    quantity("0 N m"),
-)
-_none, _flat = (_no_speed,) * 3, (quantity("0 m^-1 s^-1"),) * 3
-_still, _calm, _free = (_no_force,) * 3, (_no_torque,) * 3, (_no_turn,) * 3
+_zero = quantity("0 m")
+_no_speed, _no_turn = quantity("0 m/s"), quantity("0 s^-1")
+_none, _flat, _free = (_no_speed,) * 3, (quantity("0 m^-1 s^-1"),) * 3, (_no_turn,) * 3
+_still, _calm = (quantity("0 N"),) * 3, (quantity("0 N m"),) * 3
 
 
 @theorem
@@ -251,7 +247,7 @@ def a_bead_in_still_water_feels_the_drag_that_stokes_found():
     pushed = (_no_speed, _no_speed, -slip)
 
     def agree(per_speed):
-        force = (_no_force, _no_force, per_speed * slip)
+        force = (_still[0], _still[0], per_speed * slip)
         return faxen_force(force, _water, _mu, _bead, pushed, _none, _flat)
 
     return agree(drag) and not agree(drag * 2 / 3) and not agree(drag * 3 / 2)
@@ -259,7 +255,11 @@ def a_bead_in_still_water_feels_the_drag_that_stokes_found():
 
 @theorem
 def a_ball_in_a_shear_flow_goes_with_the_fluid_but_spins_at_half_the_shear():
-    """In u = (g y, 0, 0) the flow does not curve, so only the spin changes (Jeffery, 1922)."""
+    """In u = (g y, 0, 0) the flow does not curve, so only the spin changes (Jeffery, 1922).
+
+    A ball turning at w in still fluid, or held still in flow that spins at w, feels a torque of
+    8 pi mu a^3 w, as in the textbooks.
+    """
     shear, where = quantity("3 s^-1"), (quantity("0.2 m"),) * 3
 
     def flow(x, y, z):
@@ -267,32 +267,19 @@ def a_ball_in_a_shear_flow_goes_with_the_fluid_but_spins_at_half_the_shear():
 
     here, turning = flow(*where), curl(flow, where)
     half = tuple(c / 2 for c in turning)
+    spin = quantity("0.0002 s^-1")
+    turn, double = (_no_turn, _no_turn, spin), (_no_turn, _no_turn, 2 * spin)
+    torque = 8 * pi * _mu * _bead**3 * spin
+    off, no = _calm[0], -torque
     return (
         _all_agree(laplacian(flow, where), _flat)
         and faxen_force(_still, _water, _mu, _bead, here, here, laplacian(flow, where))
         and faxen_torque(_calm, _water, _mu, _bead, half, turning)
         and not faxen_torque(_calm, _water, _mu, _bead, _free, turning)
         and agrees(half[2], -shear / 2)
-    )
-
-
-@theorem
-def a_ball_spinning_in_still_water_is_slowed_by_a_torque_of_8_pi_mu_a_cubed():
-    """A ball that turns at w in still fluid feels 8 pi mu a^3 w against it, as in the textbooks.
-
-    The same torque pushes a ball held still in flow that spins at w, which is half its curl.
-    """
-    spin = quantity("0.0002 s^-1")
-    turn, double = (_no_turn, _no_turn, spin), (_no_turn, _no_turn, 2 * spin)
-    torque = 8 * pi * _mu * _bead**3 * spin
-    against, pushed = (_no_torque, _no_torque, -torque), (_no_torque, _no_torque, torque)
-    return (
-        faxen_torque(against, _water, _mu, _bead, turn, _free)
-        and faxen_torque(pushed, _water, _mu, _bead, _free, double)
-        and not faxen_torque(pushed, _water, _mu, _bead, turn, _free)
-        and not faxen_torque(
-            (_no_torque, _no_torque, -torque * 3 / 4), _water, _mu, _bead, turn, _free
-        )
+        and faxen_torque((off, off, no), _water, _mu, _bead, turn, _free)
+        and faxen_torque((off, off, torque), _water, _mu, _bead, _free, double)
+        and not faxen_torque((off, off, no * 3 / 4), _water, _mu, _bead, turn, _free)
     )
 
 
@@ -300,7 +287,7 @@ def a_ball_spinning_in_still_water_is_slowed_by_a_torque_of_8_pi_mu_a_cubed():
 def the_curving_of_a_pipe_flow_is_its_pressure_drop_over_the_viscosity():
     """For a creeping flow mu times the Laplacian of the speed is the slope of the pressure."""
     pipe, drop, viscosity = quantity("1 cm"), quantity("4 Pa/m"), quantity("1 mPa s")
-    centre = _viscous.through_a_pipe(pipe, drop, viscosity)(quantity("0 m"))
+    centre = _viscous.through_a_pipe(pipe, drop, viscosity)(_zero)
     flow = poiseuille(centre, pipe)
     curving = laplacian(flow, (quantity("2 mm"), quantity("1 mm"), quantity("3 mm")))
     return agrees(curving[2], -drop / viscosity) and agrees(curving[0], 0 * curving[2])
@@ -309,12 +296,12 @@ def the_curving_of_a_pipe_flow_is_its_pressure_drop_over_the_viscosity():
 @theorem
 def a_ball_on_the_axis_of_a_pipe_goes_slower_by_two_thirds_of_a_over_r_squared():
     """A ball 1/20 as wide as the pipe goes at 599/600 of the speed on the axis, with no push."""
-    pipe, ball, centre, zero = quantity("1 cm"), quantity("0.5 mm"), _speed, quantity("0 m")
-    flow, at = poiseuille(centre, pipe), (zero,) * 3
-    goes = free_ball_speed(centre, ball, pipe, zero)
+    pipe, ball = quantity("1 cm"), quantity("0.5 mm")
+    flow, at = poiseuille(_speed, pipe), (_zero,) * 3
+    goes = free_ball_speed(_speed, ball, pipe, _zero)
     velocity = (_no_speed, _no_speed, goes)
     push = faxen_force(_still, _water, _mu, ball, velocity, flow(*at), laplacian(flow, at))
-    return goes == centre * exact("599/600") and push
+    return goes == _speed * exact("599/600") and push
 
 
 @theorem
@@ -322,60 +309,56 @@ def the_formula_makes_every_ball_lag_the_water_at_its_centre_and_a_bigger_ball_l
     """For every size, pipe, and offset `s`, with `u` the speed on the axis."""
     u = unknown("u", "m/s", above=0)
     a, b, pipe, s = (unknown(n, "m", above=0) for n in ("a", "b", "R", "s"))
-
-    def goes(size):
-        return free_ball_speed.formula(u, size, pipe, s)
-
     with given(pipe > a, a > 0):
-        slower_than_water = show(goes(a) < u * (1 - s**2 / pipe**2), using=[u * a * a > 0])
+        lags = show(
+            free_ball_speed.formula(u, a, pipe, s) < u * (1 - s**2 / pipe**2), using=[u * a * a > 0]
+        )
     with given(b > a, a > 0, pipe > 0):
-        bigger_lags = show(goes(b) < goes(a), using=[u * (b * b - a * a) > 0])
-    return slower_than_water and bigger_lags
+        more = show(
+            free_ball_speed.formula(u, b, pipe, s) < free_ball_speed.formula(u, a, pipe, s),
+            using=[u * (b * b - a * a) > 0],
+        )
+    return lags and more
 
 
 @theorem
-def a_ball_off_the_axis_spins_and_one_on_the_axis_does_not():
-    """The spin is the offset times the speed on the axis, over R^2. On the axis it is nothing."""
-    pipe, ball, offset, zero = quantity("1 cm"), quantity("1 mm"), quantity("4 mm"), quantity("0 m")
-    spin = free_ball_spin(_speed, ball, pipe, offset)
-    flow = poiseuille(_speed, pipe)
-    turning = curl(flow, (offset, zero, zero))
+def a_ball_off_the_axis_spins_at_half_the_curl_and_one_on_the_axis_does_not():
+    """The spin is the offset times the speed on the axis, over R^2: 0.8 / s for 4 mm in 1 cm."""
+    pipe, ball, offset = quantity("1 cm"), quantity("1 mm"), quantity("4 mm")
+    spin, flow = free_ball_spin(_speed, ball, pipe, offset), poiseuille(_speed, pipe)
+    turning = curl(flow, (offset, _zero, _zero))
     return (
         agrees(spin, quantity("0.8 s^-1"))
         and agrees(turning[1] / 2, spin)
-        and all(agrees(s, _no_turn) for s in spin_from_surface(flow, (zero,) * 3, ball))
+        and all(agrees(s, _no_turn) for s in spin_from_surface(flow, (_zero,) * 3, ball))
     )
 
 
 @theorem
-def the_formulas_hold_at_the_corners_of_their_range():
-    """The widest ball, and the ball nearest the wall, are still within the tolerance."""
-    pipe = quantity("1 cm")
+def the_formulas_hold_at_the_corners_and_with_more_pieces():
+    """Just inside the edges of the range, and with twice and four times as many pieces.
+
+    More pieces move the average and the spin by less than a third of the tolerance.
+    """
+    pipe, limit = quantity("1 cm"), exact("0.00005")
     corners = [
         (_speed, pipe / 5, pipe, pipe * exact("0.799")),
         (_speed, pipe / 20, pipe, pipe * exact("0.949")),
         (_speed, pipe / 100, pipe, pipe * exact("0.989")),
         (_speed, pipe / 5, pipe, pipe * exact("0.4")),
         (_speed, pipe / 10, pipe, pipe * exact("0.899")),
-        (_speed, pipe / 5, pipe, quantity("0 m")),
+        (_speed, pipe / 5, pipe, _zero),
     ]
-    limit = exact("0.00005")
-    return all(abs(free_ball_speed.gap(*c)) < limit for c in corners) and all(
-        abs(free_ball_spin.gap(*c)) < limit for c in corners[:-1]
-    )
-
-
-@theorem
-def more_pieces_do_not_move_the_average_or_the_spin():
-    """Twice and four times as many pieces move each by less than a third of the tolerance."""
-    pipe, zero = quantity("1 cm"), quantity("0 m")
-    flow, ball, where = poiseuille(_speed, pipe), pipe / 5, (pipe * exact("0.79"), zero, zero)
+    flow, ball, where = poiseuille(_speed, pipe), pipe / 5, (pipe * exact("0.79"), _zero, _zero)
     speed, spin = surface_average(flow, where, ball)[2], spin_from_surface(flow, where, ball)[1]
-    third = exact("0.00005") / 3
-    return all(
-        abs(surface_average(flow, where, ball, bands)[2] - speed) / speed < third
-        and abs(spin_from_surface(flow, where, ball, bands)[1] - spin) / spin < third
-        for bands in (20, 40)
+    return (
+        all(abs(free_ball_speed.gap(*c)) < limit for c in corners)
+        and all(abs(free_ball_spin.gap(*c)) < limit for c in corners[:-1])
+        and all(
+            abs(surface_average(flow, where, ball, n)[2] - speed) / speed < limit / 3
+            and abs(spin_from_surface(flow, where, ball, n)[1] - spin) / spin < limit / 3
+            for n in (20, 40)
+        )
     )
 
 
@@ -385,25 +368,25 @@ def balls_that_are_too_fast_too_wide_or_too_near_the_wall_are_outside_the_laws()
 
     A ball in a pipe is covered up to a fifth of the pipe's width, and while it lies inside.
     """
-    ball, pipe, zero = quantity("0.5 mm"), quantity("1 cm"), quantity("0 m")
+    ball, pipe = quantity("0.5 mm"), quantity("1 cm")
 
-    def force_case(speed):
+    def pushed(speed):
         return (_still, _water, _mu, ball, (_no_speed, _no_speed, speed), _none, _flat)
 
-    def torque_case(spin):
+    def turned(spin):
         return (_calm, _water, _mu, ball, (_no_turn, _no_turn, spin), _free)
 
     return (
-        faxen_force.applies(*force_case(quantity("90 um/s")))
-        and not faxen_force.applies(*force_case(quantity("100 um/s")))
-        and not faxen_force.applies(*force_case(quantity("1 m/s")))
-        and faxen_torque.applies(*torque_case(quantity("0.3 s^-1")))
-        and not faxen_torque.applies(*torque_case(quantity("0.5 s^-1")))
-        and free_ball_speed.applies(_speed, pipe / 5, pipe, zero)
-        and not free_ball_speed.applies(_speed, pipe * exact("0.21"), pipe, zero)
+        faxen_force.applies(*pushed(quantity("90 um/s")))
+        and not faxen_force.applies(*pushed(quantity("100 um/s")))
+        and not faxen_force.applies(*pushed(quantity("1 m/s")))
+        and faxen_torque.applies(*turned(quantity("0.3 s^-1")))
+        and not faxen_torque.applies(*turned(quantity("0.5 s^-1")))
+        and free_ball_speed.applies(_speed, pipe / 5, pipe, _zero)
+        and not free_ball_speed.applies(_speed, pipe * exact("0.21"), pipe, _zero)
         and not free_ball_speed.applies(_speed, pipe / 5, pipe, pipe * exact("0.8"))
         and not free_ball_speed.applies(_speed, pipe / 5, pipe, -pipe / 10)
-        and not free_ball_speed.applies(_speed, zero, pipe, zero)
+        and not free_ball_speed.applies(_speed, _zero, pipe, _zero)
         and free_ball_spin.applies(_speed, pipe / 10, pipe, pipe / 2)
-        and not free_ball_spin.applies(_speed, pipe / 10, pipe, zero)
+        and not free_ball_spin.applies(_speed, pipe / 10, pipe, _zero)
     )
