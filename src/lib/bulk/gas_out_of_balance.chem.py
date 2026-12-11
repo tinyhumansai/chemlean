@@ -584,12 +584,19 @@ _cases = ((broadwell, _four), (nine, _tame))
 
 @theorem
 def collisions_keep_number_momentum_and_energy():
-    """Meetings on both lattices keep all three, and a rule that only loses molecules does not."""
+    """Meetings on both lattices keep all three, and rules that lose any one of them do not."""
     keeps = all(
         collisions_keep_what_they_must(collision_change(lat, s, _PER_SECOND)) for lat, s in _cases
     )
-    return keeps and not collisions_keep_what_they_must(
-        {v: -x * _PER_SECOND for v, x in _four.items()}
+
+    def on_nine(**moves):
+        return {v: moves.get(str(v), 0) * _PER_SECOND for v in nine.velocities}
+
+    loses_molecules = {v: -x * _PER_SECOND for v, x in _four.items()}
+    loses_momentum = on_nine(**{"(1, 0)": 1, "(-1, 0)": -1})
+    loses_energy = on_nine(**{"(0, 0)": 2, "(1, 0)": -1, "(-1, 0)": -1})
+    return keeps and not any(
+        collisions_keep_what_they_must(c) for c in (loses_molecules, loses_momentum, loses_energy)
     )
 
 
