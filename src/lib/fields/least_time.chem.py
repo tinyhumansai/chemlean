@@ -10,6 +10,8 @@ Lengths are in metres. A path is a list of stops, each with its place `(x, y)`, 
 the material between a stop and the next.
 """
 
+from fractions import Fraction
+
 from chemlean import *
 
 _calculus = use("calculus")
@@ -56,14 +58,19 @@ def fermat(wavelength, size, time_of_path, places):
     """
     if not callable(time_of_path) or not isinstance(places, (list, tuple)) or not places:
         raise ChemError("give the time as a function, and the free places as a non-empty list")
-    if not all(isinstance(x, Quantity) for x in (size, *places)):
-        raise ChemError("give `size` and each free place as a quantity: a length, or an angle")
+    if not isinstance(size, Quantity) or not all(_is_place(x) for x in places):
+        raise ChemError("give `size` as a length and each free place as a length or an angle")
     time = time_of_path(*_calculus.variables(*places, order=1))
     for k, place in enumerate(places):
         slope = _calculus.derivative(time, k).value
         if not agrees(slope, slope * 0, within=_blur(time.value, place, size)):
             return False
     return True
+
+
+def _is_place(x):
+    """Whether `x` is a quantity or an exact number, and not a truth value."""
+    return isinstance(x, Quantity | Fraction) and not isinstance(x, bool)
 
 
 def _blur(time, place, size):
@@ -74,7 +81,7 @@ def _blur(time, place, size):
     is allowed. A wider bound would let a path that is far from stationary pass as zero, so
     `agrees` refuses it with a message instead.
     """
-    if not any(place.dimension):
+    if not isinstance(place, Quantity) or not any(place.dimension):
         return abs(time) / 1000000
     if place.dimension != size.dimension:
         raise ChemError("a free place is a length like `size`, or an angle")
