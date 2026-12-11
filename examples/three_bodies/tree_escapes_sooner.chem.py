@@ -21,11 +21,18 @@ moments or earlier, and every yes is shown for every case, from the gravity of t
 **What `least_speed` does differently.** It asks 6c about
 `n w^2 / 2 - G m3 (m1 + m2) / (R - A) - E`. The middle term is the energy that the pair can take
 back from the leaver, as the leaver is now. But the leaver is faster later, and the speed that it
-gains pays for exactly that, so the term cancels. The proof is in `the_sooner_tests_last`. With it gone, 6c holds sooner. Each step is
-weaker, and so the test says yes at the same states and at earlier ones.
+gains pays for exactly that, so the term cancels. The proof is in `the_sooner_tests_last`. With it
+gone, 6c holds sooner. Each step is weaker, and so the test says yes at the same states and at
+earlier ones.
 
-**Measured, not shown.** On the starts of `notes/6-how-many-starts-are-settled.md` that `fate` called
-"thrown out", followed with rounded numbers, MEASURED. Nothing about this is shown by the program.
+**Measured, not shown.** On all 207 starts of `data/fates_of_equal_masses.csv` that `fate` called
+"thrown out", followed with rounded numbers (Dormand and Prince, as `map_fates.py` does, with the
+steps of `fate` counted by its own step length), both tests were tried at every accepted step on the
+loner. The new test never said yes later, and it named the same body in all 207. It said yes after
+0.66 of the steps in the middle (0.36 to 0.97): 263 steps sooner in the middle, 153 to 1,716. Within
+500 steps it settles 97 starts and `least_speed` 36; within 1,000, 127 and 107; within 2,000, 149 and
+145. After its yes, 42 of the starts were followed for 1,500 more steps: R' stayed above w and r
+below A every time. That is rounded arithmetic, so it proves nothing. This program shows none of it.
 
 **Not shown here.** Two more ideas, each a `sorry` with its statement: the pull of each of the pair
 on its own, and the spin of the pair.
@@ -281,7 +288,7 @@ def the_pull_of_each_of_the_pair_on_its_own():
     """Idea: replace e >= R - A by d1 >= R - m2 A / (m1 + m2) and d2 >= R - m1 A / (m1 + m2).
 
     The leaver is pulled by G (M / (m1 + m2)) (m1 / d1^2 + m2 / d2^2) at most, and the pair takes
-    back at most G m3 (m1 / d1 + m2 / d2). With the same cancellation as above, K = n w^2 / 2 - E for
+    back at most G m3 (m1 / d1 + m2 / d2). With the same cancellation as above, K = n w^2 / 2 - E, and
     w^2 = R'^2 - 2 G (M / (m1 + m2)) (m1 / (R - r1) + m2 / (R - r2)). For equal masses that is
     R - A / 2 in place of R - A. In the rounded runs it saved about 10 percent more steps.
     """
