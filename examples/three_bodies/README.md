@@ -16,7 +16,7 @@ error, and stops when their fate is certain:
 | Answer | What is proved |
 | --- | --- |
 | flies apart | The energy is above zero, so the three part, unless they collide first. |
-| thrown out | One body is so far and so fast that the others can never pull it back. |
+| thrown out | One body is so far and so fast that the others can never pull it back, for as long as those two do not collide. |
 | stays together | Two equal bodies mirror each other, and there is too little energy for any to leave. |
 | undecided | Nothing. It says only that the steps or the bits ran out. |
 
@@ -55,13 +55,15 @@ uv run python examples/three_bodies/check_lean.py PATH_TO_THAT_PROJECT Together.
 [`proof_in_python.chem.py`](proof_in_python.chem.py) shows the heart of "thrown out" again without Lean, with
 `unknown` and `lasts`. The two facts of physics that it starts from are shown in
 [`proof_of_the_facts.chem.py`](proof_of_the_facts.chem.py), from the gravity of the library. It assumes that the
-pair never meets. The two programs are joined by hand. The second takes about 8 minutes. The plan still rests on
+pair never meets, that the motion goes on, and that distances change without a jump. The two programs are joined by hand. The second takes about 8 minutes. The plan still rests on
 Lean, and the aim is to move more steps to Python.
 
-On 2026-12-10, 8 steps were open. None of them is about whether an answer is right: 7 are about starts that the
+On 2026-12-11, 8 steps that the plan waits for were open. Six more, on rare kinds of motion and one harder
+start, are stated beside it. None of the 8 is about whether an answer is right: 7 are about starts that the
 method does not settle yet, and one is about whether the program keeps to the rules that Lean starts from when
 it asks for more digits. What Lean proves is about formulas. That the program computes those formulas was
-checked by reading, and by tests.
+checked by reading, and by tests. `chemlean --evidence` does not show this: for a step that Lean has shown, it says
+"nothing but its own numbers", as it does not know about Lean.
 
 ## The questions
 
@@ -69,9 +71,9 @@ The goal is a method that decides the fate of *every* exact start. Each question
 
 | # | Question | Answer so far |
 | --- | --- | --- |
-| [1](notes/1-are-the-answers-right.md) | Is every answer right? | Yes, in Lean, for the formulas that the program computes. The faults that the note lists are mended. |
-| [2](notes/2-every-escape-is-found.md) | Does it stop for *every* start from which a body is thrown out with speed to spare? | Yes, in Lean, for the rules that the program follows. That it follows them is an open step, and starts that need over 3000 digits are left out. |
-| [3](notes/3-what-it-costs.md) | What does it cost? | A power of the number of steps. The steps can grow exponentially with the digits of the start. |
+| [1](notes/1-are-the-answers-right.md) | Is every answer right? | For `three_body_fates`: yes, in Lean, for the formulas that it computes. The faults that the note lists are mended. For the faster program the bounds are argued by hand, and 12 of the arguments are shown in Python. |
+| [2](notes/2-every-escape-is-found.md) | Does it stop for *every* start from which a body is thrown out with speed to spare? | Yes for an ideal method, by a proof whose main steps Lean has checked. How they join is argued by hand. That the program follows the rules is an open step, and starts that need over 3000 digits are left out. |
+| [3](notes/3-what-it-costs.md) | What does it cost? | A power of the number of steps. The steps can grow exponentially with the digits of the start. This is a proof by hand. |
 | [4](notes/4-can-staying-together-be-proved.md) | Can a finite proof show that three bodies stay together for ever? | Yes for some starts with a mirror. Open for ordinary ones. |
-| [5](notes/5-is-there-a-method-for-every-start.md) | Is there a method for every start? | Open for exact starts. Impossible if a start is known only by approximations. |
-| [6](notes/6-how-many-starts-are-settled.md) | How many starts does it settle in practice? | Of 1,600 starts with equal masses and no spin, 44% within 2,000 steps. Measured with the program as it was before its faults were mended. |
+| [5](notes/5-is-there-a-method-for-every-start.md) | Is there a method for every start? | Open for exact starts. Impossible if a start is known only by approximations. By hand, and not checked by an expert. |
+| [6](notes/6-how-many-starts-are-settled.md) | How many starts does it settle in practice? | Of 1,600 starts with equal masses and no spin, 44% within 2,000 steps: 34.5% fly apart by their energy alone, and 9.1% are shown to throw a body out. Measured with the program as it was before its faults were mended. |

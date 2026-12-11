@@ -47,7 +47,10 @@ def _stretch():
 
 @theorem
 def the_guess_for_the_growth_is_consistent():
-    """The bound on the pace is how fast the one on the place grows, and itself grows enough."""
+    """The bound on the pace is how fast the one on the place grows, and itself grows enough.
+
+    This is for a stiffness of at most 12, which the program asks for, and for t from 0 to 1.
+    """
     with given(_stiff <= 12, _time >= 0, _time <= 1):
         rates = [(_time, 1)]
         speeds = change(_most_place(_time), rates) == _most_pace(_time)
@@ -89,7 +92,7 @@ def an_error_stays_below_the_guess():
 
 @theorem
 def the_growth_is_what_the_program_says():
-    """At the end of the step the guess is at most what `_grown` gives."""
+    """At the end of the step the guess is at most what `_grown` gives, if stiff is at most 12."""
     with given(_stiff <= 12):
         return show(_most_place(exact(1)) <= _stretch() * (_place + _pace)) and show(
             _most_pace(exact(1)) <= _stretch() * (_stiff * _place + _pace)

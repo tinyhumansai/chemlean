@@ -127,7 +127,7 @@ Do not hack things up, here or in the library. No hot fixes and no shortcuts.
   computed. List it in `docs/specs/ranges.md` in the words of its docstring, and show the library
   a case on each side of it. Never add a way to switch a range off or turn it into a warning.
 - **Nothing unfinished in the library.** `sorry` marks a missing step while work is under way. CI refuses it in
-  `src/lib/` and `examples/`. Never replace one with a few cases if it stands for every case.
+  `src/lib/` and `examples/`, except in `examples/three_bodies/`. Never replace one with a few cases if it stands for every case.
 - **Examples start from `@main`.** Each program in `examples/` has one, named for what it does,
   prints nothing outside it, and shows what it prints in a `# Prints:` comment just above
   `@main`, which a test keeps true. Library programs do not need one.

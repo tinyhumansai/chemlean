@@ -11,7 +11,7 @@ three bodies or says "undecided". This note counts how often it gets an answer, 
   for the most promising ones, it is at least 19.8%.
 - No certified answer was found to be wrong. All 207 "thrown out" answers were checked with a
   separate method.
-- `fate` would have run for ever on 104 starts. The run was stopped by the driver, not by `fate`.
+- `fate`, as it was then, would have run for ever on 104 starts. This is mended since. The run was stopped by the driver, not by `fate`.
 
 ## The starts
 
@@ -72,7 +72,9 @@ With 1,048 bound starts, chance alone moves a share such as 13.8% by about 1 poi
 | `fate` restarted without end | 101 | 104 |
 | "Two bodies are too close to follow" | 0 | 0 |
 
-### `fate` can restart for ever
+### `fate` could restart for ever
+
+This describes the program as it was when the map was made. It is mended since.
 
 When its bounds get too wide, `fate` starts over with half as many digits again. In a very close pass
 that does not help. The start a = 1/100, b = 59/100 (not on this grid) fails at step 640 with 350, 525,

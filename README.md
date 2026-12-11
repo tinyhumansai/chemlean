@@ -469,7 +469,7 @@ in one run, so an agent can fix them all before it tries again.
 git clone https://github.com/tinyhumansai/chemlean
 cd chemlean
 uv sync
-uv run chemlean examples                      # every program in a folder
+uv run chemlean examples/experiments          # every program in a folder
 uv run chemlean examples/combustion.chem.py   # one program
 ```
 

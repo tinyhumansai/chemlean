@@ -298,7 +298,7 @@ that is what this folder asks.
 
 ## What to do next
 
-1. Add Theorem A to the program as a new answer, *stays together*, with `D` and the least distance. Check the
+1. Done: Theorem A is in the program as a new answer, *stays together*, with `D` and the least distance. Check the
    symmetry with exact equality, and the inequality with bounds. Add the Euler and Lagrange test.
 2. Prove B1: the return map to third order along a known ellipse. Then try B2; part 4 should decide it.
 
