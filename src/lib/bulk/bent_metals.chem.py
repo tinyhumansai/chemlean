@@ -325,9 +325,9 @@ def basquin(amplitude, strength, exponent, reversals):
 def a_power_law_bar_necks_when_its_strain_passes_n_whatever_it_is_made_of():
     """For K x^n the rise is n times the stress over x, so it beats the stress exactly while x < n."""
     n, s, x, e0 = (unknown(name, "", above=0) for name in ("n", "s", "x", "e0"))
-    with given(n > x + e0):
+    with given(n - x - e0 > 0):
         before = n * s / (x + e0) > s
-    with given(x + e0 > n):
+    with given(x + e0 - n > 0):
         after = n * s / (x + e0) < s
     return before and after
 
