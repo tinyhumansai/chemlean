@@ -250,8 +250,7 @@ def the_spin_of_the_far_body_is_bounded():
     most 2 L^2 + 4 mu12 rho^2 T bar, so jm^2 = that, divided by mu_f^2.
 
     In the frame of the middle, the spin is the sum of that of the pair, Lp = mu12 r x v, and that
-    of
-    the far one about the middle of the pair, mu_f R x R'. T bar = G (m1 m2 + m1 m3 + m2 m3) / d, as
+    of the far one about the middle of the pair, mu_f R x R'. T bar = G (m1 m2 + m1 m3 + m2 m3) / d, as
     T = U + E <= U <= that, with each distance at least d. It is what d > 0 is used for. And
     mu12 v12^2 / 2 <= T <= T bar. So (Lp)^2 <= mu12^2 r^2 v^2 <= 2 mu12 rho^2 T bar. Then
     (L - Lp)^2 <= 2 L^2 + 2 Lp^2, as (L + Lp)^2 >= 0.
@@ -277,8 +276,7 @@ _motion = [(_R, _w), (_w, _a_)]
 def a_far_body_in_a_bounded_stretch_turns_back():
     """While S1 < R <= B and R' >= 0: R' falls at least as fast as K / (2 B^2), so R' < 0 comes.
 
-    `throughout` is `the_far_body_is_pulled_between_two_bounds...` with R <= B. The goal is met, or
-    R
+    `throughout` is `the_far_body_is_pulled_between_two_bounds...` with R <= B. The goal is met, or R
     goes above B first, and then it is out of the stretch. A body that has not turned back by then
     is above any B, which is: it goes out.
     """
@@ -353,8 +351,7 @@ def a_far_body_that_goes_out_has_a_limit_speed():
     """R'^2 / 2 is within K / R of Phi, for R * K >= 2 C and R > 0. And Phi >= -K / R.
 
     So if R tends to infinity, as it does if R' >= 0 and R is not bounded, R'^2 / 2 tends to what
-    Phi
-    tends to, which is at least 0. So R' tends to a number l >= 0. The limits are (a) and (d) of
+    Phi tends to, which is at least 0. So R' tends to a number l >= 0. The limits are (a) and (d) of
     `the_real_line`.
     """
     with given(_R > 0, _R * _K >= 2 * _C):
@@ -580,13 +577,11 @@ def at_zero_energy_the_size_grows_for_ever():
     """E = 0, no hit: the largest distance tends to infinity, so it is never bounded and does not
     come back.
 
-    I'' = U > 0 (`at_zero_energy_the_push_on_the_size_is_T_and_U`). Either I' <= 0 for ever, which
-    is
+    I'' = U > 0 (`at_zero_energy_the_push_on_the_size_is_T_and_U`). Either I' <= 0 for ever, which is
     false by `a_zero_energy_size_that_never_grows_is_pushed_by_at_least_c`, as I <= I0 then
     bounds the distances (`a_size_that_is_at_most_I0_is_bounded`) so U >= c > 0, and joined as that
     theorem says. Or I' > 0 at some time, taken as p1, and then
-    `a_size_that_grows_once_grows_for_ever`:
-    I is past any B, and stays past it, as I' >= p1 > 0. And I <= (1 / 2) sum of n_ij S^2 for S the
+    `a_size_that_grows_once_grows_for_ever`: I is past any B, and stays past it, as I' >= p1 > 0. And I <= (1 / 2) sum of n_ij S^2 for S the
     largest distance, so S tends to infinity with I.
 
     By reading: the p1 of the second theorem is the value of I' at the moment that the first one
@@ -611,8 +606,7 @@ _v_i = unknown("v_i", "m/s")
 def at_zero_energy_all_speeds_shrink_with_the_distances():
     """T = U <= S / r (`the_pull_is_at_most_its_sum_over_the_nearest`), so m_i v_i^2 / 2 <= S / r.
 
-    If every distance is at least r, each speed is
-    at most sqrt(2 S / (m_i r)), which tends to 0 as r does to infinity.
+    If every distance is at least r, each speed is at most sqrt(2 S / (m_i r)), which tends to 0 as r does to infinity.
     """
     with given(_sum / _small >= _T, _m_i * _v_i**2 <= 2 * _T, _T >= 0):
         return show(_m_i * _v_i**2 <= 2 * _sum / _small)

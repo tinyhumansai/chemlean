@@ -181,7 +181,6 @@ def a_pull_of_at_most_K_over_t_squared_moves_the_speed_by_at_most_K_over_t():
         )
 
 
-
 _s = unknown("s", "m/s", above=0)
 
 
@@ -330,7 +329,81 @@ def a_bound_pair_passes_the_test_of_leaves_sooner():
         _kk >= _lev - _sm,
         _sm <= _hh / 4,
     ):
-        return (
-            show(_pr < _big_a, using=[_pr * _hh <= _pr * _lev])
-            and show(_kk * _big_a > _gp, using=[(_kk - _hh / 2) * _big_a >= 0])
+        return show(_pr < _big_a, using=[_pr * _hh <= _pr * _lev]) and show(
+            _kk * _big_a > _gp, using=[(_kk - _hh / 2) * _big_a >= 0]
         )
+
+
+# --- 5. The one fact of the textbook, and the join. ---
+
+
+@theorem
+def each_place_is_a_speed_times_time():
+    """E > 0, no hit, and no distance below d: each place x_i(t) is A_i t + o(t) as t grows.
+
+    That is, x_i / t tends to a limit A_i in the frame of the centre of mass. It is the part of
+    Marchal and Saari (1976) that is used here, and of Chazy (1922) for three bodies. The source is
+    the one in `above_zero_energy_someone_leaves`, which says A_i t + O(t^(2/3)). Not read again
+    here. d does not make it easier, as step 4 of the top of this file says.
+    """
+    return sorry(
+        "textbook: J. Chazy, Ann. Sci. Ecole Norm. Sup. 39 (1922) 29-130, and C. Marchal and"
+        " D. G. Saari, J. Differential Equations 20 (1976) 150-186: for three bodies with energy"
+        " above 0 and no collision, x_i(t) / t tends to a limit A_i as t grows (they give"
+        " A_i t + O(t^(2/3))). Open here: a proof that uses d > 0 to shut out a chain of flybys"
+        " at times that grow"
+    )
+
+
+@theorem
+def a_test_says_yes_some_day():
+    """E > 0, all distances above d for all time: one of `all_part`, `leaves_sooner`,
+    `leaves_a_loose_pair` says yes at some time.
+
+    Rests on `each_place_is_a_speed_times_time` and nothing else that is not shown. The steps,
+    which are joined by reading, with the centre of mass at 0 and M the sum of the masses:
+
+    0. The unknowns above are the quantities of the three bodies: the speeds are bounded by V,
+       and I = sum of m_i |x_i|^2 / 2 is at least E t^2 / 2 from some time on, by the first two
+       theorems. So x_i / t cannot all tend to 0, as then I would be o(t^2): the A_i are not all
+       equal, as I / t^2 tends to sum of m_i |A_i|^2 / 2 > 0 (this is the widest distance of
+       `the_widest_distance_grows_at_least_like_time`, with a = |A_i - A_j| at its greatest).
+    1. All three A_i differ. Each r_ij is at least alpha t / 2 from some time on, alpha the least
+       |A_i - A_j|. By `a_far_body_pulls_at_most_K_over_t_squared` every acceleration is at most
+       K / t^2, so by `a_pull_of_at_most_K_over_t_squared_moves_the_speed_by_at_most_K_over_t`
+       each speed tends to a limit, and it is A_i, as x_i / t tends to both. So r_ij' = (arrow
+       of the pair) . (relative speed) tends to |A_i - A_j|, which is at least alpha. Take b =
+       alpha / 2. Then each r_ij' >= b and r_ij >= b t / 2 from some time on, and
+       `three_that_part_are_found_some_day` gives yes for `all_part`, with C the sum of three
+       pulls, each at most G M / (alpha t / 2)^2 in the time of the test (the fixed K above).
+    2. Two of the A_i are equal, say 1 and 2, and A_3 differs. The pair is the nearest two,
+       r_12 = o(t), and r_13 and r_23 are at least alpha t / 2 from some time on. The leaver is
+       3, as `loner` names the one with no other near. By the same speed theorem the speeds of 3
+       and of the centre of the pair tend to limits, so R' tends to alpha = |A_3 - A_1| > 0.
+       The pair energy H tends to a limit H1, by `the_energy_of_the_pair_settles`. Then
+       E = n alpha^2 / 2 + H1, as the cross energy is at most G m3 M / (R - r), which tends to 0.
+    2a. H1 > 0 is not possible: then r^2 grows like t^2, by
+        `a_pair_with_energy_above_zero_is_not_small_next_to_time`, and r = o(t) is false.
+    2b. H1 < 0: take hh = -H1 / 2. Then -H >= hh from some time on, and r (-H) <= G m1 m2 as the
+        kinetic part of H is at least 0. `a_bound_pair_passes_the_test_of_leaves_sooner` with
+        A = 2 G m1 m2 / hh gives r < A and K > G m1 m2 / A, for small <= hh / 4, and small is
+        the sum of two terms that tend to 0 with A fixed. R' tends to alpha > 0 and R to
+        infinity, so w^2 = R'^2 - 2 G M / (R - A) > 0. These are the four tests of
+        `leaves_sooner`, which says yes.
+    2c. H1 = 0: then E = n alpha^2 / 2, so the pair has no speed to spare, and the pair grows slower
+        than time. This is the setting of `a_leaver_of_a_loose_pair_is_found_some_day`, whose
+        proof only uses E = n V^2 / 2, R' tending to V = alpha, and r = o(t): so
+        `leaves_a_loose_pair` says yes.
+    """
+    return (
+        the_size_grows_like_time_squared()
+        and the_size_is_above_half_E_t_squared_in_the_end()
+        and the_widest_distance_grows_at_least_like_time()
+        and a_speed_is_bounded_by_the_energy()
+        and a_far_body_pulls_at_most_K_over_t_squared()
+        and a_pull_of_at_most_K_over_t_squared_moves_the_speed_by_at_most_K_over_t()
+        and the_energy_of_the_pair_settles()
+        and a_pair_with_energy_above_zero_is_not_small_next_to_time()
+        and a_bound_pair_passes_the_test_of_leaves_sooner()
+        and each_place_is_a_speed_times_time()
+    )
