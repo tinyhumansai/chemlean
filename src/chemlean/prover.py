@@ -532,10 +532,92 @@ class _Fact:
 
     of: Polynomial
     strict: bool
+    why: "_Why" = None
+    """Where it is from, for whoever writes the proof down. Nothing is decided by it."""
 
 
 _Part = tuple[Fraction, tuple[_Fact, ...], tuple[Polynomial, ...]]
 """A number above zero, times some facts, times the squares of some polynomials."""
+
+
+# --- Proofs, as they were found. `certificates.py` can check them without this module. ---
+
+
+@dataclass(frozen=True, eq=False)
+class FromClaim:
+    """A fact that a claim says: its top, or its parts if `split`, and with the other sign or not."""
+
+    claim: "Claim"
+    split: bool
+    turned: bool = False
+
+
+@dataclass(frozen=True, eq=False)
+class FromName:
+    """A fact that a name says of itself.
+
+    `says` is "bound" for what it is above, "sign" for that it is not below zero, and "one" or
+    "one turned" for that one over a thing, times that thing, is 1.
+    """
+
+    name: _Name
+    says: str
+
+
+@dataclass(frozen=True, eq=False)
+class Sum:
+    """The goal is the sum of these parts. With `against`, they add up to 0 > 0 instead.
+
+    Then `against` is the fact that the goal is not so, which the parts use.
+    """
+
+    goal: Polynomial
+    strict: bool
+    parts: list[_Part]
+    against: _Fact | None = None
+
+
+@dataclass(frozen=True, eq=False)
+class ByRoot:
+    """The goal is a + b, where b has a root in it: `larger` is one of them and is not below zero.
+
+    `gap` shows that its square is larger than that of the other, or as large.
+    """
+
+    goal: Polynomial
+    strict: bool
+    larger: "PolynomialProof"
+    gap: "PolynomialProof"
+
+
+PolynomialProof = Sum | ByRoot
+_Why = FromClaim | FromName | Sum | None
+
+
+@dataclass(frozen=True, eq=False)
+class NotZero:
+    """Why a polynomial is not zero: one of these, whichever is there."""
+
+    of: Polynomial
+    sign: int = 0
+    by: PolynomialProof | None = None
+    """Shows that `sign` times it is above zero."""
+    claim: "Claim | None" = None
+    """Says so of a multiple of it."""
+    root_of: "NotZero | None" = None
+    """It is a root, and what it is the root of is not zero."""
+    factors: "tuple[NotZero, ...]" = ()
+
+
+@dataclass(frozen=True, eq=False)
+class Proof:
+    """Why a claim is so, if all in `given` is."""
+
+    claim: "Claim"
+    given: "tuple[Claim, ...]"
+    split: bool = False
+    by: "tuple[PolynomialProof, ...] | NotZero" = ()
+    """Two for an equality: that it is not below zero, and not above. None if it is plain."""
 
 
 def _expanded(part: _Part) -> Polynomial:
@@ -601,15 +683,17 @@ def _known(*about: Polynomial, split: bool = False) -> list[_Fact]:
     for name in _all_names_in(*about, *(fact.of for fact in facts)):
         alone: Polynomial = {((name.number, 1),): Fraction(1)}
         if name.square is not None:
-            facts.append(_Fact(alone, False))
+            facts.append(_Fact(alone, False, FromName(name, "sign")))
         elif name.inverse is not None:
-            facts.append(_Fact(alone, True))
+            facts.append(_Fact(alone, True, FromName(name, "sign")))
             same = add(_multiply(alone, name.inverse), constant(1), -1)
-            facts += [_Fact(same, False), _Fact(add({}, same, -1), False)]
+            facts.append(_Fact(same, False, FromName(name, "one")))
+            facts.append(_Fact(add({}, same, -1), False, FromName(name, "one turned")))
         elif name.above is not None and name.number not in _now.moving:
-            facts.append(_Fact(add(alone, constant(name.above), -1), True))
+            over_bound = add(alone, constant(name.above), -1)
+            facts.append(_Fact(over_bound, True, FromName(name, "bound")))
             if name.above > 0:
-                facts.append(_Fact(alone, True))
+                facts.append(_Fact(alone, True, FromName(name, "sign")))
     return facts
 
 
@@ -619,22 +703,20 @@ def _shown(
     hints: Sequence[Polynomial] = (),
     split: bool = False,
     quick: bool = False,
-) -> bool:
-    """Whether a proof was found that the goal is above zero, or at least not below it.
+) -> PolynomialProof | None:
+    """A proof that the goal is above zero, or at least not below it, if one was found.
 
     With `split`, what is given is used as `_in_parts` writes it. A `quick` search tries only sums
     of facts, each times a product of names.
     """
     goal, hints = _written_out(goal), [_written_out(hint) for hint in hints]
     if set(goal) <= {ONE}:
-        number = goal.get(ONE, Fraction(0))
-        return number > 0 or (not number and not strict)
+        return _plainly(goal, strict)
     if len(goal) > 1 and _fails_somewhere(goal):
-        return False  # Nothing can show it, and a search that fails takes the longest.
-    if _found(goal, strict, hints, split, quick):
-        return True
-    if split or quick:
-        return False
+        return None  # Nothing can show it, and a search that fails takes the longest.
+    found: PolynomialProof | None = _found(goal, strict, hints, split, quick)
+    if found or split or quick:
+        return found
     for root in _names_in(goal):
         # A goal a + b r, with r a root. If a >= 0 and a^2 > b^2 r^2, then a > |b r|. If b >= 0 and
         # b^2 r^2 > a^2, then b r > |a|. The goal is above zero in either case.
@@ -644,9 +726,19 @@ def _shown(
         rest = add(goal, part, -1)
         gap = _written_out(add(_multiply(rest, rest), _multiply(part, part), -1))
         for larger, by in ((rest, gap), (part, add({}, gap, -1))):
-            if _found(larger, False, hints) and _found(by, strict, hints):
-                return True
-    return False
+            first = _found(larger, False, hints)
+            second = _found(by, strict, hints) if first else None
+            if first and second:
+                return ByRoot(goal, strict, first, second)
+    return None
+
+
+def _plainly(goal: Polynomial, strict: bool) -> Sum | None:
+    """A proof about a number that is written out."""
+    number = goal.get(ONE, Fraction(0))
+    if number > 0:
+        return Sum(goal, strict, [(number, (), ())])
+    return None if number or strict else Sum(goal, strict, [])
 
 
 def _found(
@@ -655,27 +747,30 @@ def _found(
     hints: Sequence[Polynomial],
     split: bool = False,
     quick: bool = False,
-) -> bool:
-    """Whether the search found facts and squares that add up to the goal."""
+) -> Sum | None:
+    """Facts and squares that add up to the goal, if the search found them."""
     if set(goal) <= {ONE}:
-        number = goal.get(ONE, Fraction(0))
-        return number > 0 or (not number and not strict)
+        return _plainly(goal, strict)
     known = _with_signs(_known(goal, *hints, split=split))
-    if _searched(goal, strict, hints, known, sorted(goal), quick=True):
-        return True
+    parts = _searched(goal, strict, hints, known, sorted(goal), quick=True)
+    if parts is not None:
+        return Sum(goal, strict, parts)
     # Suppose that it is not so. If what is known then adds up to 0 > 0, it is.
     against = _Fact(add({}, goal, -1), not strict)
     start = sorted(set(goal).union(*(fact.of for fact in known)))
     if quick:
-        return _searched({}, True, hints, [against, *known], start, quick=True)
+        parts = _searched({}, True, hints, [against, *known], start, quick=True)
+        return None if parts is None else Sum(goal, strict, parts, against)
     for near in _nearest_first(goal, known):
-        if _searched(goal, strict, hints, near, sorted(goal)):
-            return True
+        parts = _searched(goal, strict, hints, near, sorted(goal))
+        if parts is not None:
+            return Sum(goal, strict, parts)
         wider = set(goal).union(*(fact.of for fact in near))
         wider |= {times(a, b) for a in goal for b in wider}
-        if _searched({}, True, hints, [against, *near], sorted(wider)):
-            return True
-    return False
+        parts = _searched({}, True, hints, [against, *near], sorted(wider))
+        if parts is not None:
+            return Sum(goal, strict, parts, against)
+    return None
 
 
 def _nearest_first(goal: Polynomial, known: list[_Fact]) -> Iterator[list[_Fact]]:
@@ -707,9 +802,10 @@ def _with_signs(known: list[_Fact]) -> list[_Fact]:
                 alone = len(monomial) == 1 and monomial[0][1] == 1 and number > 0
                 if alone and len(fact.of) > 1 and monomial not in signed:
                     goal = {monomial: Fraction(1)}
-                    if _searched(goal, True, (), found, [monomial], quick=True):
+                    parts = _searched(goal, True, (), found, [monomial], quick=True)
+                    if parts is not None:
                         signed.add(monomial)
-                        found.append(_Fact(goal, True))
+                        found.append(_Fact(goal, True, Sum(goal, True, parts)))
     return found
 
 
@@ -720,7 +816,7 @@ def _searched(
     known: list[_Fact],
     wanted: list[Monomial],
     quick: bool = False,
-) -> bool:
+) -> list[_Part] | None:
     """Look for parts that add up to the goal, starting from products that have `wanted` in them."""
     signs: dict[int, _Fact] = {}
     others = []
@@ -781,12 +877,12 @@ def _searched(
         if shares is not None:
             proof = [(c * p[0], p[1], p[2]) for c, p in zip(shares, parts, strict=True) if c]
             if _adds_up(goal, strict, proof, known):
-                return True
+                return proof
         more = sorted(set(wanted).union(*columns))
         if more == wanted or len(columns) >= _COLUMNS:
-            return False
+            return None
         wanted = more
-    return False
+    return None
 
 
 def _shares(
@@ -830,30 +926,47 @@ def _squares_between(
 
 def _sign(a: Polynomial) -> int:
     """1 if it is above zero in every case, -1 if it is below, and 0 if neither was shown."""
-    if _shown(a, True):
-        return 1
-    return -1 if _shown(add({}, a, -1), True) else 0
+    found = _signed(a)
+    return found.sign if found else 0
+
+
+def _signed(a: Polynomial) -> NotZero | None:
+    """Why it is above zero in every case, or below it in every case."""
+    by = _shown(a, True)
+    if by:
+        return NotZero(a, 1, by)
+    by = _shown(add({}, a, -1), True)
+    return NotZero(a, -1, by) if by else None
 
 
 def _is_not_zero(a: Polynomial) -> bool:
     """Whether it is shown not to be zero, which is less than to know its sign."""
+    return _not_zero(a) is not None
+
+
+def _not_zero(a: Polynomial) -> NotZero | None:
+    """Why it is not zero in any case."""
     a = _written_out(a)
     if not a:
-        return False
-    if _sign(a):
-        return True
+        return None
+    found = _signed(a)
+    if found:
+        return found
     for claim in _now.given:
         top = _written_out(claim.of.top)
         same = claim.kind == "!=" and set(top) == set(a)
         if same and len({top[m] / a[m] for m in a}) == 1:
-            return True
+            return NotZero(a, claim=claim)
     if len(a) > 1:
-        return False
+        return None
     [monomial] = a
     if len(monomial) == 1 and monomial[0][1] == 1:
         square = _names[monomial[0][0]].square
-        return square is not None and _is_not_zero(square)
-    return all(_is_not_zero({((x, 1),): Fraction(1)}) for x, _ in monomial)
+        inner = None if square is None else _not_zero(square)
+        return NotZero(a, root_of=inner) if inner else None
+    factors = [_not_zero({((x, 1),): Fraction(1)}) for x, _ in monomial]
+    shown = tuple(one for one in factors if one)
+    return NotZero(a, factors=shown) if len(shown) == len(factors) else None
 
 
 def _is_defined(formula: Unknown) -> bool:
@@ -865,7 +978,7 @@ def _is_defined(formula: Unknown) -> bool:
         if not (_sign(key.base) > 0 if key.signed else _is_not_zero(key.base)):
             return False
     return all(
-        name.sure or name.square is None or _shown(name.square, False)
+        name.sure or name.square is None or _shown(name.square, False) is not None
         for name in _all_names_in(formula.top, *(key.base for key in formula.below))
     )
 
@@ -877,11 +990,14 @@ class Claim:
     fails in every case, and otherwise a `ChemError`, as nobody can tell.
     """
 
-    __slots__ = ("_parts", "kind", "of")
+    __slots__ = ("_parts", "kind", "of", "same_as", "shown_by")
 
     def __init__(self, of: Unknown, kind: str) -> None:
         """Claim that `of` is `kind` zero."""
         self.of, self.kind = of, kind
+        self.shown_by: Proof | Use | None = None
+        """Why it may be used, if it is not assumed but follows from what was given before it."""
+        self.same_as: Claim | None = None
         self._parts: Polynomial | None = None
 
     def parts(self) -> Polynomial:
@@ -895,10 +1011,16 @@ class Claim:
         if self.kind == "!=":
             return []
         top = self.parts() if split else _written_out(self.of.top)
-        facts = [_Fact(top, self.kind == ">")]
+        facts = [_Fact(top, self.kind == ">", FromClaim(self, split))]
         if self.kind == "==":
-            facts.append(_Fact(add({}, top, -1), False))
+            facts.append(_Fact(add({}, top, -1), False, FromClaim(self, split, True)))
         return facts
+
+    def once_shown(self, by: "Proof | Use") -> "Claim":
+        """The same claim, to be given to what comes next, with why it is so."""
+        known = Claim(self.of, self.kind)
+        known.shown_by, known.same_as = by, self
+        return known
 
     def opposite(self) -> "Claim":
         """What is true where this is not."""
@@ -908,6 +1030,10 @@ class Claim:
 
     def holds(self, hints: Sequence[Polynomial] = (), quickly: bool = False) -> bool:
         """Whether a proof was found that covers every case. `quickly` skips the long searches."""
+        return self.proof(hints, quickly) is not None
+
+    def proof(self, hints: Sequence[Polynomial] = (), quickly: bool = False) -> Proof | None:
+        """A proof that covers every case, if one was found."""
         if not _is_defined(self.of):
             raise ChemError(
                 f"'{self}' divides by what could be zero, or takes a root of what could be below "
@@ -915,21 +1041,28 @@ class Claim:
                 "the block, as in `return show(...)`"
             )
         if self.of.top and _a_case([*_now.given, self.opposite()], 20) is not None:
-            return False  # Before the squares of roots are written out, which can take long.
+            return None  # Before the squares of roots are written out, which can take long.
+        given = tuple(_now.given)
         top = _written_out(self.of.top)
         if self.kind == "!=":
-            return _is_not_zero(top)
+            why = _not_zero(top)
+            return Proof(self, given, by=why) if why else None
         if self.kind == "==":
-            return not top or (_shown(top, False, hints) and _shown(add({}, top, -1), False, hints))
+            if not top:
+                return Proof(self, given)
+            above = _shown(top, False, hints)
+            below = _shown(add({}, top, -1), False, hints) if above else None
+            return Proof(self, given, by=(above, below)) if above and below else None
         strict = self.kind == ">"
         forms = [(top, False)]
         if self.of.below or any(claim.of.below for claim in _now.given):
             forms.insert(0, (self.parts(), True))
-        return any(
-            _shown(form, strict, hints, split, quick)
-            for quick in ((True,) if quickly else (True, False))
-            for form, split in forms
-        )
+        for quick in (True,) if quickly else (True, False):
+            for form, split in forms:
+                found = _shown(form, strict, hints, split, quick)
+                if found:
+                    return Proof(self, given, split, (found,))
+        return None
 
     def __bool__(self) -> bool:
         if self.holds():
