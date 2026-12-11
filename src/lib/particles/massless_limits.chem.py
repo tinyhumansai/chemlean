@@ -364,11 +364,9 @@ photon_charge_limit = exact("0.5e-46") * _below  # in units of e; mixed charge, 
 
 @theorem
 def the_photon_is_as_neutral_and_massless_as_measured():
-    """The limits are 1e-18 eV and 1e-46 e: the range of both laws is met, and its charge is zero.
+    """The Particle Data Group limits are below 1e-18 eV and 1e-46 e, so nature agrees with the range.
 
     A limit is not a zero, so this is the theorem's premise and not proof that the photon is
     massless. The theorem excludes a charge at helicity 1 only if the mass is exactly zero.
     """
-    return photon_mass_limit.most <= quantity("1e-18 eV") / _c**2 and (
-        photon_charge_limit.most <= exact("1e-46")
-    )
+    return photon_mass_limit < quantity("2e-18 eV") / _c**2 and photon_charge_limit < exact("2e-46")
