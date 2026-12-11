@@ -294,7 +294,7 @@ _h_end, _margin = unknown("H1", "kg m^2 s^-2"), unknown("e", "kg m^2 s^-2", abov
 _h_low = unknown("h", "kg m^2 s^-2")
 _clock = unknown("t", "s", above=0)
 _h_motion = [(_clock, quantity("1")), (_h, _hr)]
-_h_bounds = [_hr + _c / _clock**2 >= 0, _c / _clock**2 - _hr >= 0]
+_h_bounds = [_hr * _clock**2 + _c >= 0, _c - _hr * _clock**2 >= 0]
 
 
 @theorem

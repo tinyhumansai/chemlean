@@ -295,6 +295,34 @@ def a_pair_that_is_near_once_and_late_stays_near():
         )
 
 
+_in_kilograms = [*zip(_big, _parts, strict=True), (_big0, _part0)]
+
+
+@theorem
+def a_pair_of_a_motion_that_is_near_once_and_late_stays_near():
+    """The same for G1, G2, G3, G0 as the formulas of 2, and from the energy of the pair.
+
+    The last of `throughout` is `the_pair_moves_by_at_most_the_pull_and_P0`, in kg, m, and s.
+    """
+    with given(9 * (sum(_parts) + _part0) <= _d**2, _b < 1):
+        return joined(
+            [
+                the_same_in_pure_numbers,
+                a_pair_that_is_near_once_and_late_stays_near.where(_in_kilograms),
+            ],
+            _motion,
+            start=[_q < 1, _q**3 + 2 * _d / _z <= _b],
+            throughout=[*_numbers[:-1], _moving <= _pull + _p0 / _time**2],
+            always=[_q < 1, _w2 >= 1, _w3 >= 1, _up <= _d, -_up <= _d],
+            example=[
+                *_a_case()[:7],
+                *[_h == quantity("1 s"), _s == quantity("1 m/s"), _mu == quantity("1 kg")],
+                *[g == quantity("1 kg m^3 s^-2") for g in _g],
+                _p0 == quantity("1 kg m^2"),
+            ],
+        )
+
+
 # --- 4. So each pair is near for ever, or far for ever, from z = 4 D on. ---
 
 
