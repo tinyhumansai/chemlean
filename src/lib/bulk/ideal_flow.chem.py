@@ -593,3 +593,24 @@ def a_stretched_tube_spins_faster_by_as_much_as_it_gets_longer_for_every_tube():
         and not helmholtz_tube(here, (spin, area / 2), radius, soon, water)
         and not helmholtz_tube.applies(here, there, radius, late, water)
     )
+
+
+@theorem
+def senseless_flows_and_bodies_are_refused_with_a_reason():
+    """No speed, a circle that leaves a focus outside, and a whirl asked about at its own place."""
+    messages = []
+    for attempt in (
+        lambda: pressure_force(_shapes[0], _AIR, quantity("0 m/s"), quantity("5 m^2/s"), 0),
+        lambda: body(quantity("1 m"), quantity("2 m"), (quantity("0 m"), quantity("0 m"))),
+        lambda: whirl_velocity((_METRE, _METRE), [(_THREE, (_METRE, _METRE))]),
+    ):
+        try:
+            attempt()
+        except ChemError as error:
+            messages.append(str(error))
+    return len(messages) == 3 and all(
+        words in message
+        for words, message in zip(
+            ("speed and a density", "surround both foci", "endless"), messages
+        )
+    )
