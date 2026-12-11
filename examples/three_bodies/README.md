@@ -27,6 +27,33 @@ follows the shape of the error, and not only its size. Masses of 3, 4, and 5 at 
 took it 8 to 14 seconds, where the first program took 806. Its bounds are argued in its
 docstrings, and [`for_ever_step.chem.py`](for_ever_step.chem.py) shows them for every case.
 
+## A yes or a no for every start
+
+"It leaves" shows up after finitely many steps. "It never leaves" does not, as one can always run a bit longer. So
+a question about for ever can stay open. A question about a time T can not.
+[`settled_by.chem.py`](settled_by.chem.py) takes an exact start, a time T, and a size d, and gives exactly one of:
+
+| Answer | What is proved | For how long |
+| --- | --- | --- |
+| A, a hit | Two bodies, named, come within d (give or take 1%) before T. | It happened. |
+| B, one leaves | One body, named, leaves for good. | For ever, unless the other two collide. |
+| C, together at T | No two came within d, and the distances at T are between reported numbers. | Up to T, and **no longer**. |
+
+[`settled_by_proof.chem.py`](settled_by_proof.chem.py) shows that one of them always comes, after finitely many
+steps, and is true. It rests on two facts from textbooks. It can be slow: starts that magnify small errors need
+many digits.
+
+[`the_tree.chem.py`](the_tree.chem.py) asks first what can be settled **for ever**, and needs no run for most of
+it. The `tree_*` files show what its answers mean. New there: a mirror without spin always ends in a collision,
+starts whose shape never changes, and two bodies of the three that can never leave.
+
+Of 256 starts in four families, on 2026-12-11, with T = 100 s and d = 1/100 m: 245 got A, B, or C within two
+minutes each. The other 11 are mirror starts that the tree shows to stay together for ever. Among those that the
+tree leaves open for ever, all got an answer up to T.
+
+Whether "never leaves" can be shown for ordinary starts is an open problem.
+[Note 7](notes/7-when-a-no-for-ever-is-possible.md) says for which kinds it can.
+
 ## The theorem
 
 [`for_ever.chem.py`](for_ever.chem.py) states the goal as one theorem about any number of steps, and splits it
@@ -73,3 +100,4 @@ The goal is a method that decides the fate of *every* exact start. Each question
 | [4](notes/4-can-staying-together-be-proved.md) | Can a finite proof show that three bodies stay together for ever? | Yes for some starts with a mirror, and for a few without one. Open for ordinary ones. |
 | [5](notes/5-is-there-a-method-for-every-start.md) | Is there a method for every start? | Open for exact starts. Impossible if a start is known only by approximations. By hand, and not checked by an expert. |
 | [6](notes/6-how-many-starts-are-settled.md) | How many starts does it settle in practice? | Of 1,600 starts with equal masses and no spin, 44% within 2,000 steps: 34.5% fly apart by their energy alone, and 9.1% are shown to throw a body out. Measured with the program as it was before its faults were mended. |
+| [7](notes/7-when-a-no-for-ever-is-possible.md) | When can a finite calculation show that nobody ever leaves? | For two of the three bodies, on whole regions of starts. For all three, with some symmetry only. Otherwise not known. |

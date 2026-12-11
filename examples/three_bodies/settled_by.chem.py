@@ -77,23 +77,24 @@ inside.
 Two bodies in one place are refused, as in `fate`. Starts of masses that are not exact are refused.
 
 **Measured** on 2026-12-11, with `settled_map.py`: the 64 starts of each family of `map_tree.py` on
-a grid of 8, with d = 1/100 m and T = 100 s, on 8 processes (the programs loaded without their
-theorems). All 192 starts got an answer. None raised an error or ran out of time, and none needed
-more than the first 160 bits. The whole run took 38 s, so T was not shortened.
+a grid of 8, with d = 1/100 m and T = 100 s, on 8 processes, and at most 120 s for one start (the
+programs loaded without their theorems). The whole run took 333 s.
 
-| Family | A | B | C | Seconds in all | Longest start | Most steps |
-| --- | --- | --- | --- | --- | --- | --- |
-| plane | 34 | 25 | 5 | 63 | 6.5 s | 1,153 |
-| triangle | 26 | 17 | 21 | 124 | 18.5 s | 3,209 |
-| far | 13 | 17 | 34 | 108 | 13.1 s | 2,335 |
+| Family | A | B | C | Over 120 s | Longest that ended | Most steps | Most bits |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| plane | 34 | 25 | 5 | 0 | 6.7 s | 1,153 | 160 |
+| triangle | 26 | 17 | 21 | 0 | 18.5 s | 3,209 | 160 |
+| mirror | 1 | 6 | 46 | 11 | under 120 s | 7,254 | 316 |
+| far | 13 | 17 | 34 | 0 | 13.5 s | 2,335 | 160 |
 
-The times are of one start each, on one core, and add up to more than the 38 s of the run. The
-rows are in `data/settled_by.csv`. A comes at 0.27 to 79 s, and B at 1.5 to 96 s. C is at 100 s.
+The 11 were stopped and not refused: an answer would come, but they need ever more bits. All 11 end
+at "stay together" in `the_tree.chem.py`, which is shown for ever and needs no run. So of the 256
+starts each is settled by one or the other. The rows are in `data/settled_by.csv`.
 
 **A check that proves nothing.** A float integrator, with steps of 0.002 of the time to meet, was
-run on the 119 starts that were answered C or A before 25 s (not B). It agreed on all the C
-starts. It missed 10 of the A starts, and found them as well once its steps were 4 to 20 times
-shorter: its own error is above the margin of 1/100 there. So no answer was contradicted.
+run on the 119 starts of the other three families that were answered C, or A before 25 s. It agreed
+on all the C starts. It missed 10 of the A starts, and found them as well once its steps were 4 to
+20 times shorter: its own error is above the margin of 1/100 there. So no answer was contradicted.
 """
 
 import copy
