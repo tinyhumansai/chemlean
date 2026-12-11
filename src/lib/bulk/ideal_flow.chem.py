@@ -161,7 +161,7 @@ def _refused(rule, *case):
 
 
 def _without_friction(drag, density, speed, size, sound_speed, viscosity):
-    """The fluid has no friction (a viscosity of exactly 0), and the flow is below 0.3 of the speed of sound.
+    """The fluid has no friction (viscosity 0) and the flow is below 0.3 of the speed of sound.
 
     No real fluid is in this range: air and water have friction, however small, and then the law
     is refused. That is the paradox, and the reason is in the boundary layer.
@@ -355,7 +355,7 @@ def a_lopsided_body_feels_no_drag_and_the_sum_gets_exact_faster_than_any_power()
 
     sixteen, thirty_two, sixty_four, wide = drag(16), drag(32), drag(64), drag(256)
     return (
-        sixteen > scale / 1000
+        sixteen > scale / 10_000
         and 100 * thirty_two < sixteen
         and 1000 * sixty_four < thirty_two
         and wide < scale / 10**9

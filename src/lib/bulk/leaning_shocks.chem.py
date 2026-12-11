@@ -508,13 +508,28 @@ _STATE = quantity("7 kg m^-3"), quantity("2 m/s"), quantity("5 Pa")  # Sound goe
 
 @theorem
 def gas_through_a_shock_keeps_mass_momentum_and_energy():
-    """Mach 2 gas does. Wrong jumps do not, and a shock that pulls gas apart is refused."""
+    """Mach 2 gas does. Wrong jumps do not, and a shock that pulls gas apart is refused.
+
+    The law of the normal shock takes the jumps at Mach 2 and 3, and refuses a doubled density
+    jump, a gas that stays fast, and a flow below the speed of sound.
+    """
     after = state_behind(air, *_STATE)
     density, speed, pressure = _STATE
     isothermal = (density * 3, speed / 3, pressure * 3)
     not_enough = (density * 2, speed / 2, pressure * 2)
+    p, d, slow = (
+        pressure_jump(air, exact(2)),
+        density_jump(air, exact(2)),
+        mach_behind(air, exact(2)),
+    )
     return (
-        rankine_hugoniot(air, _STATE, after)
+        normal_shock(air, exact(2), p, d, slow)
+        and normal_shock(air, exact(3), exact("31/3"), exact("27/7"), mach_behind(air, exact(3)))
+        and not normal_shock(air, exact(2), p, 2 * d, slow)
+        and not normal_shock(air, exact(2), p, d, exact(2))
+        and not normal_shock.applies(air, exact("1/2"), p, d, slow)
+        and not normal_shock.applies(air, exact(1), p, d, slow)
+        and rankine_hugoniot(air, _STATE, after)
         and not rankine_hugoniot(air, _STATE, isothermal)
         and not rankine_hugoniot(air, _STATE, not_enough)
         and "faster than its own sound" in _refused(state_behind, air, density, speed / 4, pressure)
@@ -616,7 +631,10 @@ def _cases_of_the_relation():
 
 @theorem
 def the_turn_follows_from_the_lean_and_the_gas():
-    """Weak and strong leans at Mach 2, 3, and 5 for two gases, a wrong turn, and a flat shock."""
+    """Weak and strong leans at Mach 2, 3, and 5 for two gases, a wrong turn, and a flat shock.
+
+    The reduction for the largest turn is held against the search only up to Mach 100.
+    """
     right = all(
         theta_beta_mach(r, m, t, turn_slope(r, m, t)) for r, m, t in _cases_of_the_relation()
     )
@@ -630,6 +648,11 @@ def the_turn_follows_from_the_lean_and_the_gas():
         and not theta_beta_mach.applies(air, exact(2), exact("1/2"), exact("1/10"))
         and not oblique_turn.applies(air, exact(2), exact("1/2"))
         and not theta_beta_mach.applies(air, exact("1/2"), exact(2), exact("1/10"))
+        and largest_turn_by_formula.applies(air, exact(100))
+        and not largest_turn_by_formula.applies(air, exact(101))
+        and not largest_turn_by_formula.applies(air, exact("1/2"))
+        and "above 1" in _refused(largest_turn, air, exact(1))
+        and "above 1" in _refused(largest_turn, exact("1/2"), exact(2))
     )
 
 
@@ -757,37 +780,4 @@ def a_stem_can_grow_only_from_a_steep_enough_shock():
         and not von_neumann_criterion.applies(air, _MACH, beyond)
         and not von_neumann_criterion.applies(air, exact(2), exact("1/2"))
         and kind_of_reflection(air, _MACH, beyond) == "Mach"
-    )
-
-
-@theorem
-def the_normal_shock_law_accepts_the_jumps_and_refuses_others():
-    """At Mach 2 and 3 the jumps are accepted, and wrong ones and slow flows are not.
-
-    The Mach number behind is the square root of 1/3 at Mach 2 (a ratio of 7/5), so it is bounded
-    and not exact, and the law compares within that bound.
-    """
-    mach = exact(2)
-    p, d, after = pressure_jump(air, mach), density_jump(air, mach), mach_behind(air, mach)
-    return (
-        normal_shock(air, mach, p, d, after)
-        and normal_shock(air, exact(3), exact("31/3"), exact("27/7"), mach_behind(air, exact(3)))
-        and not normal_shock(air, mach, p, 2 * d, after)
-        and not normal_shock(air, mach, p, d, exact(2))
-        and not normal_shock.applies(air, exact("1/2"), p, d, after)
-        and not normal_shock.applies(air, exact(1), p, d, after)
-    )
-
-
-@theorem
-def the_formulas_for_a_turn_are_tried_inside_and_outside_their_ranges():
-    """The largest turn is held against the search for Mach numbers from 1 to 100."""
-    return (
-        largest_turn_by_formula.applies(air, exact(100))
-        and not largest_turn_by_formula.applies(air, exact(101))
-        and not largest_turn_by_formula.applies(air, exact("1/2"))
-        and oblique_turn.applies(air, exact(2), exact("3/4"))
-        and not oblique_turn.applies(air, exact(2), exact("1/2"))
-        and "above 1" in _refused(largest_turn, air, exact(1))
-        and "above 1" in _refused(largest_turn, exact("1/2"), exact(2))
     )

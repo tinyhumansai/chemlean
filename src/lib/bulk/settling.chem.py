@@ -205,8 +205,8 @@ def _front_is_clear(s, D, omega, meniscus, bottom, time):
     The cells are no wider than the distance D / (s w^2 r) that spreading covers while sinking
     goes one radius. The boundary and five spreads sqrt(2 D t) beyond it, and the pile at the
     bottom (6 D / (s w^2 bottom) thick), are inside the cell. The distance sunk is at least 40
-    times D / (s w^2 meniscus), as the half-height is shifted from the path of the middle by
-    about that.
+    times D / (s w^2 meniscus): sooner than that the boundary is not yet a step, and its
+    half-height is not a clear mark (the gap was 0.2% at 60 times, and grows as it falls).
     """
     if not (s > 0 * s and D > 0 * D and time > 0 * time and bottom > meniscus > 0 * meniscus):
         return False
