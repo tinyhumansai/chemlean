@@ -1,0 +1,201 @@
+number,directions,answer,time,steps,bits,then,seconds,places,seconds for places
+0,3,together,50,54,160,"E > 0: they part, unless two collide first",0.7,found,0.5
+1,3,leaves,14.7258,88,160,"one body leaves for good, until two of the other pair hit",1.1,found,2.7
+2,2,hit,27.4687,521,160,they have hit,4.1,hit,4.2
+3,3,together,50,218,160,what comes after this time is not known,2.5,found,2.3
+4,3,together,50,25,160,"E > 0: they part, unless two collide first",0.3,found,0.3
+5,2,together,50,155,160,what comes after this time is not known,1.4,found,1.3
+6,3,together,50,118,160,what comes after this time is not known,1.6,found,1.2
+7,3,together,50,36,160,"E > 0: they part, unless two collide first",0.5,found,0.5
+8,1,hit,0.610555,32,160,they have hit,0.2,hit,0.2
+9,2,leaves,25.8704,948,160,"one body leaves for good, until two of the other pair hit",8.1,found,15.9
+10,3,leaves,30.0032,168,160,"one body leaves for good, until two of the other pair hit",2.5,found,3.2
+11,2,leaves,0.0419168,4,160,"one body leaves for good, until two of the other pair hit",0.0,found,115.5
+12,1,hit,0.0033875,15,160,they have hit,0.1,hit,0.1
+13,3,leaves,13.7715,36,160,"one body leaves for good, until two of the other pair hit",0.5,found,1.5
+14,3,leaves,0.129624,12,160,"one body leaves for good, until two of the other pair hit",0.1,found,50.8
+15,3,together,50,1170,160,what comes after this time is not known,14.2,found,11.7
+16,3,leaves,13.3507,48,160,"one body leaves for good, until two of the other pair hit",0.6,found,1.4
+17,2,leaves,2.57474,32,160,"one body leaves for good, until two of the other pair hit",0.3,hit,0.7
+18,2,together,50,853,160,what comes after this time is not known,6.7,found,5.8
+19,3,leaves,12.755,108,160,"one body leaves for good, until two of the other pair hit",1.2,found,5.4
+20,2,together,50,898,160,what comes after this time is not known,7.2,found,6.4
+21,3,leaves,44.6851,104,160,"one body leaves for good, until two of the other pair hit",1.1,found,1.5
+22,3,together,50,31,160,"E > 0: they part, unless two collide first",0.4,found,0.3
+23,2,hit,1.82263,63,160,they have hit,0.7,hit,0.7
+24,3,together,50,24,160,"E > 0: they part, unless two collide first",0.3,found,0.3
+25,2,together,50,70,160,what comes after this time is not known,0.5,found,0.5
+26,1,hit,0.141043,22,160,they have hit,0.2,hit,0.1
+27,1,leaves,24.2165,24,160,"one body leaves for good, until two of the other pair hit",0.1,found,0.1
+28,3,leaves,50,34,160,"one body leaves for good, until two of the other pair hit",0.4,found,0.4
+29,1,hit,0.195364,20,160,they have hit,0.2,hit,0.2
+30,2,leaves,4.74771,124,160,"one body leaves for good, until two of the other pair hit",1.2,found,9.5
+31,1,hit,0.168216,24,160,they have hit,0.2,hit,0.2
+32,3,leaves,5.43473,68,160,"one body leaves for good, until two of the other pair hit",0.8,found,6.7
+33,2,together,50,607,152,what comes after this time is not known,5.0,found,4.1
+34,3,leaves,10.1593,40,160,"one body leaves for good, until two of the other pair hit",0.4,found,0.9
+35,3,together,50,1826,152,what comes after this time is not known,20.7,found,18.5
+36,2,hit,0.0307325,20,160,they have hit,0.3,hit,0.3
+37,1,hit,0.117611,33,160,they have hit,0.3,hit,0.2
+38,3,together,50,38,160,"E > 0: they part, unless two collide first",0.4,found,0.3
+39,2,leaves,12.0997,248,160,"one body leaves for good, until two of the other pair hit",1.9,found,9.5
+40,3,leaves,6.08933,400,160,"one body leaves for good, until two of the other pair hit",4.3,found,34.5
+41,3,together,50,248,160,what comes after this time is not known,2.8,found,2.7
+42,3,together,50,598,160,what comes after this time is not known,7.8,found,6.5
+43,3,hit,13.0812,260,160,they have hit,2.9,hit,2.9
+44,3,together,50,1786,160,what comes after this time is not known,21.2,found,19.0
+45,2,leaves,2.10438,32,160,"one body leaves for good, until two of the other pair hit",0.2,found,3.1
+46,3,leaves,36.2253,40,160,"one body leaves for good, until two of the other pair hit",0.4,found,0.6
+47,3,leaves,31.9453,32,160,"one body leaves for good, until two of the other pair hit",0.3,found,0.4
+48,3,together,50,549,160,what comes after this time is not known,6.5,found,6.3
+49,2,hit,34.4333,1812,144,they have hit,13.3,hit,11.3
+50,2,leaves,5.11892,60,160,"one body leaves for good, until two of the other pair hit",0.4,found,3.5
+51,3,leaves,2.86962,36,160,"one body leaves for good, until two of the other pair hit",0.4,found,4.0
+52,2,leaves,0.235846,4,160,"one body leaves for good, until two of the other pair hit",0.0,found,18.8
+53,1,leaves,0.00164802,4,160,"one body leaves for good, until two of the other pair hit",0.0,hit,0.2
+54,3,leaves,7.08609,16,160,"one body leaves for good, until two of the other pair hit",0.2,found,2.2
+55,2,leaves,2.46607,28,160,"one body leaves for good, until two of the other pair hit",0.3,found,3.7
+56,2,leaves,23.6995,220,160,"one body leaves for good, until two of the other pair hit",1.6,found,3.5
+57,2,leaves,2.53347,12,160,"one body leaves for good, until two of the other pair hit",0.1,found,2.9
+58,2,hit,0.523333,33,160,they have hit,0.3,hit,0.4
+59,2,leaves,21.0727,44,160,"one body leaves for good, until two of the other pair hit",0.3,found,0.7
+60,2,leaves,0.775067,48,160,"one body leaves for good, until two of the other pair hit",0.3,found,13.6
+61,3,together,50,387,160,what comes after this time is not known,4.8,found,4.3
+62,2,together,50,31,160,"E > 0: they part, unless two collide first",0.2,found,0.2
+63,3,together,50,24,160,"E > 0: they part, unless two collide first",0.4,found,0.2
+64,3,together,50,1281,160,what comes after this time is not known,14.5,found,13.4
+65,2,leaves,7.10521,196,160,"one body leaves for good, until two of the other pair hit",1.4,found,8.8
+66,3,together,50,322,160,what comes after this time is not known,4.6,found,3.4
+67,1,hit,0.608555,49,160,they have hit,0.3,hit,0.2
+68,3,together,50,41,160,what comes after this time is not known,0.5,found,0.6
+69,3,together,50,24,160,"E > 0: they part, unless two collide first",0.2,found,0.2
+70,3,together,50,145,160,"E > 0: they part, unless two collide first",1.8,found,1.5
+71,3,together,50,1801,160,what comes after this time is not known,22.9,found,18.4
+72,3,leaves,25.6996,60,160,"one body leaves for good, until two of the other pair hit",0.7,found,1.1
+73,2,leaves,1.80402,28,160,"one body leaves for good, until two of the other pair hit",0.2,found,4.7
+74,2,leaves,1.10723,56,160,"one body leaves for good, until two of the other pair hit",0.4,found,20.5
+75,3,leaves,25.8415,136,160,"one body leaves for good, until two of the other pair hit",1.9,found,3.1
+76,2,leaves,28.5979,48,160,"one body leaves for good, until two of the other pair hit",0.3,found,0.5
+77,3,together,50,1258,144,what comes after this time is not known,14.0,found,12.4
+78,3,leaves,2.45202,80,160,"one body leaves for good, until two of the other pair hit",1.0,found,29.1
+79,3,leaves,40.6605,28,160,"one body leaves for good, until two of the other pair hit",0.3,found,0.5
+80,2,hit,4.55712,46,160,they have hit,0.4,hit,0.5
+81,1,hit,0.235973,60,160,they have hit,0.3,hit,0.3
+82,2,hit,4.15148,143,160,they have hit,1.3,hit,1.0
+83,2,leaves,0.74415,40,160,"one body leaves for good, until two of the other pair hit",0.3,found,7.0
+84,3,together,50,500,152,what comes after this time is not known,5.9,found,4.9
+85,3,together,50,48,160,"E > 0: they part, unless two collide first",0.6,found,0.5
+86,2,together,50,603,160,what comes after this time is not known,5.7,found,3.9
+87,3,together,50,96,160,"E > 0: they part, unless two collide first",1.3,found,1.1
+88,3,leaves,4.11325,204,160,"one body leaves for good, until two of the other pair hit",2.5,found,25.6
+89,2,together,50,3248,160,what comes after this time is not known,23.3,found,19.2
+90,2,leaves,0.55629,20,160,"one body leaves for good, until two of the other pair hit",0.1,found,8.3
+91,2,leaves,11.322,40,160,"one body leaves for good, until two of the other pair hit",0.3,found,0.9
+92,3,leaves,7.03291,64,160,"one body leaves for good, until two of the other pair hit",0.8,found,4.4
+93,3,leaves,6.42214,16,160,"one body leaves for good, until two of the other pair hit",0.1,found,2.4
+94,3,hit,0.59514,28,160,they have hit,0.6,hit,0.4
+95,2,together,50,45,160,"E > 0: they part, unless two collide first",0.3,found,0.3
+96,3,together,50,36,160,"E > 0: they part, unless two collide first",0.4,found,0.3
+97,3,together,50,321,160,what comes after this time is not known,3.3,found,4.0
+98,2,late,,,,,120.0,late,120.0
+99,2,together,50,44,160,"E > 0: they part, unless two collide first",0.3,found,0.4
+100,3,together,50,164,160,what comes after this time is not known,1.7,found,1.5
+101,3,together,50,517,160,what comes after this time is not known,6.7,found,5.9
+102,3,together,50,1086,144,what comes after this time is not known,12.2,found,11.3
+103,3,together,50,39,160,"E > 0: they part, unless two collide first",0.3,found,0.3
+104,3,leaves,12.6305,36,160,"one body leaves for good, until two of the other pair hit",0.4,found,1.6
+105,2,leaves,3.96095,32,160,"one body leaves for good, until two of the other pair hit",0.3,found,0.5
+106,3,leaves,16.6141,124,160,"one body leaves for good, until two of the other pair hit",1.5,found,3.8
+107,2,leaves,13.8758,72,160,"one body leaves for good, until two of the other pair hit",0.5,found,1.3
+108,3,together,50,111,160,what comes after this time is not known,1.7,found,1.6
+109,3,leaves,7.37534,36,160,"one body leaves for good, until two of the other pair hit",0.4,found,2.9
+110,1,hit,0.140215,24,160,they have hit,0.2,hit,0.1
+111,2,together,50,882,160,what comes after this time is not known,7.4,found,6.3
+112,3,together,50,37,160,"E > 0: they part, unless two collide first",0.5,found,0.4
+113,2,leaves,0.589632,8,160,"one body leaves for good, until two of the other pair hit",0.1,found,2.8
+114,2,leaves,1.92279,40,160,"one body leaves for good, until two of the other pair hit",0.3,found,7.3
+115,2,hit,24.9643,494,152,they have hit,3.6,hit,4.5
+116,3,together,50,770,160,"E > 0: they part, unless two collide first",9.1,found,7.6
+117,3,together,50,167,160,what comes after this time is not known,2.1,found,1.8
+118,3,together,50,548,160,what comes after this time is not known,6.3,found,5.6
+119,3,together,50,475,160,what comes after this time is not known,5.4,found,4.9
+120,3,leaves,16.1797,20,160,"one body leaves for good, until two of the other pair hit",0.2,found,0.4
+121,3,leaves,20.6161,220,160,"one body leaves for good, until two of the other pair hit",3.4,found,7.0
+122,2,leaves,1.11785,16,160,"one body leaves for good, until two of the other pair hit",0.2,found,2.8
+123,3,together,50,465,160,what comes after this time is not known,4.9,found,4.5
+124,3,together,50,165,160,what comes after this time is not known,1.8,found,1.6
+125,3,leaves,1.44449,36,160,"one body leaves for good, until two of the other pair hit",0.6,found,6.3
+126,3,leaves,5.14663,20,160,"one body leaves for good, until two of the other pair hit",0.2,found,1.6
+127,3,hit,14.9873,656,160,they have hit,8.2,hit,6.8
+128,1,hit,1.26698,31,160,they have hit,0.3,hit,0.2
+129,3,leaves,1.21013,56,160,"one body leaves for good, until two of the other pair hit",0.6,found,6.2
+130,3,leaves,4.0359,40,160,"one body leaves for good, until two of the other pair hit",0.6,found,1.2
+131,2,leaves,0.989874,68,160,"one body leaves for good, until two of the other pair hit",0.9,found,22.4
+132,2,hit,0.569967,27,160,they have hit,0.2,hit,0.2
+133,3,leaves,18.345,188,160,"one body leaves for good, until two of the other pair hit",2.0,found,4.7
+134,1,hit,0.0483422,22,160,they have hit,0.1,hit,0.1
+135,1,leaves,0.0079397,4,160,"one body leaves for good, until two of the other pair hit",0.0,hit,0.1
+136,3,leaves,1.35365,16,160,"one body leaves for good, until two of the other pair hit",0.1,found,1.9
+137,2,leaves,4.65368,40,160,"one body leaves for good, until two of the other pair hit",0.3,found,2.8
+138,3,leaves,27.5377,276,160,"one body leaves for good, until two of the other pair hit",3.0,found,4.8
+139,3,leaves,9.56704,164,160,"one body leaves for good, until two of the other pair hit",2.2,found,8.8
+140,3,together,50,482,160,what comes after this time is not known,5.7,found,6.2
+141,2,hit,0.579444,26,160,they have hit,0.3,hit,0.2
+142,3,leaves,8.89468,56,160,"one body leaves for good, until two of the other pair hit",0.6,found,3.1
+143,3,together,50,26,160,"E > 0: they part, unless two collide first",0.2,found,0.2
+144,3,leaves,7.52928,32,160,"one body leaves for good, until two of the other pair hit",0.4,found,2.3
+145,3,leaves,1.19297,16,160,"one body leaves for good, until two of the other pair hit",0.2,found,5.3
+146,3,together,50,1905,144,what comes after this time is not known,20.0,found,15.6
+147,3,leaves,2.89105,20,160,"one body leaves for good, until two of the other pair hit",0.3,found,3.8
+148,1,hit,0.0152102,35,160,they have hit,0.2,hit,0.2
+149,3,leaves,50,31,160,"one body leaves for good, until two of the other pair hit",0.4,found,0.3
+150,3,leaves,20.8194,72,160,"one body leaves for good, until two of the other pair hit",0.8,found,1.7
+151,3,together,50,25,160,"E > 0: they part, unless two collide first",0.2,found,0.2
+152,2,hit,4.20821,114,160,they have hit,0.8,hit,0.8
+153,3,leaves,4.52853,16,160,"one body leaves for good, until two of the other pair hit",0.1,found,0.8
+154,1,hit,0.160184,24,160,they have hit,0.1,hit,0.1
+155,1,hit,0.0178094,18,160,they have hit,0.1,hit,0.1
+156,1,hit,3.38364,43,160,they have hit,0.2,hit,0.2
+157,3,together,50,635,152,what comes after this time is not known,6.6,found,6.2
+158,2,leaves,2.78312,40,160,"one body leaves for good, until two of the other pair hit",0.3,found,2.7
+159,3,together,50,37,160,"E > 0: they part, unless two collide first",0.3,found,0.3
+160,3,hit,29.5864,737,160,they have hit,8.4,hit,6.6
+161,3,leaves,0.835687,44,160,"one body leaves for good, until two of the other pair hit",0.5,found,7.0
+162,3,leaves,12.0597,32,160,"one body leaves for good, until two of the other pair hit",0.3,found,1.1
+163,3,together,50,41,160,"E > 0: they part, unless two collide first",0.4,found,0.4
+164,3,leaves,5.68802,20,160,"one body leaves for good, until two of the other pair hit",0.2,found,1.5
+165,3,leaves,8.489,40,160,"one body leaves for good, until two of the other pair hit",0.4,found,2.4
+166,3,leaves,0.767167,12,160,"one body leaves for good, until two of the other pair hit",0.1,found,4.8
+167,3,together,50,835,160,what comes after this time is not known,8.4,found,7.3
+168,3,together,50,162,160,what comes after this time is not known,1.8,found,1.9
+169,3,leaves,3.39469,24,160,"one body leaves for good, until two of the other pair hit",0.2,found,2.2
+170,3,together,50,152,160,what comes after this time is not known,1.6,found,1.5
+171,2,hit,0.532798,152,160,they have hit,1.3,hit,1.2
+172,2,hit,2.70463,334,160,they have hit,2.5,hit,2.1
+173,3,leaves,20.8414,756,160,"one body leaves for good, until two of the other pair hit",8.3,found,13.8
+174,2,together,50,53,160,"E > 0: they part, unless two collide first",0.4,found,0.3
+175,2,together,50,471,160,what comes after this time is not known,3.6,found,3.3
+176,3,together,50,148,160,what comes after this time is not known,2.0,found,1.5
+177,2,leaves,1.89022,12,160,"one body leaves for good, until two of the other pair hit",0.1,found,2.2
+178,3,together,50,166,160,what comes after this time is not known,1.8,found,1.9
+179,3,together,50,181,160,what comes after this time is not known,2.1,found,2.0
+180,2,hit,10.6003,250,160,they have hit,1.8,hit,1.7
+181,2,leaves,8.68759,52,160,"one body leaves for good, until two of the other pair hit",0.5,found,1.8
+182,3,together,50,185,160,what comes after this time is not known,1.9,found,2.0
+183,3,together,50,41,160,"E > 0: they part, unless two collide first",0.4,found,0.4
+184,3,together,50,321,160,what comes after this time is not known,3.7,found,3.0
+185,1,hit,0.429515,28,160,they have hit,0.2,hit,0.1
+186,2,leaves,15.4773,44,160,"one body leaves for good, until two of the other pair hit",0.4,found,0.5
+187,3,together,50,263,160,what comes after this time is not known,2.8,found,2.6
+188,3,leaves,0.359219,40,160,"one body leaves for good, until two of the other pair hit",0.4,found,49.3
+189,3,leaves,41.7945,36,160,"one body leaves for good, until two of the other pair hit",0.4,found,0.3
+190,2,leaves,18.5915,288,160,"one body leaves for good, until two of the other pair hit",1.9,found,4.4
+191,3,together,50,34,160,"E > 0: they part, unless two collide first",0.3,found,0.4
+192,2,together,50,604,160,what comes after this time is not known,4.7,found,3.6
+193,2,leaves,1.35439,72,160,"one body leaves for good, until two of the other pair hit",0.6,found,13.5
+194,3,together,50,86,160,what comes after this time is not known,1.1,found,1.2
+195,3,together,50,36,160,"E > 0: they part, unless two collide first",0.3,found,0.4
+196,3,together,50,86,160,what comes after this time is not known,1.2,found,1.0
+197,3,leaves,39.48,248,160,"one body leaves for good, until two of the other pair hit",2.7,found,3.0
+198,3,leaves,8.94804,164,160,"one body leaves for good, until two of the other pair hit",2.0,found,8.8
+199,3,together,50,384,160,what comes after this time is not known,4.0,found,3.3

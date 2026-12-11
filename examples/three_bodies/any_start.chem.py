@@ -11,10 +11,10 @@ or three directions. The masses need not be alike, and nothing about the start h
 
 | Answer | What is proved | For how long |
 | --- | --- | --- |
-| `stay` | They stay within a distance of each other, and no two are ever within `size`. | For ever. |
-| `hit` | Two, named, come within `size` (give or take 1%), at the time that is given. | It happened. |
+| `stay` | They stay within a distance of each other. No two are ever within `size`. | For ever. |
+| `hit` | Two, named, come within `size` (give or take 1%), at the time given. | It happened. |
 | `leaves` | One, named, leaves for good. | For ever, unless the other two hit. |
-| `together` | No two came within `size`. Each distance at `time` is between two numbers. | Until `time`. |
+| `together` | No two came within `size`. Each distance at `time` has bounds. | Until `time`. |
 
 **`together` says nothing of what comes after `time`.** It is the one answer that a longer time can
 change. `then` has what the exact questions of `the_tree.chem.py` say of for ever, and for most
@@ -188,7 +188,7 @@ def _followed(start, until, near, within, bits):
             run, hit = _settled._advance(run, horizon, close, near, lambda: None)
         bodies = run.now()
         # `most` less `least` is twice what a number can be off.
-        if any(x.most - x.least > 2 * within * _m for one in bodies for x in one.place):
+        if any(x.most - x.least > 2 * within for one in bodies for x in one.place):
             raise _ell._Lost("the bounds on a place are wider than was asked for")
         pair = None if hit is None else hit[0]
         return thing(
@@ -210,7 +210,11 @@ _uneven = (
     ("1/2", (2, 0, "1/3"), (0, "6/5", 0)),
     (2, (-1, 5, 2), ("2/3", 0, "1/9")),
 )
-_mirror = ((1, (1, 0, 0), (0, _half, 0)), (1, (-1, 0, 0), (0, -_half, 0)), (1, (0, 0, 1), (0, 0, 0)))
+_mirror = (
+    (1, (1, 0, 0), (0, _half, 0)),
+    (1, (-1, 0, 0), (0, -_half, 0)),
+    (1, (0, 0, 1), (0, 0, 0)),
+)
 _line = ((1, (-1, 0), (0, -1)), (1, (0, 0), (0, 0)), (1, (1, 0), (0, 1)))
 _round = _G * Fraction(4, 5)  # With this strength, `_line` turns as one, in a circle.
 
@@ -266,10 +270,10 @@ def an_ordinary_start_gets_an_answer_and_places():
     return (
         got.kind == "together"
         and state.pair is None
-        and all(x.most - x.least <= exact("2e-12") * _m for b in state.bodies for x in b.place)
+        and all(x.most - x.least <= Fraction(2, 10**12) for b in state.bodies for x in b.place)
         and all(
-            low.overlaps(high) if hasattr(low, "overlaps") else agrees(low, high)
-            for low, high in zip(got.distances, _settled._distances(state.bodies), strict=True)
+            agrees(one, other)
+            for one, other in zip(got.distances, _settled._distances(state.bodies), strict=True)
         )
     )
 
@@ -319,7 +323,7 @@ def both_functions_find_the_same_hit():
 
 @theorem
 def what_cannot_be_followed_is_refused():
-    """A time or a size or an error of 0, four directions, gravity that pushes, or two in a place."""
+    """A time, size, or error of 0, four directions, gravity that pushes, or two in a place."""
     four = [(1, (n, 0, 0, 1), (0, 0, 0, 0)) for n in range(3)]
     same = [(1, (0, 0), (0, 0))] * 3
     said = [
