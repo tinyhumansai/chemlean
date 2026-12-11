@@ -131,31 +131,36 @@ def test_units_are_kept() -> None:
     assert result.ok, result.problems
 
 
-def test_others_can_build_on_it() -> None:
-    result = check(
-        dedent(HEAD)
-        + dedent("""
-        RATES = [*SPRING, (t, 1)]
+JOINED = """
+RATES = [*SPRING, (t, 1)]
 
-        @theorem
-        def gets_there():
-            return reaches(RATES, start=[x == 1, v == 0, t == 0], goal=[t == 1, x > 0.5], within=2)
+@theorem
+def gets_there():
+    start = [x >= 1, x <= 2, v == 0, t == 0]
+    return reaches(RATES, start=start, goal=[t == 1, x > exact("0.5")], within=2)
 
-        @theorem
-        def it_stays_on_the_circle():
-            return lasts(RATES, always=[], never_falls=[x**2 + v**2 >= 1])
+@theorem
+def it_stays_outside_the_circle():
+    return lasts(RATES, always=[], never_falls=[x**2 + v**2 >= 1])
 
-        @theorem
-        def so_it_does():
-            return joined(
-                [it_stays_on_the_circle, gets_there], RATES, start=[x == 1, v == 0, t == 0],
-                always=[x**2 + v**2 >= 1], once=[x > 0.5],
-            )
-        """).replace("0.5", 'exact("0.5")'),
-        "joined.chem.py",
+@theorem
+def so_it_does():
+    return joined(
+        [it_stays_outside_the_circle, gets_there], RATES, start=[x == FROM, v == 0, t == 0],
+        always=[x**2 + v**2 >= 1], once=[x > exact("0.5")],
     )
-    assert result.ok, result.problems
+"""
+
+
+def test_others_can_build_on_it() -> None:
+    result = check(dedent(HEAD) + JOINED.replace("FROM", "1"), "joined.chem.py")
     assert not certificates.check(written(result)).problems
+
+
+def test_it_is_only_of_use_for_what_starts_in_its_box() -> None:
+    result = check(dedent(HEAD) + JOINED.replace("FROM", "3"), "joined.chem.py")
+    [found] = result.problems
+    assert "'gets_there' does not fit here: cannot show '2 - x >= 0'" in found.message
 
 
 # --- What is not so is refused. ---
