@@ -351,7 +351,7 @@ def test_what_is_so_at_once_is_not_so_for_ever() -> None:
         def whole():
             return joined([it_is_ahead], [(x, v)], start=[x >= far], always=[x >= far])
         """)
-    assert "cannot show 'x - far >= 0' from then on" in why(result)
+    assert "cannot show 'x - far >= 0' here, and it is what is to be shown" in why(result)
 
 
 def test_a_part_that_does_not_fit_adds_nothing_to_what_is_fixed(
