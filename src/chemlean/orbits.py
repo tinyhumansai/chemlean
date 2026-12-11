@@ -231,6 +231,17 @@ def _has_a_state(claims: Sequence[Claim], changing: Mapping[int, Unknown]) -> bo
     return _is_met(claims, case)
 
 
+def _avoiding(low: Fraction, high: Fraction, ruled_out: Sequence[Fraction]) -> Fraction | None:
+    """A number from `low` to `high` that is none of `ruled_out`, the middle one if it can be.
+
+    Of the `len(ruled_out) + 2` equal parts of the box, the points between them are more than
+    the numbers ruled out, so one of them is not ruled out.
+    """
+    parts = len(ruled_out) + 2
+    points = [(low + high) / 2, *(low + (high - low) * n / parts for n in range(1, parts))]
+    return next((point for point in points if point not in ruled_out), None)
+
+
 def _says_what(claim: Claim, name: _Name, case: Mapping[int, Fraction]) -> bool:
     """Whether an equality gives an unknown as a formula in others that are known."""
     alone = ((name.number, 1),)
