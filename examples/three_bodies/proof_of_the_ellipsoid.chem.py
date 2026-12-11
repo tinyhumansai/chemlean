@@ -1,14 +1,16 @@
 """Why some of the bounds in `three_body_ellipsoid.chem.py` hold, for every case at once.
 
-That program argues for its bounds in its docstrings. Each theorem here shows one of those arguments,
-named after the function that uses it. They are about formulas. **They do not show that the program
-computes these formulas**, or that the steps join up as it says. These parts are still by hand:
+That program argues for its bounds in its docstrings. Each theorem here shows one of those
+arguments, and the headings name the function that uses it. They are about formulas. **They do not
+show that the program computes these formulas**, or that the steps join up as it says. These parts
+are still by hand:
 
-- `_dropped`, `_range`, and the sums over orders in `_power_gap`, `_tides`, and `_solve`, as they have
-  any number of terms;
-- that a whole number is rounded the way each docstring says, and that Python's whole numbers are right;
+- `_dropped`, `_range`, and the sums over orders in `_power_gap`, `_tides`, and `_solve`, as they
+  have any number of terms;
+- that each number is rounded the way its docstring says;
 - the first time at which a distance could be off by 1/256, in `_one`;
-- from two parts to many: a matrix cut by less than a unit in each place, in `_rescale` and `_push`.
+- from two parts to many: a matrix cut by less than a unit in each place, in `_rescale` and `_push`;
+- that a matrix M moves an ellipsoid P to M P M^T, in `_push`.
 """
 
 from chemlean import *
@@ -115,6 +117,9 @@ def _pull():
     return _raw.gravity(quantity("1 m^3 kg^-1 s^-2"))(one, other)
 
 
+_W, _C = unknown("W"), unknown("C")  # Any two such numbers, with W >= C >= 0.
+
+
 def _parts():
     """|u|^2 |a|^2 and (a.u)^2. The first is larger, by the squares of what is turned away."""
     along = sum(a * b for a, b in zip(_a, _u, strict=True))
@@ -128,11 +133,11 @@ def a_pull_changes_by_at_most_2_over_the_cube():
         moving = list(zip(_a, _u, strict=True))
         changes = sum(change(x / _UNIT, moving) ** 2 for x in _pull())
         both, along = _parts()
-        return (
-            show(changes == (3 * along + both) / _distance**8)
-            and show(both >= along, using=_turned())
-            and _a_mix_is_at_most(lambda w, c: 3 * c + w, 4)
+        steps = show(changes == (3 * along + both) / _distance**8) and show(
+            both >= along, using=_turned()
         )
+    with given(_W >= _C, _C >= 0):
+        return steps and show(3 * _C + _W <= 4 * _W)
 
 
 @theorem
@@ -143,11 +148,9 @@ def the_second_change_is_at_most_6_over_the_fourth():
         bends = sum(change(change(x / _UNIT, moving), moving) ** 2 for x in _pull())
         both, along = _parts()
         mix = 9 * both**2 - 18 * both * along + 45 * along**2
-        return (
-            show(bends == mix / _distance**12)
-            and show(both >= along, using=_turned())
-            and _a_mix_is_at_most(lambda w, c: 9 * w**2 - 18 * w * c + 45 * c**2, 36, 2)
-        )
+        steps = show(bends == mix / _distance**12) and show(both >= along, using=_turned())
+    with given(_W >= _C, _C >= 0):
+        return steps and show(9 * _W**2 - 18 * _W * _C + 45 * _C**2 <= 36 * _W**2)
 
 
 @theorem
@@ -208,8 +211,9 @@ def two_ellipsoids_fit_in_a_third():
 
 @theorem
 def a_cut_part_is_covered_by_the_diagonal():
-    """A part of a symmetric matrix that is cut by less than a unit changes c.(matrix c) by less than
-    half a unit times c_i^2 + c_j^2. Over a row of n parts, n units on the diagonal cover that.
+    """Cut the part at i, j of a matrix by less than a unit. Then c.(matrix c) changes by at most
+
+    half a unit times c_i^2 + c_j^2. Over rows of n parts, n units on the diagonal cover that.
     """
     c, d, cut = unknown("ci"), unknown("cj"), unknown("cut")
     with given(cut >= 0, cut <= 1):
