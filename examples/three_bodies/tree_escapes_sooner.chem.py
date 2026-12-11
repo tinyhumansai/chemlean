@@ -185,3 +185,116 @@ def the_sooner_tests_last():
                 ],
                 example=_case,
             )
+
+
+@theorem
+def the_old_test_says_yes_only_where_the_new_one_does():
+    """With the same A and w, what `least_speed` asks for gives what `leaves_sooner` asks for.
+
+    `least_speed` asks for n w^2 / 2 - G m3 (m1 + m2) / (R - A) - E > G m1 m2 / A. The middle term
+    is above 0, so n w^2 / 2 - E is above G m1 m2 / A too. The rest of the tests are the same.
+    So every yes of `least_speed` is a yes of `leaves_sooner`. It may say it with another A, as it
+    tries more of them, and so with another w. That `w` is shown to last by `the_sooner_tests_last`.
+    """
+    with given(_room > 0, _outer > 0, _reach > 0):
+        with given(_share * _least**2 / 2 - _outer / _room - _energy > _inner / _reach):
+            return show(
+                _share * _least**2 / 2 - _energy > _inner / _reach, using=[_outer / _room > 0]
+            )
+
+
+@theorem
+def the_code_asks_what_the_last_theorem_is_given():
+    """`leaves_sooner` tests G m1 m2 / K < A, for the worst ends of K and A, with K above 0.
+
+    That is K > G m1 m2 / A, which is what `the_sooner_tests_last` is given, with K = n w^2 / 2 - E.
+    """
+    spare, reach = unknown("K", "kg m^2 s^-2", above=0), unknown("A", "m", above=0)
+    with given(_inner / spare < reach):
+        return show(spare > _inner / reach)
+
+
+_sun = quantity("1 m^3 kg^-1 s^-2")
+
+
+def _start(speed):
+    """A pair of mass 1 at rest, 1 m wide, and a third body 6 m away, moving with this speed."""
+    metre, kilo = quantity("1 m"), quantity("1 kg")
+    rows = (
+        (("-1/2", 0, 0), (0, 0, 0)),
+        (("1/2", 0, 0), (0, 0, 0)),
+        ((6, 0, 0), (speed, 0, 0)),
+    )
+    pace = quantity("1 m/s")
+    return [
+        _fates.body(kilo, [exact(x) * metre for x in p], [exact(v) * pace for v in q])
+        for p, q in rows
+    ]
+
+
+@theorem
+def a_start_that_least_speed_misses_is_caught_sooner():
+    """A leaver of mass 1 at 6 m, 2 m/s outward, from a pair of mass 1 at rest, 1 m wide.
+
+    `least_speed` says no for every speed here, as the leaver's own energy cancels in its test.
+    `leaves_sooner` takes A = 9/8 m, so that R - A = 39/8 m and w^2 = 4 - 6 / (39/8) = 36/13 m^2/s^2.
+    Then n w^2 / 2 - E is about 0.925 J, and G m1 m2 / 0.925 is 1.08 m, below A.
+    """
+    start = _start(2)
+    speed = _fates.least_speed(start, _sun, 2)
+    sooner = leaves_sooner(start, _sun, 2)
+    return speed is None and sooner is not None and agrees(sooner, sqrt(quantity("36/13 m^2 s^-2")))
+
+
+@theorem
+def a_slow_or_inward_leaver_is_not_called_thrown_out():
+    """At 1 m/s it is below the speed that its own pull allows (w^2 < 0). At -2 m/s it comes in."""
+    return leaves_sooner(_start(1), _sun, 2) is None and leaves_sooner(_start(-2), _sun, 2) is None
+
+
+@theorem
+def a_wide_pair_is_not_called_thrown_out():
+    """The leaver is as fast as before, but the pair is 5 m wide, so no A fits between r and R."""
+    metre, kilo, pace = quantity("1 m"), quantity("1 kg"), quantity("1 m/s")
+    rows = (
+        ((-3, 0, 0), (0, 0, 0)),
+        ((2, 0, 0), (0, 0, 0)),
+        ((6, 0, 0), (2, 0, 0)),
+    )
+    start = [
+        _fates.body(kilo, [exact(x) * metre for x in p], [exact(v) * pace for v in q])
+        for p, q in rows
+    ]
+    return leaves_sooner(start, _sun, 2) is None
+
+
+# --- What is not shown. ---
+
+
+@theorem
+def the_pull_of_each_of_the_pair_on_its_own():
+    """Idea: replace e >= R - A by d1 >= R - m2 A / (m1 + m2) and d2 >= R - m1 A / (m1 + m2).
+
+    The leaver is pulled by G (M / (m1 + m2)) (m1 / d1^2 + m2 / d2^2) at most, and the pair takes back
+    at most G m3 (m1 / d1 + m2 / d2). With the same cancellation as above, K = n w^2 / 2 - E for
+    w^2 = R'^2 - 2 G (M / (m1 + m2)) (m1 / (R - r1) + m2 / (R - r2)). For equal masses that is
+    R - A / 2 in place of R - A. In the rounded runs it saved about 10 percent more steps.
+    """
+    return sorry(
+        "open: d_i >= R - r_i for each of the pair, with r_i the distance from the pair's centre, "
+        "and R'' >= -G (M / (m1 + m2)) (m1 / d1^2 + m2 / d2^2), shown from the library's gravity "
+        "as `for_ever_after.the_pull_on_the_leaver_is_bounded` does for e"
+    )
+
+
+@theorem
+def the_spin_of_the_pair_bounds_its_size_from_above():
+    """Idea: with spin L about the pair's centre, T >= L^2 / (2 mu r^2), so r is below a root.
+
+    The leaver turns L, but by at most a torque that falls as 1 / (R - A)^3 while R grows at
+    least as fast as w t. So L stays above a number that can be worked out now.
+    """
+    return sorry(
+        "open: a lower bound on L(t) from L(0), w, and the torque of the leaver on the pair, "
+        "and the step from it to a bound on r that holds for ever"
+    )
