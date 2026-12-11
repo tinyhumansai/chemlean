@@ -19,8 +19,8 @@ needed. None of them is a question of luck, so bounds on them are a proof.
 4. `a_twist_makes_fences`: Moser's theorem. It is known, and it is the one step that is not shown.
 
 **What it does not say.** How near is near enough: Moser's theorem names no distance.
-`for_ever_fence_named` finds one for a single start. And only mirrored starts are fenced. Off the mirror, the same motions are known to be unsteady when the
-ellipse is a circle (note 4).
+`for_ever_fence_named` finds one for a single start. And only mirrored starts are fenced. Off the
+mirror, the same motions are known to be unsteady when the ellipse is a circle (note 4).
 
 **What was known.** M. Shibayama showed the same for ellipses that are nearly circles (RIMS
 Kokyuroku, Kyoto, 2009; only a summary was read). There the energy is too low for the third to
