@@ -582,14 +582,20 @@ def _bounded(s, D, omega, time):
 
 @theorem
 def the_boundary_sinks_as_exp_s_w_squared_t_to_the_edges_of_its_range():
-    """Six cases at the edges of the range (narrow cells, long and short spins) are within 0.5%."""
+    """Seven cases at the edges of the range are within 0.5%.
+
+    Three of them have a distance sunk of 40.5 to 41 times D / (s w^2 meniscus), just over the
+    lower edge of the range, where the gap is largest (0.3% to 0.4%). The others have narrow
+    cells, or the boundary near the bottom.
+    """
     edge = [
         _bounded("3 ps", "1.7e-10 m^2/s", "5000 s^-1", "900 s"),
         _bounded("3 ps", "1.7e-10 m^2/s", "5000 s^-1", "600 s"),
-        _bounded("3 ps", "1.7e-10 m^2/s", "5000 s^-1", "1000 s"),
+        _bounded("3 ps", "2e-10 m^2/s", "5000 s^-1", "394.12 s"),
         _bounded("3 ps", "2e-10 m^2/s", "5000 s^-1", "1050 s"),
         _bounded("1 ps", "1.5e-10 m^2/s", "8000 s^-1", "1500 s"),
-        _bounded("1 ps", "1.5e-10 m^2/s", "8000 s^-1", "700 s"),
+        _bounded("1 ps", "1.5e-10 m^2/s", "8000 s^-1", "406.65 s"),
+        _bounded("2.5 ps", "1.8e-10 m^2/s", "5500 s^-1", "346.86 s"),
     ]
     return all(
         distance_sunk.applies(*case) and distance_sunk.gap(*case) < exact("0.005") for case in edge
