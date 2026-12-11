@@ -523,10 +523,13 @@ def _table(centre, nucleus, /):
     """H and the overlaps for Gaussians at 0 and `centre`, with protons at 0 and `nucleus`."""
     shells = [_gaussians.Shell((0, 0, z), [_REACH], [1]) for z in (0, centre)]
     both = _gaussians.Integrals(shells, [(1, (0, 0, 0)), (1, (0, 0, nucleus))])
-    h, s = (tuple(tuple(exact(x) / _variation.ONE for x in row) for row in t) for t in (
-        both.energies,
-        both.overlaps,
-    ))
+    h, s = (
+        tuple(tuple(exact(x) / _variation.ONE for x in row) for row in t)
+        for t in (
+            both.energies,
+            both.overlaps,
+        )
+    )
     return h, s, 100 * both.off / _variation.ONE
 
 
