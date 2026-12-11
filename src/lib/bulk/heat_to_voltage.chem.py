@@ -456,7 +456,7 @@ def the_measured_thomson_coefficient_of_platinum_is_300_k_times_the_slope_of_its
     an expanded uncertainty (2 sigma) of 0.4, so the standard uncertainty is 0.2. The slope is a
     four-point difference of the absolute S of Roberts' scale at 300, 350, 400, and 450 K, printed to
     0.01 uV/K, with an error of at most 0.01 at room temperature (Burkov). The two differ by 7%,
-    which is inside the 10% that is claimed, and inside their bounds, but the truncation of a difference over a 50 K table is not in the
+    which is inside their bounds added, 1.0 uV/K at most as asked, but the truncation of a difference over a 50 K table is not in the
     bounds. Roberts' scale was itself built with the second Kelvin relation, from Thomson heats of
     lead and copper, so this holds one lab's direct Thomson heat against another lab's scale: it tests
     the relation only if that scale is trusted. A Thomson coefficient with T left out (-0.03 uV/K) or a
@@ -472,11 +472,11 @@ def the_measured_thomson_coefficient_of_platinum_is_300_k_times_the_slope_of_its
     kelvin = thomson_coefficient(slope, quantity("300 K"))
     direct = measured("-8.6(2) uV/K", _AMAGAI + ", Thomson coefficient of Pt at 300 K")
     s_amagai = measured("-4.8(1) uV/K", _AMAGAI + ", absolute S of Pt at 300 K")
-    ten_percent = exact("0.1")
+    wide = quantity("5 uV/K")  # only the bounds are asked to exclude the wrong ones
     return (
-        agrees(kelvin, direct, within=ten_percent)
-        and not agrees(slope * quantity("1 K"), direct, within=ten_percent)
-        and not agrees(2 * kelvin, direct, within=ten_percent)
+        agrees(kelvin, direct, within=quantity("1 uV/K"))
+        and not agrees(slope * quantity("1 K"), direct, within=wide)
+        and not agrees(2 * kelvin, direct, within=wide)
         and agrees(table[0], s_amagai)
     )
 
