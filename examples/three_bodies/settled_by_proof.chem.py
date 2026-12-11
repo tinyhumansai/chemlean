@@ -79,7 +79,7 @@ def speeds_are_bounded_while_the_bodies_are_apart():
     Joins to `for_ever_time.energy_bounds_the_speeds`, which has the same steps with d for d / 2.
     The kinetic energy T, about the centre, is E plus the sum of k / r, for k = G m_i m_j. Each
     k / r is at most 2 k / d. And 2 M T is the sum of m_i m_j |v_ij|^2, from which
-    m1 m2 |v12|^2 <= 2 (m1 + m2) T. So |v12|^2 <= V^2 for 2 (m1 + m2) (E + 2 (sum of k) / d) / (m1 m2).
+    m1 m2 |v12|^2 <= 2 (m1 + m2) T. So |v12|^2 <= V^2, for V^2 = 2 (m1 + m2) (E + 2 (sum of k) / d) / (m1 m2).
     The other pairs are the same, with the bodies renamed. The speed with which a distance changes
     is at most the speed of its pair, as (x.v)^2 <= |x|^2 |v|^2.
     """
@@ -195,8 +195,8 @@ def a_short_step_cannot_reach_a_near_distance():
         and clear
         and sorry(
             "textbook, the mean value inequality and the first time that a continuous function "
-            "reaches a value: a distance whose rate is at most V in size, until the first time that "
-            "it is d / 2, is at least r0 - V s until then"
+            "reaches a value: a distance whose rate is at most V in size, until the first time "
+            "that it is d / 2, is at least r0 - V s until then"
         )
     )
 
@@ -421,7 +421,7 @@ _case = [
 
 @theorem
 def the_test_on_the_bounds_is_the_test_on_the_truth():
-    """`leaves_sooner` asks each comparison for the worst ends of the bounds. So it holds for the truth.
+    """`leaves_sooner` asks each test for the worst ends of the bounds, so it holds for the truth.
 
     Joins to `tree_escapes_sooner.the_code_asks_what_the_last_theorem_is_given`. The true R' is at
     least `low` and the true R - A at least `near`, and each test is for the worst case of these.
