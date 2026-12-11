@@ -1,6 +1,7 @@
 """If one body leaves with speed to spare, the older solver finds it, after finitely many steps.
 
-A part of `for_ever.chem.py`, about `three_body_fates`. `notes/2-every-escape-is-found.md` has the same argument in words.
+A part of `for_ever.chem.py`, about `three_body_fates`. `notes/2-every-escape-is-found.md` has the
+same argument in words.
 
 **A clean escape.** Bodies 1 and 2 are the pair, at a distance r from each other, and body 3 leaves.
 R is its distance from the centre of the pair, R' how fast that grows, and V its whole velocity past
