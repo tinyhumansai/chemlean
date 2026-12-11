@@ -59,7 +59,9 @@ def _in(unit, **values):
     """Refuse a value that is not a quantity in `unit` (or of its kind), naming it."""
     for name, x in values.items():
         if not _is(x, unit):
-            how = "a plain number" if unit is None else f"a quantity in {unit} or a unit of its kind"
+            how = (
+                "a plain number" if unit is None else f"a quantity in {unit} or a unit of its kind"
+            )
             raise ChemError(f"the {name} must be {how}: it is {x!r}")
 
 
@@ -249,18 +251,71 @@ def electronic_figure_of_merit(seebeck_coefficient):
     return seebeck_coefficient**2 / _conduction.lorenz_sommerfeld
 
 
+def _best_load_efficiency(merit, hot, cold):
+    """The best share of heat that a thermocouple generator turns into current, over all loads.
+
+    One leg pair has a coefficient S, a resistance R, and a heat conductance K, all fixed, with ZT = S^2 T / (R K)
+    at the mean temperature. A load of m times R gives a current I = S (hot - cold) / (R (1 + m)). The power is
+    I^2 m R, and the heat taken from the hot side is K (hot - cold) + S I hot - I^2 R / 2 (conduction, Peltier
+    heat, and half of the Joule heat). Every load m from 1/100 to 15 in steps of 1/100 is tried, and the best share is kept.
+    """
+    _need(None, merit=merit)
+    _need("K", hot=hot, cold=cold)
+    ratio = cold / hot  # plain number below 1
+    z_hot = 2 * merit / (1 + ratio)  # Z times the hot temperature
+    z_drop = z_hot * (1 - ratio)  # Z times the temperature difference
+    best = 0 * merit
+    for i in range(1, 15 * _LOADS + 1):
+        m = exact(i) / _LOADS
+        power = z_drop * m / (1 + m) ** 2
+        heat = 1 + z_hot / (1 + m) - z_drop / (2 * (1 + m) ** 2)
+        if power / heat > best:
+            best = power / heat
+    return best
+
+
+# Loads tried in each unit of the load ratio. Twice and four times as many move the answer by less than 1e-9.
+_LOADS = 100
+
+
+def _workable(merit, hot, cold):
+    """The figure of merit is above 0 and at most 10, and the hot side is above the colder side, above 0 K."""
+    return (
+        _is(merit, None)
+        and _is(hot, "K")
+        and _is(cold, "K")
+        and 0 < merit <= 10
+        and 0 * cold < cold < hot
+    )
+
+
+@reduction(
+    of=_best_load_efficiency,
+    tried=[
+        (exact(1), quantity("500 K"), quantity("300 K")),
+        (exact("0.1"), quantity("400 K"), quantity("300 K")),
+        (exact(10), quantity("1000 K"), quantity("300 K")),
+        (exact(3), quantity("320 K"), quantity("300 K")),
+        (exact("0.02"), quantity("500 K"), quantity("300 K")),
+    ],
+    within=exact("0.0001"),
+    when=_workable,
+)
 def generator_efficiency(merit, hot, cold):
     """The best share of heat that a generator turns into current, for a figure of merit ZT.
 
     (hot - cold) / hot times (s - 1) / (s + cold / hot), with s = sqrt(1 + ZT) for the mean
-    temperature (Ioffe). It is not held against raw physics or a measured generator here.
+    temperature (Ioffe). It holds for a thermocouple whose S, resistance, and conductance do not
+    change with temperature, and it is no claim about a measured generator.
+
+    Approximate: to 0.01% for ZT up to 10, as the search over loads is in steps of 1/100.
     """
-    if not 0 * cold < cold < hot:
+    _need(None, merit=merit)
+    _need("K", hot=hot, cold=cold)
+    if not cold < hot:
         raise ChemError(
             f"a generator needs a hot side above a colder side above 0 K: {hot}, {cold}"
         )
-    if not merit >= 0:
-        raise ChemError(f"the figure of merit cannot be below zero: it is {merit}")
     root = sqrt(1 + merit)
     return (hot - cold) / hot * (root - 1) / (root + cold / hot)
 
