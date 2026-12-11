@@ -614,7 +614,7 @@ def the_margins_shrink_as_the_square_of_the_distance():
     return (
         leave(pull, reach, 2 * far) == leave(pull, reach, far) / 4
         and turn(pull, reach, 2 * far, spin) == turn(pull, reach, far, spin) / 4
-        and leave(pull, reach, far) == quantity("3/500 m^2 s^-2")
+        and leave(pull, reach, far) == exact(3) / 500 * quantity("1 m^2 s^-2")
     )
 
 

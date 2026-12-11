@@ -1,4 +1,70 @@
-"""scratch"""
+"""Question 6, from the side of the NO: which of the three can never leave?
+
+A branch of `for_ever_cases.chem.py`. Question 6 asks "does one ever leave with speed to spare?".
+A run can only find a yes. A NO has to be a fact that holds for ever, and here it is **Hill
+stability**. A start has an energy E and a spin c (the length of the spin vector), both kept for
+ever. From them one number is made, K = -2 E c^2. Every shape of the three, at every time, has
+
+    U^2 I >= K,        U = the stored energy,   I = the sum of m |x|^2 about the centre.
+
+U^2 I does not change if all lengths grow alike, so it is a number of the *shape* alone. A shape
+close to a Lagrange or Euler shape makes it small. So K cuts those shapes out of reach for ever.
+
+```text
+6.   Does one ever leave with speed to spare?
+6.1  Is -E c^2 above 2 G^2 P^3 / M, with P = m1 m2 + m1 m3 + m2 m3 and M all mass?
+     (K = -2 E c^2 is above 4 G^2 P^3 / M; both numbers are exact, and the test is for the start)
+     yes: the widest of the three distances is more than twice the narrowest, at every time,   shown
+          so the two narrowest are never equal, so the closest pair never changes   shown, with a
+          step by hand (continuity, below)
+          so two of the three can never leave: only the body outside the closest pair can         NO for two
+          so only the closest pair can ever collide, and it stays within G P / (-E)               NO for two
+          does the body outside it leave?                                                         OPEN
+     no:  this test says nothing. The sharp test (the Euler shape, not the rough bound) would      OPEN
+          be the same kind of claim with a better number.
+6.2  Does energy stop a given body from leaving, if there is no Hill gate?
+     E alone: no. A pair can bind as tightly as it likes, if it has little spin.         shown (floor)
+     E and the spin of the pair: if the pair keeps a spin s, E < -G^2 (m1 m2)^2 mu / (2 s^2)   shown, with
+          stops the third from leaving. Nothing here says that the pair keeps a spin.          the spin open
+```
+
+**What is a NO to question 6, and what is not.** Only 6.1 and 6.2 give a no, and each gives a no for
+*some* of the bodies, not for the question. After 6.1 the question is still open for the third body,
+and with a no to 6.1 for all three. So question 6 as a whole is not answered by a no here: it is
+split into "two of them never" and "this one, perhaps".
+
+**The theorems, and how they join by hand.** The machine checks each theorem. It does not check
+that one theorem is about what the next one uses, so here is how the names match.
+
+1. `the_energy_stays_the_same`, `the_spin_stays`: for the gravity of the library, E and the spin
+   vector c do not change. c is written as the sum over pairs of m_i m_j / M times (x_j - x_i) x (v_j - v_i),
+   and `the_spin_is_that_about_the_centre` shows that it is the spin about the centre.
+2. `a_turn_is_at_most_the_product_of_sizes` and `a_sum_of_turns_is_at_most_the_product_of_sums`
+   give c^2 <= I (2 T). Names: u_p = a_p x b_p, with a_p = x_j - x_i, b_p = v_j - v_i, A_p = |a_p| = d_p,
+   B_p = |b_p|, mu_p = m_i m_j / M. Then the sum of mu_p A_p^2 is I, and that of mu_p B_p^2 is 2 T.
+3. `the_stored_energy_squared_times_the_size_is_at_least_K` (Sundman): c^2 <= 2 I T and T = U - w
+   (w = -E > 0) give U^2 I >= 2 w c^2 = K.
+4. `the_widest_is_more_than_twice_the_narrowest`, in two steps: with all the distances between m
+   and L, U m <= G P and I M <= P L^2, so K M m^2 <= G^2 P^3 L^2. Names: weights w_p = m_i m_j, W = P,
+   `_d` = the distances.
+5. `the_middle_is_farther_than_the_narrowest`: that, and the triangle, make the middle distance
+   larger than the smallest, with room.
+6. `the_closest_pair_is_the_same_for_ever`: **by hand** (the first-time argument): the three distances
+   change without a jump. If the closest pair changed, there would be a first time at which the two
+   smallest are equal. By 5 that never happens, at any time. So the closest pair at the start is the
+   closest pair at every time, as long as the motion goes on, and it ends only in a collision. The
+   theorem then shows what follows.
+
+**What is assumed, and where it comes from.** `--evidence` lists the `given` of each theorem. All of
+them are claims about the numbers that follow, and none of them is the claim to be shown. What nature
+is said to do at every moment is nothing here: no `lasts` is used, as the first-time step is by
+hand (a `lasts` would need the order of the distances as a fact that holds at every moment, and
+that is true only until the order changes).
+
+**What is not shown.** That a motion goes on for ever, up to a collision, is the one step
+that `for_ever_after.chem.py` leaves open too. A triple collision needs c = 0 (Sundman, 1909): here
+that is only said, since it is a named fact of the textbooks and is not needed by what is shown.
+"""
 
 from chemlean import *
 
@@ -8,6 +74,7 @@ _strength = unknown("G", "m^3 kg^-1 s^-2", above=0)
 _m1, _m2, _m3 = (unknown(f"m{i}", "kg", above=0) for i in (1, 2, 3))
 _masses = (_m1, _m2, _m3)
 _all = _m1 + _m2 + _m3
+_pairs_sum = _m1 * _m2 + _m1 * _m3 + _m2 * _m3
 _PAIRS = ((0, 1), (0, 2), (1, 2))
 
 
@@ -23,6 +90,10 @@ def _less(one, other):
     return [a - b for a, b in zip(one, other, strict=True)]
 
 
+def _dot(one, other):
+    return sum(a * b for a, b in zip(one, other, strict=True))
+
+
 def _cross(one, other):
     (a, b, c), (x, y, z) = one, other
     return [b * z - c * y, c * x - a * z, a * y - b * x]
@@ -35,6 +106,7 @@ _apart = [_size(_less(_places[j], _places[i])) for i, j in _PAIRS]
 
 
 def _pulled(bodies):
+    """How fast each velocity changes, with the pulls of the library."""
     pull = _raw.gravity(_strength)
     gains = []
     for one in bodies:
@@ -44,13 +116,26 @@ def _pulled(bodies):
 
 
 def _motion():
+    """Newton's law for the three, as rates."""
     rates = []
     for place, speed, gain in zip(_places, _speeds, _pulled(_three), strict=True):
         rates += [*zip(place, speed, strict=True), *zip(speed, gain, strict=True)]
     return rates
 
 
+def _energy():
+    """E: the energy of motion about the centre, as a sum over pairs, less the stored energy."""
+    total = 0
+    for i, j in _PAIRS:
+        both = _masses[i] * _masses[j]
+        passing = _dot(_less(_speeds[j], _speeds[i]), _less(_speeds[j], _speeds[i]))
+        apart = _size(_less(_places[j], _places[i]))
+        total = total + both * passing / (2 * _all) - _strength * both / apart
+    return total
+
+
 def _spin():
+    """c, as the sum over pairs of m_i m_j / M times (x_j - x_i) x (v_j - v_i)."""
     total = [0, 0, 0]
     for i, j in _PAIRS:
         turn = _cross(_less(_places[j], _places[i]), _less(_speeds[j], _speeds[i]))
@@ -58,21 +143,8 @@ def _spin():
     return total
 
 
-@theorem
-def the_spin_stays():
-    with given(*(d > 0 for d in _apart)):
-        rates = _motion()
-        import time
-        for part in _spin():
-            t = time.time()
-            show(change(part, rates) == 0)
-            pass
-        return True
-
-
-_third = [unknown(f"u{p}{k}", "kg m^2 s^-1") for p in "123" for k in "xyz"]
-
 def _centre_spin():
+    """The sum of m (x - centre) x (v - speed of the centre)."""
     centre = [sum(m * x[k] for m, x in zip(_masses, _places, strict=True)) / _all for k in range(3)]
     drift = [sum(m * v[k] for m, v in zip(_masses, _speeds, strict=True)) / _all for k in range(3)]
     total = [0, 0, 0]
@@ -82,16 +154,222 @@ def _centre_spin():
     return total
 
 
-@theorem
-def pair_spin():
-    with given(_all > 0):
-        return all(show(a == b) for a, b in zip(_spin(), _centre_spin(), strict=True))
+# --- What stays the same. ---
+
 
 @theorem
-def cross_small():
+def the_energy_stays_the_same():
+    """E, as `_energy` writes it, does not change while no two bodies meet (the same as for_ever_after)."""
+    with given(*(d > 0 for d in _apart)):
+        return show(change(_energy(), _motion()) == 0)
+
+
+@theorem
+def the_spin_stays():
+    """Each of the three parts of c does not change while no two bodies meet."""
+    with given(*(d > 0 for d in _apart)):
+        rates = _motion()
+        return all([show(change(part, rates) == 0) for part in _spin()])
+
+
+@theorem
+def the_spin_is_that_about_the_centre():
+    """The sum over pairs is the spin about the common centre, part by part."""
+    with given(_all > 0):
+        return all(
+            [show(a == b) for a, b in zip(_spin(), _centre_spin(), strict=True)]
+        )
+
+
+# --- c^2 <= 2 I T. ---
+
+
+@theorem
+def a_turn_is_at_most_the_product_of_sizes():
+    """|a x b| <= |a| |b|, since |a|^2 |b|^2 - |a x b|^2 = (a.b)^2 (Lagrange)."""
     a, b = _arrow("a", "m"), _arrow("b", "m/s")
-    big = _size(_cross(a, b))
-    along = sum(x * y for x, y in zip(a, b, strict=True))
-    first = big**2 <= _size(a) ** 2 * _size(b) ** 2
-    show(first, using=[along])
-    return show(big <= _size(a) * _size(b), using=[first, big, _size(a) * _size(b)])
+    big, one, other = _size(_cross(a, b)), _size(a), _size(b)
+    equal = [one**2 == _dot(a, a), other**2 == _dot(b, b)]
+    for claim in equal:
+        show(claim)
+    lagrange = (one * other) ** 2 - _dot(_cross(a, b), _cross(a, b)) == _dot(a, b) ** 2
+    show(lagrange, using=equal)
+    return show(big <= one * other, using=[*equal, lagrange, _dot(a, b)])
+
+
+@theorem
+def a_sum_of_turns_is_at_most_the_product_of_sums():
+    """|sum of mu_p u_p|^2 <= (sum of mu_p A_p^2) (sum of mu_p B_p^2), if |u_p| <= A_p B_p.
+
+    Three terms, as there are three pairs. With u_p = a_p x b_p the first theorem gives the
+    condition. Each cross term is at most (A_p^2 B_q^2 + A_q^2 B_p^2) / 2 times mu_p mu_q.
+    """
+    turns = [[unknown(f"u{p}{k}") for k in "xyz"] for p in "123"]
+    big = [unknown(f"A{p}", above=0) for p in "123"]
+    small = [unknown(f"B{p}", above=0) for p in "123"]
+    mu = [unknown(f"mu{p}", above=0) for p in "123"]
+    sizes = [_size(u) for u in turns]
+    with given(*[sizes[p] <= big[p] * small[p] for p in range(3)]):
+        claims = []
+        for p in range(3):
+            claims.append(
+                mu[p] ** 2 * _dot(turns[p], turns[p]) <= mu[p] ** 2 * big[p] ** 2 * small[p] ** 2
+            )
+        for p, q in ((0, 1), (0, 2), (1, 2)):
+            both = _dot(turns[p], turns[q])
+            equal = [sizes[p] ** 2 == _dot(turns[p], turns[p]), sizes[q] ** 2 == _dot(turns[q], turns[q])]
+            lagrange = (sizes[p] * sizes[q]) ** 2 - _dot(
+                _cross(turns[p], turns[q]), _cross(turns[p], turns[q])
+            ) == both**2
+            ab_p, ab_q = big[p] * small[p], big[q] * small[q]
+            for claim in equal:
+                show(claim)
+            show(lagrange, using=equal)
+            first = both <= sizes[p] * sizes[q]
+            second = sizes[p] * sizes[q] <= ab_p * ab_q
+            third = 2 * ab_p * ab_q <= big[p] ** 2 * small[q] ** 2 + big[q] ** 2 * small[p] ** 2
+            cross = 2 * mu[p] * mu[q] * both <= mu[p] * mu[q] * (
+                big[p] ** 2 * small[q] ** 2 + big[q] ** 2 * small[p] ** 2
+            )
+            show(first, using=[*equal, lagrange, both])
+            show(
+                second,
+                using=[
+                    sizes[p] <= ab_p,
+                    sizes[q] <= ab_q,
+                    sizes[p] * (ab_q - sizes[q]) >= 0,
+                    (ab_p - sizes[p]) * ab_q >= 0,
+                ],
+            )
+            show(third, using=[big[p] * small[q] - big[q] * small[p]])
+            show(cross, using=[first, second, third, mu[p] * mu[q] > 0])
+            claims.append(cross)
+        spin = [sum(mu[p] * turns[p][k] for p in range(3)) for k in range(3)]
+        wide = sum(mu[p] * big[p] ** 2 for p in range(3))
+        fast = sum(mu[p] * small[p] ** 2 for p in range(3))
+        with given(*claims):
+            return show(_dot(spin, spin) <= wide * fast)
+
+
+@theorem
+def the_spin_squared_is_at_most_twice_the_size_times_the_motion():
+    """c^2 <= I (2 T): the two theorems above, with the names in the docstring of this program."""
+    return a_turn_is_at_most_the_product_of_sizes() and a_sum_of_turns_is_at_most_the_product_of_sums()
+
+
+@theorem
+def the_stored_energy_squared_times_the_size_is_at_least_K():
+    """U^2 I >= 2 w c^2 = -2 E c^2, from c^2 <= 2 I T and T = U - w, with w = -E above 0.
+
+    2 I U >= c^2 + 2 I w, then square both, and (c^2 - 2 I w)^2 >= 0 gives 4 I^2 U^2 >= 8 I w c^2.
+    """
+    size, motion, stored = unknown("I", above=0), unknown("T", above=0), unknown("U", above=0)
+    spare, spin = unknown("w", above=0), unknown("c2", above=0)
+    with given(spin <= 2 * size * motion, motion == stored - spare):
+        first = 2 * size * stored >= spin + 2 * size * spare
+        show(first)
+        higher = spin + 2 * size * spare
+        second = (2 * size * stored) ** 2 >= higher**2
+        show(second, using=[first, higher, 2 * size * stored - higher])
+        third = higher**2 >= 8 * size * spare * spin
+        show(third, using=[spin - 2 * size * spare])
+        fourth = 4 * size**2 * stored**2 >= 8 * size * spare * spin
+        show(fourth, using=[second, third])
+        return show(size * stored**2 >= 2 * spare * spin, using=[fourth, size > 0])
+
+
+# --- The widest of the three distances. ---
+
+
+@theorem
+def the_widest_squared_is_at_least_K_over_this_times_the_narrowest_squared():
+    """K M m^2 <= G^2 W^3 L^2, if every distance d_p is between m and L and U^2 I >= K.
+
+    W is the sum of the three weights m_i m_j, U = G times the sum of w_p / d_p, and M I the sum of
+    w_p d_p^2. `e_p` stands for 1 / d_p. Each step is shown from those before it.
+    """
+    g, mass, total, kept = (unknown(n, above=0) for n in ("G", "M", "W", "K"))
+    w = [unknown(f"w{p}", above=0) for p in "123"]
+    d = [unknown(f"d{p}", above=0) for p in "123"]
+    e = [unknown(f"e{p}", above=0) for p in "123"]
+    m, far = unknown("m", above=0), unknown("L")
+    stored, size = unknown("U"), unknown("I")
+    case = [
+        *[g == 1, mass == 3, total == 3, kept == 40, *[x == 1 for x in w]],
+        d[0] == exact("1/4"), d[1] == 4, d[2] == 4,
+        e[0] == 4, e[1] == exact("1/4"), e[2] == exact("1/4"),
+        m == exact("1/4"), far == 4, stored == exact("9/2"), size == exact("171/16"),
+    ]  # fmt: skip
+    with given(
+        total == sum(w),
+        *[m <= x for x in d],
+        *[x <= far for x in d],
+        *[x * y == 1 for x, y in zip(d, e, strict=True)],
+        stored == g * sum(a * b for a, b in zip(w, e, strict=True)),
+        size * mass == sum(a * b**2 for a, b in zip(w, d, strict=True)),
+        stored**2 * size >= kept,
+        example=case,
+    ):
+        pull, held = g * total, (g * total) ** 2
+        chain = [
+            *[(d[p] - m) * e[p] >= 0 for p in range(3)],
+            *[m * e[p] <= 1 for p in range(3)],
+            stored > 0,
+            size > 0,
+            *[g * w[p] * (1 - m * e[p]) >= 0 for p in range(3)],
+            stored * m <= pull,
+            *[w[p] * (far**2 - d[p] ** 2) >= 0 for p in range(3)],
+            size * mass <= total * far**2,
+            pull + stored * m > 0,
+            (stored * m) ** 2 <= held,
+            (held - (stored * m) ** 2) * (size * mass) >= 0,
+            held * (total * far**2 - size * mass) >= 0,
+            (stored * m) ** 2 * (size * mass) <= held * total * far**2,
+            (stored**2 * size - kept) * mass * m**2 >= 0,
+        ]
+        return show(kept * mass * m**2 <= g**2 * total**3 * far**2, using=chain)
+
+
+@theorem
+def the_widest_is_more_than_twice_the_narrowest():
+    """If K M m^2 <= x L^2 and K M > 4 x, with x = G^2 W^3 above 0, then L > 2 m.
+
+    So K M > 4 G^2 P^3, which is -E c^2 > 2 G^2 P^3 / M, is the test of 6.1. W is P here.
+    """
+    x, far, m = unknown("x", above=0), unknown("L", above=0), unknown("m", above=0)
+    kept, mass = unknown("K", above=0), unknown("M", above=0)
+    with given(kept * mass * m**2 <= x * far**2, kept * mass > 4 * x):
+        bigger = x * (far**2 - 4 * m**2) > 0
+        show(bigger, using=[(kept * mass - 4 * x) * m**2 > 0])
+        square = far**2 > 4 * m**2
+        show(square, using=[bigger, x])
+        return show(far > 2 * m, using=[square, far + 2 * m])
+
+
+@theorem
+def the_middle_is_farther_than_the_narrowest():
+    """With m <= mid <= L, L <= m + mid (the triangle), and L > 2 m, mid > m, by at least L - 2 m."""
+    narrow, middle, wide = unknown("m", above=0), unknown("mid"), unknown("L")
+    with given(narrow <= middle, middle <= wide, wide <= narrow + middle, wide > 2 * narrow):
+        return show(middle - narrow >= wide - 2 * narrow) and show(middle > narrow)
+
+
+@theorem
+def the_triangle_holds_for_the_distances():
+    """|x3 - x1| <= |x2 - x1| + |x3 - x2|: the step that the shape of three places has a triangle."""
+    one, two, three = _arrow("p", "m"), _arrow("q", "m"), _arrow("r", "m")
+    first, second, both = _size(_less(two, one)), _size(_less(three, two)), _size(_less(three, one))
+    with given(first > 0, second > 0, both > 0):
+        steps = [first**2 == _dot(_less(two, one), _less(two, one))]
+        steps += [second**2 == _dot(_less(three, two), _less(three, two))]
+        steps += [both**2 == _dot(_less(three, one), _less(three, one))]
+        for claim in steps:
+            show(claim)
+        across = _dot(_less(two, one), _less(three, two))
+        cauchy = across <= first * second
+        lagrange = (first * second) ** 2 - _dot(
+            _cross(_less(two, one), _less(three, two)), _cross(_less(two, one), _less(three, two))
+        ) == across**2
+        show(lagrange, using=steps)
+        show(cauchy, using=[*steps, lagrange, across, first * second])
+        return show(both <= first + second, using=[*steps, cauchy, first + second])
