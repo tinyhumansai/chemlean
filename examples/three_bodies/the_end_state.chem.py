@@ -424,8 +424,9 @@ def table():
             numbers = [str(one.number) for one in some if one.answer == answer]
             if numbers:
                 lines.append(f"  {fate}: {len(numbers)}")
-                lines += textwrap.wrap(" ".join(numbers), 92, initial_indent="    ")
-                lines[-1:] = lines[-1:] if len(numbers) else []
+                lines += textwrap.wrap(
+                    " ".join(numbers), 92, initial_indent="    ", subsequent_indent="    "
+                )
     counts = Counter(one.answer for one in rows)
     lines.append(
         f"in all: {counts['leaves'] + counts['hit']} refuted"
