@@ -4,6 +4,7 @@ Atoms: hydrogen and one-electron ions, how electrons fill shells, the periodic t
 
 | Program | What it claims |
 | --- | --- |
+| [`far_atoms`](far_atoms.chem.py) | Why any two atoms pull on each other: the constant for hydrogen from the Schroedinger equation, between two exact fractions, and that of three atoms. |
 | [`fine_structure`](fine_structure.chem.py) | The small splittings of hydrogen's levels: fine structure, the Lamb shift, and hyperfine structure (the 21 cm line). |
 | [`hydrogen`](hydrogen.chem.py) | One electron around a nucleus: the Rydberg formula, allowed transitions, and the quantum numbers n, l, and m. |
 | [`many_electrons`](many_electrons.chem.py) | Atoms with any number of electrons, from the Schroedinger equation, with a check on predicted ionization energies. |
