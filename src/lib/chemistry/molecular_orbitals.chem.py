@@ -162,6 +162,11 @@ def _brought_wide(atom, place):
     ]
 
 
+def _whole(number):
+    """Python takes True and False for 1 and 0, but they count nothing."""
+    return isinstance(number, int) and not isinstance(number, bool)
+
+
 class Molecule:
     """The best state found for electrons around nuclei that stand still."""
 
@@ -201,7 +206,7 @@ class Molecule:
 
     def _fill(self, charge, unpaired):
         """How many electrons of each spin there are."""
-        if not (isinstance(charge, int) and isinstance(unpaired, int)):
+        if not (_whole(charge) and _whole(unpaired)):
             raise ChemError("a charge and a number of unpaired electrons are whole numbers")
         electrons = sum(self.protons) - charge
         if (electrons - unpaired) % 2 or not 0 <= unpaired <= electrons:
@@ -220,7 +225,7 @@ class Molecule:
         It takes a small part of the time of the whole, as orbitals push each other as before.
         """
         kept = list(kept) if isinstance(kept, _Iterable) else []
-        if not kept or not all(isinstance(i, int) and 0 <= i < len(self.atoms) for i in kept):
+        if not kept or not all(_whole(i) and 0 <= i < len(self.atoms) for i in kept):
             raise ChemError(f"name some of the atoms from 0 to {len(self.atoms) - 1} to keep")
         found = Molecule.__new__(Molecule)
         found.rich, found.atoms, found.owner = self.rich, self.atoms, self.owner
@@ -235,7 +240,7 @@ class Molecule:
 
     def _search(self, rounds):
         """Let the orbitals settle in the field of all electrons. The result is only a guess."""
-        if not isinstance(rounds, int) or rounds < 1:
+        if not _whole(rounds) or rounds < 1:
             raise ChemError(f"`rounds` is a whole number from 1 up, not {rounds!r}")
         # Below, only as many orbitals are filled as there are, so spare electrons would vanish.
         if max(self.filled) > self.integrals.count:

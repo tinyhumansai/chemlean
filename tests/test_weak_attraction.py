@@ -310,3 +310,30 @@ def test_a_part_names_atoms_by_their_number(kept: object) -> None:
 def test_a_part_takes_any_list_of_numbers(kept: object) -> None:
     helium = use("molecular_orbitals").Molecule([(He, (0, 0, 0))])
     assert helium.part(kept).protons == [2]
+
+
+@pytest.mark.parametrize("ask", ["polarizability", "london_constant", "sways"])
+def test_true_is_not_a_number_of_terms(ask: str) -> None:
+    """Python takes `True` for 1, so each of these answered as if for one term."""
+    with pytest.raises(ChemError, match="a whole number from 1 to 8, not True"):
+        getattr(use("far_atoms"), ask)(True)
+
+
+def test_true_is_not_a_number_of_terms_for_the_pull() -> None:
+    with pytest.raises(ChemError, match="a whole number from 1 to 8, not True"):
+        use("far_atoms").pull(quantity("1 nm"), True)
+
+
+def test_true_is_not_the_number_of_an_atom_or_of_electrons() -> None:
+    orbitals = use("molecular_orbitals")
+    pair = orbitals.in_pairs(H, H, exact("1.4"))
+    for kept in ([True], [False], [0, True]):
+        with pytest.raises(ChemError, match="atoms from 0 to 1 to keep"):
+            pair.part(kept, unpaired=len(kept) % 2)
+    for wrong in ({"charge": True}, {"unpaired": True}):
+        with pytest.raises(ChemError, match="are whole numbers"):
+            pair.part([0], **wrong)
+        with pytest.raises(ChemError, match="are whole numbers"):
+            orbitals.Molecule([(H, (0, 0, 0))], **wrong)
+    with pytest.raises(ChemError, match="`rounds` is a whole number from 1 up, not True"):
+        pair.part([0, 1], rounds=True)
