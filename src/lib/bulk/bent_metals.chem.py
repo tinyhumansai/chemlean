@@ -55,7 +55,11 @@ def engineering_stress(stress, strain):
 
 def _uniform(true_stress_, stress, strain, uniform_strain):
     """The bar has not necked yet: its engineering strain is from 0 to that at the highest load."""
-    return _numbers(strain, uniform_strain) and 0 <= strain <= uniform_strain
+    return (
+        _positive(true_stress_, stress)
+        and _numbers(strain, uniform_strain)
+        and 0 <= strain <= uniform_strain
+    )
 
 
 @law(when=_uniform)

@@ -50,13 +50,12 @@ def _numbers(name, values, low=None, high=None):
             raise ChemError(f"each of the {name} must be in the box, from 0 up to 1: {x}")
 
 
-def _sheets(places, speeds=None):
+def _sheets(places, speeds):
     """Refuse places that are not in the box, and speeds that do not match them."""
     _numbers("places", places, 0, 1)
-    if speeds is not None:
-        _numbers("speeds", speeds)
-        if len(speeds) != len(places):
-            raise ChemError("there must be one speed for each place")
+    _numbers("speeds", speeds)
+    if len(speeds) != len(places):
+        raise ChemError("there must be one speed for each place")
 
 
 def _fine(x):
@@ -72,6 +71,9 @@ def _smooth_and_short(
 ):
     """At least ten electrons in the Debye sphere, and a duration of at most a tenth of the Debye
     number over the plasma frequency (a measure of the time between collisions)."""
+    terms = (rate, slope_in_place, slope_in_speed, speed, acceleration)
+    if any(isinstance(x, bool) or not isinstance(x, Quantity | _PLAIN) for x in terms):
+        return False
     if not all(isinstance(x, Quantity) and x > 0 * x for x in (density, temperature, duration)):
         return False
     if any(
@@ -112,7 +114,7 @@ def sheet_pushes(places):
     ions spread evenly. Gauss's law gives a field that grows by one sheet's share at each sheet
     and falls along the ions, and that has zero mean, so that the potential matches round the box.
     """
-    _sheets(places)
+    _numbers("places", places, 0, 1)
     n = len(places)
     mean = sum(places) / n
     pushes = [0] * n
