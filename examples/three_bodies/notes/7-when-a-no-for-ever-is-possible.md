@@ -223,7 +223,6 @@ Leaf C keeps the tree honest about that.
 I did not find another proved NO for ever on an open set of the full problem.
 
 ## 5. Table
-
 | Kind of start | Finite NO for ever (no body leaves) | What it would take |
 | --- | --- | --- |
 | Full, any masses, E < 0, a box taken at random | **Unknown.** A trap on an open set with a bound away from collision would answer Herman's question (1.3) | A new idea; no source has one |

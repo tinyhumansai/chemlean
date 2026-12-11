@@ -206,6 +206,7 @@ def _advance(run, horizon, close, near, count):
 
 
 def _answer(letter, meaning, time, asked, run=None, **parts):
+    fields = {"pair": None, "leaver": None, "speed": None, "distance": None, "distances": None}
     return thing(
         "settled",
         answer=letter,
@@ -214,12 +215,7 @@ def _answer(letter, meaning, time, asked, run=None, **parts):
         asked=asked,
         steps=0 if run is None else run.steps,
         bits=0 if run is None else run.bits,
-        pair=None,
-        leaver=None,
-        speed=None,
-        distance=None,
-        distances=None,
-        **parts,
+        **{**fields, **parts},
     )
 
 
@@ -256,8 +252,8 @@ def settled_by(bodies, strength, time, near, budget=None):
         raise ChemError("the places must be in lengths, as `near` is")
     for (i, j), apart in zip(_PAIRS, _squares(bodies), strict=True):
         if apart <= (near * 101 / 100) ** 2:
-            parts = {"pair": (i, j), "distance": _length_of(bodies, i, j)}
-            return _answer("A", _HIT, 0 * time, time, **{**_none, **parts})
+            reached = _length_of(bodies, i, j)
+            return _answer("A", _HIT, 0 * time, time, pair=(i, j), distance=reached)
     spent, bits = [0], _FIRST_BITS
 
     def count():
@@ -273,9 +269,6 @@ def settled_by(bodies, strength, time, near, budget=None):
             return _settle(bodies, strength, time, near, max(bits, _ell._LEAST), count)
         except _ell._Lost:
             bits = bits * 3 // 2
-
-
-_none = {}
 
 
 def _squares(bodies):
