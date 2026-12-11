@@ -472,20 +472,28 @@ _NOW, _TOP, _SPAN2 = unknown("t"), unknown("M"), unknown("h")
 
 
 @theorem
-def a_rate_along_an_arrow_is_at_most_the_size_of_the_rate():
-    """If |y'| <= M and |e| = 1, then y'.e <= M. Put as squares, with the root of M.
+def the_square_of_a_rate_along_an_arrow_is_at_most_that_of_the_rate():
+    """If |y'|^2 <= M^2 and |e|^2 = 1, then (y'.e)^2 <= M^2.
 
-    By the identity of Lagrange, (y'.e)^2 <= |y'|^2 |e|^2 <= M^2, and M is at least 0.
+    By the identity of Lagrange, (y'.e)^2 <= |y'|^2 |e|^2, and |e|^2 = 1.
     """
     along = _dot(_RATE_OF, _UNIT)
-    with given(_dot(_UNIT, _UNIT) == 1, _TOP >= 0, _dot(_RATE_OF, _RATE_OF) <= _TOP**2):
+    with given(_dot(_UNIT, _UNIT) == 1, _dot(_RATE_OF, _RATE_OF) <= _TOP**2):
         return show(
-            along <= _TOP,
+            along**2 <= _TOP**2,
             using=[
                 _dot(_RATE_OF, _RATE_OF) * _dot(_UNIT, _UNIT) >= along**2,
-                _TOP**2 - along**2 >= 0,
+                _dot(_RATE_OF, _RATE_OF) * _dot(_UNIT, _UNIT) <= _TOP**2,
             ],
         )
+
+
+@theorem
+def a_number_whose_square_is_at_most_that_of_M_is_at_most_M():
+    """If p^2 <= M^2 and M >= 0, then p <= M. With p = y'.e, this is a rate along an arrow."""
+    number = unknown("p")
+    with given(_TOP >= 0, number**2 <= _TOP**2):
+        return show(number <= _TOP, using=[sqrt(number**2) <= _TOP, number <= sqrt(number**2)])
 
 
 @theorem
@@ -493,8 +501,8 @@ def a_rate_of_at_most_M_moves_a_number_at_most_M_t():
     """If z starts at 0, and z' <= M at every moment, then z <= M t.
 
     This is the integral bound for one number, from 0 to t. z is y.e of a path y, and so
-    z' = y'.e, which is at most M by the theorem above. **Joined by hand:** the z' of this is the
-    y'.e of that, with the same M.
+    z' = y'.e, which is at most M by the two theorems before. **Joined by hand:** the z' of this is
+    the y'.e of those, with the same M, and the p of the second is that y'.e.
     """
     value, rate = unknown("z"), unknown("z'")
     return lasts(
@@ -527,7 +535,8 @@ def a_rate_of_size_at_most_M_moves_a_path_at_most_M_h():
     that the four lines of `each` use. M is at least 0 there.
     """
     return (
-        a_rate_along_an_arrow_is_at_most_the_size_of_the_rate()
+        the_square_of_a_rate_along_an_arrow_is_at_most_that_of_the_rate()
+        and a_number_whose_square_is_at_most_that_of_M_is_at_most_M()
         and a_rate_of_at_most_M_moves_a_number_at_most_M_t()
         and a_size_met_along_one_arrow_is_at_most_that_bound()
     )
