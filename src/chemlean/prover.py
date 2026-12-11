@@ -55,8 +55,12 @@ class _Name:
     square: Polynomial | None = None
     sure: bool = False
     """For a root: that its square is a sum of squares, so that it is there in every case."""
+    squares: tuple[Polynomial, ...] = ()
+    """For a root: what was squared to make what it is the root of, as far as that is known."""
     inverse: Polynomial | None = None
     """For one over a polynomial that is above zero. Only a search uses these, and no formula."""
+    squared: Polynomial | None = None
+    """What that polynomial is the square of, if it is only above zero for being one."""
 
 
 _names: list[_Name] = []
@@ -532,10 +536,105 @@ class _Fact:
 
     of: Polynomial
     strict: bool
+    why: "_Why" = None
+    """Where it is from, for whoever writes the proof down. Nothing is decided by it."""
 
 
 _Part = tuple[Fraction, tuple[_Fact, ...], tuple[Polynomial, ...]]
 """A number above zero, times some facts, times the squares of some polynomials."""
+
+
+# --- Proofs, as they were found. `certificates.py` can check them without this module. ---
+
+
+@dataclass(frozen=True, eq=False)
+class FromClaim:
+    """A fact that a claim says: its top, or its parts if `split`. `turned` is for minus that."""
+
+    claim: "Claim"
+    split: bool
+    turned: bool = False
+
+
+@dataclass(frozen=True, eq=False)
+class FromName:
+    """A fact that a name says of itself.
+
+    `says` is "bound" for what it is above, "sign" for that it is not below zero, and "one" or
+    "one turned" for that one over a thing, times that thing, is 1.
+    """
+
+    name: _Name
+    says: str
+
+
+@dataclass(frozen=True, eq=False)
+class Sum:
+    """The goal is the sum of these parts. With `against`, they add up to 0 > 0 instead.
+
+    Then `against` is the fact that the goal is not so, which the parts use.
+    """
+
+    goal: Polynomial
+    strict: bool
+    parts: list[_Part]
+    against: _Fact | None = None
+
+
+@dataclass(frozen=True, eq=False)
+class ByRoot:
+    """The goal is a + b, where b has a root in it: `larger` is one of them and is not below zero.
+
+    `gap` shows that its square is larger than that of the other, or as large.
+    """
+
+    goal: Polynomial
+    strict: bool
+    larger: "PolynomialProof"
+    gap: "PolynomialProof"
+
+
+PolynomialProof = Sum | ByRoot
+_Why = FromClaim | FromName | Sum | None
+
+
+@dataclass(frozen=True, eq=False)
+class NotZero:
+    """Why a polynomial is not zero: one of these, whichever is there."""
+
+    of: Polynomial
+    sign: int = 0
+    by: PolynomialProof | None = None
+    """Shows that `sign` times it is above zero."""
+    claim: "Claim | None" = None
+    """Says so of a multiple of it."""
+    root_of: "NotZero | None" = None
+    """It is a root, and what it is the root of is not zero."""
+    factors: "tuple[NotZero, ...]" = ()
+
+
+@dataclass(frozen=True, eq=False)
+class Use:
+    """A claim is what a theorem about numbers showed, put in terms of what is here."""
+
+    shown: "Shown"
+    which: int
+    by: "Mapping[int, Unknown]"
+    needs: "tuple[Proof, ...]"
+    """Of each claim that the theorem was given, in order."""
+    bounds: "Mapping[int, Proof]"
+    """Of what unknowns are above there, where that is not known of them here."""
+
+
+@dataclass(frozen=True, eq=False)
+class Proof:
+    """Why a claim is so, if all in `given` is."""
+
+    claim: "Claim"
+    given: "tuple[Claim, ...]"
+    split: bool = False
+    by: "tuple[PolynomialProof, ...] | NotZero" = ()
+    """Two for an equality: that it is not below zero, and not above. None if it is plain."""
 
 
 def _expanded(part: _Part) -> Polynomial:
@@ -573,7 +672,7 @@ def _in_parts(formula: Unknown) -> Polynomial:
             base, many = key.base, power
             if not key.signed:  # What is not zero has a square that is above zero.
                 base, many = _written_out(_multiply(base, base)), power // 2
-            one_over = _one_over(base)
+            one_over = _one_over(base, None if key.signed else key.base)
             parts: Polynomial = {}
             for left in range(many, 0, -1):
                 total, rest = divided(total, base)
@@ -583,13 +682,14 @@ def _in_parts(formula: Unknown) -> Polynomial:
     return whole
 
 
-def _one_over(base: Polynomial) -> int:
+def _one_over(base: Polynomial, squared: Polynomial | None) -> int:
     """The name for one over something that is above zero."""
     name = _inverses.get(_key(base))
     if name is None:
         unit = tuple(-d for d in _dimension(base))
         name = _named(f"1/({_text(base)})", unit, inverse=base)
         _inverses[_key(base)] = name
+    name.squared = name.squared or squared
     return name.number
 
 
@@ -601,15 +701,17 @@ def _known(*about: Polynomial, split: bool = False) -> list[_Fact]:
     for name in _all_names_in(*about, *(fact.of for fact in facts)):
         alone: Polynomial = {((name.number, 1),): Fraction(1)}
         if name.square is not None:
-            facts.append(_Fact(alone, False))
+            facts.append(_Fact(alone, False, FromName(name, "sign")))
         elif name.inverse is not None:
-            facts.append(_Fact(alone, True))
+            facts.append(_Fact(alone, True, FromName(name, "sign")))
             same = add(_multiply(alone, name.inverse), constant(1), -1)
-            facts += [_Fact(same, False), _Fact(add({}, same, -1), False)]
+            facts.append(_Fact(same, False, FromName(name, "one")))
+            facts.append(_Fact(add({}, same, -1), False, FromName(name, "one turned")))
         elif name.above is not None and name.number not in _now.moving:
-            facts.append(_Fact(add(alone, constant(name.above), -1), True))
+            over_bound = add(alone, constant(name.above), -1)
+            facts.append(_Fact(over_bound, True, FromName(name, "bound")))
             if name.above > 0:
-                facts.append(_Fact(alone, True))
+                facts.append(_Fact(alone, True, FromName(name, "sign")))
     return facts
 
 
@@ -619,22 +721,20 @@ def _shown(
     hints: Sequence[Polynomial] = (),
     split: bool = False,
     quick: bool = False,
-) -> bool:
-    """Whether a proof was found that the goal is above zero, or at least not below it.
+) -> PolynomialProof | None:
+    """A proof that the goal is above zero, or at least not below it, if one was found.
 
     With `split`, what is given is used as `_in_parts` writes it. A `quick` search tries only sums
     of facts, each times a product of names.
     """
     goal, hints = _written_out(goal), [_written_out(hint) for hint in hints]
     if set(goal) <= {ONE}:
-        number = goal.get(ONE, Fraction(0))
-        return number > 0 or (not number and not strict)
+        return _plainly(goal, strict)
     if len(goal) > 1 and _fails_somewhere(goal):
-        return False  # Nothing can show it, and a search that fails takes the longest.
-    if _found(goal, strict, hints, split, quick):
-        return True
-    if split or quick:
-        return False
+        return None  # Nothing can show it, and a search that fails takes the longest.
+    found: PolynomialProof | None = _found(goal, strict, hints, split, quick)
+    if found or split or quick:
+        return found
     for root in _names_in(goal):
         # A goal a + b r, with r a root. If a >= 0 and a^2 > b^2 r^2, then a > |b r|. If b >= 0 and
         # b^2 r^2 > a^2, then b r > |a|. The goal is above zero in either case.
@@ -644,9 +744,19 @@ def _shown(
         rest = add(goal, part, -1)
         gap = _written_out(add(_multiply(rest, rest), _multiply(part, part), -1))
         for larger, by in ((rest, gap), (part, add({}, gap, -1))):
-            if _found(larger, False, hints) and _found(by, strict, hints):
-                return True
-    return False
+            first = _found(larger, False, hints)
+            second = _found(by, strict, hints) if first else None
+            if first and second:
+                return ByRoot(goal, strict, first, second)
+    return None
+
+
+def _plainly(goal: Polynomial, strict: bool) -> Sum | None:
+    """A proof about a number that is written out."""
+    number = goal.get(ONE, Fraction(0))
+    if number > 0:
+        return Sum(goal, strict, [(number, (), ())])
+    return None if number or strict else Sum(goal, strict, [])
 
 
 def _found(
@@ -655,27 +765,30 @@ def _found(
     hints: Sequence[Polynomial],
     split: bool = False,
     quick: bool = False,
-) -> bool:
-    """Whether the search found facts and squares that add up to the goal."""
+) -> Sum | None:
+    """Facts and squares that add up to the goal, if the search found them."""
     if set(goal) <= {ONE}:
-        number = goal.get(ONE, Fraction(0))
-        return number > 0 or (not number and not strict)
+        return _plainly(goal, strict)
     known = _with_signs(_known(goal, *hints, split=split))
-    if _searched(goal, strict, hints, known, sorted(goal), quick=True):
-        return True
+    parts = _searched(goal, strict, hints, known, sorted(goal), quick=True)
+    if parts is not None:
+        return Sum(goal, strict, parts)
     # Suppose that it is not so. If what is known then adds up to 0 > 0, it is.
     against = _Fact(add({}, goal, -1), not strict)
     start = sorted(set(goal).union(*(fact.of for fact in known)))
     if quick:
-        return _searched({}, True, hints, [against, *known], start, quick=True)
+        parts = _searched({}, True, hints, [against, *known], start, quick=True)
+        return None if parts is None else Sum(goal, strict, parts, against)
     for near in _nearest_first(goal, known):
-        if _searched(goal, strict, hints, near, sorted(goal)):
-            return True
+        parts = _searched(goal, strict, hints, near, sorted(goal))
+        if parts is not None:
+            return Sum(goal, strict, parts)
         wider = set(goal).union(*(fact.of for fact in near))
         wider |= {times(a, b) for a in goal for b in wider}
-        if _searched({}, True, hints, [against, *near], sorted(wider)):
-            return True
-    return False
+        parts = _searched({}, True, hints, [against, *near], sorted(wider))
+        if parts is not None:
+            return Sum(goal, strict, parts, against)
+    return None
 
 
 def _nearest_first(goal: Polynomial, known: list[_Fact]) -> Iterator[list[_Fact]]:
@@ -707,9 +820,10 @@ def _with_signs(known: list[_Fact]) -> list[_Fact]:
                 alone = len(monomial) == 1 and monomial[0][1] == 1 and number > 0
                 if alone and len(fact.of) > 1 and monomial not in signed:
                     goal = {monomial: Fraction(1)}
-                    if _searched(goal, True, (), found, [monomial], quick=True):
+                    parts = _searched(goal, True, (), found, [monomial], quick=True)
+                    if parts is not None:
                         signed.add(monomial)
-                        found.append(_Fact(goal, True))
+                        found.append(_Fact(goal, True, Sum(goal, True, parts)))
     return found
 
 
@@ -720,7 +834,7 @@ def _searched(
     known: list[_Fact],
     wanted: list[Monomial],
     quick: bool = False,
-) -> bool:
+) -> list[_Part] | None:
     """Look for parts that add up to the goal, starting from products that have `wanted` in them."""
     signs: dict[int, _Fact] = {}
     others = []
@@ -781,12 +895,12 @@ def _searched(
         if shares is not None:
             proof = [(c * p[0], p[1], p[2]) for c, p in zip(shares, parts, strict=True) if c]
             if _adds_up(goal, strict, proof, known):
-                return True
+                return proof
         more = sorted(set(wanted).union(*columns))
         if more == wanted or len(columns) >= _COLUMNS:
-            return False
+            return None
         wanted = more
-    return False
+    return None
 
 
 def _shares(
@@ -830,30 +944,47 @@ def _squares_between(
 
 def _sign(a: Polynomial) -> int:
     """1 if it is above zero in every case, -1 if it is below, and 0 if neither was shown."""
-    if _shown(a, True):
-        return 1
-    return -1 if _shown(add({}, a, -1), True) else 0
+    found = _signed(a)
+    return found.sign if found else 0
+
+
+def _signed(a: Polynomial) -> NotZero | None:
+    """Why it is above zero in every case, or below it in every case."""
+    by = _shown(a, True)
+    if by:
+        return NotZero(a, 1, by)
+    by = _shown(add({}, a, -1), True)
+    return NotZero(a, -1, by) if by else None
 
 
 def _is_not_zero(a: Polynomial) -> bool:
     """Whether it is shown not to be zero, which is less than to know its sign."""
+    return _not_zero(a) is not None
+
+
+def _not_zero(a: Polynomial) -> NotZero | None:
+    """Why it is not zero in any case."""
     a = _written_out(a)
     if not a:
-        return False
-    if _sign(a):
-        return True
+        return None
+    found = _signed(a)
+    if found:
+        return found
     for claim in _now.given:
         top = _written_out(claim.of.top)
         same = claim.kind == "!=" and set(top) == set(a)
         if same and len({top[m] / a[m] for m in a}) == 1:
-            return True
+            return NotZero(a, claim=claim)
     if len(a) > 1:
-        return False
+        return None
     [monomial] = a
     if len(monomial) == 1 and monomial[0][1] == 1:
         square = _names[monomial[0][0]].square
-        return square is not None and _is_not_zero(square)
-    return all(_is_not_zero({((x, 1),): Fraction(1)}) for x, _ in monomial)
+        inner = None if square is None else _not_zero(square)
+        return NotZero(a, root_of=inner) if inner else None
+    factors = [_not_zero({((x, 1),): Fraction(1)}) for x, _ in monomial]
+    shown = tuple(one for one in factors if one)
+    return NotZero(a, factors=shown) if len(shown) == len(factors) else None
 
 
 def _is_defined(formula: Unknown) -> bool:
@@ -865,7 +996,7 @@ def _is_defined(formula: Unknown) -> bool:
         if not (_sign(key.base) > 0 if key.signed else _is_not_zero(key.base)):
             return False
     return all(
-        name.sure or name.square is None or _shown(name.square, False)
+        name.sure or name.square is None or _shown(name.square, False) is not None
         for name in _all_names_in(formula.top, *(key.base for key in formula.below))
     )
 
@@ -877,11 +1008,14 @@ class Claim:
     fails in every case, and otherwise a `ChemError`, as nobody can tell.
     """
 
-    __slots__ = ("_parts", "kind", "of")
+    __slots__ = ("_parts", "kind", "of", "same_as", "shown_by")
 
     def __init__(self, of: Unknown, kind: str) -> None:
         """Claim that `of` is `kind` zero."""
         self.of, self.kind = of, kind
+        self.shown_by: Proof | Use | None = None
+        """Why it may be used, if it is not assumed but follows from what was given before it."""
+        self.same_as: Claim | None = None
         self._parts: Polynomial | None = None
 
     def parts(self) -> Polynomial:
@@ -895,10 +1029,16 @@ class Claim:
         if self.kind == "!=":
             return []
         top = self.parts() if split else _written_out(self.of.top)
-        facts = [_Fact(top, self.kind == ">")]
+        facts = [_Fact(top, self.kind == ">", FromClaim(self, split))]
         if self.kind == "==":
-            facts.append(_Fact(add({}, top, -1), False))
+            facts.append(_Fact(add({}, top, -1), False, FromClaim(self, split, True)))
         return facts
+
+    def once_shown(self, by: "Proof | Use") -> "Claim":
+        """The same claim, to be given to what comes next, with why it is so."""
+        known = Claim(self.of, self.kind)
+        known.shown_by, known.same_as = by, self
+        return known
 
     def opposite(self) -> "Claim":
         """What is true where this is not."""
@@ -908,6 +1048,10 @@ class Claim:
 
     def holds(self, hints: Sequence[Polynomial] = (), quickly: bool = False) -> bool:
         """Whether a proof was found that covers every case. `quickly` skips the long searches."""
+        return self.proof(hints, quickly) is not None
+
+    def proof(self, hints: Sequence[Polynomial] = (), quickly: bool = False) -> Proof | None:
+        """A proof that covers every case, if one was found."""
         if not _is_defined(self.of):
             raise ChemError(
                 f"'{self}' divides by what could be zero, or takes a root of what could be below "
@@ -915,27 +1059,35 @@ class Claim:
                 "the block, as in `return show(...)`"
             )
         if self.of.top and _a_case([*_now.given, self.opposite()], 20) is not None:
-            return False  # Before the squares of roots are written out, which can take long.
+            return None  # Before the squares of roots are written out, which can take long.
+        given = tuple(_now.given)
         top = _written_out(self.of.top)
         if self.kind == "!=":
-            return _is_not_zero(top)
+            why = _not_zero(top)
+            return Proof(self, given, by=why) if why else None
         if self.kind == "==":
-            return not top or (_shown(top, False, hints) and _shown(add({}, top, -1), False, hints))
+            if not top:
+                return Proof(self, given)
+            above = _shown(top, False, hints)
+            below = _shown(add({}, top, -1), False, hints) if above else None
+            return Proof(self, given, by=(above, below)) if above and below else None
         strict = self.kind == ">"
         forms = [(top, False)]
         if self.of.below or any(claim.of.below for claim in _now.given):
             forms.insert(0, (self.parts(), True))
-        return any(
-            _shown(form, strict, hints, split, quick)
-            for quick in ((True,) if quickly else (True, False))
-            for form, split in forms
-        )
+        for quick in (True,) if quickly else (True, False):
+            for form, split in forms:
+                found = _shown(form, strict, hints, split, quick)
+                if found:
+                    return Proof(self, given, split, (found,))
+        return None
 
     def __bool__(self) -> bool:
-        if self.holds():
-            return True
-        if self.opposite().holds():
-            return False
+        for claim, answer in ((self, True), (self.opposite(), False)):
+            proof = claim.proof()
+            if proof is not None:
+                keep_shown(Shown("numbers", tuple(_now.given), (claim,), proofs=(proof,)))
+                return answer
         raise _not_shown(self)
 
     def __eq__(self, other: object) -> bool:
@@ -1204,11 +1356,12 @@ def show(claim: object, using: Sequence[object] = ()) -> bool:
         raise ChemError(f"show takes a comparison of unknowns, such as x > 0, not {claim!r}")
     before = len(_now.given)
     try:
-        if not claim.holds(_help_from(using, sys._getframe(1).f_code)):
+        proof = claim.proof(_help_from(using, sys._getframe(1).f_code))
+        if not proof:
             raise _not_shown(claim)
     finally:
         del _now.given[before:]
-    keep_shown(Shown(given=tuple(_now.given), always=(claim,)))
+    keep_shown(Shown("numbers", given=tuple(_now.given), always=(claim,), proofs=(proof,)))
     return True
 
 
@@ -1225,9 +1378,10 @@ def _help_from(using: Sequence[object], caller: CodeType) -> list[Polynomial]:
             helpers.append(hint.top)
             continue
         for step in _as_claims([hint], "using"):
-            if not step.holds():
+            proof = step.proof()
+            if not proof:
                 raise _not_shown(step)
-            _now.given.append(step)
+            _now.given.append(step.once_shown(proof))
     return helpers
 
 
@@ -1385,12 +1539,15 @@ def lasts(
         if not all(_is_defined(claim.of) for claim in strict):
             raise ChemError("a claim in `always` may divide by zero, so multiply it out")
         _use_if_defined(nature)
+        proofs: list[Proof] = []
         for claim in weak:
             rate = Claim(claim.of.change(changing), ">=")
-            if not _is_defined(claim.of) or not _holds_with(rate, helpers):
+            proof = _proof_with(rate, helpers) if _is_defined(claim.of) else None
+            if not proof:
                 raise ChemError(
                     f"cannot show that '{claim}' does not fall: its change is {rate.of}"
                 )
+            proofs.append(proof)
             _now.given.append(claim)
             _use_if_defined(nature)
         # At that one time, a formula may divide by what has just become zero. It says nothing then.
@@ -1402,16 +1559,30 @@ def lasts(
             raise ChemError("a claim in `always` may come to divide by zero, so multiply it out")
         waiting = [*strict]
         while waiting:
-            settled = [claim for claim in waiting if claim.holds(quickly=True)]
-            settled = settled or [claim for claim in waiting if _holds_with(claim, helpers)]
+            tried = [(claim, claim.proof(quickly=True)) for claim in waiting]
+            if not any(proof for _, proof in tried):
+                tried = [(claim, _proof_with(claim, helpers)) for claim in waiting]
+            settled = [claim.once_shown(proof) for claim, proof in tried if proof]
             if not settled:
                 raise ChemError(f"cannot show that '{waiting[0]}' lasts")
+            proofs += [proof for _, proof in tried if proof]
             _now.given.extend(settled)
-            waiting = [claim for claim in waiting if not any(claim is one for one in settled)]
+            waiting = [claim for claim, proof in tried if not proof]
     finally:
         _now.given[:], _now.moving = before, was_moving
     both = (*strict, *weak)
-    keep_shown(_about_motion(changing, still, fixed, start=both, throughout=nature, always=both))
+    keep_shown(
+        _about_motion(
+            "lasts",
+            changing,
+            still,
+            fixed,
+            start=both,
+            throughout=nature,
+            always=both,
+            proofs=proofs,
+        )
+    )
     return True
 
 
@@ -1492,43 +1663,63 @@ def happens(
                 f"`by` has the wrong unit: it is how much '{count}' falls in each unit of time, so "
                 f"it has the unit of its change, which is '{falls}'"
             )
-        if not _is_defined(rate) or not _holds_with(Claim(rate, ">"), helpers):
+        steady = _proof_with(Claim(rate, ">"), helpers) if _is_defined(rate) else None
+        if not steady:
             raise ChemError(f"cannot show that '{rate}' is above zero, and `by` has to be")
         if falls is None or not _is_defined(falls):
             raise ChemError(f"'{count}' or its change may have no value before the goal is met")
-        if not _holds_with(Claim(count, ">="), helpers):
+        left = _proof_with(Claim(count, ">="), helpers)
+        if not left:
             raise ChemError(f"'{count}' may be below zero before the goal is met, so it has no end")
-        if not _holds_with(Claim(-falls - rate, ">="), helpers):
+        falling = _proof_with(Claim(-falls - rate, ">="), helpers)
+        if not falling:
             raise ChemError(f"'{count}' may fall more slowly than '{rate}': its change is {falls}")
     finally:
         _now.given[:], _now.moving = before, was_moving
-    keep_shown(_about_motion(changing, still, fixed, throughout=nature, goal=[goal]))
+    keep_shown(
+        _about_motion(
+            "happens",
+            changing,
+            still,
+            fixed,
+            throughout=nature,
+            goal=[goal],
+            proofs=[steady, left, falling],
+            counts=(count, rate),
+        )
+    )
     return True
 
 
 def _use_if_defined(claims: Sequence[Claim]) -> None:
     """Take as given those that have a value in every case that is open now."""
     for claim in claims:
-        if not any(claim is one for one in _now.given) and _is_defined(claim.of):
+        if not _is_given(claim) and _is_defined(claim.of):
             _now.given.append(claim)
+
+
+def _is_given(claim: Claim) -> bool:
+    return any(claim is one or claim is one.same_as for one in _now.given)
 
 
 def _use_if_shown(claims: Sequence[Claim], quickly: bool = True) -> None:
     """Take as given those that follow from what is given now."""
     for claim in claims:
-        if any(claim is one for one in _now.given) or not _is_defined(claim.of):
+        if _is_given(claim) or not _is_defined(claim.of):
             continue
-        if claim.holds(quickly=quickly):
-            _now.given.append(claim)
+        proof = claim.proof(quickly=quickly)
+        if proof:
+            _now.given.append(claim.once_shown(proof))
 
 
-def _holds_with(claim: Claim, helpers: Sequence[Claim]) -> bool:
-    """Whether a claim is shown, with a long search for what helps only if it is needed."""
+def _proof_with(claim: Claim, helpers: Sequence[Claim]) -> Proof | None:
+    """A proof of a claim, with a long search for what helps only if it is needed."""
     _use_if_shown(helpers)
-    if claim.holds(quickly=True):
-        return True
+    quick = claim.proof(quickly=True)
+    if quick:
+        return quick
     _use_if_shown(helpers, quickly=False)
-    return claim.holds()
+    return claim.proof()
 
 
 # --- What was shown, for other theorems to build on. ---
@@ -1546,6 +1737,8 @@ class Shown:
     that is the same moment, so nothing has to be waited for.
     """
 
+    rule: str
+    """The rule that shows it: "numbers" for `show`, or the word that the program used."""
     given: tuple[Claim, ...]
     always: tuple[Claim, ...] = ()
     rates: Mapping[int, Unknown] | None = None
@@ -1554,9 +1747,43 @@ class Shown:
     throughout: tuple[Claim, ...] = ()
     goal: tuple[Claim, ...] = ()
     at_once: bool = False
+    proofs: tuple[Proof, ...] = ()
+    """Of all that the rule asks for, in its order."""
+    counts: tuple[Unknown, Unknown] | None = None
+    """What counts down to the goal, and by how much at least."""
+    steps: "Steps | None" = None
+    links: "tuple[Link, ...]" = ()
+
+
+@dataclass(frozen=True)
+class Steps:
+    """What `repeats` was told: where each unknown starts, what a step makes of it, what is new."""
+
+    first: Mapping[int, Unknown]
+    after: Mapping[int, Unknown]
+    fresh: tuple[int, ...]
+
+
+@dataclass(frozen=True, eq=False)
+class Link:
+    """One theorem about a motion in a chain, and why it fits where it is."""
+
+    shown: Shown
+    by: Mapping[int, Unknown]
+    rates: Mapping[int, Proof]
+    """That an unknown there changes here as it does there. Not for what is the same formula."""
+    bounds: Mapping[int, Proof]
+    given: tuple[Proof, ...]
+    throughout: tuple[Proof, ...]
+    start: tuple[Proof, ...]
+    always: tuple[Claim, ...]
+    goal: tuple[Claim, ...]
+    known: tuple[Claim, ...] = ()
+    """What was true at every moment when it was reached."""
 
 
 def _about_motion(
+    rule: str,
     rates: Mapping[int, Unknown],
     still: Iterable[_Name],
     given: Iterable[Claim],
@@ -1564,9 +1791,13 @@ def _about_motion(
     throughout: Iterable[Claim] = (),
     always: Iterable[Claim] = (),
     goal: Iterable[Claim] = (),
+    proofs: Iterable[Proof] = (),
+    counts: tuple[Unknown, Unknown] | None = None,
+    links: Iterable[Link] = (),
     at_once: bool = False,
 ) -> Shown:
     return Shown(
+        rule,
         given=tuple(given),
         always=tuple(always),
         rates=dict(rates),
@@ -1574,6 +1805,9 @@ def _about_motion(
         start=tuple(start),
         throughout=tuple(throughout),
         goal=tuple(goal),
+        proofs=tuple(proofs),
+        counts=counts,
+        links=tuple(links),
         at_once=at_once,
     )
 
@@ -1612,7 +1846,7 @@ def _used(what: "Usable | Placed", caller: CodeType) -> list[Claim]:
             f"theorem '{placed.of.name}' keeps nothing to build on; "
             "state what it shows with `show`, `lasts`, or `happens`"
         )
-    numbers = [one for one in about if one.rates is None]
+    numbers = [one for one in about if one.rule == "numbers"]
     if not numbers:
         raise ChemError(f"theorem '{placed.of.name}' is about a motion, so use it in `joined`")
     return _all_that_fit(placed, numbers, lambda shown: _fitted(placed, shown))
@@ -1636,19 +1870,26 @@ def _all_that_fit(
 
 def _fitted(placed: Placed, shown: Shown, helpers: Sequence[Claim] = ()) -> list[Claim]:
     """What a statement about numbers says here. All that it was given has to be shown here."""
-    _check_formulas(placed, _unknowns_in(claim.of for claim in (*shown.given, *shown.always)))
-    for claim in shown.given:
-        _need(_put_into(claim, placed.by), "it was given", helpers)
-    return [_put_into(claim, placed.by) for claim in shown.always]
+    names = _unknowns_in(claim.of for claim in (*shown.given, *shown.always))
+    bounds = _check_formulas(placed, names)
+    needs = tuple(
+        _need(_put_into(claim, placed.by), "it was given", helpers) for claim in shown.given
+    )
+    return [
+        _put_into(claim, placed.by).once_shown(Use(shown, which, placed.by, needs, bounds))
+        for which, claim in enumerate(shown.always)
+    ]
 
 
 def _check_formulas(
     placed: Placed, names: Iterable[_Name], bounded: Container[int] | None = None
-) -> None:
+) -> dict[int, Proof]:
     """Whether each formula may stand for its unknown: it has a value, its unit, and its bound.
 
-    The bound is what the unknown is `above`. It is asked of those in `bounded`, or of all.
+    The bound is what the unknown is `above`. It is asked of those in `bounded`, or of all. Gives
+    the proofs of those that had to be shown.
     """
+    shown: dict[int, Proof] = {}
     for name in names:
         value = placed.by.get(name.number)
         if value is not None:
@@ -1661,7 +1902,10 @@ def _check_formulas(
         if name.above is not None and (value is not None or name.number in _now.moving):
             one = _itself(name) if value is None else value
             bound = Unknown(constant(name.above), {}, one.dimension)
-            _need(Claim(one - bound, ">"), f"{name.text} is above a bound there")
+            shown[name.number] = _need(
+                Claim(one - bound, ">"), f"{name.text} is above a bound there"
+            )
+    return shown
 
 
 def _itself(name: _Name) -> Unknown:
@@ -1676,14 +1920,16 @@ def _put_into(claim: Claim, by: Mapping[int, Unknown]) -> Claim:
     return result
 
 
-def _need(claim: Claim, why: str, helpers: Sequence[Claim] = ()) -> None:
+def _need(claim: Claim, why: str, helpers: Sequence[Claim] = ()) -> Proof:
     """Show a claim that a theorem rests on, or say which one is missing."""
     before = len(_now.given)
     try:
-        if not _holds_with(claim, helpers):
+        proof = _proof_with(claim, helpers)
+        if not proof:
             case = _a_case([*_now.given, claim.opposite()])
             where = f"; it fails for {_spoken(case)}" if case else ""
             raise ChemError(f"cannot show '{claim}' here, and {why}{where}")
+        return proof
     finally:
         del _now.given[before:]
 
@@ -1772,9 +2018,12 @@ def repeats(
                     f"{_names[number].text} may have no value at the start, as {value} divides by "
                     "what could be zero, or takes a root of what could be below it"
                 )
+        proofs: list[Proof] = []
         for claim in kept:
-            if not Claim(_replaced(claim.of, first), claim.kind).holds():
+            proof = Claim(_replaced(claim.of, first), claim.kind).proof()
+            if not proof:
                 raise ChemError(f"'{claim}' is not so at the start, or that cannot be shown")
+            proofs.append(proof)
         for _ in range(len(kept) + len(true)):
             _use_if_defined([*kept, *true])
         for claim in [*kept, *true]:
@@ -1795,15 +2044,28 @@ def repeats(
         squares = _help_from(using, sys._getframe(1).f_code)
         for claim in kept:
             later = Claim(_replaced(claim.of, after), claim.kind)
-            if not later.holds(squares):
+            proof = later.proof(squares)
+            if not proof:
                 case = _a_case([*_now.given, later.opposite()])
                 raise ChemError(
                     f"'{claim}' is not kept by every step"
                     + (f": it fails after {_spoken(case)}" if case else ", or that cannot be shown")
                 )
-            _now.given.append(later)
+            proofs.append(proof)
+            _now.given.append(later.once_shown(proof))
     finally:
         _now.given[:], _now.moving = before, was_moving
+    in_steps = Steps(first, after, tuple(name.number for name in fresh))
+    keep_shown(
+        Shown(
+            "repeats",
+            given=tuple(fixed),
+            always=tuple(kept),
+            throughout=tuple(true),
+            proofs=tuple(proofs),
+            steps=in_steps,
+        )
+    )
     return True
 
 

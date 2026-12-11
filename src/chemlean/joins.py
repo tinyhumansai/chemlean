@@ -17,7 +17,9 @@ from chemlean.errors import ChemError
 from chemlean.evidence import assume, keep_shown, use_theorem
 from chemlean.prover import (
     Claim,
+    Link,
     Placed,
+    Proof,
     Shown,
     Unknown,
     Usable,
@@ -69,10 +71,12 @@ class _Told:
         finally:
             _now.given[:] = before
 
-    def need(self, claim: Claim, by: Placed, why: str, moment: bool = False) -> None:
+    links: list[Link] = field(default_factory=list)
+
+    def need(self, claim: Claim, by: Placed, why: str, moment: bool = False) -> Proof:
         """Show what a theorem rests on, put in terms of this motion."""
         with self.at(moment):
-            _need(_put_into(claim, by.by), why, self.helpers)
+            return _need(_put_into(claim, by.by), why, self.helpers)
 
 
 def joined(
@@ -147,9 +151,11 @@ def joined(
         waited: list[Claim] = []
         for one in placed:
             waited += _follow(told, one)
-        for claims, moment in ((wanted, False), (at_last, True)):
-            for claim in claims:
-                told.need(claim, Placed(Usable()), "it is what is to be shown", moment)
+        proofs = [
+            told.need(claim, Placed(Usable()), "it is what is to be shown", moment)
+            for claims, moment in ((wanted, False), (at_last, True))
+            for claim in claims
+        ]
     finally:
         _now.given[:], _now.moving = before, was_moving
 
@@ -160,6 +166,7 @@ def joined(
     assume([*_said_of_fixed(still), *goes_on], caller)
     keep_shown(
         _about_motion(
+            "joined",
             changing,
             still,
             fixed,
@@ -168,6 +175,8 @@ def joined(
             always=wanted,
             goal=[*told.now, *at_last] if waited else at_last,
             at_once=not waited,
+            proofs=proofs,
+            links=told.links,
         )
     )
     return True
@@ -195,7 +204,7 @@ def _follow(told: _Told, placed: Placed) -> list[Claim]:
     waited: list[Claim] = []
 
     def one(shown: Shown) -> list[Claim]:
-        if shown.rates is None:
+        if shown.rule == "numbers":
             return _about_numbers(told, placed, shown)
         goal, always = _about_this_motion(told, placed, shown)
         if shown.goal and not shown.at_once:
@@ -205,7 +214,7 @@ def _follow(told: _Told, placed: Placed) -> list[Claim]:
         told.ever += always
         return [*goal, *always]
 
-    about = [one for one in placed.of.shown if isinstance(one, Shown)]
+    about = [one for one in placed.of.shown if isinstance(one, Shown) and one.rule != "repeats"]
     if not about:
         raise ChemError(
             f"theorem '{placed.of.name}' keeps nothing to build on; "
@@ -239,10 +248,10 @@ def _about_this_motion(
     claims = (*shown.given, *shown.start, *shown.throughout, *shown.always, *shown.goal)
     inside = _unknowns_in([*rates.values(), *(claim.of for claim in claims)])
     names = {name.number: name for name in (*inside, *(_names[x] for x in (*rates, *shown.fixed)))}
-    followed = []
+    followed, changes = [], {}
     with told.at(False):
         # What it takes as fixed may be `above` a number. It never used that of what moves.
-        _check_formulas(placed, names.values(), bounded=shown.fixed)
+        bounds = _check_formulas(placed, names.values(), bounded=shown.fixed)
         for number, name in names.items():
             if number in rates or number in shown.fixed:
                 value = _in_place_of(name, placed)
@@ -251,16 +260,29 @@ def _about_this_motion(
                 there = _replaced(rates[number], placed.by) if number in rates else here * 0
                 if not _is_one_formula(here, there):
                     why = _why_the_rate(name, number in rates)
-                    _need(_same(here, there, name), why, told.helpers)
-    for claim in shown.given:
-        told.need(claim, placed, "it was given")
-    for claim in shown.throughout:
-        told.need(claim, placed, "it is taken for true at every moment")
-    for claim in shown.start:
-        told.need(claim, placed, "it has to be true when that begins", moment=True)
+                    changes[number] = _need(_same(here, there, name), why, told.helpers)
+    given = [told.need(claim, placed, "it was given") for claim in shown.given]
+    every = "it is taken for true at every moment"
+    throughout = [told.need(claim, placed, every) for claim in shown.throughout]
+    begins = "it has to be true when that begins"
+    start = [told.need(claim, placed, begins, moment=True) for claim in shown.start]
     goal = _known_from_then_on(told, placed, shown.goal)
     always = _known_from_then_on(told, placed, shown.always)
     told.followed += followed  # Only now is it sure that it fits.
+    told.links.append(
+        Link(
+            shown,
+            placed.by,
+            rates=changes,
+            bounds=bounds,
+            given=tuple(given),
+            throughout=tuple(throughout),
+            start=tuple(start),
+            always=tuple(always),
+            goal=tuple(goal),
+            known=tuple(told.ever),
+        )
+    )
     return goal, always
 
 
