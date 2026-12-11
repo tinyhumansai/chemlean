@@ -119,7 +119,7 @@ def test_the_front_page_repeats_what_the_checker_says() -> None:
 
 
 def test_every_link_to_the_site_leads_where_it_is_built_for() -> None:
-    """The repository was renamed, which moved the site, and its pages asked for files at the old place."""
+    """A rename of the repository once moved the site, but not where its pages look for files."""
     root = Path(__file__).parent.parent
     home = json.loads((root / "site/package.json").read_text(encoding="utf-8")).get("homepage")
     assert home, "site/package.json must say in 'homepage' where the site is"
