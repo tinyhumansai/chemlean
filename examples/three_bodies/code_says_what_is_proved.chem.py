@@ -38,8 +38,8 @@ above 0). So a run that ends in "could be zero" is run again with what it asked 
   Passing the root as an unknown of its own (r with r^2 = the sum, and r > 0) was not tried. It is
   what to try next, and then `leaves_a_loose_pair`, `leaves_sooner`, and `never_this_near`, which
   are **not covered here**: no check of them was made.
-- **The control by proof did not finish.** `_by_path` with `refused`, run on a copy of `all_part` with
-  its loss halved (`_with_half_the_loss`), asks the prover for claims that are false, and it did not
+- **The control by proof did not finish.** `_by_path` with `refused`, run on a copy of `all_part`
+  with its loss halved (`_with_half_the_loss`), asks the prover for claims that are false, and it did not
   end in 9 minutes on a line. A proof that is refused is as slow as one that is searched for in
   vain. What is here instead is a check on one start, in
   `a_test_with_half_the_loss_says_yes_where_the_theorem_does_not_hold`: not a proof.
