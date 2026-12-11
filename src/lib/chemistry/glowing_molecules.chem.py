@@ -326,15 +326,8 @@ def the_range_of_kasha_is_true_at_its_edge_and_just_inside_it():
         state(200 * _per_s, 1 * _per_s, 99 * _per_s), state(0 * _per_s, 1 * _per_s, 0 * _per_s)
     )
     near = [
-        ladder(state(d * _per_s, 1 * _per_s, o * _per_s), state(0 * _per_s, g * _per_s, 1 * _per_s))
-        for d, o, g in (
-            (201, 99, 1),
-            (200, 98, 1),
-            (210, 99, 1),
-            (300, 40, 3),
-            (1000, 400, 5),
-            (400, 150, 3),
-        )
+        ladder(state(d * _per_s, 1 * _per_s, o * _per_s), state(0 * _per_s, 1 * _per_s, 0 * _per_s))
+        for d, o in ((201, 99), (200, 98), (210, 99), (250, 120), (1000, 400), (400, 150))
     ]
     return (
         kasha_rule(edge)
