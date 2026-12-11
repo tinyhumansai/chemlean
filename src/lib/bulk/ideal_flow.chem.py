@@ -18,7 +18,7 @@ _viscous = use("viscous_flow")
 _calculus = use("calculus")
 _simulation = use("simulation")
 
-_PANELS = 96
+_PANELS = 192
 _METRE, _SECOND = quantity("1 m"), quantity("1 s")
 
 

@@ -133,7 +133,7 @@ def bundle_flux(radii, area, length, drop, viscosity):
     """Darcy's law, with the permeability that Kozeny's guess gives, replaces the sum over pipes.
 
     Approximate: the guess is lower than the sum, because wide pipes carry more than their share of
-    wall suggests. For pipes at most a fifth wider than the narrowest it is under 1% lower.
+    wall suggests. For pipes at most a fifth wider than the narrowest it is under 3% lower (2.4% at worst).
     """
     _bundle(radii, area, length, drop, viscosity)
     return darcy_flux(bundle_permeability(radii, area), viscosity, drop / length)
@@ -297,7 +297,7 @@ def the_constant_180_is_five_times_the_surface_of_spheres_squared():
     )
 
 
-_BEADS = "Rodriguez et al., arXiv:1103.4338 (glass beads 0.5, 1 and 2 mm in water), text and Fig. 3"
+_BEADS = "arXiv:1103.4338 (glass beads 0.5, 1 and 2 mm in water), text and Fig. 3"
 _BEAD_PERMEABILITY = measured(
     "6.1(7)e-4", _BEADS
 )  # kappa / D^2, no unit. Mean over three bead sizes.

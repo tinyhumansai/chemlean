@@ -157,7 +157,7 @@ def _hovering_puddle(radius, plate, liquid, steam):
     if not (radius > 0 * radius and plate > liquid.boils and steam.viscosity > 0 * steam.viscosity):
         return False
     return (
-        plate > liquid.point.most
+        (plate - liquid.point).least > 0
         and radius >= reach
         and radius * 100 <= 395 * reach
         and _gap_by_formula(radius, plate, liquid, steam) * 10 < puddle_thickness(liquid)
