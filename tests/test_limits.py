@@ -72,7 +72,8 @@ def test_a_floor_that_sinks_is_no_floor() -> None:
 
 
 def test_one_bound_is_asked_for() -> None:
-    for bounds in ({}, {"never_below": 0, "never_above": 1}):
+    both: dict[str, Any] = {"never_below": 0, "never_above": 1}
+    for bounds in ({}, both):
         with pytest.raises(ChemError, match="say what it never falls below"):
             settles(v, MOTION, at=last, within=margin, **bounds)
 
