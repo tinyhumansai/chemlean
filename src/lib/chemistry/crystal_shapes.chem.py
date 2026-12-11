@@ -350,8 +350,8 @@ def a_cell_holds_a_whole_number_of_formula_units_and_that_gives_the_density():
     """Six units of calcite in the cell weigh 2.71 g/cm3; five or seven do not (Haüy's molecules).
 
     The measured density is 2.7102(2) g/cm3 in the Handbook of Mineralogy. The hexagonal cell
-    has the volume (sqrt(3) / 2) a^2 c. Halite, in `solids`, with four units, has 2.17 against
-    2.168 measured.
+    has the volume (sqrt(3) / 2) a^2 c. Sylvite, in `solids`, with four units of KCl, has 1.987
+    against 1.993(5) measured.
     """
     (_, (a, c)) = _calcite
     volume = sqrt(exact(3)) / 2 * a * a * c
@@ -361,8 +361,8 @@ def a_cell_holds_a_whole_number_of_formula_units_and_that_gives_the_density():
     def density(z):
         return z * unit / volume
 
-    halite = _solids.crystal_density(
-        molecule(Na + Cl), _solids.rock_salt, measured("5.6404(1)e-10 m", _HB + ": halite")
+    sylvite = _solids.crystal_density(
+        molecule(K + Cl), _solids.rock_salt, measured("6.2931(1)e-10 m", _HB + ": sylvite")
     )
     return (
         agrees(density(6), measure, within=quantity("0.01 g/cm^3"))
