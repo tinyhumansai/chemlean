@@ -265,16 +265,13 @@ def _summed_depletion(density, length):
     """
     scale = sqrt(8 * pi * density * length)
 
-    def v_squared(x):
-        ratio = 1 / (x * x + 1)
-        root = sqrt(1 - ratio * ratio)
-        return ratio * ratio / (2 * root * (1 + root))
-
-    def inner(t):
-        return t * t * v_squared(t)
+    def inner(x):
+        # x^2 v^2, with v^2 = (1 / s - 1) / 2 and s = E / A = x sqrt(x^2 + 2) / (x^2 + 1).
+        s = x * sqrt(x * x + 2) / (x * x + 1)
+        return x / ((x * x + 1) * 2 * sqrt(x * x + 2) * (1 + s))
 
     def outer(u):
-        # v^2 / u^4 at x = 1 / u, in a form that stays finite at u = 0.
+        # x^2 v^2 / u^2 with x = 1 / u, in a form that stays finite at u = 0.
         ratio = u * u / (1 + u * u)
         root = sqrt(1 - ratio * ratio)
         return 1 / (2 * root * (1 + root) * (1 + u * u) ** 2)
