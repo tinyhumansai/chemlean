@@ -240,7 +240,7 @@ def _square():
 def _tube():
     """How far `bound_around_the_middle` gets, at the energy of `for_ever_fence_named`."""
     sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
-    from chemlean import use
+    from chemlean import ChemError, use
 
     named = use("for_ever_fence_named")
     unit = Fraction("0.000579825293100344")  # J = 1 there stands for (x^2 + y^2) / 2 = unit.
@@ -249,9 +249,9 @@ def _tube():
         try:
             rest = named.bound_around_the_middle(size)
             print(
-                f"  J = {j}: P is within {float(rest / size):.3f} times the size of the plain turn"
+                f"  J = {j}: P is off the plain turn by at most {float(rest / size):.3f} times the size"
             )
-        except Exception as error:  # A ChemError: the bound stops here.
+        except ChemError as error:  # The bound stops here.
             print(f"  J = {j}: no bound ({error})")
 
 
