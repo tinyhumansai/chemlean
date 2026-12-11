@@ -912,7 +912,7 @@ def test_what_is_assumed_until_it_happens_is_listed_and_has_to_be_possible() -> 
     result = check(program)
     assert result.problems == []
     [evidence] = result.evidence
-    assert evidence.assumed == ["at every moment until then: '- v - 1 >= 0'"]
+    assert evidence.assumed == ["at every moment until then: '- 1 - v >= 0'"]
     x, v = unknown("x"), unknown("v")
     with pytest.raises(ChemError, match="no state was found"):
         happens(x <= 0, [(x, v)], counts_down=x, by=1, throughout=[v <= -1, v >= 1])
