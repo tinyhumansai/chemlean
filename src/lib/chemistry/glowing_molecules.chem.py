@@ -406,7 +406,7 @@ def a_leaky_ladder_is_outside_kasha_and_is_refused():
 
 @theorem
 def the_counting_of_molecules_is_trusted_where_enough_of_them_glow_and_not_where_few_do():
-    """Inside the range of `share_from_lowest_state`, a third glow from the lowest state; outside, fewer."""
+    """Inside the range a third of the molecules glow from the lowest state; outside, fewer do."""
     return (
         share_from_lowest_state.applies(_bright, 0)
         and share_from_lowest_state.applies(_bright_quick, 0)
