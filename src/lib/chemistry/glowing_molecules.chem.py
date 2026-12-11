@@ -346,7 +346,7 @@ def orbital_element(a, b, axis):
     except (AttributeError, TypeError, ValueError, ChemError):
         raise ChemError(
             "give two p orbitals as columns of 3 amplitudes, as `matrices.column` makes them"
-        )
+        ) from None
     return found
 
 
