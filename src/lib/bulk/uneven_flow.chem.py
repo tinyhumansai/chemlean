@@ -391,15 +391,18 @@ def the_formulas_hold_at_the_corners_of_their_range():
 
 
 @theorem
-def more_pieces_do_not_move_the_average():
-    """Twice and four times as many pieces move the lag by less than a third of the tolerance."""
+def more_pieces_do_not_move_the_average_or_the_spin():
+    """Twice and four times as many pieces move each by less than a third of the tolerance."""
     pipe, centre = quantity("1 cm"), quantity("2 cm/s")
     flow = poiseuille(centre, pipe)
     ball = pipe / 5
     where = (pipe * exact("0.79"), quantity("0 m"), quantity("0 m"))
-    base = surface_average(flow, where, ball)[2]
+    speed = surface_average(flow, where, ball)[2]
+    spin = spin_from_surface(flow, where, ball)[1]
+    third = exact("0.0001") / 3
     return all(
-        abs(surface_average(flow, where, ball, bands)[2] - base) / base < exact("0.0001") / 3
+        abs(surface_average(flow, where, ball, bands)[2] - speed) / speed < third
+        and abs(spin_from_surface(flow, where, ball, bands)[1] - spin) / spin < third
         for bands in (160, 320)
     )
 
