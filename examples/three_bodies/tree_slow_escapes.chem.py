@@ -23,7 +23,9 @@ def a_positive_factor_can_be_divided_out():
         not_below = show(y >= 0)
     with given(y * u <= 0):
         not_above = show(y <= 0)
-    return not_below and not_above
+    with given(y * u > 0):
+        above = show(y > 0)
+    return not_below and not_above and above
 
 
 @theorem
@@ -127,16 +129,10 @@ _tick("T5b")
 
 _inner = unknown("G m1 m2", "kg m^3 s^-2", above=0)
 _outer = unknown("G m3 (m1 + m2)", "kg m^3 s^-2", above=0)
-_share = unknown("n", "kg", above=0)
 _total = unknown("E", "kg m^2 s^-2")
 _within, _within_rate = unknown("r", "m"), unknown("r'", "m/s")
 _gap, _gap_rate = unknown("e", "m"), unknown("e'", "m/s")
 _room, _room0 = unknown("R - A", "m"), unknown("R0 - A", "m", above=0)
-
-
-def _binding(near, speed, nearer):
-    """G m1 m2 / r >= n R'^2 / 2 - G m3 (m1 + m2) / e - E, as a formula that is not below 0."""
-    return _inner / near + _outer / nearer + _total - _share * speed**2 / 2
 
 
 @theorem
@@ -151,17 +147,17 @@ def below_the_band_the_pair_stays_within_reach():
                 _speed > 0,
                 _within > 0,
                 _gap + _within - _reach - _room >= 0,
-                _binding(_within, _speed, _gap) >= 0,
+                _inner / _within + _outer / _gap + _total >= 0,
             ],
-            using=[_gap >= _room, _outer / _room0 >= _outer / _gap],
+            using=[_gap >= _room, _outer / _room0 >= _outer / _gap, _inner / _within > _inner / _reach],
         )
 _tick("T6")
 
 
 @theorem
 def the_spin_of_the_leaver_grows_slowly():
-    clock, spin, rate = unknown("t", "s"), unknown("h", "m^2 s^-1"), unknown("h'", "m^2 s^-2")
-    first, pace = unknown("h at the start", "m^2 s^-1"), unknown("k", "m^2 s^-2", above=0)
+    clock, spin, rate = unknown("t"), unknown("h"), unknown("h'")
+    first, pace = unknown("h at the start"), unknown("k", above=0)
     return lasts(
         [(clock, exact(1)), (spin, rate)],
         always=[clock > -1],
@@ -169,3 +165,20 @@ def the_spin_of_the_leaver_grows_slowly():
         throughout=[rate <= pace],
     )
 _tick("T7")
+
+
+@theorem
+def above_the_band_the_old_test_passes():
+    far, reach, gm, speed = unknown("R"), unknown("A", above=0), unknown("GM", above=0), unknown("v")
+    with given(far >= 2 * reach):
+        near = far - reach
+        given_band = far**2 * speed**2 - 2 * gm * far - 8 * gm * reach
+        with given(given_band > 0):
+            shown = show(far > 0, using=[reach > 0])
+            shown = shown and show(near > 0)
+            shown = shown and show(near * given_band >= 0, using=[near > 0])
+            shown = shown and show(gm * reach * (3 * far - 4 * reach) > 0, using=[gm * reach**2 > 0, gm * reach * (far - 2 * reach) >= 0])
+            kept = speed**2 * near - 2 * gm
+            shown = shown and show(far**2 * kept > 0, using=[near * given_band >= 0, gm * reach * (3 * far - 4 * reach) > 0])
+        return shown and a_positive_factor_can_be_divided_out()
+_tick("T8")
