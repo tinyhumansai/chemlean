@@ -76,6 +76,7 @@ def ring_build_up_time(energy, radius, circumference):
     The rate goes as 1 / rho^3, averaged around the ring. The magnets bend the beam through one
     turn, 2 pi rho of length, so the time grows by circumference / (2 pi rho).
     """
+    time = build_up_time(energy, radius)  # refuses a bad energy or radius first
     if not _like(circumference, "m"):
         raise ChemError(f"the circumference must be a quantity in m: {circumference!r}")
     if not circumference >= 2 * pi * radius:
@@ -83,7 +84,7 @@ def ring_build_up_time(energy, radius, circumference):
             f"a ring that bends the beam through a full turn at radius {radius} is at least "
             f"2 pi rho long: the circumference {circumference} is too short"
         )
-    return build_up_time(energy, radius) * circumference / (2 * pi * radius)
+    return time * circumference / (2 * pi * radius)
 
 
 def polarization_after(energy, radius, time):
@@ -95,9 +96,11 @@ def polarization_after(energy, radius, time):
 
 def settles_along_field(charge_):
     """+1 if a beam of this charge polarizes along the field, -1 if against it."""
-    if charge_ == 0:
+    if not _like(charge_, "C"):
+        raise ChemError(f"the charge must be a quantity in C, such as -1 e: {charge_!r}")
+    if charge_ == 0 * charge_:
         raise ChemError("a particle with no charge does not radiate in a field: no polarization")
-    return 1 if charge_ > 0 else -1
+    return 1 if charge_ > 0 * charge_ else -1
 
 
 def _in_range(energy, radius):
@@ -109,7 +112,15 @@ def _in_range(energy, radius):
 
 
 def _classical_beam(limit, time, energy, radius):
-    """The electron has a Lorentz factor above 100, and a photon takes under 1% of its energy."""
+    """The electron has a Lorentz factor above 100, and a photon takes under 1% of its energy.
+
+    The share of the energy that a photon takes, at the critical energy, is
+    3 hbar gamma^2 / (2 m c rho), which Sun et al. (arXiv:1309.6711) call xi. The 1% is a chosen
+    margin and not a computed limit: no raw physics here tests it. For the radiated power the first
+    quantum correction is 1 - (55 sqrt 3 / 24) xi, about 4% at xi = 1% (same source, equation 4).
+    The size of the correction to the flip rates is not known to this program. LEP at 45 GeV
+    has xi = 1.5e-6, so no ring in the library is near the edge.
+    """
     return _in_range(energy, radius)
 
 
@@ -119,7 +130,8 @@ def sokolov_ternov(limit, time, energy, radius):
 
     Holds for a flat ring with no spin rotators and no depolarization, which lower the limit
     and change the time. Where a photon takes more than 1% of the energy the rates are no longer
-    these, and nothing here says by how much.
+    these, and nothing here says by how much. Inside the range the quantum corrections are not
+    zero, only small, and unknown for the rates: see the range.
     """
     closed = 8 * _electron * radius**3 / (5 * _root_3 * _r_e * _hbar * _stretch(energy) ** 5)
     return agrees(limit, 8 / (5 * _root_3)) and agrees(time, closed)
