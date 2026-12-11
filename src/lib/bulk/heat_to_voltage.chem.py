@@ -86,6 +86,8 @@ def free_electron_thermopower(temperature, filling_level, scattering):
 
 # The weight of energies further than this many k T from the filling level is below 1e-13.
 _SPREAD = 30
+# Steps in each k T. Four times and eight times as many move the answer by less than 1e-9 of it.
+_PER_KT = 2
 
 
 def _sum_over_the_fermi_function(temperature, filling_level, scattering):
@@ -101,8 +103,8 @@ def _sum_over_the_fermi_function(temperature, filling_level, scattering):
     if not ratio * _SPREAD < 1:
         raise ChemError(f"the band bottom is within {_SPREAD} k T of the filling level")
     top = bottom = 0
-    for i in range(-2 * _SPREAD, 2 * _SPREAD + 1):
-        x = exact(i) / 2
+    for i in range(-_PER_KT * _SPREAD, _PER_KT * _SPREAD + 1):
+        x = exact(i) / _PER_KT
         f = _identical.mean_occupation(
             filling_level * (1 + ratio * x), filling_level, temperature, True
         )
