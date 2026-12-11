@@ -193,3 +193,40 @@ def test_a_claim_is_not_a_number() -> None:
     assert isinstance(unknown("x") > 0, Claim)
     with pytest.raises(ChemError, match="given takes comparisons"), given(3):
         pass
+
+
+def test_what_nature_makes_true_at_every_moment_can_be_used() -> None:
+    """A body in a thin gas slows down, but by no more than its speed over a fixed time."""
+    speed, slowing = unknown("v", "m/s"), unknown("a", "m/s^2")
+    least, time = unknown("w", "m/s", above=0), unknown("T", "s", above=0)
+    place, start = unknown("x", "m"), unknown("x0", "m")
+    left = speed + place / time  # It slows by v / T at most, and gains v of way in that time.
+    motion = [(place, speed), (speed, slowing)]
+    assert lasts(
+        motion,
+        always=[speed + (place - start) / time > least / 2],
+        never_falls=[left >= least + start / time],
+        throughout=[slowing >= -speed / time],
+    )
+    with pytest.raises(ChemError, match="does not fall"):
+        lasts(
+            motion,
+            always=[speed + (place - start) / time > least / 2],
+            never_falls=[left >= least + start / time],
+            throughout=[slowing >= -2 * speed / time, speed > 0],
+        )
+
+
+def test_assumptions_that_cannot_all_be_true_are_refused() -> None:
+    x = unknown("x")
+    with pytest.raises(ChemError, match="no state was found"):
+        lasts([(x, -1)], always=[x > 0], throughout=[x < 0])
+
+
+def test_a_formula_from_another_block_cannot_be_given() -> None:
+    """-1 / x > 0 would be read as -1 > 0, from which anything follows."""
+    x = unknown("x")
+    with given(x > 0):
+        below = -1 / x
+    with pytest.raises(ChemError, match="cannot be given"), given(below > 0):
+        pass
