@@ -137,7 +137,7 @@ def _multiplicity(term):
 def the_second_spectra_have_the_terms_of_the_atoms_before_them():
     """NIST: X II has the ground term of (X-1) I for Be to Ca and Ga to Ge, as `hund_term` computes.
 
-    That is 15 pairs where the law applies. Each is checked against the table and against
+    That is 19 pairs where the law applies. Each is checked against the table and against
     Hund's rules for the configuration that the stripped atom has.
     """
     count = 0
@@ -150,7 +150,7 @@ def the_second_spectra_have_the_terms_of_the_atoms_before_them():
                 return False
             if _term_text(*hund_term(ion_configuration(atom, 1))) != _ONCE[symbol]:
                 return False
-    return count == 15
+    return count == 19
 
 
 @theorem
@@ -170,7 +170,7 @@ def hund_rules_give_every_published_neutral_ground_term():
         for symbol in _SYMBOLS
         if _single_open_shell(_shells.configuration(_atom(_NUMBER[symbol])))
     }
-    return len(terms) == 28 and all(_NEUTRAL[symbol] == term for symbol, term in terms.items())
+    return len(terms) == 29 and all(_NEUTRAL[symbol] == term for symbol, term in terms.items())
 
 
 @theorem
