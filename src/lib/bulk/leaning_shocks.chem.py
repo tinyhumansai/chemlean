@@ -674,9 +674,8 @@ def the_two_criteria_meet_at_mach_2_2():
     """Below Mach 2.202 there is no dual domain, and above it there is (Molder, in Ben-Dor et al.).
 
     At Mach 2.2015 no shock that can reflect regularly can also grow a Mach stem, and at 2.2025 one
-    can. The Mach number between them is that of the published value, 2.202. It is also found
-    at Mach 2 that, whatever the lean, a shock that reflects is then either regular or the
-    reflection is lost altogether, and never both.
+    can. The Mach number between them is that of the published value, 2.202. At Mach 2, six leans
+    between sound and the detachment angle can all reflect regularly, and none can grow a stem.
     """
     low = _refused(von_neumann_slope, air, exact("2.2015"))
     top = von_neumann_slope(air, exact("2.2025")), detachment_slope(air, exact("2.2025"))
@@ -687,4 +686,69 @@ def the_two_criteria_meet_at_mach_2_2():
         and top[0] < top[1]
         and all(not von_neumann_criterion(air, exact(2), t) for t in inside)
         and all(detachment_criterion(air, exact(2), t) for t in inside)
+    )
+
+
+@theorem
+def experiment_finds_regular_and_mach_reflection_where_the_criteria_say():
+    """At Mach 4.96 the patterns seen by Chpoun and others lie where the two criteria put them.
+
+    Below 30.9 degrees they saw regular reflection, at 34.5 both (the same incident shock gave
+    each, depending on what came before), and at 42 only a Mach stem. All is as the criteria say.
+    But the regular reflection broke down at 37.2 degrees, which is 2.1 degrees short of the
+    detachment angle of 39.3. So nature does not follow the detachment criterion to its end: it
+    gives a real regular reflection up to 37.2 and no further, while the criterion says 39.3.
+    The von Neumann angle is followed, as the Mach stem went away at about 30.9.
+    """
+    low, both, high = (_seen(d, _GAP) for d in ("29.5", "34.5", "42"))
+    broke, returned = _seen("37.2", _GAP), _seen("30.9", _GAP)
+    detach, neumann = detachment_slope(air, _MACH), von_neumann_slope(air, _MACH)
+    return (
+        kind_of_reflection(air, _MACH, low) == "regular"
+        and kind_of_reflection(air, _MACH, both) == "either"
+        and kind_of_reflection(air, _MACH, high) == "Mach"
+        and kind_of_reflection(air, _MACH, broke) == "either"
+        and broke < detach
+        and agrees(returned, neumann)
+        and not agrees(broke, detach)
+    )
+
+
+@theorem
+def a_shock_that_leans_too_much_cannot_reflect_regularly():
+    """A shock with the lean of 35 degrees at Mach 4.96 can, and one at 42 degrees cannot.
+
+    The second is steeper than the detachment angle, and no second shock can then turn the gas
+    back. Asking for the second shock is refused. The first has a pair of shocks whose turns
+    cancel, the second of them leaning at the slope found, and no other slope does.
+    """
+    slope, steep = _slope_of(exact(35)), _slope_of(exact(42))
+    second = reflected_slope(air, _MACH, slope)
+    return (
+        detachment_criterion(air, _MACH, slope)
+        and not detachment_criterion(air, _MACH, steep)
+        and "cannot be regular" in _refused(reflected_slope, air, _MACH, steep)
+        and regular_reflection(air, _MACH, slope, second)
+        and not regular_reflection(air, _MACH, slope, second * exact("1.1"))
+        and not regular_reflection(air, _MACH, slope, second / 2)
+        and not regular_reflection.applies(air, exact(2), exact(10), exact(1))
+        and not detachment_criterion.applies(air, exact(2), exact("1/2"))
+    )
+
+
+@theorem
+def a_stem_can_grow_only_from_a_steep_enough_shock():
+    """At Mach 4.96 a shock leaning at 25 degrees has no stem, and 35 degrees can have one.
+
+    The pressure after the two shocks of a regular reflection is below the pressure behind a normal
+    shock for the first, and above it for the second. The criterion is not asked about a shock
+    beyond the detachment angle, where no regular reflection exists to compare with.
+    """
+    shallow, steep, beyond = (_slope_of(exact(d)) for d in (25, 35, 42))
+    return (
+        not von_neumann_criterion(air, _MACH, shallow)
+        and von_neumann_criterion(air, _MACH, steep)
+        and not von_neumann_criterion.applies(air, _MACH, beyond)
+        and not von_neumann_criterion.applies(air, exact(2), exact("1/2"))
+        and kind_of_reflection(air, _MACH, beyond) == "Mach"
     )
