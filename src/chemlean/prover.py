@@ -1450,6 +1450,12 @@ def repeats(
     _now.moving = was_moving | after.keys()
     try:
         _now.given[:] = fixed
+        for number, value in first.items():
+            if not _is_defined(value):
+                raise ChemError(
+                    f"{_names[number].text} may have no value at the start, as {value} divides by "
+                    "what could be zero, or takes a root of what could be below it"
+                )
         for claim in kept:
             if not Claim(_replaced(claim.of, first), claim.kind).holds():
                 raise ChemError(f"'{claim}' is not so at the start, or that cannot be shown")

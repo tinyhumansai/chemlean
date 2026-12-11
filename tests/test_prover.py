@@ -757,3 +757,14 @@ def test_a_step_does_not_make_a_root_sure() -> None:
             lasts([(x, -1)], always=[root + 1 > 0])
     with pytest.raises(ChemError):
         repeats([(x, x - 1)], [(x, 0)], keeps=[x >= -5000], using=[sqrt(x)])
+
+
+@pytest.mark.parametrize("start", [lambda a: 1 / a, lambda a: sqrt(a)])
+def test_a_start_that_may_have_no_value_is_refused(start: Any) -> None:
+    """It had one where it was written down. No claim in `keeps` has to mention it."""
+    a, y, z = unknown("a"), unknown("y"), unknown("z")
+    with given(a > 0):
+        first = start(a)
+        assert repeats([(z, z + y**2), (y, y)], [(z, 0), (y, first)], keeps=[z >= 0])
+    with pytest.raises(ChemError, match="y may have no value at the start"):
+        repeats([(z, z + y**2), (y, y)], [(z, 0), (y, first)], keeps=[z >= 0])

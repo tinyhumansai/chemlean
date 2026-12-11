@@ -96,7 +96,7 @@ on. This is *proof by induction*. All the steps in the list happen at once.
 - `new` names what is another number at each step, such as the next term. Anything else is the same all along.
 - `each` holds what is true of those at every step. **It is assumed, and not shown.**
 - What is given about a number that changes or is new is not used, and neither is what a changing one is `above`.
-- A step that may have no value is refused, such as one to `1 / x` where `keeps` does not say that `x` is not 0.
+- A start or a step that may have no value is refused, such as a step to `1 / x` where `keeps` does not say that `x` is not 0.
 - A true claim is refused if one step alone does not keep it. Then `keeps` has to say more. To show that
   `(x.y)^2` is at most `|x|^2 |y|^2`, it has to say too that both of those are at least 0.
 
