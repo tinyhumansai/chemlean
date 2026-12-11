@@ -261,8 +261,8 @@ def mean_field_speed_change(first, others, particles, stiffness, mass_, step):
 
     Approximate: to 3% in its range, and at most 1.8% in 60 cases at its edges. It is a first-order
     step: the pull is taken at the start and the particles are not allowed to move. The step has to
-    be short for that, and the raw run (all members, 8 sub-steps) has 4 times as many sub-steps
-    change by under 0.01% of that.
+    be short for that. The raw run follows all members in 8 sub-steps, and 4 times as many move
+    the gaps at the edges by under 0.01%.
     """
     return step * _mean_field_pull(first, others, particles, stiffness, mass_)
 
@@ -308,7 +308,8 @@ def the_speed_of_one_particle_changes_by_pairs_alone_when_all_four_are_followed(
             pull_from_pairs(crowd_now, _PULL, _KG, (3,)),
             pull_from_pairs(later, _PULL, _KG, (3,)),
         )
-        and change > quantity("0.16 m/s") and change < quantity("0.17 m/s")
+        and change > quantity("0.16 m/s")
+        and change < quantity("0.17 m/s")
     )
 
 
@@ -369,7 +370,10 @@ def dropping_correlations_is_off_by_about_one_over_the_number_of_particles():
         closed = pull_with_correlations_dropped(crowd_now, _PULL, _KG)
         errors.append((exact_pull - closed) / exact_pull)
     return (
-        all(exact("1/4") < n * error < exact("2/5") for n, error in zip((4, 5, 6), errors, strict=True))
+        all(
+            exact("1/4") < n * error < exact("2/5")
+            for n, error in zip((4, 5, 6), errors, strict=True)
+        )
         and errors[0] > errors[1] > errors[2] > 0
     )
 
@@ -390,10 +394,75 @@ def the_second_equation_needs_the_third_particle():
         for each in (free, tied)
     ]
     return (
-        all(distribution(free, who) == distribution(tied, who) for who in ((0,), (1,), (2,), (0, 1), (0, 2), (1, 2)))
+        all(
+            distribution(free, who) == distribution(tied, who)
+            for who in ((0,), (1,), (2,), (0, 1), (0, 2), (1, 2))
+        )
         and pair_rate(free, _PULL, _KG, False) == pair_rate(tied, _PULL, _KG, False)
         and second_equation(changes[0], short, pair_rate(free, _PULL, _KG, True))
         and second_equation(changes[1], short, pair_rate(tied, _PULL, _KG, True))
         and not second_equation(changes[1], short, pair_rate(tied, _PULL, _KG, False))
         and abs(changes[1] / changes[0]) > exact("1.25")
     )
+
+
+_JET = "Keilhacker et al., JET-P(98)36, https://scipub.euro-fusion.org/wp-content/uploads/2014/11/JETP98036.pdf"
+# Table II, pulse 42976: the central electron density, 4.1e19 per m3, and the central electron
+# temperature, 14 keV. The table gives no uncertainty, so one unit in the last digit.
+_JET_DENSITY = measured("4.1(1)e19 m^-3", _JET)
+_JET_TEMPERATURE = measured("14(1) keV", _JET)
+
+
+def _edge(first, others, particles, stiffness, mass_):
+    """The longest step in the range of `mean_field_speed_change`, found by halving."""
+    low, high = quantity("0 s"), quantity("10 s")
+    for _ in range(40):
+        middle_ = (low + high) / 2
+        if _short_and_loose(first, others, particles, stiffness, mass_, middle_):
+            low = middle_
+        else:
+            high = middle_
+    return low
+
+
+@theorem
+def the_mean_field_step_holds_inside_its_range_and_fails_outside():
+    """Six cases at 99% of the longest step, with 2, 3 and 4 particles and two masses, are each
+    off by under 3% (1.8% at most). At twice the longest step the range is False. Cases outside
+    are off by 3.5% (4 particles, 0.4 s) or more: the first is further than `within`."""
+    gaps = []
+    for particles in (2, 3, 4):
+        for mass_ in (quantity("1 kg"), quantity("3 kg")):
+            args = (_FIRST, _OTHERS, particles, _K, mass_)
+            edge = _edge(*args)
+            gaps.append(mean_field_speed_change.gap(*args, edge * exact("0.99")))
+            if not mean_field_speed_change.applies(*args, 2 * edge) and gaps[-1] < exact("0.03"):
+                continue
+            return False
+    long_step = (_FIRST, _OTHERS, 4, _K, _KG, quantity("0.4 s"))
+    return (
+        not mean_field_speed_change.applies(*long_step)
+        and mean_field_speed_change.gap(*long_step) > exact("0.03")
+        and max(gaps) < exact("0.02")
+    )
+
+
+@theorem
+def the_mean_field_formula_misses_a_particle_if_one_is_forgotten():
+    """The formula counts one pull for each of the other particles. With one fewer it is 33% off
+    for 4 particles, far from 3%, so it cannot pass by luck."""
+    args = (_FIRST, _OTHERS, 4, _K, _KG, quantity("10 ms"))
+    raw = mean_field_speed_change.raw(*args)
+    forgotten = quantity("10 ms") * _mean_field_pull(_FIRST, _OTHERS, 3, _K, _KG)
+    return abs(forgotten - raw) / abs(raw) > exact("0.3")
+
+
+@theorem
+def a_charge_sphere_of_jet_holds_hundreds_of_millions_of_electrons_so_a_pair_is_hardly_correlated():
+    """JET pulse 42976 (4.1e19 electrons per m3 at 14 keV, Table II of the paper): a Debye sphere
+    holds 4.5e8 electrons. If the correlation that the closure drops is of the order of one over the
+    particles that feel each other, as it is in the crowd above, then the mean-field (Vlasov) pull of
+    a plasma like this is right to a few parts in 1e9. That scaling is taken from the crowd, and is
+    not derived for the Coulomb force."""
+    electrons = _plasma.debye_number(_JET_DENSITY, _JET_TEMPERATURE / _constants.boltzmann)
+    return electrons > exact("4e8") and 1 / electrons < exact("3e-9")
