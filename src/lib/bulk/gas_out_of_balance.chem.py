@@ -37,10 +37,14 @@ def _plain(x):
 
 
 def _says(x, unit, what, above_zero=False):
-    """Refuse x unless it is a quantity in the unit's dimension, above zero if asked."""
-    if not (isinstance(x, Quantity) and x.dimension == unit.dimension):
-        raise ChemError(f"give {what} as a quantity such as '{unit.unit_text}', not {x!r}")
-    if above_zero and not x > 0 * unit:
+    """Refuse x unless it is a quantity in the unit's dimension, above zero if asked.
+
+    `unit` is text such as "s^-1".
+    """
+    one = quantity(f"1 {unit}")
+    if not (isinstance(x, Quantity) and x.dimension == one.dimension):
+        raise ChemError(f"give {what} as a quantity in {unit}, not {x!r}")
+    if above_zero and not x > 0 * one:
         raise ChemError(f"give {what} above zero, not {x}")
 
 
