@@ -287,7 +287,7 @@ def _better(star):
 
 def _short(number):
     """A plain number as a message shows it, with three digits."""
-    return f"{float((number * quantity(1)).value):.3g}"
+    return f"{float(number.value if isinstance(number, Quantity) else number):.3g}"
 
 
 class _Unsettled(ChemError):
