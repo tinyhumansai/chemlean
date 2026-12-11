@@ -28,6 +28,16 @@ jobs:
           cache: npm
           cache-dependency-path: site/package-lock.json
 
+      # GitHub Pages serves the site under the name of the repository. After a rename, pages built for
+      # the old name load without their scripts and styles, so stop before publishing them.
+      - name: Check that the site is built for this repository
+        run: |
+          path="$(node -p 'new URL(require("./package.json").homepage).pathname')"
+          if [ "$path" != "/${GITHUB_REPOSITORY#*/}/" ]; then
+            echo "::error::'homepage' in site/package.json leads to $path, but Pages serves /${GITHUB_REPOSITORY#*/}/"
+            exit 1
+          fi
+
       - run: npm ci
 
       - run: npm run lint
