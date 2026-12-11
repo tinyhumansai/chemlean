@@ -546,3 +546,91 @@ def the_jumps_hold_for_every_strength_and_gas():
         and show(after < 1)
         and pulled_apart
     )
+
+
+@theorem
+def a_strong_shock_is_the_front_of_a_blast():
+    """The pressure jump is that of the blast front, less the pressure of the air ahead.
+
+    A front of 5 km/s in air at 100 kPa (Mach 15) has behind it 2 / (g + 1) of the density times
+    the speed squared in `blast_waves`. Here the jump is worked out from the pressure ahead, so
+    the two differ by the share 1 / M^2 and by nothing else. The density ratio stays below the
+    limit (g + 1) / (g - 1) of the strong shock, as the blast has it.
+    """
+    density, pressure = quantity("1.25 kg m^-3"), quantity("100 kPa")
+    speed = _blast_waves.front_speed(quantity("1250 m"), quantity("0.1 s"))
+    after = state_behind(air, density, speed, pressure)
+    mach_squared = speed**2 * density / (air * pressure)
+    ram = _blast_waves.front_pressure(density, quantity("1250 m"), quantity("0.1 s"))
+    return (
+        after[2] - pressure == ram * (1 - 1 / mach_squared)
+        and after[0] / density < _blast_waves.Blast(air).density(exact(1))
+        and 1 / mach_squared < exact("1/200")
+    )
+
+
+@theorem
+def the_temperature_jump_follows_from_the_gas_law():
+    """Pressure and density jump together, so the gas heats by their ratio, as the ideal gas law has it.
+
+    Mach 2 air at 1 atm and 288.15 K, 40 mol in a cubic metre. The heated gas obeys the law, and
+    a shock that left the temperature alone does not.
+    """
+    one, two = quantity("101325 Pa"), pressure_jump(air, exact(2)) * quantity("101325 Pa")
+    volume, moles = quantity("1 m^3"), quantity("40 mol")
+    cold = one * volume / (moles * _gases._R)
+    more = moles * density_jump(air, exact(2))
+    hot = cold * pressure_jump(air, exact(2)) / density_jump(air, exact(2))
+    return (
+        _gases.ideal_gas(one, volume, moles, cold)
+        and _gases.ideal_gas(two, volume, more, hot)
+        and hot / cold == exact("9/4")
+        and not _gases.ideal_gas(two, volume, more, cold)
+    )
+
+
+@theorem
+def the_weakest_shock_is_a_wave_of_sound():
+    """As a shock gets flatter it turns the gas less, and a flatter one than sound is refused.
+
+    The lines of sound of a source at twice the speed of sound lean at 30 degrees, which
+    `waves` has as `mach_cone`. A shock steeper by a millionth of its slope turns the gas by less
+    than 1e-5, which is nothing; a shock flatter by as much is refused.
+    """
+    sound = quantity("340 m/s")
+    on_the_cone = _slope_of(exact(30))
+    just_steeper, just_flatter = on_the_cone * exact("1.000001"), on_the_cone * exact("0.999999")
+    return (
+        _waves.mach_cone(_angle(exact(30)), 2 * sound, sound)
+        and 0 < turn_slope(air, exact(2), just_steeper) < exact("1e-5")
+        and "must lean steeper" in _refused(turn_slope, air, exact(2), just_flatter)
+    )
+
+
+def _cases_of_the_relation():
+    """Both sides of the theta-beta-Mach relation, and a wrong one."""
+    return [
+        (air, exact(2), exact("3/4")),
+        (air, exact(2), exact(3)),
+        (air, exact(5), exact("1/4")),
+        (exact("5/3"), exact(3), exact(2)),
+    ]
+
+
+@theorem
+def the_turn_follows_from_the_lean_and_the_gas():
+    """Weak and strong leans at Mach 2, 3, and 5 for two gases, a wrong turn, and a flat shock."""
+    right = all(
+        theta_beta_mach(r, m, t, turn_slope(r, m, t)) for r, m, t in _cases_of_the_relation()
+    )
+    wrong = all(
+        not theta_beta_mach(r, m, t, 2 * turn_slope(r, m, t))
+        for r, m, t in _cases_of_the_relation()
+    )
+    return (
+        right
+        and wrong
+        and not theta_beta_mach.applies(air, exact(2), exact("1/2"), exact("1/10"))
+        and not oblique_turn.applies(air, exact(2), exact("1/2"))
+        and not theta_beta_mach.applies(air, exact("1/2"), exact(2), exact("1/10"))
+    )
