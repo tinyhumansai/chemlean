@@ -73,7 +73,7 @@ def bogoliubov_keeps_swapping(u, v, kind):
     """The mix b = u a + v a-dagger swaps like a particle of its kind: [b, b-dagger] = 1.
 
     For fermions the bracket is a sum. Bosons need u^2 - v^2 = 1, and fermions u^2 + v^2 = 1. It is
-    worked out with the operators of `many_particles` on states with
+    worked out with the operators of `many_particles` on states of
     several particles, so it does not rest on the two sums.
     """
     up, down, _, _ = _operators(kind, u, v)
@@ -149,7 +149,9 @@ def _bose_levels(kinetic, push, sector, index, size):
 
 
 def _one_excitation_on_a_ladder(kinetic, push):
-    """The lowest level with one atom more in k than in -k, less the lowest with as many, on 20 pairs.
+    """The lowest level with one atom more in k than in -k, less the lowest with as many.
+
+    The ladder has 20 pairs.
 
     Each level is the lowest eigenvalue of a matrix built from `add_boson` and `remove_boson`.
     The extra atom in k cannot be paired, so it is an excitation that stands alone.
