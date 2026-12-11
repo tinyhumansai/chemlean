@@ -402,10 +402,10 @@ def a_wrong_lift_or_a_fast_flow_is_refused():
         kutta_joukowski(wanted, _AIR, _WIND, circulation, _sound)
         and not kutta_joukowski(2 * wanted, _AIR, _WIND, circulation, _sound)
         and not kutta_joukowski.applies(wanted, _AIR, quantity("150 m/s"), circulation, _sound)
-        and d_alembert(quantity("0 N/m"), _AIR, _WIND, quantity("2 m"), _sound)
-        and not d_alembert(quantity("12 N/m"), _AIR, _WIND, quantity("2 m"), _sound)
+        and d_alembert(quantity("0 N/m"), _AIR, _WIND, quantity("2 m"), _sound, _NO_FRICTION)
+        and not d_alembert(quantity("12 N/m"), _AIR, _WIND, quantity("2 m"), _sound, _NO_FRICTION)
         and not d_alembert.applies(
-            quantity("0 N/m"), _AIR, quantity("150 m/s"), quantity("2 m"), _sound
+            quantity("0 N/m"), _AIR, quantity("150 m/s"), quantity("2 m"), _sound, _NO_FRICTION
         )
         and not lift_from_circulation.applies(
             _AIR, _WIND, quantity("1 m^2/s"), _shapes[0], exact("1/10")
@@ -458,11 +458,23 @@ def real_balls_feel_the_drag_that_ideal_ones_do_not():
     radius, speed = quantity("0.1 m"), quantity("50 m/s")
     size = pi * radius**2
     drags = [c * _AIR * speed**2 * size / 2 for c in (_least_ball_drag, _most_ball_drag)]
+    tiny = quantity("1e-9 Pa s")
     return (
         _least_ball_drag > exact("0.05")
-        and all(not d_alembert(d, _AIR, speed, size, _sound) for d in drags)
+        and all(not d_alembert.applies(d, _AIR, speed, size, _sound, tiny) for d in drags)
+        and all(_refused(d_alembert, d, _AIR, speed, size, _sound, tiny) for d in drags)
+        and all(abs(d) > _AIR * speed**2 * size / 10**3 for d in drags)
         and drags[1] > 5 * drags[0]
     )
+
+
+def _refused(rule, *case):
+    """Whether a law, used on a case outside its range, is refused with an error."""
+    try:
+        rule(*case)
+    except ChemError:
+        return False
+    return True
 
 
 _THREE = quantity("3 m^2/s")
