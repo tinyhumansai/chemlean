@@ -45,6 +45,7 @@ directions, and would answer a question of Herman with a no (note 7).
 **Which exact facts are there?** `kept_by` finds each turn, mirror, or exchange of equal masses that
 carries the start to itself, or to itself run backwards. It uses fractions only. A start that has
 none has no symmetry that the motion could keep, so reasons 1 (with a mirror) and 5 are out.
+A crossing that comes later is not looked for: it is a question about a run, and no digits show it.
 
 **A claim in print that is false.** Sosnitskii (arXiv:1210.0321, Theorem 1; read) says: with E < 0,
 different masses, one pair that never parts (Hill), and distances that stay above some number, the
