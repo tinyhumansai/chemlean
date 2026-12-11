@@ -77,9 +77,9 @@ def a_clock_that_ends_at_the_nearest():
 def the_rest_of_the_pull():
     """y'' by the clock a, less what it is in the middle, where W = W0 and q = 8.
 
-    With u = a' and W = W0 + w, this is up to its sign
+    With u = a' and W = W0 + w, this is
 
-        y (1 + 7 / W0) (u - 1) / u + y ((8 - q) / W - 7 w / (W0 W)) / u.
+        -y (1 + 7 / W0) (1 / u - 1) + y ((8 - q) / W + 7 w / (W0 W)) / u.
 
     `_tube` bounds the two parts one by one.
     """
@@ -758,7 +758,7 @@ def the_constant_of_russmann():
 def _asked():
     """(C1 and C2 of the theorem below for our map and curve, and what has to be below 1).
 
-    The names are those of the paper, section 3.3, with n = 1, t = 1, and its constants unchanged.
+    The names are those of the paper, section 2.4, with n = 1, t = 1, and its constants unchanged.
     Our coordinates are the angle and J. The area is that of the plane, so its matrix is constant:
     it counts 1, and its rates 0. The direction N0 is that of J, so N0' Omega N0 = 0 and c_A = 0.
     """
@@ -849,7 +849,7 @@ def an_almost_closed_curve_has_a_true_one_near():
     return the_constant_of_russmann() and sorry(
         "known: J.-Ll. Figueras, A. Haro and A. Luque, Rigorous computer-assisted application of"
         " KAM theory: a modern approach, Found. Comput. Math. 17 (2017) 1123-1193, the KAM"
-        " theorem of section 3, with the constants from its proof (arXiv:1601.00084)"
+        " theorem of section 2, with the constants from its proof (arXiv:1601.00084)"
     )
 
 
