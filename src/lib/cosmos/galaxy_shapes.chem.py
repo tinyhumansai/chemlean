@@ -5,7 +5,10 @@ radius with half the light inside it, and n a shape: n = 4 is de Vaucouleurs's l
 n = 1 an exponential disc. It is a fit and not a law of nature: nothing derives it, and each galaxy
 departs from it, most in its core. The constant b follows from the meaning of Re, and is found by
 adding up the light ring by ring. A short formula for it, the light inside a radius, and the total
-light are held against that and the integral, and the law is tried on the profile of M 87.
+light are held against that and the integral. The law is tried on the profile of M 87 with the
+fit of its paper, which was made to the same points and so is no test, and then on points that did
+not make the curve: three points fix n, Re and the brightness at Re, and the rest of the profile
+of M 87, and of NGC 4478, which has another n, is compared with that curve.
 """
 
 from functools import cache as _cache
@@ -214,10 +217,14 @@ def total_light(n, edge_light, half_radius):
 
 # M 87 (NGC 4486), V band, major axis: Kormendy et al. 2009 table 3 (composite profile) gives the
 # radii in arcseconds and mu_V in mag arcsec^-2 below, and table 1 the fit n = 11.84 (+1.79 -1.19),
-# mu_e = 25.71 (+0.54 -0.32), Re = 703.91 arcsec. Section 6: profiles are accurate to <~ 0.1 mag
-# arcsec^-2 at large radii, so each point has a spread of 0.033 and a bound of 0.099. Not
-# independent: the fit was made to these points, and its parameters are taken at their middles,
-# as exact numbers, because they are the hypothesis to try.
+# mu_e = 25.71 (+0.54 -0.32), Re = 703.91 arcsec. Every number below was checked against the
+# printed table 3 and against the VizieR copy of it (J/ApJS/182/216). The paper gives no
+# uncertainty for a point. Section 6 says only that the profiles "are accurate to <~ 0.1 mag
+# arcsec^-2 at large radii" (and, at small radii, to a few percent). I take 0.1 as the bound of
+# every point, small radii too, and write it as 3 x 0.033 = 0.099, as `measured` reads the digits
+# in brackets. It is an assumption, no standard error: the paper chose where its fits end so that
+# the deviations stay under 0.1. Not independent: the fit was made to these points, and its
+# parameters are taken at their middles, as exact numbers, because they are the hypothesis to try.
 _M87_FIT = (exact("11.84"), exact("703.91"), exact("25.71"))
 _M87_TABLE = """
     19.971 19.143  21.945 19.284  23.961 19.415  26.318 19.560
@@ -236,6 +243,28 @@ _M87_TABLE = """
 """
 _M87_OUTSIDE = """
     2.196 17.346  5.413 17.715  10.304 18.277  1995.262 27.755  2443.700 28.045
+"""
+
+
+# NGC 4478 (an elliptical with extra light, no core), V band, major axis: Kormendy et al. 2009,
+# table 3 of the electronic edition (VizieR J/ApJS/182/216/table3; the paper prints only M 87), from
+# 2 to 110 arcseconds. The fit of table 1 is n = 2.07 (+0.08 -0.07), mu_e = 19.95 (0.05), Re = 13.43
+# (0.28) arcsec. Inside 2 arcseconds the profile has extra light: with the fit of table 1 the
+# largest gap is 0.57 mag from 0.5 arcseconds out and 0.28 from 1. The lower edge is mine, and the
+# paper does not give its fit range. The bound of a point is read as for M 87: 0.099.
+_N4478_FIT = (exact("2.07"), exact("13.43"), exact("19.95"))
+_N4478_TABLE = """
+    2.191 17.561  2.373 17.634  2.600 17.728  2.897 17.824
+    3.220 17.931  3.528 18.017  3.773 18.085  4.034 18.154
+    4.544 18.284  4.970 18.385  5.460 18.491  6.010 18.604
+    6.550 18.708  7.209 18.833  7.920 18.957  8.642 19.089
+    9.550 19.246  10.423 19.388  11.460 19.561  12.618 19.744
+    13.756 19.920  15.136 20.122  16.609 20.336  18.358 20.590
+    20.100 20.831  21.903 21.056  24.081 21.320  26.455 21.596
+    28.796 21.846  31.647 22.122  34.594 22.406  38.004 22.718
+    42.658 23.102  45.583 23.333  49.431 23.666  54.075 23.996
+    59.156 24.329  67.764 24.792  70.795 25.042  80.631 25.600
+    87.297 25.955  94.842 26.439  105.682 26.938
 """
 
 
