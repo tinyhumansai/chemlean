@@ -90,10 +90,12 @@ def test_another_motion_is_refused() -> None:
 
 
 def test_what_a_theorem_takes_as_fixed_has_to_be_fixed() -> None:
-    result = join(
-        "[stays_fast], [*MOTION, (k, unknown(\"k'\", 'm s^-2'))], always=[v >= k], " + NEEDED
-    )
-    assert "k is taken as fixed there" in why(result)
+    moving = "[*MOTION, (far, unknown('far rate', 'm/s'))]"
+    result = join(f"[gets_there], {moving}, once=[x >= far], throughout=[v >= k]")
+    assert "far is taken as fixed there" in why(result)
+    moving = "[*MOTION, (k, unknown('k rate', 'm s^-2'))]"
+    result = join(f"[stays_fast], {moving}, always=[v >= k], {NEEDED}")
+    assert "k is above a bound there" in why(result)
 
 
 def test_what_a_theorem_was_given_has_to_be_true_at_every_moment() -> None:
@@ -133,23 +135,22 @@ def test_formulas_go_in_for_unknowns() -> None:
 
 def test_a_formula_that_never_changes_can_stand_for_a_fixed_number() -> None:
     body = """
-    size, pull = unknown("size", "m"), unknown("pull", "s^-2", above=0)
-    swing = [(x, v), (v, -pull * x)]
-    total = unknown("total", "m^2 s^-2")
-    ENERGY = v**2 + pull * x**2
+    pull, total = unknown("pull", "s^-2", above=0), unknown("total", "m^2 s^-2")
+    swing = [(x, v), (v, -pull * x), (t, exact(1))]
     @theorem
-    def bounded():
-        return lasts([(t, exact(1))], always=[], never_falls=[total + t * 0 * total >= 0 * total],
-                     throughout=[total >= v**2])
+    def grows():
+        return lasts([(t, exact(1))], always=[], never_falls=[total * t >= 0 * total * t],
+                     throughout=[total >= 0 * total])
     @theorem
     def whole():
-        return joined([bounded.where([(total, {total})])], [*swing, (t, exact(1))],
-                      always=[{total} >= v**2], start=[{total} >= 0 * total],
-                      throughout=[{total} >= v**2])
+        energy = v**2 + {share} * pull * x**2
+        return joined([grows.where([(total, energy)])], swing,
+                      always=[energy * t >= 0 * energy * t], start=[t == quantity("0 s")],
+                      example=[t == quantity("0 s")])
     """
-    # Here the rates are used through the chain rule, as `v**2 + pull * x**2` keeps its value.
-    assert run(body.format(total="ENERGY")).ok
-    assert "total is taken as fixed there" in why(run(body.format(total="(v**2 + 2*pull*x**2)")))
+    good = run(body.format(share=1))
+    assert good.ok, good.problems
+    assert "total is taken as fixed there" in why(run(body.format(share=2)))
 
 
 def test_a_bound_on_an_unknown_goes_with_it() -> None:
