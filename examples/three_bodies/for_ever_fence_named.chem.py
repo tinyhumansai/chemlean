@@ -254,6 +254,11 @@ def _tube(size):
     return _up(rest), off, tall
 
 
+def bound_around_the_middle(size):
+    """The first number of `_tube`, for others to measure how far out it gets (note 9)."""
+    return _tube(size)[0]
+
+
 # --- 3. A curve that nearly comes back to itself. ---
 
 # Found by a search. With t in turns, the curve has the angle t + sum u_i sin(4 pi i t), also in
