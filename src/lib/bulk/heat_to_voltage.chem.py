@@ -77,15 +77,23 @@ def pair_voltage(s_cold, s_mid, s_hot, cold, hot):
     S is the coefficient of the second metal minus that of the first. It is known at the cold end,
     halfway, and at the hot end, and the area is taken with Simpson's rule.
     """
-    _above_zero(cold=cold)
+    _in("V/K", s_cold=s_cold, s_mid=s_mid, s_hot=s_hot)
+    _need("K", cold=cold, hot=hot)
     if not hot > cold:
         raise ChemError(f"the hot junction must be hotter than the cold one: {hot} and {cold}")
     return (hot - cold) / 6 * (s_cold + 4 * s_mid + s_hot)
 
 
 def _heated(voltage, s_cold, s_mid, s_hot, cold, hot):
-    """The cold junction is above 0 K, the hot one is hotter, and they are at most 1000 K apart."""
-    return 0 * cold < cold < hot and hot - cold <= quantity("1000 K")
+    """The cold junction is at 0 C or above, the hot one is hotter, up to 1372 C, and they are at most 200 K apart."""
+    return (
+        _is(voltage, "V")
+        and all(_is(x, "V/K") for x in (s_cold, s_mid, s_hot))
+        and _is(cold, "K")
+        and _is(hot, "K")
+        and _ZERO <= cold < hot <= _ZERO + quantity("1372 K")
+        and hot - cold <= quantity("200 K")
+    )
 
 
 @law(when=_heated)
@@ -93,9 +101,11 @@ def seebeck(voltage, s_cold, s_mid, s_hot, cold, hot):
     """The voltage of a pair of metals is the area under their coefficient between the junctions.
 
     Approximate: to 1%. Simpson's rule on three values is exact if S changes like a parabola.
-    The coefficients of types K and T, from 0 C up to 1000 K higher, are not quite parabolas,
-    and the worst of the cases tried is 0.5% (type K, 0 to 1000 C). The span of 1000 K is the span
-    of that table, and nothing beyond it was tried.
+    Type K is not a parabola: its S bends at 150 C. Over every cold junction from 0 C to 1172 C,
+    the worst error of the rule with spans of 150 K and 200 K is 0.2% and 0.5% (found with the
+    NIST reference function, which the tables of the monograph print), and over 300 K it is 1.2%,
+    and 1.8% from 0 C to 400 C. Type T stays under 0.15% for every span up to 400 K.
+    The range stops at 200 K for that reason. Only types K and T were tried, from 0 C to 1372 C.
     """
     return abs(voltage - pair_voltage(s_cold, s_mid, s_hot, cold, hot)) < abs(voltage) / 100
 
@@ -115,7 +125,9 @@ def _conductivity_at(energy_share, scattering):
 
 def free_electron_thermopower(temperature, filling_level, scattering):
     """Mott's formula: S = -(pi^2/3) (k/e) (k T / filling level) * scattering."""
-    _above_zero(temperature=temperature, filling_level=filling_level)
+    _need("K", temperature=temperature)
+    _need("J", filling_level=filling_level)
+    _need(None, scattering=scattering)
     return -(pi**2) / 3 * (_k / _e) * (_k * temperature / filling_level) * scattering
 
 
@@ -133,7 +145,9 @@ def _sum_over_the_fermi_function(temperature, filling_level, scattering):
     k T below the filling level to 30 k T above it in steps of half a k T. The occupation f is the
     Fermi function of `identical_particles`. Nothing of the formula is used.
     """
-    _above_zero(temperature=temperature, filling_level=filling_level)
+    _need("K", temperature=temperature)
+    _need("J", filling_level=filling_level)
+    _need(None, scattering=scattering)
     ratio = _k * temperature / filling_level
     if not ratio * _SPREAD < 1:
         raise ChemError(f"the band bottom is within {_SPREAD} k T of the filling level")
@@ -151,7 +165,10 @@ def _sum_over_the_fermi_function(temperature, filling_level, scattering):
 def _degenerate(temperature, filling_level, scattering):
     """The filling level is above 50 k T, so electrons are packed, and `scattering` is 1 or 3/2."""
     return (
-        temperature > 0 * temperature
+        _is(temperature, "K")
+        and _is(filling_level, "J")
+        and _is(scattering, None)
+        and temperature > 0 * temperature
         and filling_level > 50 * _k * temperature
         and scattering in (1, exact("3/2"))
     )
@@ -180,7 +197,7 @@ def mott_thermopower(temperature, filling_level, scattering):
 
 def _packed(seebeck_coefficient, temperature, filling_level, scattering):
     """The filling level is above 50 k T, and `scattering` is 1 or 3/2."""
-    return _degenerate(temperature, filling_level, scattering)
+    return _is(seebeck_coefficient, "V/K") and _degenerate(temperature, filling_level, scattering)
 
 
 @law(when=_packed)
@@ -199,13 +216,15 @@ def mott(seebeck_coefficient, temperature, filling_level, scattering):
 
 def peltier_coefficient(seebeck_coefficient, temperature):
     """The heat that a current carries from one metal into another, per charge: S T."""
-    _above_zero(temperature=temperature)
+    _in("V/K", seebeck_coefficient=seebeck_coefficient)
+    _need("K", temperature=temperature)
     return seebeck_coefficient * temperature
 
 
 def thomson_coefficient(seebeck_slope, temperature):
     """The heat that a current takes up along a metal, per charge and per degree: T dS/dT."""
-    _above_zero(temperature=temperature)
+    _in("V/K^2", seebeck_slope=seebeck_slope)
+    _need("K", temperature=temperature)
     return temperature * seebeck_slope
 
 
@@ -217,6 +236,8 @@ def kelvin_relations(peltier, thomson, seebeck_coefficient, seebeck_slope, tempe
     no loss (the theorems below show that for every case). No measured Peltier or Thomson
     coefficient is held against them here.
     """
+    _in("V", peltier=peltier)
+    _in("V/K", thomson=thomson)
     return agrees(peltier, peltier_coefficient(seebeck_coefficient, temperature)) and agrees(
         thomson, thomson_coefficient(seebeck_slope, temperature)
     )
@@ -224,6 +245,7 @@ def kelvin_relations(peltier, thomson, seebeck_coefficient, seebeck_slope, tempe
 
 def electronic_figure_of_merit(seebeck_coefficient):
     """S^2 sigma T / kappa when electrons carry all the heat: S^2 over the Lorenz number."""
+    _in("V/K", seebeck_coefficient=seebeck_coefficient)
     return seebeck_coefficient**2 / _conduction.lorenz_sommerfeld
 
 
