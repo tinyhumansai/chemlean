@@ -626,7 +626,11 @@ def _kantorovich(eps: int, least: int, second: Fraction) -> int | None:
 
 
 def start(
-    centre: tuple[Fraction, Fraction], r: Fraction, setting: Setting, degree: int
+    centre: tuple[Fraction, Fraction],
+    r: Fraction,
+    setting: Setting,
+    degree: int,
+    eta_degree: int = -1,
 ) -> list[Model]:
     """W, W', y, y' at the start, for (x, Y) = centre + r xi, as models.
 
@@ -634,7 +638,7 @@ def start(
     h = x / S. Its rates are F' = 2 W - 2 - 2 k (1/4 + h^2 W^2)^(-3/2) and
     F'' = 2 + 6 k h^2 W (1/4 + h^2 W^2)^(-5/2). Kantorovich's argument then gives W within rho.
     """
-    s = shape(degree)
+    s = shape(degree, eta_degree)
     k = Fraction(1, _K_PART)
     weight = 4 * k / (1 + k)
     radius = _up(r)
@@ -709,15 +713,10 @@ def _event(state: list[Model], setting: Setting) -> tuple[list[Model], Fraction]
     rows = motion_series(state, setting.order)
     big = Fraction(far, ONE)
     s = state[0].s
-    when = constant(s, (0, 0))
     slope = _slope(rows[1])
-    for _ in range(10):
-        f = drop_rest(_evaluate_at([drop_rest(c) for c in rows[1]], when))
-        df = drop_rest(_evaluate_at([drop_rest(c) for c in slope], when))
-        when = drop_rest(sub(when, times(f, inverse(df))))
+    when = _guess_when(rows, slope)
     reach = Fraction(when.norm(), ONE)
     if not reach < big / 2:
-        print("  event: reach", float(reach), "far", float(big), file=sys.stderr)
         raise ValueError("the next nearest moment is too far from here")
     t = reach / big
     n = setting.order
@@ -744,6 +743,28 @@ def _event(state: list[Model], setting: Setting) -> tuple[list[Model], Fraction]
         extra = _geometric_tail(room, t, n) + (rate * rho >> BITS) + 1
         out.append(Model(s, m.c, m.e + extra))
     return out, big
+
+
+def _guess_when(rows: list[list[Model]], slope: list[Model]) -> Model:
+    """Newton's method for the zero of W', on the polynomials alone: a guess that claims nothing."""
+    when = constant(rows[0][0].s, (0, 0))
+    for _ in range(10):
+        f = drop_rest(_evaluate_at([drop_rest(c) for c in rows[1]], when))
+        df = drop_rest(_evaluate_at([drop_rest(c) for c in slope], when))
+        when = drop_rest(sub(when, times(f, inverse(df))))
+    return when
+
+
+def return_time(centre: tuple[Fraction, Fraction], setting: Setting) -> Fraction:
+    """About when the start at `centre` is next nearest, a little early, in 1/256 of a unit.
+
+    A guess for `disc`, which checks everything after it.
+    """
+    early = Fraction(6)
+    state, _ = integrate(start(centre, Fraction(0), setting, 0), early, setting)
+    rows = motion_series(state, setting.order)
+    when = _guess_when(rows, _slope(rows[1]))
+    return Fraction(math.floor((early + Fraction(when.c[0], ONE)) * 256) - 1, 256)
 
 
 @dataclass(frozen=True)
@@ -799,6 +820,7 @@ def disc(
     radius: Fraction,
     setting: Setting,
     degree: int,
+    eta_degree: int,
     until: Fraction,
     rotation: tuple[tuple[int, int], tuple[int, int]],
 ) -> Disc:
@@ -807,7 +829,7 @@ def disc(
     `until` is a time a little before the return, where `_event` takes over. `rotation` holds balls
     for cos and sin of 2 pi w.
     """
-    state = start(centre, radius, setting, degree)
+    state = start(centre, radius, setting, degree, eta_degree)
     state, steps = integrate(state, until, setting)
     state, window = _event(state, setting)
     _next_check(steps, window, until)
