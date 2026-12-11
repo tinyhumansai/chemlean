@@ -166,7 +166,9 @@ def _gapped(mmf, flux, iron_length, relative_permeability, gap, area):
 
 def _thin_gap(mmf, flux, iron_length, relative_permeability, gap, area):
     """The gap is at most one sixteenth of the square root of the area, and the iron is above one."""
-    return _gapped(mmf, flux, iron_length, relative_permeability, gap, area) and 256 * gap**2 <= area
+    return (
+        _gapped(mmf, flux, iron_length, relative_permeability, gap, area) and 256 * gap**2 <= area
+    )
 
 
 def _fringed(mmf, flux, iron_length, relative_permeability, gap, area, window):
@@ -528,64 +530,85 @@ _CORES = [
 
 
 @theorem
-def real_ferrite_cores_hold_more_flux_than_the_gapped_ring_law_says_and_fringing_explains_most():
-    """Pot cores P22/13/I and P18/11 with gaps of 80 to 420 um: 13% to 23% more flux than the law.
+def real_ferrite_cores_never_hold_less_flux_than_the_plain_law_and_fringing_fits_most():
+    """Pot cores P22/13/I and P18/11 with gaps of 80 to 420 um: 13% to 23% more flux than the plain law.
 
     Each core set has an inductance factor A_L (henries per turn squared, which is flux per
-    ampere-turn) and a total air gap on its data sheet. All ten have more flux than Hopkinson's
-    law gives from the sheet's length, area and permeability (the middle values: 13% to 23%
-    more). Three have gaps inside the range of the law, at 85, 145 and 80 um, with 17%, 15% and
-    13% more. The law holds the last two to 20%, and not to half or twice; the first, with a
-    sheet tolerance of 5% on its factor, is too uncertain (17% +-7%) to say. The eight with gaps
-    over 130 um have more than 10% more flux than the law. Multiplying by McLyman's factor leaves
-    them under 10% off (middle values: 1% to 6%), and no case is over-corrected by 5%. The two
-    smallest gaps are left with 11% and 6% (+-7%). The sheets give their gaps only as nominal
-    values, taken here as known to 1 um.
+    ampere-turn) and a total air gap on its data sheet. All ten have more flux than the plain
+    formula (iron plus gap, no fringing) gives from the sheet's length, area and permeability,
+    which is the lower bound `gapped_ring_floor`. The law with McLyman's factor holds the eight
+    with gaps from 1/59 to 1/16 of the root of the area, to 10%, and not to half or twice. The two
+    with smaller gaps are outside its range, and the factor leaves them 7% (80 um) and 12% (85 um)
+    off (middle values; the bounds, from the sheets' tolerances, are +-7%): `gapped_ring` stops
+    there because the data do not hold it, and not because a cause was found. The sheets give
+    their gaps only as nominal values, taken here as known to 1 um.
     """
-    one, wide = quantity("1 A"), quantity("130 um")
-    inside, wide_sets = [], []
+    one = quantity("1 A")
+    held, outside = [], []
     for name, area_text, length_text, mu_r, window_text, sets in _CORES:
         area, length = measured(area_text, name), measured(length_text, name)
         window = measured(window_text, name)
         for factor_text, gap_text in sets:
             henries, gap = measured(factor_text, name), measured(gap_text, name)
             flux = henries * one
-            ideal = 1 / gapped_ring_reluctance(length, mu_r, gap, area)
-            left = henries / (fringing_factor(gap, area, window) * ideal)
-            if not (henries > ideal and left > exact("0.95")):
+            if not gapped_ring_floor(one, flux, length, mu_r, gap, area):
                 return False
-            if gap > wide:
-                wide_sets.append(henries > exact("1.1") * ideal and left < exact("1.1"))
-            elif not left < exact("1.2"):
-                return False
-            # The 85 um set is left out of the law's test: its bounds are too wide to decide.
-            if gapped_ring.applies(one, flux, length, mu_r, gap, area) and gap_text != "85.0(3) um":
-                inside.append(
-                    gapped_ring(one, flux, length, mu_r, gap, area)
-                    and not gapped_ring(one, 2 * flux, length, mu_r, gap, area)
-                    and not gapped_ring(one, flux / 2, length, mu_r, gap, area)
+            if gapped_ring.applies(one, flux, length, mu_r, gap, area, window):
+                held.append(
+                    gapped_ring(one, flux, length, mu_r, gap, area, window)
+                    and not gapped_ring(one, 2 * flux, length, mu_r, gap, area, window)
+                    and not gapped_ring(one, flux / 2, length, mu_r, gap, area, window)
                 )
-    return len(inside) == 2 and all(inside) and len(wide_sets) == 8 and all(wide_sets)
+            else:
+                outside.append(gap_text)
+    return len(held) == 8 and all(held) and outside == ["85.0(3) um", "80.0(3) um"]
 
 
 @theorem
-def the_gapped_ring_law_holds_for_a_thin_gap_and_refuses_wrong_factors_and_wide_gaps():
-    """A ring of 40 cm and 4 cm^2, with 5000 for iron and a gap of 0.1 mm (1/63 of the root of
-    the area), holds with the flux of its own reluctance, and not with twice or half, or no gap.
-    A 1 mm gap is outside the range, as is a relative permeability that is not above one."""
-    area, length, gap = quantity("4 cm^2"), quantity("40 cm"), quantity("0.1 mm")
-    mmf = quantity("100 A")
-    flux = mmf / gapped_ring_reluctance(length, 5000, gap, area)
+def the_floor_refuses_a_flux_below_it_and_a_gap_outside_its_range():
+    """A ring of 40 cm and 4 cm^2 with 5000 for iron and a 1 mm gap: the floor is its plain flux.
+
+    Half the plain flux is refused, 10% above it holds, and a gap of 4 mm (over a sixteenth of
+    the root of the area, 20 mm) is outside the range of the floor.
+    """
+    area, length, gap, mmf = (
+        quantity("4 cm^2"),
+        quantity("40 cm"),
+        quantity("1 mm"),
+        quantity("100 A"),
+    )
+    plain = mmf / gapped_ring_reluctance(length, 5000, gap, area)
     return (
-        gapped_ring(mmf, flux, length, 5000, gap, area)
-        and not gapped_ring(mmf, 2 * flux, length, 5000, gap, area)
-        and not gapped_ring(mmf, flux / 2, length, 5000, gap, area)
-        and not gapped_ring(
-            mmf, mmf / reluctance(length, 5000 * _mu0, area), length, 5000, gap, area
-        )
-        and not gapped_ring.applies(mmf, flux, length, 5000, quantity("1 mm"), area)
-        and not gapped_ring.applies(mmf, flux, length, 1, gap, area)
-        and not gapped_ring.applies(mmf, flux, length, 5000, -gap, area)
+        gapped_ring_floor(mmf, exact("1.1") * plain, length, 5000, gap, area)
+        and not gapped_ring_floor(mmf, plain / 2, length, 5000, gap, area)
+        and not gapped_ring_floor.applies(mmf, plain, length, 5000, quantity("4 mm"), area)
+        and not gapped_ring_floor.applies(mmf, plain, length, 1, gap, area)
+    )
+
+
+@theorem
+def the_fringed_law_holds_for_a_gap_in_its_range_and_refuses_wrong_factors():
+    """A ring of 40 cm and 4 cm^2, with 5000 for iron, a 2 cm window and a gap of 0.4 mm.
+
+    The root of the area is 20 mm, so the gap is 1/50 of it, inside the range. The flux of its own
+    fringed reluctance holds, and not twice or half, nor the flux of the iron alone. A gap of
+    0.1 mm (1/200) and one of 2 mm (1/10) are outside the range, as is an iron that is not above
+    one, and a window less than four gaps high.
+    """
+    area, length, gap = quantity("4 cm^2"), quantity("40 cm"), quantity("0.4 mm")
+    mmf, window = quantity("100 A"), quantity("2 cm")
+    flux = mmf / fringed_ring_reluctance(length, 5000, gap, area, window)
+    args = (length, 5000, gap, area, window)
+    return (
+        gapped_ring(mmf, flux, *args)
+        and not gapped_ring(mmf, 2 * flux, *args)
+        and not gapped_ring(mmf, flux / 2, *args)
+        and not gapped_ring(mmf, mmf / reluctance(length, 5000 * _mu0, area), *args)
+        and not gapped_ring.applies(mmf, flux, length, 5000, quantity("0.1 mm"), area, window)
+        and not gapped_ring.applies(mmf, flux, length, 5000, quantity("2 mm"), area, window)
+        and not gapped_ring.applies(mmf, flux, length, 1, gap, area, window)
+        and not gapped_ring.applies(mmf, flux, length, 5000, gap, area, quantity("1 mm"))
+        and not gapped_ring.applies(mmf, flux, length, 5000, -gap, area, window)
     )
 
 
