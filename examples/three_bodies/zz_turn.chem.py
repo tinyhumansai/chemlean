@@ -72,6 +72,7 @@ def falls():
         _r <= _A, _d <= _A, _p >= _e, -_t * _d <= _p / 2,
         _w * _r == -_p - _t * _d + _f * _r**2 * _d,
         _f <= _F, 4 * _F * _A**3 <= _e,
+        example=[_r == quantity("1 m"), _A == quantity("2 m"), _d == quantity("1 m"), _p == quantity("4 m^4 s^-2"), _e == quantity("4 m^4 s^-2"), _t == quantity("0 m^3 s^-2"), _f == quantity("0 m s^-2"), _F == quantity("0.1 m s^-2"), _w == quantity("-4 m^3 s^-2")],
     ):
         a = show(_f * _r**2 * _d <= _F * _A**3, using=[(_F - _f) * _r**2 * _d >= 0, _F * (_A - _d) * _r**2 >= 0, _F * _A * (_A**2 - _r**2) >= 0])
         b = show(_w * _r <= -_e / 4, using=[_f * _r**2 * _d <= _F * _A**3])
@@ -86,10 +87,12 @@ def rate():
 
 @theorem
 def down():
-    return happens(
-        _r <= _q + _gap,
-        [(_r, _v), (_v, _a), (_a, _jerk)],
-        counts_down=_r * _v / _x + _S / _gap,
-        by=_by,
-        throughout=[_r > _q, _r * _v >= -_S, _top / _x**2 <= -_by],
-    )
+    with given(_r > _q):
+        return happens(
+            _r <= _q + _gap,
+            [(_r, _v), (_v, _a), (_a, _jerk)],
+            counts_down=_r * _v / _x + _S / _gap,
+            by=_by,
+            throughout=[_r > _q, _r * _v >= -_S, _top / _x**2 <= -_by],
+            example=[_r == quantity("3 m"), _v == quantity("0 m/s"), _a == quantity("-1 m s^-2"), _q == quantity("1 m"), _gap == quantity("1 m"), _S == quantity("1 m^2/s"), _by == quantity("0.1 m s^-2")],
+        )
