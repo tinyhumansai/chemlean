@@ -403,7 +403,7 @@ def a_calm_orbit_is_c_and_says_only_that():
 
 @theorem
 def the_same_orbit_is_a_hit_for_a_larger_size():
-    """The pair of `_calm` is 0.9912 m apart at its nearest. A size of 0.99 m has the margin 0.9999 m.
+    """The pair of `_calm` is 0.9912 m apart at its nearest. A size of 0.99 m has a margin of 0.9999 m.
 
     Its distance is at 1 m at the start, and a little under at 0.899 s, so this is A, and was
     found with tight bounds at the end of a step, not with the 1/256.
@@ -487,12 +487,12 @@ def what_cannot_be_answered_is_refused_with_what_to_change():
         _refused(lambda: settled_by(start, _G, 5 * _m, exact("1/100") * _m)),
         _refused(lambda: settled_by(start, _G, 0 * _s, exact("1/100") * _m)),
         _refused(lambda: settled_by(start, _G, 5 * _s, 0 * _m)),
-        _refused(lambda: settled_by(start, _G, exact("1/10000000000000000000000") * _s, _m)),
+        _refused(lambda: settled_by(start, _G, exact("1/10000000000000000000000") * _s, exact("1/100") * _m)),
     ]
     return (
         all(a is not None for a in answers)
         and "must be exact" in answers[0]
-        and "not 1/100 s" in answers[1]
+        and "not 0.01 s" in answers[1]
         and "number of s" in answers[2]
         and "above 0" in answers[3]
         and "above 0" in answers[4]
