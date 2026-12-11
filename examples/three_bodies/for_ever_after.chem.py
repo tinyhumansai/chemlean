@@ -969,8 +969,8 @@ def a_motion_goes_on_from_each_state():
     For G, the masses, and any f > 0 and V there is one h > 0 such that each state with all
     distances at least f and all differences of velocities at most V has a motion that obeys the
     gravity of the library for a time h, with distances at least f / 2 in it. It is
-    `fact_one_step_exists.one_step_exists` with d = f. It is the theorem of Picard and Lindelof, with
-    every constant written out. It is shown there but for one `sorry`, a fact of real analysis
+    `fact_one_step_exists.one_step_exists` with d = f. It is the theorem of Picard and Lindelof,
+    with every constant written out. It is shown there but for one `sorry`, a fact of real analysis
     (completeness, and a uniform limit of paths) that has no gravity in it. The same fact is
     `fact_the_motion_goes_on.the_motion_goes_on_while_it_stays_apart`, with uniqueness.
     **Joined by hand:** the d, g, V of that file are the f, G (m1 + m2 + m3), V of this one, in the
