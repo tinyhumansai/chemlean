@@ -557,7 +557,7 @@ def the_measured_stress_rises_with_z_in_the_order_that_z_gives():
     """Z runs from 9e9 to 8e16 per second over the four tests, and the stress from 15 to 174 MPa."""
     by_z = sorted(
         _peak_stresses,
-        key=lambda case: middle(zener_hollomon_parameter(case[1], case[0], _alloy[0])),
+        key=lambda case: zener_hollomon_parameter(case[1], case[0], _alloy[0]),
     )
     return all(low[2] < high[2] for low, high in _pairwise(by_z)) and len(by_z) == 4
 
