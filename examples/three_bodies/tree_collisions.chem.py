@@ -196,4 +196,4 @@ def a_number_whose_square_is_small_is_small():
     """If d^2 <= (n n')^2 and n, n' >= 0, then d <= n n'."""
     size, other, dot = unknown("n"), unknown("n'"), unknown("d")
     with given(size >= 0, other >= 0, dot**2 <= (size * other) ** 2):
-        return show(dot <= size * other, using=[size * other >= 0])
+        return show(dot <= abs(dot)) and show(abs(dot) <= size * other, using=[abs(dot) ** 2 == dot**2])
