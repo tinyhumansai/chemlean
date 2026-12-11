@@ -487,7 +487,7 @@ def test_a_sure_root_has_a_value_whatever_the_unknowns_are() -> None:
 
     def build(depth: int) -> Any:
         if depth == 0:
-            return pick.choice([x, y, x + 1, x - y])
+            return pick.choice([x, y, x + 1, (x - y) ** 2])
         a, b = build(depth - 1), build(depth - 1)
         kind = pick.randrange(7)
         if kind < 2:
