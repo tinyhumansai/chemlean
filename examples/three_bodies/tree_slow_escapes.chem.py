@@ -40,3 +40,77 @@ def far_out_the_pull_is_gravity_with_a_small_error():
             shown = shown and show(claim * (far - reach) ** 2 >= 0, using=[poly >= 0, far**3 * fact >= 0])
         return shown and a_positive_factor_can_be_divided_out()
 _tick("T1")
+
+
+@theorem
+def far_out_the_tide_adds_a_small_error():
+    far, reach, gm, gain = unknown("R"), unknown("A", above=0), unknown("GM", above=0), unknown("a")
+    spin = unknown("H2", above=0)
+    with given(far >= 2 * reach):
+        near = far - reach
+        cube = 8 * near**3 - far**3
+        factor = 4 * near**2 + 2 * near * far + far**2
+        shown = show(factor > 0, using=[near > 0, near * far > 0])
+        shown = shown and show(cube >= 0, using=[(far - 2 * reach) * factor >= 0])
+        fact = (gain * far**3 + gm * far - spin) * near**3 - gm * reach * far**3
+        claim = gain * far**3 + gm * far - spin - 8 * gm * reach
+        with given(fact <= 0):
+            shown = shown and show(gm * reach * cube >= 0)
+            shown = shown and show(claim * near**3 <= 0, using=[gm * reach * cube >= 0])
+        return shown and a_positive_factor_can_be_divided_out()
+_tick("T2")
+
+
+@theorem
+def going_out_e_cannot_fall_far():
+    spare = _energy(_far0, _speed0) - _kick / (2 * _far0**2)
+    with given(_far > 0, spare > 0):
+        return lasts(
+            [(_far, _speed), (_speed, _gain)],
+            always=[_speed > 0, _far > 0],
+            never_falls=[
+                _far >= _far0,
+                _energy(_far, _speed) - _kick / (2 * _far**2) >= spare,
+            ],
+            throughout=[_gain + _gm / _far**2 + _kick / _far**3 >= 0],
+        )
+_tick("T3")
+
+
+@theorem
+def going_out_e_cannot_rise_far():
+    top = _energy(_far0, _speed0) + _kick / (2 * _far0**2)
+    with given(_far > 0):
+        return lasts(
+            [(_far, _speed), (_speed, _gain)],
+            always=[_far > 0],
+            never_falls=[
+                _far >= _far0,
+                top - (_energy(_far, _speed) + _kick / (2 * _far**2)) >= 0,
+            ],
+            throughout=[_speed > 0, _kick / _far**3 - _gain - _gm / _far**2 >= 0],
+        )
+_tick("T4")
+
+
+@theorem
+def coming_in_e_stays_close():
+    near = unknown("R1", "m", above=0)
+    nearv = unknown("v1", "m/s")
+    one = _energy(near, nearv)
+    with given(_far > 0):
+        return lasts(
+            [(_far, _speed), (_speed, _gain)],
+            always=[_far > 0],
+            never_falls=[
+                near >= _far,
+                _energy(_far, _speed) + _kick / (2 * _far**2) - one - _kick / (2 * near**2) >= 0,
+                one - _kick / (2 * near**2) - _energy(_far, _speed) + _kick / (2 * _far**2) >= 0,
+            ],
+            throughout=[
+                _speed < 0,
+                _kick / _far**3 - _gain - _gm / _far**2 >= 0,
+                _gain + _gm / _far**2 + _kick / _far**3 >= 0,
+            ],
+        )
+_tick("T5")
