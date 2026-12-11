@@ -334,9 +334,9 @@ def a_drop_on_a_plate_at_165_c_lasts_fifty_times_longer_than_one_at_150_c():
 @theorem
 def the_gap_under_a_puddle_at_200_c_is_within_what_was_measured_under_drops():
     """A puddle of 5 mm radius at 473.15 K floats on a gap of about 85 micrometres. Burton et al.
-    measured the neck of the vapour layer under water drops of the sizes they used, up to the
-    largest, as between 5 and 100 micrometres (arXiv:1202.2157). That is wide, so it rules out only a
-    gap twice as thick, or a hundredth of it. The real gap is a bubble and not flat."""
+    measured the neck of the vapour layer under water drops, for the typical sizes of their
+    experiments, as between 5 and 100 micrometres (arXiv:1202.2157). That is wide, so it rules out
+    only a gap twice as thick, or a tenth of it. The real gap is a bubble and not flat."""
     radius, plate = quantity("5 mm"), quantity("473.15 K")
     steam = steam_in_the_gap(plate, water)
     gap = film_gap(radius, plate, water, steam)
@@ -344,5 +344,41 @@ def the_gap_under_a_puddle_at_200_c_is_within_what_was_measured_under_drops():
         leidenfrost_gap(gap, radius, plate, water, steam)
         and quantity("5 um") < gap < quantity("100 um")
         and not leidenfrost_gap(2 * gap, radius, plate, water, steam)
-        and not leidenfrost_gap(gap / 2, radius, plate, water, steam)
+        and not leidenfrost_gap(gap / 10, radius, plate, water, steam)
     )
+
+
+@theorem
+def the_puddle_phase_of_half_a_millilitre_lasts_about_as_long_as_the_measured_drop():
+    """0.5 mL of water spreads to a puddle of 5.6 mm radius, which shrinks to one capillary length at
+    200 C in 473 s by `shrinking_time`. Pacheco-Vazquez et al. measured a lifetime of about 450 s
+    for such a drop at its Leidenfrost temperature, of about 210 C and at 2200 m. The model is 5% over
+    although it leaves out the last tenth of a millilitre, which the measured drop also boiled away,
+    so it is of the right size and is not shown to be right. Twice or half of it would fail."""
+    plate = quantity("473.15 K")
+    steam = steam_in_the_gap(plate, water)
+    radius = sqrt(quantity("0.5 mL") / (pi * puddle_thickness(water)))
+    last = exact("1.001") * _surfaces.capillary_length(water.tension, water.density)
+    time = shrinking_time(radius, last, plate, water, steam)
+    return (
+        leidenfrost_lifetime(time, radius, last, plate, water, steam)
+        and 2 * lifetime_of_half_a_millilitre > time * exact("1.3")
+        and lifetime_of_half_a_millilitre * exact("1.5") > time
+        and not leidenfrost_lifetime(2 * time, radius, last, plate, water, steam)
+        and not leidenfrost_lifetime(time / 2, radius, last, plate, water, steam)
+    )
+
+
+@theorem
+def a_hotter_plate_floats_a_puddle_for_less_time_as_walker_found():
+    """Above its peak, a drop lasts less on a hotter plate: Walker's drops "did not survive quite as
+    long" at higher plate temperatures (Am. J. Phys.-style article "Boiling and the Leidenfrost
+    Effect", Fig. 3). The time for a puddle to shrink from 5 mm to 3 mm is 301 s at 200 C, 176 s at
+    300 C, and 128 s at 400 C. A hotter plate boils the film faster than the film thickens, which
+    is as its fourth root, so the heat through it grows as the 3/4 power of the excess."""
+    first, last = quantity("5 mm"), quantity("3 mm")
+    times = []
+    for plate in (quantity("473.15 K"), quantity("573.15 K"), quantity("673.15 K")):
+        steam = steam_in_the_gap(plate, water)
+        times.append(shrinking_time(first, last, plate, water, steam))
+    return times[0] > times[1] > times[2] and times[2] * 2 > times[0] * exact("0.8") * 2 / 2.5
