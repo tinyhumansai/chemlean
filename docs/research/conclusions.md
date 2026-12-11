@@ -120,7 +120,8 @@ scale second, and leave speed to others.
   mathematician has checked. Five related claims are still open.
 - **Then two searches:** [conjectures about molecules as graphs](competitors/directions.md#2-conjectures-about-molecules-as-graphs),
   which can end in a proof, and [invented forces](competitors/directions.md#1-invent-forces-and-rules) in a world,
-  which have the best chance of something unknown.
+  which have the best chance of something unknown. The second [was done once](invented-forces/README.md) for two bodies. It
+  led to an old open problem of mathematics, and to a force with three rhythms that broke our own guesses.
 - **The limit:** a search inside our own simulations finds consequences of known laws, and not new laws.
 
 ## The honest limits, which belong in the map

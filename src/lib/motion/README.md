@@ -6,6 +6,7 @@ Classical motion for things much slower than light, plus relativistic energy and
 | --- | --- |
 | [`chaos`](chaos.chem.py) | Period doubling in the logistic map has the published Feigenbaum ratio, every cycle at r = 4 has exponent log 2, and tiny differences grow exponentially in a wide double pendulum but not in a gentle one. |
 | [`interacting_bodies`](interacting_bodies.chem.py) | Bodies that push and pull on each other, followed step by step; momentum is kept and the way back leads to the start. |
+| [`invented_forces`](invented_forces.chem.py) | Two bodies under forces that nature does not have: what their motion must obey anyway, and which parts of a force give it a rhythm. Some proofs are by an AI, and no mathematician has reviewed them. |
 | [`least_action`](least_action.chem.py) | Motion from one rule: paths of least action give Newton, inverse-square gravity, and conserved quantities. |
 | [`mechanics`](mechanics.chem.py) | Motion, force, and gravity at low speed: Newton's second and third laws, momentum, and energy of motion. |
 | [`moving_bodies`](moving_bodies.chem.py) | Bodies in a world with a clock: each rule adds one push, and the pushes give where they are at any time, forwards or backwards. An estimate, as the clock moves in ticks. |
