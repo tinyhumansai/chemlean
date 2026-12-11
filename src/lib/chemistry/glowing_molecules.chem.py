@@ -604,6 +604,15 @@ def a_ladder_with_one_state_or_a_rate_below_zero_is_refused():
         and _refuses(lambda: state(-1 * _per_s, 1 * _per_s, 0 * _per_s), "cannot be negative")
         and _refuses(lambda: state(0 * _per_s, 0 * _per_s, 0 * _per_s), "never decays")
         and _refuses(lambda: state(quantity("1 s"), 1 * _per_s, 0 * _per_s), "unit")
+        and _refuses(lambda: state(None, 1 * _per_s, 0 * _per_s), "unit")
+        and _refuses(lambda: ladder("text", low), "made by state")
+        and _refuses(lambda: photons([one, low], True), "place of a state")
+        and _refuses(lambda: photons(None), "made by ladder")
+        and _refuses(lambda: share_from_lowest(ladder(one, low), 5), "place of a state")
+        and _refuses(lambda: crossing(("n", "pi*"), ("pi", "pi*"), 3), "unit")
+        and _refuses(lambda: crossing(None, ("pi", "pi*"), 1 * _per_s), "orbital kinds")
+        and _refuses(lambda: orbital_element(_p["x"], _p["y"], "w"), "x, y, or z")
+        and _refuses(lambda: orbital_element("text", _p["y"], "x"), "p orbitals")
     )
 
 
