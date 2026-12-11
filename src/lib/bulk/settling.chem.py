@@ -30,6 +30,16 @@ _UBC = (
     "UBC CHEM 305 notes on sedimentation: hemoglobin s20,w = 4.31 S, "
     "https://groups.chem.ubc.ca/straus/C305_Sedimentation.pdf"
 )
+_LIBRE = (
+    "LibreTexts BCHM 355/455 (Roosevelt University), Protein Purification, Table 1: hemoglobin "
+    "4.5 S, 64.5 kDa, no source given, https://bio.libretexts.org/Courses/Roosevelt_University/"
+    "BCHM_355_455_Biochemistry_(Roosevelt_University)/01%3A_Unit_1_-_Proteins/"
+    "1.05%3A_Protein_Purification/1.5.01%3A_Protein_Purification"
+)
+_COLVIN = (
+    "J. R. Colvin, Can. J. Chem. 30 (1952) 831 (The size and shape of lysozyme), "
+    "https://cdnsciencepub.com/doi/pdf/10.1139/v52-100"
+)
 
 
 def _inside(s, D, omega, a, b, count):
@@ -296,9 +306,15 @@ _warm = quantity("293.15 K")  # 20 C, where s20,w and D20,w are quoted
 _rho = _fluids.water_density
 _eta = _fluids.water_viscosity
 
+# No source prints an error for s of haemoglobin. The three tables that were opened give 4.31, 4.4
+# and 4.5 S, so the bound is their spread (4.41 +- 0.10 holds all three). It is a spread of
+# published values, not an error of one measurement. The tetramer also depends on the solution:
+# Fernandez-Sanchez et al., J. Biol. Chem. 271 (1996) 10130, give 4.7 S for it at zero
+# concentration (pH 9, Tris and salt), s falling as (1 - 0.07 c) with c in g/dl, and the tetramer
+# splits into dimers (about 2.7 to 2.9 S) when dilute. So 4.41(10) holds for the tetramer only.
 _haemoglobin_s = measured(
-    "4.40(3)e-13 s",
-    f"{_ERICKSON}: 4.4 S; {_UBC}: 4.31 S. The bound of 0.09 holds both",
+    "4.41(10)e-13 s",
+    f"spread of {_UBC}: 4.31 S; {_ERICKSON}, Table 4: 4.4 S; {_LIBRE}",
 )
 _haemoglobin_D = measured(
     "6.78(4)e-11 m^2/s",
@@ -312,6 +328,12 @@ _lysozyme_D = measured(
 )
 _lysozyme_v = measured("0.703(2) cm^3/g", f"{_ARAGON}, Table 2: experimental 0.703")
 _lysozyme_M = measured("14.3(1) kg/mol", f"{_ARAGON}, Table 2: lysozyme 14.3 kDa")
+# One paper that measured s, D and v of lysozyme together, each corrected to 20 C in water
+# (the sample was in 0.05 M phosphate, pH 6.8, at 29.55 C; v at 25 C, taken to be the same at 20).
+# The paper printed 1.87 +- 0.02 (mean of five), 10.4 +- 0.1 (mean of six), and 0.688 +- 0.007.
+_colvin_s = measured("1.87(2)e-13 s", f"{_COLVIN}, Table I mean")
+_colvin_D = measured("10.4(1)e-11 m^2/s", f"{_COLVIN}, Table II mean")
+_colvin_v = measured("0.688(7) cm^3/g", f"{_COLVIN}, eight determinations")
 _lysozyme_h = measured("0.34(2) g/g", f"{_ARAGON}, Table 2: experimental hydration 0.34")
 
 
