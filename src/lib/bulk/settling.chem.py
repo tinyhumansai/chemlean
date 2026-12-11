@@ -206,26 +206,18 @@ def _front_is_clear(s, D, omega, meniscus, bottom, time):
     return _inside(s, D, omega, meniscus, bottom, _CELLS) and front + 5 * spread + pile < bottom
 
 
+_BOUNDARIES = [
+    tuple(quantity(x) for x in case)
+    for case in [
+        ("3 ps", "4e-10 m^2/s", "5000 s^-1", "6 cm", "7 cm", "1300 s"),
+        ("1 ps", "3e-10 m^2/s", "8000 s^-1", "6 cm", "7 cm", "1200 s"),
+    ]
+]
+
+
 @reduction(
     of=_boundary_by_cells,
-    tried=[
-        (
-            quantity("4 ps"),
-            quantity("0.2e-10 m^2/s"),
-            quantity("6000 s^-1"),
-            quantity("6 cm"),
-            quantity("7 cm"),
-            quantity("1000 s"),
-        ),
-        (
-            quantity("20 ps"),
-            quantity("1e-10 m^2/s"),
-            quantity("3000 s^-1"),
-            quantity("6 cm"),
-            quantity("7 cm"),
-            quantity("2000 s"),
-        ),
-    ],
+    tried=_BOUNDARIES,
     within=exact("0.01"),
     when=_front_is_clear,
 )
@@ -267,31 +259,19 @@ def _slope_is_mild(s, D, omega, inner, outer):
     return abs(_drift(s, omega) * (outer**2 - inner**2) / (2 * D)) < 3
 
 
+_SLOPES = [
+    tuple(quantity(x) for x in case)
+    for case in [
+        ("4 ps", "1e-10 m^2/s", "2000 s^-1", "6 cm", "7 cm"),
+        ("4 ps", "1e-10 m^2/s", "4000 s^-1", "6 cm", "6.6 cm"),
+        ("-4 ps", "1e-10 m^2/s", "3000 s^-1", "6 cm", "7 cm"),
+    ]
+]
+
+
 @reduction(
     of=_slope_by_cells,
-    tried=[
-        (
-            quantity("4 ps"),
-            quantity("1e-10 m^2/s"),
-            quantity("2000 s^-1"),
-            quantity("6 cm"),
-            quantity("7 cm"),
-        ),
-        (
-            quantity("4 ps"),
-            quantity("1e-10 m^2/s"),
-            quantity("4000 s^-1"),
-            quantity("6 cm"),
-            quantity("6.6 cm"),
-        ),
-        (
-            quantity("-4 ps"),
-            quantity("1e-10 m^2/s"),
-            quantity("3000 s^-1"),
-            quantity("6 cm"),
-            quantity("7 cm"),
-        ),
-    ],
+    tried=_SLOPES,
     within=exact("0.01"),
     when=_slope_is_mild,
 )

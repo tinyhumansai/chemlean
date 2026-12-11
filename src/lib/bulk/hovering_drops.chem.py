@@ -172,14 +172,14 @@ def _hovering_puddle(radius, plate, liquid, steam):
         (quantity("5 mm"), quantity("573.15 K"), water, _STEAM[1]),
         (quantity("9.8 mm"), quantity("673.15 K"), water, _STEAM[2]),
     ],
-    within=exact("1/1000"),
+    within=exact("1/1000000"),
 )
 def film_gap(radius, plate, liquid, steam):
     """The gap under a puddle: (3 viscosity conductivity (T - boiling) R^2 / (steam density
     heat per mass density g thickness))^(1/4), with the thickness 2 capillary lengths.
 
     Approximate: the formula and the raw sum have the same flat gap, so they differ by less than a
-    thousandth for each case tried, which is the 6 rings and 45 halvings of the raw sum. Against
+    millionth for each case tried, which is the rounding of the 45 halvings of the raw sum. Against
     nature it is of the right size only: the real gap is a bubble, with a thin neck at its edge
     that Burton et al. measured (see the theorems), and the gap grows only as the puddle's radius
     to the 1/2. It holds for puddles from one capillary length to 3.95 of them, and for a plate above
@@ -231,7 +231,7 @@ def _shrinking_puddle(first, last, plate, liquid, steam):
         (quantity("9.8 mm"), quantity("3 mm"), quantity("473.15 K"), water, _STEAM[0]),
         (quantity("4 mm"), quantity("3 mm"), quantity("673.15 K"), water, _STEAM[2]),
     ],
-    within=exact("1/200"),
+    within=exact("1/100000"),
 )
 def shrinking_time(first, last, plate, liquid, steam):
     """The time for a hovering puddle to shrink from one radius to a smaller one.
@@ -291,3 +291,58 @@ def leidenfrost_effect(floats, plate, liquid):
     return floats == (plate > liquid.point)
 
 
+
+
+# Li et al., arXiv:2209.07784 (a 10.3 uL drop of water on flat aluminium, section 3.1): "a droplet
+# lifetime of approximately 80 s (compared to less than 0.5 s at 150 C)", at 165 C, with a
+# Leidenfrost temperature of about 160 C for that plate. The paper gives no uncertainty. The 10 s
+# is a reading of "approximately", chosen so that the claim below, which needs only 25 s, holds
+# for any lifetime that "approximately 80 s" could mean. The 0.5 s is an upper bound, and so it is a
+# quantity and not a measured number.
+_LI = "Li et al., arXiv:2209.07784, section 3.1"
+lifetime_at_165_c = measured("80(10) s", _LI)
+lifetime_at_150_c_at_most = quantity("0.5 s")
+# Pacheco-Vazquez et al., arXiv:2107.00438: a drop of 0.5 mL of water on aluminium has a lifetime
+# of about 450 s at its Leidenfrost temperature, of about 210 C, "for water tau(T_L) ~ 450 s". It was
+# made in Puebla, at 2200 m, where water boils at 93 C, so it is not quite at one atmosphere. The
+# 30 s is a reading of "~", and is not theirs.
+lifetime_of_half_a_millilitre = measured("450(30) s", "Pacheco-Vazquez et al., arXiv:2107.00438")
+
+
+@theorem
+def a_plate_at_150_c_does_not_float_a_drop_and_one_at_250_c_does():
+    """Water on smooth aluminium floats above 185 C at the most, by Table 5 of Bernardin and
+    Mudawar: not at 150 C, but at 250 C. The wrong case, a drop that floats at 150 C, is false."""
+    cold, hot = quantity("423.15 K"), quantity("523.15 K")
+    return (
+        leidenfrost_effect(False, cold, water)
+        and leidenfrost_effect(True, hot, water)
+        and not leidenfrost_effect(True, cold, water)
+        and not leidenfrost_effect(False, hot, water)
+    )
+
+
+@theorem
+def a_drop_on_a_plate_at_165_c_lasts_fifty_times_longer_than_one_at_150_c():
+    """Li et al. timed a 10 microlitre drop on flat aluminium: under 0.5 s at 150 C, about 80 s at
+    165 C. A hotter plate can keep the drop for far longer, which is the surprise. Their plate floats
+    drops from about 160 C, a little lower than the 170 C of Bernardin and Mudawar for theirs, so
+    the point is surface-dependent as well as water-dependent."""
+    return lifetime_at_165_c > 50 * lifetime_at_150_c_at_most
+
+
+@theorem
+def the_gap_under_a_puddle_at_200_c_is_within_what_was_measured_under_drops():
+    """A puddle of 5 mm radius at 473.15 K floats on a gap of about 85 micrometres. Burton et al.
+    measured the neck of the vapour layer under water drops of the sizes they used, up to the
+    largest, as between 5 and 100 micrometres (arXiv:1202.2157). That is wide, so it rules out only a
+    gap twice as thick, or a hundredth of it. The real gap is a bubble and not flat."""
+    radius, plate = quantity("5 mm"), quantity("473.15 K")
+    steam = steam_in_the_gap(plate, water)
+    gap = film_gap(radius, plate, water, steam)
+    return (
+        leidenfrost_gap(gap, radius, plate, water, steam)
+        and quantity("5 um") < gap < quantity("100 um")
+        and not leidenfrost_gap(2 * gap, radius, plate, water, steam)
+        and not leidenfrost_gap(gap / 2, radius, plate, water, steam)
+    )
