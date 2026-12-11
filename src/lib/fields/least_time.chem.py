@@ -171,7 +171,8 @@ def one_path_is_enough(wavelength, up, down, over):
 
     Waves near it agree in phase, and the sum is the size sqrt(wavelength / L'') (stationary
     phase), where L'' is how fast the slope of the length changes at that path, found by the law
-    of reflection. The rest cancels, except at the ends of a mirror, which add up to 4.5% in the cases tried.
+    of reflection. The rest cancels, except at the ends of a mirror, which add up to 4.5% in the
+    cases tried.
     """
     point = over * up / (up + down)
     first, second = sqrt(point**2 + up**2), sqrt((over - point) ** 2 + down**2)
@@ -238,7 +239,7 @@ def the_fastest_way_off_a_mirror_is_the_one_with_equal_angles():
 
 
 @theorem
-def the_fastest_wayinto_glass_is_snells_law():
+def the_fastest_way_into_glass_is_snells_law():
     """A search finds the point at 3 m. The sines are 3/5 and 5/13, whose ratio is 39/25."""
     found, step = fastest_path(into_glass(exact("39/25")), [5 * _m], 4 * _m)
     here = 3 * _m
@@ -254,7 +255,7 @@ def the_fastest_wayinto_glass_is_snells_law():
 
 @theorem
 def a_search_over_a_measured_index_bends_violet_more_than_red():
-    """Search with each end of the measured index. Violet's crossing lies past yellow's, and red's before.
+    """Searching with each end of the measured index puts violet past yellow, and red before.
 
     A larger index leaves the crossing further out, and a smaller angle in the water. The three
     ranges of crossings do not touch, so that the colours of the table are told apart.
@@ -271,7 +272,7 @@ def a_search_over_a_measured_index_bends_violet_more_than_red():
 
 @theorem
 def an_ellipse_mirror_gives_every_path_the_same_time():
-    """From one focus to the other, each point of the mirror gives 10 m of path. A flat one does not."""
+    """Between the foci, each point of the mirror gives 10 m of path. A flat mirror does not."""
     ellipse = [_from_a_focus(exact(x) * _m, exact(y) * _m) for x, y in _ellipse]
     flat = [_from_a_focus(exact(x) * _m, 3 * _m) for x in (0, 2, 4)]
     return (
@@ -333,14 +334,13 @@ def a_mirage_ray_followed_layer_by_layer_is_found_by_the_search():
     sine = exact("1.000262") / n[0]
     xs = follow(n, [_m, _m / 2, _m], sine)
     heights = [_m, _m / 2, _m, 2 * _m]  # The top is 2 m, and each boundary after it lower.
-    stops = lambda places: [
-        (_m * 0, 2 * _m),
-        *zip(places, heights[:3], strict=True),
-        (xs[-1], 2 * _m),
-    ]
-    time = lambda *places: light_time(stops(places), [n[0], n[1], n[1], n[0]])
+
+    def time(*places):
+        stops = [(_m * 0, 2 * _m), *zip(places, heights[:3], strict=True), (xs[-1], 2 * _m)]
+        return light_time(stops, [n[0], n[1], n[1], n[0]])
+
     start = [exact(k) * xs[-1] / 5 for k in (1, 2, 3)]
-    found, step = fastest_path(time, start, xs[-1] / 8)
+    found, _ = fastest_path(time, start, xs[-1] / 8)
     return (
         len(xs) == 4
         and fermat(_tiny, _m, time, xs[:3])
@@ -363,7 +363,7 @@ def a_ray_that_never_turns_is_refused():
 
 @theorem
 def waves_add_up_near_the_stationary_path_and_cancel_far_from_it():
-    """A mirror 4 cm wide at 16 cm, where the paths are stationary, gives over 6 times a piece at 36 cm.
+    """A piece of mirror at 16 cm, where the paths are stationary, gives over 6 times one at 36 cm.
 
     The light goes from 20 cm up to 30 cm up over 40 cm, in 1 cm waves. Each piece takes 49 waves,
     so that the same number are added. 16 cm is 40 * 20 / 50, the point of equal angles.
@@ -390,7 +390,7 @@ def a_sum_of_every_path_is_sqrt_wavelength_over_curvature_in_another_case():
 
 @theorem
 def light_that_is_not_small_against_its_surroundings_has_no_path():
-    """The rule is for waves under a hundredth of the size. At 1 m waves in a 1 mm gap, it is silent."""
+    """The rule is for waves under a hundredth of the size. For 1 m waves in 1 mm, it is silent."""
     return (
         not fermat.applies(_big, _tiny, _off_a_mirror, [_big])
         and not equal_times.applies(_big, _tiny, [_tiny, _tiny])
