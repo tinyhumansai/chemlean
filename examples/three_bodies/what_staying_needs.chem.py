@@ -361,7 +361,7 @@ def a_spin_needs_room():
     )
 
 
-_inverse, _inverses = unknown("1/nearest", "1/m"), unknown("sum of 1/nearest", "s/m")
+_inverse, _inverses = unknown("1/nearest", "m^-1"), unknown("sum of 1/nearest", "s m^-1")
 
 
 @theorem
