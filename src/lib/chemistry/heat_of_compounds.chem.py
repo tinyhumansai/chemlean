@@ -439,7 +439,7 @@ def a_light_stiff_chain_is_far_from_3r_when_cold():
 
 @theorem
 def just_below_the_edge_the_formula_is_off_by_more_than_its_bound():
-    """At one and a half times the temperature of the fastest swing the range says no, and 3R is 1.5% or more off."""
+    """At 1.5 times the temperature of the fastest swing, the range says no and 3R is over 1.5% off."""
     light, heavy, stiffness = 16 * _A, 24 * _A, 30 * _N
     warm = _top_temperature(light, heavy, stiffness) * exact("1.5")
     return not warm_atoms_hold_3r.applies(light, heavy, stiffness, warm) and warm_atoms_hold_3r.gap(
