@@ -187,12 +187,12 @@ class Unknown(OwnArithmetic):
         value = _formula(other)
         if value is None:
             raise ChemError(f"cannot {action} {other!r} and an unknown: it is not an exact number")
-        if not value.top and not value.below and value.dimension == _PLAIN:
+        if _is_plain_zero(value):
             return Unknown(
                 {}, {}, self.dimension, True, None, True
             )  # A plain 0, from which `sum` starts.
         if value.dimension != self.dimension:
-            if not self.top and not self.below and self.dimension == _PLAIN:
+            if _is_plain_zero(self):
                 return value
             kinds = " and ".join(str(Quantity(Fraction(1), x.dimension)) for x in (self, value))
             raise ChemError(f"cannot {action}: the units are those of {kinds}")
@@ -1223,6 +1223,11 @@ def _alone(one: Unknown) -> _Name | None:
     return names[0] if dict(one.top) == {((names[0].number, 1),): Fraction(1)} else None
 
 
+def _is_plain_zero(value: Unknown) -> bool:
+    """Whether it is a 0 without a unit, which fits any unit. A 0 with a unit fits only that one."""
+    return not value.top and not value.below and value.dimension == _PLAIN
+
+
 def _rates(rates: object) -> dict[int, Unknown]:
     found = {}
     pairs = list(rates) if isinstance(rates, list | tuple) else [rates]
@@ -1236,7 +1241,7 @@ def _rates(rates: object) -> dict[int, Unknown]:
             raise ChemError(f"only a single unknown has a rate of its own, and not {one}")
         if name.number in found:
             raise ChemError(f"{one} has two rates")
-        if rate.top:
+        if not _is_plain_zero(rate):
             unit = tuple(a - b for a, b in zip(one.dimension, rate.dimension, strict=True))
             if time not in (None, unit):
                 raise ChemError(f"the rate of {one} is for another unit of time than the others")
@@ -1424,7 +1429,7 @@ def repeats(
         if number not in first:
             raise ChemError(f"say where {text} starts, as in start=[({text}, 0)]")
         for result in (first[number], value):
-            if result.top and result.dimension != _names[number].dimension:
+            if not _is_plain_zero(result) and result.dimension != _names[number].dimension:
                 raise ChemError(f"{text} would change its unit, from one step to the next")
     for number, value in first.items():
         if number not in after:

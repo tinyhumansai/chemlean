@@ -462,8 +462,8 @@ Both slits open, 3000 electrons
 Claims are checked by exact computation, or with guaranteed bounds on the error of measured numbers,
 roots, and waves. Hidden rounding never decides one.
 
-There are limits. A theorem is a fact about the molecules, mixtures, and numbers of steps that it
-names. It can be about [every mass, distance, or speed at once](https://github.com/tinyhumansai/chemlean/blob/main/docs/specs/every-case.md),
+There are limits. A theorem is a fact about the molecules and mixtures that it names. It can be about
+[every mass, distance, or speed at once](https://github.com/tinyhumansai/chemlean/blob/main/docs/specs/every-case.md), and [any number of steps](https://github.com/tinyhumansai/chemlean/blob/main/docs/specs/every-case.md#any-number-of-steps),
 but not about every reaction. It takes the laws of nature as
 given, and tests cases against them without proving them. It also cannot know whether a balanced
 reaction really happens. An

@@ -117,9 +117,9 @@ said to hold at every moment or step.
     at the start: '(- 2 G M + R v^2 - R c) / (R) >= 0'
 ```
 
-So that nothing goes missing, `given`, `lasts`, and `repeats` have to be in the body of the theorem or `assert`
-itself, and not in a helper or a generator. What a number is `above` is part of what the number is, and is
-not listed, but for a number that is new at each step.
+So that nothing goes missing, `given`, `lasts`, and `repeats` have to be in the theorem or `assert` itself, and
+not in a helper outside it. `given` cannot be in a generator either. What a number is `above` is part of what
+the number is, and is not listed, but for a number that is new at each step.
 
 ## What you have to trust
 

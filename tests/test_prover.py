@@ -806,3 +806,20 @@ def test_putting_formulas_in_does_not_make_a_root_sure() -> None:
         assert repeats([(z, z + 1)], start=[(z, 0)], keeps=keeps)
     with pytest.raises(ChemError):
         show(y >= 0, using=[root >= 0, root])
+
+
+def test_a_zero_with_another_unit_is_not_a_plain_zero() -> None:
+    """A 0 without a unit fits any unknown, as the empty sum does. A 0 with a unit has that one."""
+    length, time = unknown("l", "m"), unknown("t", "s")
+    nothing, zero = quantity("0 s"), quantity("0 m")
+    with pytest.raises(ChemError, match="l would change its unit"):
+        repeats([(length, nothing)], start=[(length, 0)], keeps=[length >= zero])
+    with pytest.raises(ChemError, match="l would change its unit"):
+        repeats([(length, length)], start=[(length, nothing)], keeps=[length >= zero])
+    with pytest.raises(ChemError, match="another unit of time"):
+        change(length, [(time, quantity("1")), (length, quantity("0 kg"))])
+    assert repeats([(length, 0)], start=[(length, 0)], keeps=[length >= zero])
+    assert repeats([(length, zero)], start=[(length, zero)], keeps=[length >= zero])
+    assert show(change(length, [(time, quantity("1")), (length, 0)]) == 0)
+    still = [(time, quantity("1")), (length, quantity("0 m/s"))]
+    assert show(change(length, still) == quantity("0 m/s"))
