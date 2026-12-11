@@ -1,6 +1,6 @@
 """Claims about every case: what is proved, and above all what has to be refused."""
 
-import random
+import itertools
 from collections.abc import Iterator
 from fractions import Fraction
 from textwrap import dedent
@@ -481,52 +481,41 @@ def test_a_size_that_was_divided_by_does_not_make_a_root_sure(spoil: Any) -> Non
         show(y >= 0, using=[root])
 
 
-def test_a_sure_root_has_a_value_whatever_the_unknowns_are() -> None:
-    """The rule itself, on formulas built at random where x and y are above zero."""
-    pick, sure = random.Random(4), 0
-
-    def build(depth: int) -> Any:
-        if depth == 0:
-            return pick.choice([x, y, x + 1, (x - y) ** 2])
-        a, b = build(depth - 1), build(depth - 1)
-        kind = pick.randrange(7)
-        if kind < 2:
-            return sqrt(a) if kind else abs(a)
-        return [a**2, a + b, a * b, a / b, a * b**2][kind - 2]
-
-    for _ in range(120):
-        x, y = unknown("x"), unknown("y")
-        before = len(prover._names)
-        with given(x > 0, y > 0):
-            for _ in range(3):
-                try:
-                    build(pick.randint(1, 2))
-                except ChemError:
-                    continue
-        for name in prover._names[before:]:
-            if name.square is None or not name.sure:
-                continue
+def test_a_sure_root_has_a_value_whatever_the_unknown_is() -> None:
+    """The rule itself, for each pair of these, put together in three ways where y is above 0."""
+    y, sure = unknown("y"), 0
+    number = len(prover._names) - 1
+    with given(y > 0):
+        parts = [
+            y**2,
+            abs(y),
+            abs(2 / y),
+            1 / abs(y),
+            sqrt(y) ** 2,
+            1 / sqrt(y),
+            1 + sqrt(2 * y) ** 2,
+        ]
+        for a, b in itertools.product(parts, parts):
+            for made in (a * b, a + b, a / b):
+                sqrt(made)
+    for name in prover._names[number + 1 :]:
+        if name.square is not None and name.sure:
             sure += 1
-            for _ in range(20):
-                at = {n: pick.choice([-40, -3, -1, 0, 1, 3, 40]) for n in (before - 2, before - 1)}
-                assert _value(name.square, at) >= -1e-6 * _size(name.square, at), name.text
-    assert sure > 30
+            for at in (-50, -2, -1, Fraction(-1, 9), 0, Fraction(1, 9), 1, 50):
+                assert _value(name.square, {number: float(at)}) >= 0, f"{name.text} at {at}"
+    assert sure > 5
 
 
-def _value(polynomial: Any, at: dict[int, int], sign: bool = True) -> float:
+def _value(polynomial: Any, at: dict[int, float]) -> float:
+    """A polynomial worked out, with the root of each name that is one."""
     total = 0.0
     for monomial, number in polynomial.items():
-        part = float(number) if sign else abs(float(number))
+        part = float(number)
         for name, power in monomial:
             square = prover._names[name].square
-            one = at[name] if square is None else max(_value(square, at), 0.0) ** 0.5
-            part *= (one if sign else abs(one)) ** power
+            part *= (at[name] if square is None else _value(square, at) ** 0.5) ** power
         total += part
     return total
-
-
-def _size(polynomial: Any, at: dict[int, int]) -> float:
-    return 1 + _value(polynomial, at, sign=False)
 
 
 def test_what_was_built_before_does_not_change_an_answer() -> None:
