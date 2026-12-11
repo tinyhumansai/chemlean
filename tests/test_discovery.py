@@ -24,7 +24,7 @@ def texts(found: list[Unknown]) -> list[str]:
     return [str(one) for one in found]
 
 
-def same(one: Unknown, other: Unknown) -> bool:
+def same(one: Unknown, other: object) -> bool:
     """Whether two formulas are the same. To ask for a proof with == fails if they are not."""
     return not _written_out((one - other).top)
 
@@ -130,14 +130,15 @@ FALL, START = [(R, v), (v, -GM / R**2)], [(R, R0), (v, v0)]
 @theorem
 def it_never_comes_back():
     with given(v0 > w, {start}):
-        why = reasons(FALL, always=[v > w], start=START)
+        why = reasons(FALL, always=[v > w], start=START, factors={factors})
         assert len(why) == 2
         return lasts(FALL, always=[v > w], never_falls=why)
 """
 
 
-def escapes(start: str) -> Result:
-    return check(dedent(PROGRAM).replace("{start}", start), "why.chem.py")
+def escapes(start: str, factors: int = 4) -> Result:
+    body = dedent(PROGRAM).replace("{start}", start).replace("{factors}", str(factors))
+    return check(body, "why.chem.py")
 
 
 def test_finds_why_something_thrown_fast_enough_never_comes_back() -> None:
@@ -150,7 +151,7 @@ def test_finds_why_something_thrown_fast_enough_never_comes_back() -> None:
 
 def test_says_what_it_found_when_that_is_not_enough() -> None:
     """With w^2 / 2 for w^2, some come back."""
-    [problem] = escapes("v0**2 - 2 * GM / R0 > w**2 / 2").problems
+    [problem] = escapes("v0**2 - 2 * GM / R0 > w**2 / 2", factors=3).problems
     assert "cannot tell why 'v - w > 0' lasts. This was found to last: R - R0 >= 0;" in (
         problem.message
     )

@@ -1,0 +1,110 @@
+# Finding what lasts
+
+[`lasts`](every-case.md) shows that something stays true for ever, if you say why. These words look for the reason.
+
+```python
+from chemlean import *
+
+R, v = unknown("R", "m", above=0), unknown("v", "m/s")
+GM = unknown("G M", "m^3 s^-2", above=0)
+fall = [(R, v), (v, -GM / R**2)]
+
+
+@main
+def what_lasts():
+    print(kept(fall))
+    print(rising(fall, during=[v > 0 * v]))
+```
+
+It prints:
+
+```text
+[(2 G M - R v^2) / (R)]
+[R]
+```
+
+The first never changes: it is the energy of something thrown straight up, times -2. Nobody told the program about
+energy. The second never falls while the body goes up.
+
+| Write | What it gives |
+| --- | --- |
+| `kept(rates)` | formulas that never change, as a list |
+| `rising(rates, during=[v > 0 * v])` | formulas that never fall while those claims are true, and that do change |
+| `reasons(rates, always=[...], start=[(R, R0), (v, v0)])` | the claims that `lasts` needs in `never_falls`, so that `always` lasts |
+
+`rates` is as for `lasts`. Each also takes these:
+
+- `made_of=[v, GM, 1 / R]` names the parts that formulas are made of. Without it, they are the unknowns and roots in
+  the rates, and one over what the rates divide by.
+- `factors=4` is how many parts are multiplied at most. `rising` starts with 2, and `reasons` uses at most 2 for what
+  rises.
+
+## Why something lasts
+
+A body that starts faster than `w`, with energy to spare, is faster than `w` for ever. `reasons` finds out why, and
+`lasts` proves it:
+
+```python
+from chemlean import *
+
+R, v = unknown("R", "m", above=0), unknown("v", "m/s")
+GM, w = unknown("G M", "m^3 s^-2", above=0), unknown("w", "m/s", above=0)
+R0, v0 = unknown("R0", "m", above=0), unknown("v0", "m/s")
+fall = [(R, v), (v, -GM / R**2)]
+
+
+@theorem
+def it_never_comes_back():
+    with given(v0 > w, v0**2 - 2 * GM / R0 > w**2):
+        why = reasons(fall, always=[v > w], start=[(R, R0), (v, v0)])
+        return lasts(fall, always=[v > w], never_falls=why)
+```
+
+`R0` and `v0` are names for what `R` and `v` are at the start, and what is true then is given about those. Here
+`why` has two claims: that `R` is at least `R0`, and that the energy is at least what it was. `chemlean --evidence`
+lists them, so you can also write them down, and then the search does not have to run again.
+
+If it finds no reason, it stops with an error, and lists all that it found to last. Then name other parts, look at
+what else has to be true at the start, or ask whether the claim is false.
+
+[`find_what_lasts.chem.py`](../../examples/find_what_lasts.chem.py) does this, and finds all that a planet keeps:
+its spin, its energy, and the vector of Laplace, which points along the long axis.
+
+## How it works
+
+Multiply the parts in every way, and sort the products by unit. The rate of a sum is the sum of the rates. So the
+sums that never change are the solutions of linear equations, which are solved in whole fractions. For `rising`, the
+rate has to be a sum of things that are not below zero, such as squares and what is given. That is a linear program.
+
+**The search is not trusted.** Each formula is shown to be kept or to rise before you get it, with the same prover as
+everything else. And what you get is only data. It shows nothing until `lasts` or `show` does.
+
+## What it found
+
+From the law of motion alone, with the parts that it finds by itself if no others are named:
+
+| Motion | What it found | Time |
+| --- | --- | --- |
+| a spring, `x'' = -k x` | the energy | 0.01 s |
+| a body that turns freely, after Euler | energy and spin, as two sums of squares | 0.01 s |
+| stars in a galaxy, after Henon and Heiles | the energy, with its cubes | 0.03 s |
+| a planet and a sun, parts named | spin, energy, and both parts of the vector of Laplace | 1 s |
+| three bodies in a plane, with any masses, 21 parts named | both momenta, the spin, and the energy | 43 s |
+| a spring with rubbing, `x'' = -x - x'` | that `x^2 + x'^2` never rises | 0.01 s |
+
+For three bodies this is all that there is of this kind: Bruns showed in 1887 that nothing else that is algebraic in
+places and speeds is kept. So what else lasts for three bodies has to come from `rising`, or from claims that last
+only while others do.
+
+## Limits
+
+- `kept` finds all sums of the products that it looks at, but for those that need two roots to be related, such as
+  `sqrt(x) sqrt(y)` and `sqrt(x y)`. It cannot know of others, such as a logarithm. **An empty list does not show
+  that nothing is kept.**
+- `rising` looks for one sum for each product, the shortest first, and not for all. Its proofs multiply at most two
+  of the claims that are known.
+- `reasons` finds what keeps `always` true by itself. If that needs another claim with `>` that lasts only together
+  with it, put that claim in `always` too.
+- At most 3,000 products are looked at. More are refused, and the message says how many there were.
+- Saying that no reason was found can take half a minute, as it tries long proofs before it gives up.
+- What depends on time needs a clock among the rates: `(t, 1)`.
