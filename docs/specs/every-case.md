@@ -25,6 +25,7 @@ bodies keep their energy, whatever they weigh and wherever they are.
 | `show(claim, using=[...])` | shows a claim, with formulas whose squares may help, or claims to show first |
 | `change(formula, [(x, v), (v, a)])` | how fast a formula changes, if `x` changes at the rate `v`, and `v` at `a` |
 | `lasts(rates, always=[...], never_falls=[...])` | what is true at the start is true at every later time |
+| `happens(goal, rates, counts_down=..., by=...)` | the goal comes true in the end, if the motion goes on |
 | `repeats(steps, start=[...], keeps=[...])` | what is true at the start, and is kept by each step, is true after any number of steps |
 
 A comparison of unknowns is a claim, and asking whether it is true asks for a proof:
@@ -66,6 +67,39 @@ which one fails. All of them have to be true at the start, which is for you to c
 What is given about something that moves is not used, and neither is what it is `above`, as both may be true only
 at the start. A fact of nature that holds at every moment, such as a bound on a force, goes in
 `throughout=[...]`. **It is assumed, and not shown.**
+
+## What happens in the end
+
+`lasts` says that something stays true. `happens` says that something comes true. Two bodies close in on each
+other, at a speed `v` that nobody knows, but that is at least `w`:
+
+```python
+from chemlean import *
+
+gap, speed = unknown("s", "m"), unknown("v", "m/s")
+least = unknown("w", "m/s", above=0)
+
+
+@theorem
+def they_meet():
+    return happens(
+        gap <= quantity("0 m"),
+        [(gap, speed)],
+        counts_down=gap,
+        by=least,
+        throughout=[speed <= -least],
+    )
+```
+
+`counts_down` is a formula of your choice. While the goal is not met, it has to be at least zero and to fall at a
+rate of at least `by`, which is fixed and above zero. So the goal is met after a time of at most
+`counts_down / by`, as it was at the start. Falling is not enough: `x' = -x` falls for ever and never gets to 0.
+
+- `throughout` holds what is true at every moment until then. **It is assumed, and not shown.** Often `lasts`
+  shows it, in a theorem of its own.
+- If the motion can end, as at a collision, the claim is that the goal is met or the motion ends first. With a
+  goal that no motion can meet, such as a gap below zero, that shows that the motion ends.
+- It does not say that the goal stays true after that.
 
 ## Any number of steps
 
@@ -117,8 +151,8 @@ said to hold at every moment or step.
     at the start: '(- 2 G M + R v^2 - R c) / (R) >= 0'
 ```
 
-So that nothing goes missing, `given`, `lasts`, and `repeats` have to be in the theorem or `assert` itself, and
-not in a helper outside it. `given` cannot be in a generator either. What a number is `above` is part of what
+So that nothing goes missing, `given`, `lasts`, `happens`, and `repeats` have to be in the theorem or `assert`
+itself, and not in a helper outside it. `given` cannot be in a generator either. What a number is `above` is part of what
 the number is, and is not listed, but for a number that is new at each step.
 
 ## What you have to trust
@@ -126,13 +160,14 @@ the number is, and is not listed, but for a number that is new at each step.
 - **The search is not trusted.** A proof is a list of products of known facts and squares that add up to the
   claim. Another piece of code multiplies it out and compares, so a search that errs loses proofs and makes no
   false ones.
-- **This is trusted:** the arithmetic of formulas, the rules for roots and for change, and the rules of `lasts` and
-  `repeats`. They are in `src/chemlean/prover.py`, with the reason for each beside it. No one has checked them
+- **This is trusted:** the arithmetic of formulas, the rules for roots and for change, and the rules of `lasts`,
+  `happens`, and `repeats`. They are in `src/chemlean/prover.py`, with the reason for each beside it. No one has checked them
   with another prover.
 - **We tried to fool it.** Of random claims with random things given, it showed 409. None failed on the cases
   tried. Of random motions, `lasts` showed 239, and none failed in 5,917 runs that followed them in small steps.
   Of random sums and steps, `repeats` showed over 1,000, and none failed in about 200,000 exact steps. Versions
-  that we broke on purpose were caught in all three ways. This finds mistakes, and cannot show that there are
+  that we broke on purpose were caught in all three ways. Of random motions, `happens` showed over 1,000. None
+  failed in about 9,000 runs, with forces picked to hold it up, and four broken versions were caught. This finds mistakes, and cannot show that there are
   none. Reviews found eight ways to a false theorem, which are now refused. Four of
   them hung on what had been written before: after `abs(sqrt(x))`, the root of `x` was taken to exist for every `x`.
 - **What can never be true is refused.** From `x > 1` and `x < 0` anything follows. So one case has to meet all
@@ -141,7 +176,8 @@ the number is, and is not listed, but for a number that is new at each step.
 ## Limits
 
 - It knows sums, products, quotients, whole powers, roots, and sizes. It has no waves, exponentials, or
-  logarithms of an unknown, and no limits.
+  logarithms of an unknown, and no limits. `happens` says that a value is reached, and not that one is only
+  come near to.
 - `lasts` takes for granted that the motion goes on, and that what moves does so without a jump. It says nothing
   after a collision.
 - A motion needs something to show. `lasts` with no claim in `always` and none in `never_falls` is refused.
