@@ -917,41 +917,16 @@ def a_cube_keeps_the_order():
 
 
 @theorem
-def a_wider_ring_and_a_higher_third_pull_less_in_these_squares():
-    """x D^3 >= y E^3 if D >= A + y, E = A + x, y >= x >= A / 2: the square form of a~ >= a.
+def a_wider_ring_makes_the_pull_smaller_in_these_squares():
+    """x D^3 >= x (A + y)^3 if D >= A + y, with D for d~^2, A for r^2 / 4, x for h^2, y for h~^2.
 
-    D stands for d~^2, E for d^2, A for r^2 / 4, x for h^2, and y for h~^2.
+    It is the step `r~ >= r` buys. With `the_pull_falls_as_the_third_climbs_far_out`, which says
+    x (A + y)^3 >= y (A + x)^3, and E = d^2 = A + x, it gives x d~^6 >= y d^6.
     """
-    rim, x, y = unknown("A", above=0), unknown("x", above=0), unknown("y", above=0)
-    big, same = unknown("D", above=0), unknown("E", above=0)
-    with given(
-        y >= x,
-        2 * x >= rim,
-        big >= rim + y,
-        same >= rim + x,
-        same <= rim + x,
-        example=[rim == 2, x == 1, y == 1, big == 3, same == 3],
-    ):
-        show(big**3 >= (rim + y) ** 3, using=[big - rim - y >= 0])
-        show(x * big**3 >= x * (rim + y) ** 3, using=[big**3 >= (rim + y) ** 3, x >= 0])
-        up, over = 2 * x - rim, 2 * y - rim
-        show(up >= 0)
-        show(over >= 0)
-        show(up * over >= 0, using=[up >= 0, over >= 0])
-        show(
-            3 * rim * x * y + x * y * (x + y) - rim**3 >= 0,
-            using=[
-                up * over >= 0,
-                rim * up * over >= 0,
-                rim * (up + over) >= 0,
-                up * over * (up + over) >= 0,
-            ],
-        )
-        show(
-            x * (rim + y) ** 3 >= y * (rim + x) ** 3,
-            using=[(y - x) * (3 * rim * x * y + x * y * (x + y) - rim**3) >= 0],
-        )
-        return show(x * big**3 >= y * same**3)
+    rim, x, y, big = unknown("A", above=0), unknown("x", above=0), unknown("y", above=0), unknown("D", above=0)
+    with given(big >= rim + y, example=[rim == 2, x == 1, y == 1, big == 3]):
+        show(big**3 >= (rim + y) ** 3, using=[(big - rim - y) * (big**2 + big * (rim + y) + (rim + y) ** 2) >= 0])
+        return show(x * big**3 >= x * (rim + y) ** 3, using=[big**3 >= (rim + y) ** 3, x >= 0])
 
 
 @theorem
