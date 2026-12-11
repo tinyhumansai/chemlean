@@ -72,3 +72,116 @@ def leaves_sooner(bodies, strength, leaver, total=None):
         if spare.least > 0 and (strength * pair[0] * pair[1] / spare).most < reach.least:
             return sqrt(kept)
     return None
+
+
+# --- The step that was left out: what the pair takes back is paid for by the leaver's speed. ---
+
+_strength = unknown("G", "m^3 kg^-1 s^-2", above=0)
+_m1, _m2, _m3 = (unknown(f"m{i}", "kg", above=0) for i in (1, 2, 3))
+
+_pull = unknown("G M", "m^3 s^-2", above=0)
+_inner = unknown("G m1 m2", "kg m^3 s^-2", above=0)
+_share = unknown("n", "kg", above=0)
+_energy = unknown("E", "kg m^2 s^-2")
+_speed, _gain = unknown("v", "m/s"), unknown("a", "m/s^2")
+_gain_rate = unknown("a'", "m/s^3")
+_within, _within_rate = unknown("r", "m"), unknown("r'", "m/s")
+_gap, _gap_rate = unknown("e", "m"), unknown("e'", "m/s")
+_reach = unknown("A", "m", above=0)
+_room, _room_first = unknown("R - A", "m"), unknown("R - A at the start", "m", above=0)
+_out = _reach + _room
+_least = unknown("w", "m/s", above=0)
+# What the pair can give back, at most, is G m3 (m1 + m2) / e. As n G M = G m3 (m1 + m2), it is
+# n times G M / e. That is the form that the facts below use.
+_outer = _share * _pull
+
+
+def _triangle(far, near, nearer):
+    """e >= R - r. Shown in `for_ever_after.the_nearer_one_is_at_least_so_far`."""
+    return nearer + near - far
+
+
+def _slowing(gain, nearer, pull):
+    """R'' >= -G M / e^2. Shown in `for_ever_after.the_pull_on_the_leaver_is_bounded`."""
+    return gain + pull / nearer**2
+
+
+def _binding(near, speed, nearer, total, inner, outer, share):
+    """G m1 m2 / r >= n R'^2 / 2 - G m3 (m1 + m2) / e - E.
+
+    Shown in `for_ever_after.the_pair_is_bound_by_at_least_this`.
+    """
+    return inner / near + outer / nearer + total - share * speed**2 / 2
+
+
+@theorem
+def what_the_pair_takes_back_is_what_the_leaver_gains():
+    """n G M = G m3 (m1 + m2), for n = m3 (m1 + m2) / M and M = m1 + m2 + m3.
+
+    So `_outer`, which is n times G M, is the G m3 (m1 + m2) of the facts that `for_ever_after` shows.
+    """
+    pair = _m1 + _m2
+    share = _m3 * pair / (pair + _m3)
+    return show(share * _strength * (pair + _m3) == _strength * _m3 * pair)
+
+
+_case = [
+    _pull == quantity("1 m^3 s^-2"),
+    _inner == quantity("20 kg m^3 s^-2"),
+    _share == quantity("1 kg"),
+    _energy == quantity("-15 kg m^2 s^-2"),
+    _room == quantity("18 m"),
+    _speed == quantity("3 m/s"),
+    _gain == quantity("0 m/s^2"),
+    _gain_rate == quantity("0 m/s^3"),
+    _within == quantity("1 m"),
+    _within_rate == quantity("0 m/s"),
+    _gap == quantity("19 m"),
+    _gap_rate == quantity("0 m/s"),
+    _reach == quantity("2 m"),
+    _room_first == quantity("18 m"),
+    _least == quantity("1 m/s"),
+]
+
+
+@theorem
+def the_sooner_tests_last():
+    """If 6a, 6b and 6c hold at some moment, then r < A < R and R' > 0 at every later one.
+
+    And R'^2 - 2 G M / (R - A) never falls below w^2. Compare `for_ever_after.thrown_out_lasts`,
+    which has the same steps. It differs in the last: the pair has G m1 m2 / r at least
+    n R'^2 / 2 - n G M / e - E, as above. R'^2 is at least w^2 + 2 G M / (R - A), and e is at least
+    R - A. So G m1 m2 / r is at least n w^2 / 2 - E, which is above G m1 m2 / A, and so r < A.
+
+    At the start, as `--evidence` lists: R > A > r, R' > 0, R'^2 - 2 G M / (R - A) >= w^2, and 6c.
+    What holds at every moment is the three facts of `for_ever_after`, and r > 0.
+    """
+    with given(_room > 0, _gap > 0, _within > 0, example=_case):
+        with given(_share * _least**2 / 2 - _energy > _inner / _reach, example=_case):
+            return lasts(
+                [
+                    *[(_room, _speed), (_speed, _gain), (_gain, _gain_rate)],
+                    *[(_within, _within_rate), (_gap, _gap_rate)],
+                ],
+                always=[_room > 0, _speed > 0, _within < _reach],
+                never_falls=[
+                    _room >= _room_first,
+                    _speed**2 - 2 * _pull / _room >= _least**2,
+                ],
+                throughout=[
+                    _within > 0,
+                    _triangle(_out, _within, _gap) >= 0,
+                    _slowing(_gain, _gap, _pull) >= 0,
+                    _binding(_within, _speed, _gap, _energy, _inner, _outer, _share) >= 0,
+                ],
+                using=[
+                    _gap >= _room,
+                    _pull / _room**2 >= _pull / _gap**2,
+                    _gain + _pull / _room**2 >= 0,
+                    _speed**2 >= _least**2,
+                    _share * _speed**2 >= _share * _least**2,
+                    _outer / _room >= _outer / _gap,
+                    _inner / _within > _inner / _reach,
+                ],
+                example=_case,
+            )
