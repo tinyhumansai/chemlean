@@ -1,9 +1,10 @@
 # 9. Can a KAM curve close Leaf B for start B2?
 
-**Not yet. The inequality of the KAM theorem is in the program, and every input of B2 that is not a
-bound on the map is exact. What is missing is a bound on the return map over complex points near
-B2's curve. The bound that works for the named start stops at a tenth of the size that B2 needs, and
-the reason is its method, not its step or its digits.**
+**The inequality holds, as far as these programs can check: the number that has to be below 1 is
+0.231. Each input to it is now a rigorous bound, from Taylor models over complex discs (section 6).
+What is not checked here is the theorem itself, which is cited from its paper, and the last step
+from the curve to Leaf B. So Leaf B for B2 is not closed yet.** Section 4 tells why the old bound
+stopped at a tenth of the size that B2 needs.
 
 Start B2 is the one of [note 4](4-can-staying-together-be-proved.md): `G = 1`, masses 1, 1, 1/10, the
 pair at `(+-1/2, 0, 0)` moving at `+-11/10` along `y`, and the third at their middle moving along the
@@ -144,7 +145,8 @@ points in place of 301. These are estimates, not runs. The polynomial of step 2 
 smallest change that works. It is an integrator of its own: about 500 lines in the style of `_follow`,
 with complex discs, the energy solved for W as a polynomial, and the next nearest moment found as a
 polynomial. In Python, with 150 bits, I estimate a few minutes for each disc, so one to two hours for
-the curve. That is too large for this change, and I stopped here.
+the curve. That is too large for this change, and I stopped here. Section 6 is that integrator, built later. It
+took about 4 minutes a disc at degree 14, and its discs are 0.075 wide.
 
 ## 5. What is left, in order
 
@@ -152,11 +154,13 @@ the curve. That is too large for this change, and I stopped here.
 | --- | --- |
 | The inequality of the theorem, on fractions | **done**: `what_the_kam_theorem_asks`, used by the named start |
 | `w` and `gamma` for B2 | **done**: `(5 + sqrt(5)) / 10`, `gamma = 1/4`, proved |
-| K for B2, to `10^-25` | found in floats to `10^-12`; needs about 20 waves and a search with more digits |
-| The miss at sample points | the 200-bit return works at B2 (0.9 s a point) |
-| P over complex points near K | **the wall**: needs Taylor models, section 4 |
-| The first return, for real starts | needs a check from the orbit's balls, not `_tube` |
-| The start inside, and Leaf B from it | as in `the_start_is_inside` and `one_start_never_parts`, once the above hold |
+| K for B2, to `10^-25` | **done**: 24 waves, missing itself by `5.4 * 10^-34` at the samples (section 6) |
+| The miss at sample points | **done**: on balls, then bounded on the strip by `1.15 * 10^-23` |
+| P over complex points near K | **done**: Taylor models over 20 discs, section 6 |
+| The first return, for real starts | **done**: `_next_check` in `kam_b2_taylor.py`, from the models themselves |
+| The inequality | **holds**: 0.231 below 1, if the theorem holds as cited |
+| The start inside, and Leaf B from it | **open**: as in `the_start_is_inside` and `one_start_never_parts` |
+| A program that checks all of it | **open**: the numbers come from scripts, and no `.chem.py` reruns them |
 
 Leaf B for B2 would then follow as for the named start: the true curve has one `J` for each angle, P is
 one to one and takes the curve to itself and the middle to itself, so it takes the inside to the inside.
@@ -166,5 +170,107 @@ nothing that the prover can check, as "inside" is not a polynomial in the state.
 
 **What this does not say.** It is about the mirror family only. A start off the mirror, however near,
 is another start, and nothing here is about it (note 4, "The catch").
+
+## 6. Taylor models: the bound, measured
+
+Three scripts beside this note do what section 4 asked for. They use whole numbers and fractions
+for everything they claim. Floats only guess: where the next nearest moment is, a matrix that the
+models then check, and the waves of K.
+
+- [`kam_b2_taylor.py`](../kam_b2_taylor.py) is the integrator. A *Taylor model* is a polynomial in
+  two complex numbers `xi1`, `xi2` of size up to 1, with whole-number coefficients in units of
+  `2^-160`, plus a bound on the rest. The start is `centre + r xi`, so one model holds every start of
+  a complex disc of radius `r`. It solves the energy for `W` as a model (Kantorovich), steps the
+  motion as series in time with Cauchy's bound on what each series leaves out, and finds the next
+  nearest moment as a model, again by Kantorovich. Four more numbers carry the rest with its
+  direction (Lohner's method). Without them the rest grew by about `10^9` in one turn; with them,
+  at degree 14, the rest of a disc of radius 0.075 is `7 * 10^-5` to `2.2 * 10^-3`.
+- [`kam_b2_fence.py`](../kam_b2_fence.py) says which discs, why they cover the region, and what
+  bound each gives there.
+- [`kam_b2_curve.py`](../kam_b2_curve.py) finds K, bounds its miss, its twist, and its waves, and
+  puts all of it into `what_the_kam_theorem_asks`.
+
+**Checks.** At the named start, the return of a single point agrees with `_return` of
+`for_ever_fence_named` to `4 * 10^-47`, inside both bounds (mine `3 * 10^-44`). In
+[`test_kam_b2_taylor.py`](../test_kam_b2_taylor.py), a disc of radius 1/100 holds the return of
+real points that are followed on their own. The same model with its rest dropped misses one of
+them, so a rest that is too small is caught. A return that is not the next nearest moment is
+refused. The tests take about 40 s.
+
+**The next nearest moment.** For real starts each step is checked: `W'` has no zero there, or
+`W < 1` there (so a zero of `W'` is a farthest moment), or `W > 7/5` there and `W' <= 0` at the
+start of the step (so `W'` only falls). In the last window `W > 7/5`, so the zero found is the
+only one. On complex starts the model is then the analytic continuation of the real map. Two discs
+meet in a convex set that is its own mirror image, so a set with real points, and the continuations
+agree there.
+
+**The covering.** Disc `j` of 20 has its centre at angle `(2j + 1) / 80` turns and `J = 1`. A point
+with `Re t` within `1/80` of it, `|Im t| <= 1/20`, and `|J - 1| <= 3/20` is within
+
+    R0 (BAND / (1 + sqrt(1 - BAND)) + 2 pi sqrt(1/80^2 + FAR^2)) cosh(2 pi FAR) = 0.07506
+
+of the centre in `x` and in `Y`, with `R0 = sqrt(2 unit)`. This uses only `|cos(a + ib)|` and
+`|sin(a + ib)|` at most `cosh b`, the rate of cos being sin, and `Re sqrt(J) >= sqrt(1 - BAND)`.
+It rests on no Lipschitz bound of P and on no sampling. `P(-z) = -P(z)` covers the other half turn.
+The discs have radius 0.0751.
+
+**Each disc, in cells.** A bound on the whole disc is too coarse (the angle off by 2.3). So the
+region's part of each disc is cut into 8 by 20 by 5 cells, in the real and imaginary parts of the
+angle and in `sqrt(J)`. Each cell lies in a small polydisc round a complex point. There the model's
+value, its first and second rates, and a bound on the terms of order 3 and up are exact. The angle
+and `J` of P follow as in `_rest` of the named program. Over all 20 discs:
+
+| bound | rest_angle | rest_size | DP (quarter disc) | D2P (quarter disc) |
+| --- | --- | --- | --- | --- |
+| floats, section 3 | 0.0285 | 0.140 | | |
+| Taylor models | 0.0937 | 0.190 | 1.55 | 15.9 |
+
+The bound on the angle is three times what the floats saw, from the cells and from the triangle
+inequality; that on `J` is a third more. Each disc took 214 to 257 s, and the cells about 30
+minutes on 20 cores.
+
+**K and its miss.** Newton's method, in 24 waves on balls of 200 bits, reached a miss of
+`5.4 * 10^-34` at its 54 points, the size of the balls. At 401 points on balls the largest miss
+was `6.9 * 10^-33` (the angle part has a cubic term). From those, the waves of K on a strip of
+width 0.038, and the bound on P there, the miss on the strip of width `1/125` is at most
+`1.15 * 10^-23`. Most of that is the samples' error, raised by `e^(4 pi strip m)`.
+
+**The inequality.** With those bounds (the twist at least 0.0674, from the same models, and
+`gamma = 1/4` proved):
+
+| | number |
+| --- | --- |
+| K from the edge of the region | 0.0134 (has to be above 0) |
+| the number that has to be below 1 | **0.231** |
+| the largest miss that would do | `4.97 * 10^-23` |
+| a true curve within, of K | `3.4 * 10^-14` |
+
+So the inequality holds with room of 4. The term that is nearest to failing is the miss: it has a
+factor 4 to spare. `rest_angle` costs the most: with 0.029 the miss could be `1.6 * 10^-22`.
+
+**What rests on what.**
+
+- The theorem of Figueras, Haro, and Luque, as read in section 1. It is cited, not proved here.
+  `the_kam_theorem_of_figueras_haro_luque` is still a `sorry`.
+- The constants of section 1, checked against the paper by hand.
+- Python's whole numbers, and chemlean's bounds on `cos`, `sin`, `exp`, and `pi`.
+- The scripts. They are research code with tests, but no `.chem.py` program reruns them, so the
+  checker does not see these numbers. The numbers are in `data/kam_b2_rest.json` and
+  `data/kam_b2_answer.json`.
+
+**What it does not show.** Leaf B for B2 also needs the start to be inside the true curve, as
+`the_start_is_inside` does for the named start. With `J = 0.82` against a curve at `J >= 0.954`
+and a true curve within `3.4 * 10^-14` of K, that should be a short step, but it is not done. And
+all of this is about the mirror family. A start off the mirror, however near, is another start,
+and nothing here says it stays.
+
+**To run it again.** From the root, with many cores:
+
+    uv run python examples/three_bodies/kam_b2_fence.py --run --degree 14 --workers 20
+    uv run python examples/three_bodies/kam_b2_curve.py --search 4 --waves 24 --workers 60
+    uv run python examples/three_bodies/kam_b2_curve.py --kam 401 --workers 60
+
+The first takes about 40 minutes, the second 3, and the third about 20, of which 8 load
+`for_ever_fence_kam`.
 
 [fhl]: https://arxiv.org/abs/1601.00084

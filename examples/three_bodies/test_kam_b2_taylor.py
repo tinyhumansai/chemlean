@@ -2,7 +2,7 @@
 
     uv run pytest examples/three_bodies/test_kam_b2_taylor.py
 
-They take about two minutes.
+They take under a minute.
 """
 
 import runpy
