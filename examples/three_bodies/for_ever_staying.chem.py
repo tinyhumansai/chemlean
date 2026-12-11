@@ -243,9 +243,9 @@ def two_crossings_make_three_bodies_stay():
 
     At a crossing the motion that is run backwards and turned agrees with the true one, in p, q, p',
     and q'. Seen from the common centre, these give all places and velocities. Both obey gravity, so
-    they are the same for as long as both last. A motion can only end
-    in a collision. Say it ended at some time. Until then all distances are those of the first
-    stretch, and those are all above some f > 0, as nothing collides there. So it does not end.
+    they are the same for as long as both last. A motion can only end in a collision. Say it ended
+    at some time. Until then all distances are those of the first stretch, and those are all above
+    some f > 0, as nothing collides there. So it does not end.
 
     This is for any masses. It needs a motion from one crossing to the next without a collision.
     """
