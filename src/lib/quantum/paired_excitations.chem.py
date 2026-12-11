@@ -597,10 +597,10 @@ def a_condensate_of_rubidium_87_sounds_as_the_trapped_formula_says_and_not_as_a_
     2.01 mm/s.
 
     The bounds are three times the printed errors and add up to over a tenth of the speed, so
-    `agrees` needs the width stated: 0.6 mm/s, the least round width that works. Then the
-    measurement lets through speeds from about 1.5 to 2.7 mm/s (with the same relative bound), so
-    it refuses a factor of 2 and the uniform gas, but not the plain mean of 0.736 (2.18 mm/s).
-    That choice rests on the derivation above."""
+    `agrees` needs the width stated: 0.6 mm/s, the least round width that works. It refuses the
+    uniform gas and a factor of 2. It does not tell the trapped speed from the plain mean of
+    0.736 (2.18 mm/s): their bounds overlap, and at 0.6 mm/s `agrees` only stops as too
+    uncertain, while 0.7 mm/s would let it pass. That choice rests on the derivation above."""
     potential = _h * measured("1.91(9) kHz", _STEINHAUER + ": time-averaged mu/h during the pulse")
     slope = measured("2.0(1) mm/s", _STEINHAUER + ": c_eff = 2.0 +- 0.1 mm/sec from the fit")
     trapped = trapped_sound_speed(potential, _RUBIDIUM)

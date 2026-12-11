@@ -39,7 +39,9 @@ def slope_estimate(level, x, step):
 
     The central difference at a step has an error that goes as the square of the step, if the
     level is smooth over the step. So the difference between the slopes at `step` and at half of it
-    is three times the error of the second. That error, taken as a bound, is an estimate and not a
+    is three times the error of the second. The answer is the second slope with that error taken
+    off. The error that was taken off is kept as its bound: what is left is much smaller (it goes
+    as the fourth power of the step), so the bound is generous. It is an estimate and not a
     proof: a level that bends sharply between the points will fool it. The bounds of the values
     themselves are carried through. A level that is a line or a square in x gives no error left.
     """
@@ -54,7 +56,7 @@ def slope_estimate(level, x, step):
         return (level(x + h) - level(x - h)) / (2 * h)
 
     coarse, fine = central(step), central(step / 2)
-    return fine + abs(coarse - fine) / 3 * _PLUS_MINUS
+    return fine + (fine - coarse) / 3 + abs(coarse - fine) / 3 * _PLUS_MINUS
 
 
 # --- Matrices of any setting ---------------------------------------------------------------
