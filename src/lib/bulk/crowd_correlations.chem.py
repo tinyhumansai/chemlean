@@ -1,13 +1,16 @@
 """Why a crowd cannot be followed one particle at a time: the BBGKY hierarchy.
 
-N particles on a line pull on each other in pairs. For any smooth quantity `q` of the places and
-speeds of s of them, the average of `q` changes at a rate that the distribution of those s needs,
-and also the distribution of s + 1: the pull of one more particle (Bogoliubov, Born, Green,
-Kirkwood and Yvon). A crowd here is a list of members, each a full state of all the particles with a
-chance. The left side is taken from the whole crowd, member by member, along the motion of all N
+N particles on a line pull on each other in pairs. For a quantity `q` of the places and speeds of
+s of them, the average of `q` changes at a rate that the distribution of those s needs, and also
+the distribution of s + 1: the pull of one more particle (Bogoliubov, Born, Green, Kirkwood and
+Yvon). A crowd here is a list of members, each a full state of all the particles with a chance.
+The left side is taken from the whole crowd, member by member, along the motion of all N
 particles; the right side from reduced distributions only. For polynomials `q` and cubic springs
 both sides are exact fractions, with no time step. Dropping the correlations of the extra
 particle closes the chain (Vlasov) and is wrong in a crowd that has them.
+
+Tried: 8 polynomials (4 of one particle, 4 of two) in 5 crowds of 3 to 5 particles, all with the
+cubic spring. Not tried: other forces, other polynomials, more than two particles in `who`.
 """
 
 from itertools import product as _product
@@ -361,6 +364,12 @@ def bbgky_equation(ensemble, q, who, force, mass_, alike):
     `who` and of `who` with one more particle. `alike` says that all particles are alike, and the
     one-more term is then taken once and counted `n - s` times. Exact for polynomials and
     springs, with no step in time.
+
+    Tried on 8 polynomials (v, x v, v^2 and 3 x - v^2 + 2 x^3 v of one particle; v0 v1, x0 v1,
+    x0 v0 x1 v1 and (v0 - v1)^2 of two) in 5 crowds with 188 cases: three independent particles,
+    three tied by a rule so that each pair is uniform, four and five whose places add to a fixed
+    total, and four alike ones; with the cubic spring only. The pair force must be equal and
+    opposite and depend on the places only.
     """
     _checked(ensemble, q, who, force, mass_)
     n = len(ensemble[0][1])
@@ -396,6 +405,12 @@ def mean_field_closure(ensemble, q, who, force, mass_, alike):
     The distribution of `who` with one more particle is the product of the two, so the rate needs
     only the distributions of `who` and of each particle alone: every particle feels the average
     of the others (Vlasov). Outside its range the closure is wrong: see `bbgky_equation`.
+
+    Tried on the same 8 polynomials as `bbgky_equation`: exact in the crowd of three independent
+    particles, where it is in range; wrong in the crowd of four whose places add to 4, which is
+    out of range; and in the crowd of three tied by a rule so that each pair is uniform it is in
+    range, and exact, for the 4 polynomials of one particle, and out of range, and wrong, for
+    the 4 of two. Only these crowds and the cubic spring.
     """
     _checked(ensemble, q, who, force, mass_)
     n = len(ensemble[0][1])
