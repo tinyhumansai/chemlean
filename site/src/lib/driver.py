@@ -13,12 +13,16 @@ from chemlean import checker
 from chemlean.evidence import Evidence
 
 FILENAME = "/programs/program.chem.py"
-MARKS = [field.name for field in fields(Evidence) if field.name != "claim"]
+# The paths of a claim that took cases are how it was shown, and nothing that it rests on.
+MARKS = [field.name for field in fields(Evidence) if field.name not in ("claim", "paths")]
 
 
 def _claim(kind, name, about="", evidence=None):
     rests = [mark for mark in MARKS if evidence is not None and getattr(evidence, mark)]
-    return {"kind": kind, "name": name, "about": about, "rests": rests}
+    found = {"kind": kind, "name": name, "about": about, "rests": rests}
+    if evidence is not None and evidence.paths:
+        found["paths"] = len(evidence.paths)
+    return found
 
 
 def check_program(source):

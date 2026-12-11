@@ -17,6 +17,8 @@ export type Outcome = {
       | "assumed"
       | "limits"
     )[]
+    /** How many paths it was shown on, if it took cases at an `if`. */
+    paths?: number
   }[]
   /** Steps of proofs that are still missing. Not each belongs to a claim in the list. `file` is empty for this program. */
   unproved: { line: number; claim: string; why: string; file: string }[]

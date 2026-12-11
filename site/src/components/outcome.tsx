@@ -64,7 +64,7 @@ export function Outcome({
       )}
       {claims.length > 0 && (
         <ul className="mt-4 space-y-1.5 text-[0.9375rem] leading-snug">
-          {claims.map(({ kind, name, rests }, i) => (
+          {claims.map(({ kind, name, rests, paths }, i) => (
             <li key={i} className="flex gap-2">
               {rests.includes("sorry") ? (
                 <CircleDashedIcon
@@ -82,6 +82,11 @@ export function Outcome({
                     {kind !== "assert" && `${kind} `}
                     <code className="font-mono text-[0.9em]">{name}</code>
                   </>
+                )}
+                {paths !== undefined && (
+                  <span className="opacity-70">
+                    , shown on each of {paths} paths
+                  </span>
                 )}
                 {rests.length > 0 && (
                   <span className="opacity-70">
