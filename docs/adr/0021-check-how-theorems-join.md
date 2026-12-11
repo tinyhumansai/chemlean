@@ -27,8 +27,7 @@ taken out. A long proof is most likely to be wrong in such a place.
 
 - One more rule has to be trusted. It adds no new way to show that something is true at a moment: it only says which
   moment a claim is about.
-- The eleven theorems above can be turned into joins one by one. Three of them were, as a test. This also wrote down
-  an assumption that the old text only had in words.
+- The eleven theorems above can be turned into joins one by one. Three of them were, as a test.
 
 ## What we decided against
 
