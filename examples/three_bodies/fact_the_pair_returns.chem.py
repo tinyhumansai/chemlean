@@ -49,7 +49,8 @@ In the middle of a step a distance of 1.009 d may be passed over, and rightly. O
   pair is in its turn, by `for_ever_parting.the_length_from_the_energy_passes_in_the_end`. So A can
   be taken as one number for all later moments. It has to be at least g / |h|, which
   `the_pair_stays_bound_by_g_over_A` gives.
-- That h and c here are those of the pair, with the push of `for_ever_parting`: |f| <= 2 G m3 A / L^3.
+- That h and c here are those of the pair, with the push of `for_ever_parting`:
+  |f| <= 2 G m3 A / L^3.
 - The three cases of the moment t, and that the run gets to that moment with errors below d / 2000
   (`settled_by_proof`, for enough bits).
 """
@@ -578,11 +579,11 @@ _delta = unknown("Delta", "m^4 s^-2", above=0)
 
 @theorem
 def a_pair_with_a_small_value_at_the_first_margin_is_below_the_second():
-    """If P(d) >= -Delta, P(r) >= 0 and r >= 1.002 d, then P(1.001 d) >= -Delta + g d^2 / (500000 A).
+    """If P(d) >= -Delta, P(r) >= 0, r >= 1.002 d: P(1.001 d) >= -Delta + g d^2 / (500000 A).
 
     The contrapositive says: if P(1.001 d) + Delta is below g d^2 / (500000 A), then r is below
     1.002 d. This is the case "N" of the file: the value at d1 = 1.001 d is small, so that the whole
-    orbit is nearer than d2 = 1.002 d, and the pair is within the margin of a hit now.
+    orbit is nearer than d2 = 1.002 d, and the pair is so near now that a step cannot pass over it.
 
     P opens down with 2 (-h) >= 2 g / A, so at d1, between d and r by at least d / 1000 on each
     side, it is above the chord by at least (2 g / A) (d / 1000)^2: that is the lemma above.
@@ -786,7 +787,7 @@ def z_falls_at_a_fixed_rate():
 
 @theorem
 def the_push_fades_enough():
-    """F = 2 G m3 A / L^3 has 4 F A^3 <= e, from L^3 e >= 8 G m3 A^4 on: one more named size of L."""
+    """F = 2 G m3 A / L^3 has 4 F A^3 <= e, from L^3 e >= 8 G m3 A^4 on: a named size of L."""
     far = unknown("L", "m", above=0)
     with given(far**3 * _least_p >= 8 * _third * _reach**4):
         return show(4 * (2 * _third * _reach / far**3) * _reach**3 <= _least_p)
@@ -832,8 +833,8 @@ def the_pair_comes_within_the_gap_in_a_time():
 def the_pair_comes_down_to_d2_in_a_time():
     """F: if P_s(d1) >= 3 mu / 4 for every s from t on, then r <= d2 = 1.002 d some time after t.
 
-    With q = d1 = 1.001 d, gap = d / 1000, e = 3 mu / 4 and kappa = e / (4 A^3). The time is at most
-    (z + S / gap) / kappa, with z as it is at t. **Joined by hand:** the `drop`, x, slope and P(q) of
+    With q = d1 = 1.001 d, gap = d / 1000, e = 3 mu / 4 and kappa = e / (4 A^3). The time is at
+    most (z + S / gap) / kappa, with z as it is at t. **Joined by hand:** the `drop`, x, slope and P(q) of
     one theorem are the formulas of that name in the others, and h < 0 and r <= A hold for ever.
     That r > q until the goal is met is so, as the goal is r <= q + gap.
     """
@@ -875,7 +876,7 @@ def a_step_that_is_passed_never_came_within_1003_thousandths():
 
 @theorem
 def a_late_moment_that_is_not_a_yes_has_a_hit_to_come():
-    """A: at a late moment t where the test does not say yes, r < 1.002 d now, or r <= 1.001 d later.
+    """A: at a late moment t where the test does not say yes, r < 1.002 d now, or r <= 1.002 d later.
 
     - The moment is late: L(t) >= L*, `from_a_named_size_of_L_every_smallness_holds`.
     - Not yes: P_t(d) >= -Delta_t. By `the_value_at_d_is_at_least_minus_c_squared`, B above covers
@@ -887,7 +888,8 @@ def a_late_moment_that_is_not_a_yes_has_a_hit_to_come():
 
     **Joined by hand:** the case split, the values of Delta_t and Theta from k_h and k_c, x = d1 in
     `the_value_at_x_moves_little_later` (that lemma is for x between 0 and 2 d), and that a
-    moment at which the pair is at r < 1.002 d is a hit for `settled_by`.
+    step with such a moment in it is not passed (`a_step_that_is_passed_never_came_within_1003_
+    thousandths`), so that `settled_by` says A.
     """
     return (
         the_roots_are_real()
@@ -897,6 +899,7 @@ def a_late_moment_that_is_not_a_yes_has_a_hit_to_come():
         and a_pair_with_a_small_value_at_the_first_margin_is_below_the_second()
         and from_a_named_size_of_L_every_smallness_holds()
         and the_pair_comes_down_to_d2_in_a_time()
+        and a_step_that_is_passed_never_came_within_1003_thousandths()
     )
 
 
