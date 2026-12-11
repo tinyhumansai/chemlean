@@ -93,6 +93,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from chemlean import *
+from chemlean.library import check_once
 
 _HERE = Path(__file__).resolve().parent
 _rests = use("what_staying_rests_on")
@@ -100,7 +101,8 @@ _left = use("fact_what_is_left")
 _mirrors = use("tree_mirrors")
 _shapes = use("tree_shapes_that_stay")
 _fence = use("for_ever_fence_named")
-_tree = _rests._tree
+use("the_tree")  # Checked once by `what_staying_rests_on` too, and kept.
+_tree = SimpleNamespace(**check_once(_HERE / "the_tree.chem.py").names)
 
 _joule = "kg m^2 s^-2"
 _pull_unit = "kg m^3 s^-2"
