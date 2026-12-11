@@ -85,6 +85,7 @@ _hill_bound = 4 * _strength**2 * _pairs_sum**3 / _all  # f <= this at a tie
 
 _a, _b, _s, _far = unknown("d12", "m"), unknown("d13", "m"), unknown("d23", "m"), unknown("L", "m")
 _p, _q = _pairs_sum, _strength
+_kept = unknown("-2 E c^2", "kg^3 m^6 s^-4")
 
 import time
 def _t(label, f):
