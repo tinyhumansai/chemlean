@@ -47,22 +47,41 @@ need not be alike, and nothing has to be lined up.
 | Any energy, and one leaves two that are bound, with speed to spare | Yes. |
 | Energy of 0 or below, and none of these | Only if `stay` finds it. **Whether any method can is open.** |
 
-That theorem is **not finished**. It rests on facts that the prover was not shown, such as that someone always leaves
-above zero energy (Chazy 1922; Marchal and Saari 1976). Others are arguments in words. To list them all:
+That theorem is **not finished**. Five steps are not shown, and each is a `sorry`:
+
+| Step | What it is |
+| --- | --- |
+| A series of paths that settles has a path as its limit | Textbook, about limits. |
+| A number that never rises, and has a floor, settles | Textbook, about limits. |
+| Above zero energy, each body tends to a steady speed | Textbook (Chazy 1922; Marchal and Saari 1976). |
+| At zero energy, if no one leaves with speed to spare, all three part | Textbook, from the same. |
+| Energy of 0 or below: do they stay together for ever? | **Open.** Nobody knows. |
+
+We have not read the originals of the two about energy, only papers that quote them. Besides these five, many theorems
+are joined by reading, as "What to trust" below says. Each file lists its own joins. To list the steps:
 
 ```sh
 uv run chemlean --sorries examples/three_bodies/general_theorem.chem.py
 ```
 
-The `fact_*` files show as much of the textbook facts as the prover can say. It has no word for a limit yet.
+The `fact_*` files show as much of the textbook facts as the prover can say. It has no word for a limit yet. One of them
+needs none: [`fact_the_pair_returns.chem.py`](fact_the_pair_returns.chem.py) shows that once one body has left, it is
+always found out whether the other two ever hit.
 
 On 2026-12-11, [`any_start_map.py`](any_start_map.py) asked about 2,000 starts drawn at random, with hits at 1/1000 m,
 no time given, and five minutes for each. It settled 1,805 for ever: 1,156 *leaves*, 423 *hit*, and 226 *part*. All 663
 with energy above 0 are among them. The other 195 have energy below 0.
 [`tree_what_is_left.chem.py`](tree_what_is_left.chem.py) sends those down a tree of questions. For 176 of them the three
 are at about the same distance from each other at the start. Many need only more time.
-[With two hours each](data/any_start_longer.csv), 67 of them were settled so far (47 *leaves*, 20 *hit*), 32 were not, and 96
+[With two hours each](data/any_start_longer.csv), 96 of them were settled so far (67 *leaves*, 29 *hit*), 42 were not, and 57
 had not ended when this was written.
+
+**Can those that are left stay together for ever?** [`what_staying_needs.chem.py`](what_staying_needs.chem.py) shows
+what every start that stays must do, such as have room enough for its energy and its spin.
+[`what_staying_rests_on.chem.py`](what_staying_rests_on.chem.py) lists the known reasons to stay, and rules two
+kinds of them out for starts with no symmetry (one step of each is in words). What is left is one number. If no two hit,
+the three stay exactly if the far body turns back on each long trip, and the pair that it left keeps back a fixed share of
+the energy each time. Nobody knows how to show that for every trip. None of the 195 has an exact symmetry now.
 
 ## A yes or a no for every start
 
