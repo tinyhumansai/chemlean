@@ -128,6 +128,15 @@ class _Most:
 _NONE, _ONE = _Most(0), _Most(1)
 
 
+def _nearest(top, bottom):
+    """The whole number nearest to top / bottom, so off by half a unit at most. `bottom` is above 0.
+
+    Rounding down would turn the smallest number below 0 into -1. Here it has to become 0: a long
+    step multiplies what is left of a velocity, and -1 would look like a number that counts.
+    """
+    return (2 * top + bottom) // (2 * bottom)
+
+
 def _ratio(top, bottom):
     """A bound on top / bottom, for whole numbers above 0."""
     shift = _ROOM + 2 + max(bottom.bit_length() - top.bit_length(), 0)
@@ -604,8 +613,8 @@ class _Run:
                 )
                 found = []
                 for change, speed, pair in zip(changes, speeds, pairs[:2], strict=True):
-                    v = change * top // (bottom * (k + 1))
-                    x = v * step // ((k + 2) << down)
+                    v = _nearest(change * top, bottom * (k + 1))
+                    x = _nearest(v * step, (k + 2) << down)
                     speed[d].append(v)
                     pair.arrow[d].append(x)
                     found.append(x)

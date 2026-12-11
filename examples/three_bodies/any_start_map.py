@@ -12,11 +12,12 @@ number is drawn. A start has
 G is 1, so a body takes a time of about 1 to fall to the others. All numbers are exact fractions,
 and `--seed` gives the same starts again. Run it from the root of the repository:
 
-    nice -n 10 uv run python examples/three_bodies/any_start_map.py --starts 1000 --time 50
+    nice -n 10 uv run python examples/three_bodies/any_start_map.py --starts 2000 --processes 40
 
-It counts the answers, and finds the places at that time to 1e-6 m as well. Rows go to
-`data/any_start.csv`. A start that takes longer than `--seconds` is counted as late, and its row
-has its number, which with the seed gives the start again.
+Without `--time` each start is followed until its answer is for ever, or until `--seconds` are over.
+With it, the answer is for that time, and the places then are found to 1e-6 m as well. Rows go to
+`data/any_start.csv`. A start that takes longer than `--seconds` is counted as late. Its row has
+its number, which with the seed gives the start again.
 """
 
 import argparse
@@ -42,6 +43,7 @@ def load():
     """Load `any_start` and what it needs, without the theorems, which their own files show."""
     settled_map.load()
     settled_map._load("tree_shapes_that_stay", "\n@theorem")
+    settled_map._load("for_ever_parting", "# --- 1. All three")
     LOADED["any"] = SimpleNamespace(**settled_map._load("any_start", settled_map.CUT).names)
 
 
@@ -78,18 +80,31 @@ def job(args):
     seed, number, span, size, seconds = args
     signal.signal(signal.SIGALRM, _alarm)
     rows = draw(seed, number)
-    row = {"number": number, "directions": len(rows[0][1]), "answer": "", "time": "", "steps": ""}
-    row |= {"bits": "", "then": "", "seconds": "", "places": "", "seconds for places": ""}
-    for kind in ("answer", "places"):
+    row = {"number": number, "directions": len(rows[0][1]), "energy": "", "answer": ""}
+    row |= {
+        "final": "",
+        "time": "",
+        "steps": "",
+        "bits": "",
+        "then": "",
+        "seconds": "",
+        "places": "",
+        "seconds for places": "",
+    }
+    sign = LOADED["any"]._tree.start(rows).energy_sign
+    row["energy"] = {-1: "below 0", 0: "0", 1: "above 0"}[sign]
+    for kind in ("answer", "places") if span else ("answer",):
         began = time.time()
         signal.alarm(seconds)
         try:
             if kind == "answer":
-                got = LOADED["any"].what_happens_to(rows, span, size)
-                row.update(answer=got.kind, steps=got.steps, bits=got.bits, then=got.then)
+                got = LOADED["any"].what_happens_to(rows, size, span)
+                row.update(
+                    answer=got.kind, final=got.final, steps=got.steps, bits=got.bits, then=got.then
+                )
                 row["time"] = "" if got.time is None else f"{float(got.time.value):.6g}"
             else:
-                state = LOADED["any"].places_at(rows, span, size, Fraction(1, 10**6))
+                state = LOADED["any"].places_at(rows, size, span, Fraction(1, 10**6))
                 row["places"] = "hit" if state.pair else "found"
         except Late:
             row[kind] = "late"
@@ -106,7 +121,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--starts", type=int, default=1000)
     parser.add_argument("--seed", default="litmas")
-    parser.add_argument("--time", default="50", help="the time, in s")
+    parser.add_argument("--time", help="the time, in s, or no limit on it")
     parser.add_argument("--size", default="1/1000", help="how near is a hit, in m")
     parser.add_argument("--seconds", type=int, default=300, help="longest time for one start")
     parser.add_argument("--table", type=Path, default=TABLE, help="where the rows go")
@@ -123,7 +138,10 @@ def main():
         table.writeheader()
         table.writerows(rows)
     print(f"{len(rows)} starts, seed {given.seed}, T = {given.time} s, size {given.size} m")
-    for column in ("answer", "places"):
+    for sign in ("above 0", "0", "below 0"):
+        mine = Counter((r["answer"], r["final"]) for r in rows if r["energy"] == sign)
+        print(f"energy {sign}: {dict(mine.most_common())}")
+    for column in ("answer", "places") if given.time else ("answer",):
         print(f"{column}: {dict(Counter(r[column] for r in rows).most_common())}")
         spent = sorted(r["seconds" if column == "answer" else "seconds for places"] for r in rows)
         print(f"  seconds: middle {spent[len(spent) // 2]}, longest {spent[-1]}")
