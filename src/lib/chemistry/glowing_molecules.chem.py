@@ -568,7 +568,11 @@ def vavilov_yield_does_not_depend_on_the_starting_state():
 
 @theorem
 def pyrene_steps_down_a_million_times_quicker_than_it_glows():
-    """Measured: S2 lasts 85 fs, S1 354 ns. The step is 4.2e6 times quicker than all S1 does."""
+    """Measured: S2 lasts 85 fs, S1 354 ns. The step is 4.2e6 times quicker than all S1 does.
+
+    This compares speeds only. Pyrene is itself reported to glow weakly from S2 (the cited paper is
+    about that), and no S2 glow rate was found, so it does not test `kasha_rule`.
+    """
     step, glow = 1 / pyrene_s2_life, 1 / pyrene_s1_life
     ratio = step / glow
     left_s2 = _kinetics.left_first_order(_one, step, quantity("1 ps"))
@@ -585,7 +589,7 @@ def pyrene_steps_down_a_million_times_quicker_than_it_glows():
 
 @theorem
 def benzazulene_glows_from_its_second_state_against_kasha():
-    """Measured S2 rates give the measured S2 yield, and S1 glows too little for Kasha to hold."""
+    """Measured S2 rates give the measured S2 yield, and S1 yield is below 3e-7, outside Kasha's range."""
     rungs = _benzazulene()
     from_rates = benzazulene_s2_glow / (benzazulene_s2_glow + benzazulene_s2_other)
     return (
@@ -601,7 +605,8 @@ def benzazulene_breaks_vavilov_by_a_factor_of_a_thousand():
     """Lifting to S2 gives over 1000 times the glow that lifting to S1 does, from the same rates.
 
     Its S2 empties 780 (+- 240) times slower than pyrene's, at 1.5e10 against 1.2e13 per second.
-    Sources give the wider gap below its S2 as the reason; the gap is not tested here.
+    The S1 yield is only known to be below 3e-7, and each claim here holds for any smaller one.
+    The reason (a wide gap below S2) is not tested here.
     """
     rungs = _benzazulene()
     slower = (1 / pyrene_s2_life) / benzazulene_s2_other
