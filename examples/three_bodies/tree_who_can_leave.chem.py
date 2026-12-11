@@ -20,8 +20,10 @@ three away from the shapes where it is small, for ever.
           so only the closest pair can ever collide, and it stays within
           G P / (-E) of each other                                                 NO for two bodies
           does the body outside the closest pair leave?                            OPEN
-     no:  nothing is said. Starts with a no may still be stable, with a sharp
-          number in place of 4 G^2 P^3 / M                                         OPEN
+     no:  the same holds if K is above (G^2 / M) (S + C / 2)^2 (S + 4 C) for the
+          two pairs that are not the closest. C is the weight m_i m_j of that
+          pair, and S that of the other two                                        shown, by hand
+          no to that too: the closest pair may change                              OPEN
 6.2  Does energy stop a given body from leaving, if there is no Hill test?
      E alone: no. A pair can bind as tightly as it likes, if it has little spin    shown (floor)
      E and the spin s of the pair: E < -(G m1 m2)^2 mu / (2 s^2) stops the third   shown, but the
@@ -30,10 +32,9 @@ three away from the shapes where it is small, for ever.
 
 **What is a NO to question 6, and what is not.** 6.1 gives a no for two of the three bodies, and
 6.2 a no for one body if its pair keeps a spin. Neither is a no to question 6, which still asks
-about the third body, and about starts that do not pass the test. The test is rough: it is
-about 3 times too high for three equal masses (36 against 12.5, which a hand calculation gives at
-the collinear shape; that is not shown here). Its number is an exact upper bound for the greatest
-U^2 I at the gate where the closest pair changes.
+about the third body, and about starts that do not pass the test. The first test is rough.
+For three equal masses K has to be above 36. `the_sharp_test_keeps_the_closest_pair` lowers it to
+12.5, the greatest U^2 I at which the closest pair can change.
 
 **How the theorems join.** The machine checks each theorem, and not that one is about what the next
 one uses. So here are the names that match.
@@ -527,6 +528,104 @@ def a_wide_start_passes_the_test_and_a_close_one_does_not():
     )
 
 
+# --- 6.1 again, with the greatest U^2 I that a change of the closest pair allows. ---
+
+
+@theorem
+def a_tie_has_a_shape_number_of_this_form():
+    """With two distances m and the widest x m, U^2 (M I) = G^2 (S + C / x)^2 (S + C x^2).
+
+    C is the weight m_i m_j of the widest pair, and S the sum of the other two. m is gone, as U^2 I
+    is a number of the shape alone.
+    """
+    g, rest, other = (unknown(n, above=0) for n in ("G", "S", "C"))
+    near, ratio = unknown("m", above=0), unknown("x", above=0)
+    stored = g * (rest / near + other / (ratio * near))
+    size = rest * near**2 + other * (ratio * near) ** 2
+    return show(stored**2 * size == g**2 * (rest + other / ratio) ** 2 * (rest + other * ratio**2))
+
+
+@theorem
+def a_tie_is_worst_when_the_widest_is_twice_the_others():
+    """(S + C / x)^2 (S + C x^2) <= (S + C / 2)^2 (S + 4 C) for every x from 1 to 2.
+
+    Times x^2, the right side less the left one is S C (2 - x) (S x (x^2 + 2 x - 1) + C (2 x^2 - x /
+    4 - 1 / 2)), and no factor is below 0 for x from 1 to 2. The triangle allows no more than 2.
+    """
+    rest, other = unknown("S", above=0), unknown("C", above=0)
+    x = unknown("x", above=0)
+    with given(x >= 1, x <= 2):
+        one = x**2 + 2 * x - 1 >= 0
+        show(one, using=[x - 1])
+        two = 2 * x**2 - x / 4 - exact("1/2") >= 0
+        show(two, using=[x - 1])
+        first = x * (x**2 + 2 * x - 1)
+        second = 2 * x**2 - x / 4 - exact("1/2")
+        parts = rest * first + other * second
+        good = parts >= 0
+        show(good, using=[one, two, rest * x * (x**2 + 2 * x - 1) >= 0, other * second >= 0])
+        most = (rest + other / 2) ** 2 * (rest + 4 * other)
+        least = (rest * x + other) ** 2 * (rest + other * x**2)
+        same = most * x**2 - least == rest * other * (2 - x) * parts
+        show(same)
+        less = least <= most * x**2
+        show(less, using=[same, rest * other * (2 - x) * parts >= 0, good])
+        as_drawn = (rest + other / x) ** 2 * (rest + other * x**2) * x**2 == least
+        show(as_drawn)
+        return show((rest + other / x) ** 2 * (rest + other * x**2) <= most, using=[less, as_drawn])
+
+
+@theorem
+def the_sharp_number_is_never_above_the_rough_one():
+    """(S + C / 2)^2 (S + 4 C) < 4 (S + C)^3, so every start that passes 4 G^2 P^3 / M passes it."""
+    rest, other = unknown("S", above=0), unknown("C", above=0)
+    return show((rest + other / 2) ** 2 * (rest + 4 * other) < 4 * (rest + other) ** 3)
+
+
+@theorem
+def the_sharp_test_keeps_the_closest_pair():
+    """If K M > G^2 (S + C / 2)^2 (S + 4 C) for both pairs but the closest, it stays the closest.
+
+    C is the weight m_i m_j of such a pair, and S the sum of the other two weights. This is the
+    condition of Hill stability, and the number is that of three on a line with the last pair twice
+    as wide. For three equal masses K has to be above 12.5 and not 36.
+
+    **By hand**, as in `the_closest_pair_is_the_same_for_ever`: if the closest pair changed, there
+    would be a first time at which it ties with another pair, both at a distance m > 0. The widest
+    is then a pair C that is not the closest of the start, at x m, with x from 1 to 2 by the
+    triangle. By `a_tie_has_a_shape_number_of_this_form` and
+    `a_tie_is_worst_when_the_widest_is_twice_the_others`, M U^2 I is at most the number above for
+    this C, and so below K M. But U^2 I >= K at every time, by
+    `the_stored_energy_squared_times_the_size_is_at_least_K`. So there is no such time. m is above 0
+    as K > 0 needs a spin, and with a spin the three never meet at one point (Sundman, 1909), which
+    is `a_triple_collision_is_not_needed_here`.
+    """
+    return (
+        the_energy_stays_the_same()
+        and the_spin_stays()
+        and the_stored_energy_squared_times_the_size_is_at_least_K()
+        and the_triangle_holds_for_the_distances()
+        and a_tie_has_a_shape_number_of_this_form()
+        and a_tie_is_worst_when_the_widest_is_twice_the_others()
+        and a_start_passes_the_sharp_test_only()
+        and the_other_two_never_leave_and_never_collide()
+        and the_closest_pair_stays_within_G_P_over_minus_E()
+        and a_triple_collision_is_not_needed_here()
+    )
+
+
+def sharp_number(rest, other):
+    """(S + C / 2)^2 (S + 4 C), for G = 1. K M has to be above it."""
+    return (rest + exact(other) / 2) ** 2 * (rest + 4 * other)
+
+
+@theorem
+def a_start_passes_the_sharp_test_only():
+    """Masses 1 and G = 1, with the third at 15 in place of 40 or 10: K is between 12.5 and 36."""
+    kept, rough, shape = _hill_numbers(1, 15, exact("1/2"), exact("1/4"))
+    return sharp_number(2, 1) / 3 == exact("25/2") and exact("25/2") < kept < rough and kept < shape
+
+
 # --- 6.2: what energy alone, and energy with the spin of the pair, can say. ---
 
 
@@ -616,16 +715,6 @@ def the_third_body_is_still_open():
 
 
 @theorem
-def the_test_with_the_sharp_number_is_open():
-    """6.1, no: K M <= 4 G^2 P^3. Hill stability may still hold, with a sharper number."""
-    return sorry(
-        "open: the largest value of U^2 I at a shape where the two smallest distances are equal "
-        "(and the third is between that distance and twice it), for any masses. It is at most "
-        "4 G^2 P^3 / M here. The sharp number would pass starts that this one does not"
-    )
-
-
-@theorem
 def a_triple_collision_is_not_needed_here():
     """Collisions of two bodies are covered above: only the closest pair can collide."""
     return sorry(
@@ -656,7 +745,8 @@ def question_6_is_split_into_what_is_a_no_and_what_is_open():
     return (
         two_of_the_three_never_leave_when_the_test_is_passed()
         and the_third_body_is_still_open()
-        and the_test_with_the_sharp_number_is_open()
+        and the_sharp_test_keeps_the_closest_pair()
+        and the_sharp_number_is_never_above_the_rough_one()
         and a_triple_collision_is_not_needed_here()
         and energy_with_the_spin_of_the_pair_is_open_for_the_pair_spin()
     )

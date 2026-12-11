@@ -30,9 +30,10 @@ earlier ones.
 steps of `fate` counted by its own step length), both tests were tried at every accepted step on the
 loner. The new test never said yes later, and it named the same body in all 207. It said yes after
 0.66 of the steps in the middle (0.36 to 0.97): 263 steps sooner in the middle, 153 to 1,716. Within
-500 steps it settles 97 starts and `least_speed` 36; within 1,000, 127 and 107; within 2,000, 149 and
-145. After its yes, 42 of the starts were followed for 1,500 more steps: R' stayed above w and r
-below A every time. That is rounded arithmetic, so it proves nothing. This program shows none of it.
+500 steps it settles 97 starts and `least_speed` 36; within 1,000, 127 and 107; within 2,000, 149
+and 145. After its yes, 42 of the starts were followed for 1,500 more steps: R' stayed above w and
+r below A every time. That is rounded arithmetic, so it proves nothing. This program shows none
+of it.
 
 **Not shown here.** Two more ideas, each a `sorry` with its statement: the pull of each of the pair
 on its own, and the spin of the pair.
@@ -206,13 +207,11 @@ def the_old_test_says_yes_only_where_the_new_one_does():
     So every yes of `least_speed` is a yes of `leaves_sooner`. It may say it with another A, as it
     tries more of them, and so with another w. That `w` is shown to last by `the_sooner_tests_last`.
     """
-    with given(
-        _room > 0,
-        _outer > 0,
-        _reach > 0,
-        _share * _least**2 / 2 - _outer / _room - _energy > _inner / _reach,
-    ):
-        return show(_share * _least**2 / 2 - _energy > _inner / _reach, using=[_outer / _room > 0])
+    with given(_room > 0, _outer > 0, _reach > 0):  # noqa: SIM117 (the next one divides by R - A)
+        with given(_share * _least**2 / 2 - _outer / _room - _energy > _inner / _reach):
+            return show(
+                _share * _least**2 / 2 - _energy > _inner / _reach, using=[_outer / _room > 0]
+            )
 
 
 @theorem
