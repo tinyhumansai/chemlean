@@ -90,10 +90,15 @@ def pressure_drag(density, speed, circulation, shape, incidence):
 
 
 def _resolved(density, speed, circulation, shape, incidence):
-    """The circle clears both foci by a tenth of its radius, so that the tail is not too thin."""
+    """The circle clears both foci by a tenth of its radius, and the circulation is at least a tenth of the speed times the radius.
+
+    The first keeps the tail from getting too thin for panels. The second keeps the lift well above
+    what a sum over panels gets wrong even with no circulation.
+    """
     a, c = shape.radius, shape.focus
     x, y = shape.centre
-    return all((c * s - x) ** 2 + y**2 < (9 * a / 10) ** 2 for s in (1, -1))
+    clear = all((c * s - x) ** 2 + y**2 < (9 * a / 10) ** 2 for s in (1, -1))
+    return clear and 10 * abs(circulation) >= speed * a
 
 
 _shapes = [

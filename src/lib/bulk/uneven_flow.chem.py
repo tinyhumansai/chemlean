@@ -48,14 +48,16 @@ def _directions(bands, /):
 
     The sphere is cut into rings that are equally wide in t = tan(theta / 2), which is a ratio of
     whole numbers for each ring, so no root is needed. Each ring has four points, a quarter turn
-    apart, and a mirror ring below.
+    apart, and a mirror ring below. Rings in the middle of a step count 2/3 and rings on the edges
+    of steps 1/3, which is Simpson's rule: its error falls by 16 when the steps are halved.
     """
+    rings = [(exact(f"{2 * k + 1}/{2 * bands}"), exact("2/3")) for k in range(bands)]
+    rings += [(exact(f"{j}/{bands}"), exact("1/3") * (1 if j < bands else exact("1/2"))) for j in range(1, bands + 1)]
     points = []
-    for k in range(bands):
-        t = exact(f"{2 * k + 1}/{2 * bands}")
+    for t, count in rings:
         wide = 1 + t * t
         up, out = (1 - t * t) / wide, 2 * t / wide
-        share = t / wide**2  # the area of the ring, up to a factor that is the same for all
+        share = count * t / wide**2  # the area of the ring, up to a factor that all rings share
         for side in (up, -up):
             for direction in ((out, 0, side), (0, out, side), (-out, 0, side), (0, -out, side)):
                 points.append((direction, share))
@@ -63,10 +65,10 @@ def _directions(bands, /):
     return tuple((direction, share / total) for direction, share in points)
 
 
-def surface_average(flow, centre, radius, bands=80):
+def surface_average(flow, centre, radius, bands=10):
     """The average of a flow over the surface of a ball, from the flow alone.
 
-    `flow(x, y, z)` gives the three parts of the speed. The ball is cut into `8 * bands` pieces of
+    `flow(x, y, z)` gives the three parts of the speed. The ball is cut into `16 * bands` pieces of
     different size, and the flow at each piece is weighted by its area. Nothing of Faxen is used.
     """
     seen = [
@@ -76,7 +78,7 @@ def surface_average(flow, centre, radius, bands=80):
     return tuple(_plus(share * u[i] for share, u in seen) for i in range(3))
 
 
-def spin_from_surface(flow, centre, radius, bands=80):
+def spin_from_surface(flow, centre, radius, bands=10):
     """The spin that a ball gets from the flow, found from the surface alone.
 
     A flow that turns like a solid with spin w moves a point at the direction n from the centre at
