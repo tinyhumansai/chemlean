@@ -605,10 +605,12 @@ def the_jumps_hold_for_every_strength_and_gas():
 def a_strong_shock_is_the_front_of_a_blast():
     """The pressure jump is that of the blast front, less the pressure of the air ahead.
 
-    A front of 5 km/s in air at 100 kPa (Mach 15) has behind it 2 / (g + 1) of the density times
-    the speed squared in `blast_waves`. Here the jump is worked out from the pressure ahead, so
-    the two differ by the share 1 / M^2 and by nothing else. The density ratio stays below the
-    limit (g + 1) / (g - 1) of the strong shock, as the blast has it.
+    A front of 12.5 km/s (1250 m in 0.1 s) in air at 100 kPa and 1.25 kg/m^3 is at Mach 37. Behind
+    it `blast_waves` has 2 / (g + 1) of the density times the speed squared. Here the jump is worked
+    out from the pressure ahead, so the two differ by the share 1 / M^2 and by nothing else. The
+    density ratio stays below the limit (g + 1) / (g - 1) of the strong shock, as the blast has it.
+    This is the jump across the front, seen from the front, for steady flow through it. How a moving
+    blast reflects from the ground is not claimed.
     """
     density, pressure = quantity("1.25 kg m^-3"), quantity("100 kPa")
     speed = _blast_waves.front_speed(quantity("1250 m"), quantity("0.1 s"))
