@@ -1,0 +1,279 @@
+"""Water seeping through sand: Darcy's law, and Kozeny and Carman's guess at the permeability.
+
+Darcy found in 1856, by pouring water through sand filters in Dijon, that the flow is proportional to
+the push and inversely proportional to the length of the sand. With a pressure gradient and a
+viscosity it reads: flux = permeability / viscosity * gradient. Permeability depends on the sand alone.
+Raw physics here is a bundle of narrow pipes, each one obeying Hagen and Poiseuille in `viscous_flow`.
+Kozeny's guess says what the permeability of such a bundle is from how much room and how much wall it has.
+"""
+
+from chemlean import *
+
+_viscous = use("viscous_flow")
+_fluids = use("fluids")
+_gravity = use("constants").standard_gravity
+
+_WATER_10C = "Wikipedia, Water (data page), Liquid physical properties"
+_VISCOSITY = measured("1.3077(5) mPa s", _WATER_10C)
+_DENSITY = measured("0.9997026(5) g/cm^3", _WATER_10C)
+_DAY = quantity("1 day")
+
+
+def darcy_flux(permeability, viscosity, gradient):
+    """The volume per time and area that crosses sand. `gradient` is pressure per length."""
+    return permeability / viscosity * gradient
+
+
+def _creeping(flux, permeability, viscosity, density, grain, gradient):
+    """The Reynolds number of the grains is below 1, which is where flow between them is smooth.
+
+    It is the density times the flux times the grain width over the viscosity. Above about 1 the
+    water swirls in the pores and the flow no longer grows evenly with the push (Firdaouss, Guermond
+    and Le Quere, J. Fluid Mech. 343, 331, 1997, for Stokes flow in a porous medium).
+    """
+    if grain <= quantity("0 m"):
+        raise ChemError("the grains need a width above zero to count a Reynolds number")
+    return _fluids.reynolds(density, flux, grain, viscosity) < 1
+
+
+@law(when=_creeping)
+def darcy(flux, permeability, viscosity, density, grain, gradient):
+    """The flux is the permeability over the viscosity times the pressure gradient.
+
+    Approximate: to 10% for a grain Reynolds number below 1. Hazen's sand (0.75 mm grains) was 7% below
+    the straight line at 1, and grew 14% further below it by 1.4.
+    """
+    return abs(flux / darcy_flux(permeability, viscosity, gradient) - 1) < exact("0.1")
+
+
+def _open(permeability, porosity, grain):
+    """The pores are open: the share of the volume that is empty is above 0 and below 1."""
+    return 0 < porosity < 1
+
+
+@law(when=_open)
+def kozeny_carman(permeability, porosity, grain):
+    """Packed equal spheres have a permeability of d^2 p^3 / (180 (1 - p)^2), for porosity p.
+
+    Approximate: to a factor of 2. Kozeny and Carman model the gaps as curved pipes (Carman, 1937).
+    One measured pack of glass beads, at porosity 0.38, lay 23% under it, and 0.38 itself was only
+    known to 0.04, which moves the guess from 5e-4 to 12e-4 times the squared grain width.
+    """
+    guess = grain**2 * porosity**3 / (180 * (1 - porosity) ** 2)
+    return guess / 2 < permeability < 2 * guess
+
+
+def _bundle(radii, area, length, drop, viscosity):
+    if not radii or length <= 0 * length or area <= 0 * area:
+        raise ChemError("a bundle needs pipes, a length above zero and an area above zero")
+    if pi * sum(r**2 for r in radii) >= area:
+        raise ChemError("the pipes do not fit into that area: widen it or take narrower pipes")
+
+
+def pour_through_pipes(radii, area, length, drop, viscosity):
+    """Send water down straight pipes side by side, and add up what each one carries.
+
+    Every pipe has its own radius, and the pressure `drop` is over `length`. The total volume per time
+    is divided by the `area` of the block. It uses Hagen and Poiseuille's law, and nothing of Darcy.
+    """
+    _bundle(radii, area, length, drop, viscosity)
+    return sum(_viscous.pipe_flow(r, drop / length, viscosity) for r in radii) / area
+
+
+def bundle_permeability(radii, area):
+    """Kozeny's guess for pipes of different widths: porosity / (2 S^2), from room and wall.
+
+    S is the wall of the pores per volume of the pores. A round pipe has 2 / r, and so a bundle of
+    equal pipes gets porosity * r^2 / 8.
+    """
+    porosity = pi * sum(r**2 for r in radii) / area
+    wall_per_room = 2 * sum(radii) / sum(r**2 for r in radii)
+    return porosity / (2 * wall_per_room**2)
+
+
+def _alike(radii, area, length, drop, viscosity):
+    """The widest pipe is at most half as wide again as the narrowest, and they fit in the area."""
+    return 2 * max(radii) <= 3 * min(radii) and pi * sum(r**2 for r in radii) < area
+
+
+@reduction(
+    of=pour_through_pipes,
+    when=_alike,
+    tried=[
+        (
+            tuple(quantity(f"{w} um") for w in widths),
+            quantity("1 mm^2"),
+            quantity("1 cm"),
+            quantity("100 Pa"),
+            quantity("1 mPa s"),
+        )
+        for widths in [(50, 50, 50), (40, 50, 60, 45), (40, 60, 40, 60, 40, 60), (45, 50, 55, 60)]
+    ],
+    within=exact("0.01"),
+)
+def bundle_flux(radii, area, length, drop, viscosity):
+    """Darcy's law, with the permeability that Kozeny's guess gives, replaces the sum over pipes.
+
+    Approximate: the guess is lower than the sum, because wide pipes carry more than their share of
+    wall suggests. For pipes at most half as wide again as the narrowest it is under 1% lower.
+    """
+    _bundle(radii, area, length, drop, viscosity)
+    return darcy_flux(bundle_permeability(radii, area), viscosity, drop / length)
+
+
+_SAND_AND_HEAD = "Hazen's sand III (0.75 mm grains) in Firdaouss, Guermond and Le Quere, J. Fluid Mech. 343, 331 (1997), Table 2"
+_GRAIN = quantity("0.75 mm")
+# The slope of the water level per length (alpha) and the speed, in m/day, that Hazen's sand gave.
+# Speeds are given in whole m/day, so each is taken to be off by up to 0.6 m/day. The table does not
+# give the water's temperature; 10 C is taken, and then the largest Reynolds number of the
+# table, 9.0 for 1310 m/day, is found again to 3%.
+_HAZEN = [
+    (exact("0.0005"), measured("20.0(2) m", _SAND_AND_HEAD) / _DAY),
+    (exact("0.001"), measured("41.0(2) m", _SAND_AND_HEAD) / _DAY),
+    (exact("0.002"), measured("78.0(2) m", _SAND_AND_HEAD) / _DAY),
+    (exact("0.004"), measured("150.0(2) m", _SAND_AND_HEAD) / _DAY),
+    (exact("0.006"), measured("207.0(2) m", _SAND_AND_HEAD) / _DAY),
+    (exact("0.01"), measured("300.0(2) m", _SAND_AND_HEAD) / _DAY),
+]
+
+
+def _hazen_case(index, permeability):
+    slope, speed = _HAZEN[index]
+    gradient = _DENSITY * _gravity * slope
+    return (speed, permeability, _VISCOSITY, _DENSITY, _GRAIN, gradient)
+
+
+_SLOWEST = _HAZEN[0][1] * _VISCOSITY / (_DENSITY * _gravity * _HAZEN[0][0])
+
+
+@theorem
+def sand_is_proportional_when_the_water_creeps():
+    """Hazen's sand, with the permeability of its slowest run, gives the next three runs to 7%."""
+    return all(darcy(*_hazen_case(i, _SLOWEST)) for i in (1, 2, 3))
+
+
+@theorem
+def sand_falls_below_the_line_when_the_water_swirls():
+    """From a grain Reynolds number of about 1.4 the sand passes less than Darcy says, by over 10%."""
+    far = [_hazen_case(i, _SLOWEST) for i in (4, 5)]
+    return all(not darcy.applies(*c) for c in far) and all(
+        abs(c[0] / darcy_flux(c[1], c[2], c[5]) - 1) > exact("0.1") for c in far
+    )
+
+
+@theorem
+def a_wrong_permeability_is_refused_by_darcy():
+    """Twice the permeability, or half, gives a false law in the range."""
+    return not darcy(*_hazen_case(1, 2 * _SLOWEST)) and not darcy(*_hazen_case(1, _SLOWEST / 2))
+
+
+@theorem
+def grains_need_a_width():
+    case = list(_hazen_case(1, _SLOWEST))
+    case[4] = quantity("0 m")
+    try:
+        darcy.applies(*case)
+    except ChemError as err:
+        return "width" in str(err)
+    return False
+
+
+_RUNS = [
+    (
+        measured("3.60(1) L/min", "Darcy 1856, in Firdaouss et al. 1997, Table 1"),
+        measured("1.11(1) m", "same"),
+    ),
+    (measured("7.65(1) L/min", "same"), measured("2.36(1) m", "same")),
+    (measured("29.40(1) L/min", "same"), measured("10.89(1) m", "same")),
+]
+
+
+@theorem
+def darcys_own_first_runs_are_in_proportion_and_the_last_falls_short():
+    """In his column (0.58 m of sand), runs 1 and 2 give the same flow per head to 1%, run 10 17% less.
+
+    The numbers are Darcy's, from the table of Firdaouss, Guermond and Le Quere. The grain width of
+    his sand is not known, so the Reynolds range cannot be checked. He put the drift down to flaws,
+    but the later work finds it real.
+    """
+    (q1, h1), (q2, h2), (q10, h10) = _RUNS
+    return (
+        abs((q2 / h2) / (q1 / h1) - 1) < exact("0.01")
+        and (q10 / h10) / (q1 / h1) < exact("0.85")
+        and (q10 / h10) / (q1 / h1) > exact("0.80")
+    )
+
+
+@theorem
+def a_whole_pipe_is_sand_of_permeability_r_squared_over_8():
+    """Poiseuille's flow, per area of the pipe, is Darcy's law with a permeability of r^2 / 8."""
+    r, drop, mu = quantity("1 mm"), quantity("50 Pa/m"), quantity("1 mPa s")
+    flux = _viscous.pipe_flow(r, drop, mu) / (pi * r**2)
+    return agrees(flux, darcy_flux(r**2 / 8, mu, drop))
+
+
+@theorem
+def a_bundle_of_equal_pipes_is_kozeny_exactly():
+    """With one width, the guess is porosity * r^2 / 8, and the flow is the sum over the pipes."""
+    r, area = quantity("50 um"), quantity("1 mm^2")
+    porosity = 10 * pi * r**2 / area
+    return agrees(bundle_permeability((r,) * 10, area), porosity * r**2 / 8)
+
+
+@theorem
+def mixed_pipes_beat_the_guess_inside_the_range_and_not_outside():
+    """Pipes of 20 and 60 um are too different for the guess: it is under the sum by over 10%."""
+    wide = (quantity("20 um"), quantity("60 um"))
+    case = (wide, quantity("1 mm^2"), quantity("1 cm"), quantity("100 Pa"), quantity("1 mPa s"))
+    return not bundle_flux.applies(*case) and bundle_flux.gap(*case) > exact("0.1")
+
+
+@theorem
+def a_pipe_that_cannot_fit_is_refused():
+    try:
+        pour_through_pipes(
+            (quantity("1 mm"),),
+            quantity("1 mm^2"),
+            quantity("1 cm"),
+            quantity("1 Pa"),
+            quantity("1 mPa s"),
+        )
+    except ChemError as err:
+        return "do not fit" in str(err)
+    return False
+
+
+@theorem
+def the_guess_is_never_above_the_sum_of_two_pipes():
+    """By Holder's inequality, wall counted by Kozeny never makes the bundle carry more than it does."""
+    a, b = unknown("a", "m", above=0), unknown("b", "m", above=0)
+    return show((a**4 + b**4) * (a + b) ** 2 >= (a**2 + b**2) ** 3, using=[a * b, (a - b) ** 2])
+
+
+_BEADS = "Rodriguez et al., arXiv:1103.4338 (glass beads 0.5, 1 and 2 mm in water), text and Fig. 3"
+_BEAD_PERMEABILITY = measured(
+    "6.1(7)e-4", _BEADS
+)  # kappa / D^2, no unit. Mean over three bead sizes.
+_BEAD_POROSITY = exact("0.38")  # the pack's porosity, 0.38 +- 0.04 for the packing.
+
+
+@theorem
+def beads_are_within_a_factor_of_two_of_kozeny_and_carman():
+    """A measured pack of 1 mm beads: Kozeny and Carman give 7.9e-4 of the squared width. 6.1e-4 was found."""
+    d = quantity("1 mm")
+    return kozeny_carman(_BEAD_PERMEABILITY * d**2, _BEAD_POROSITY, d)
+
+
+@theorem
+def a_straight_pipe_guess_for_beads_is_ten_times_too_high():
+    """Beads are no straight pipes: porosity * d^2 / 32 is 20 times the measured permeability."""
+    d = quantity("1 mm")
+    return not kozeny_carman(_BEAD_POROSITY * d**2 / 32, _BEAD_POROSITY, d)
+
+
+@theorem
+def closed_pores_are_outside_kozeny_and_carman():
+    d = quantity("1 mm")
+    return not kozeny_carman.applies(d**2 / 1000, exact(1), d) and not kozeny_carman.applies(
+        d**2 / 1000, exact(0), d
+    )
