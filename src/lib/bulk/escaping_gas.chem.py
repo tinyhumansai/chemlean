@@ -257,14 +257,19 @@ def hertz_knudsen_is_the_pressure_over_root_2_pi_m_k_t():
 
 @theorem
 def a_dense_gas_does_not_effuse():
-    """Air at 1 atm has a mean free path of tens of nanometres, so a 1 mm hole is far too wide."""
+    """Air at 1 atm has a mean free path of tens of nanometres, so a 1 micrometre hole is already wider."""
     density = quantity("1 atm") / (_k * _room)
     dense = mean_free_path(density, nitrogen_gas.size)
     thin = quantity("1 Pa") / (_k * _room)
     return (
         quantity("30 nm") < dense < quantity("100 nm")
         and not hertz_knudsen.applies(
-            0 * density, _hole, nitrogen_gas.mass, nitrogen_gas.size, _room
+            0 * _hole / quantity("1 s"),
+            0 * density,
+            _hole,
+            nitrogen_gas.mass,
+            nitrogen_gas.size,
+            _room,
         )
         and not hertz_knudsen.applies(
             effusion_rate(density, _hole, nitrogen_gas.mass, _room),
