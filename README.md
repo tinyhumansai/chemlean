@@ -388,7 +388,8 @@ assert not paths.is_caught(exact("5.20"))
 ```
 
 With the force between neutrons taken from experiments on nuclei, the heaviest neutron star has 1.5
-to 2.1 suns. The heaviest pulsar weighed by radio timing has 2.08(7). The
+to 2.1 suns. The heaviest pulsar weighed by radio timing has 2.08(7), and one weighed by the light of
+its partner has 2.35(17), which would ask for stiffer matter. The
 [planets](https://github.com/tinyhumansai/chemlean/blob/main/src/lib/astronomy/solar_system.chem.py)
 turn each other's orbits a little, and leave 42 arcseconds a century of Mercury's to Einstein.
 [Eleven nuclear reactions](https://github.com/tinyhumansai/chemlean/blob/main/src/lib/cosmos/light_nuclei.chem.py)
