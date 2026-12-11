@@ -329,29 +329,29 @@ def generator_efficiency(merit, hot, cold):
 # cold end, halfway, and at the hot end, and the voltage in uV, all read from NIST Monograph 175
 # (the tables of E, S, and dS/dT for every C). The voltages were read again in the plain-text tables
 # of NIST SRD 60, https://its90.nist.gov/downloadFiles/type_k.tab.txt and type_t.tab.txt, which print
-# mV to 1 uV: all six agree to that. A voltage taken between two rows is the difference of two
-# printed numbers, so its bound is 0.2 uV and that of a single row is 0.1 uV, one unit in the last
-# digit. The monograph's S is the derivative of the same reference function as its E, so the area
+# mV to 1 uV: all agree to that (voltages that are differences of two rows were compared as differences).
+# The tables print no uncertainty, so the standard uncertainty is taken as one unit of the last digit, which
+# `measured` triples into the bound: 0.003 uV/K for S and 0.3 uV for a voltage. The monograph's S is the derivative of the same reference function as its E, so the area
 # under S is the voltage by construction: the rows check Simpson's rule on three values, and only that.
 _ZERO = quantity("273.15 K")
 _TABLES = [
-    ("K", 0, 100, ("39.450", "41.246", "41.369"), "4096.2", "1"),
-    ("K", 0, 200, ("39.450", "41.369", "39.965"), "8138.5", "1"),
-    ("K", 100, 300, ("41.369", "39.965", "41.446"), "8112.4", "2"),
-    ("K", 50, 250, ("41.246", "40.279", "40.710"), "8130.3", "2"),
-    ("K", 800, 1000, ("41.000", "40.005", "38.981"), "8000.2", "2"),
-    ("T", 0, 100, ("38.748", "42.820", "46.785"), "4278.5", "1"),
-    ("T", 0, 200, ("38.748", "46.785", "53.150"), "9288.1", "1"),
-    ("T", 100, 300, ("46.785", "53.150", "58.088"), "10583.4", "2"),
+    ("K", 0, 100, ("39.450", "41.246", "41.369"), "4096.2"),
+    ("K", 0, 200, ("39.450", "41.369", "39.965"), "8138.5"),
+    ("K", 100, 300, ("41.369", "39.965", "41.446"), "8112.4"),
+    ("K", 50, 250, ("41.246", "40.279", "40.710"), "8130.3"),
+    ("K", 800, 1000, ("41.000", "40.005", "38.981"), "8000.2"),
+    ("T", 0, 100, ("38.748", "42.820", "46.785"), "4278.5"),
+    ("T", 0, 200, ("38.748", "46.785", "53.150"), "9288.1"),
+    ("T", 100, 300, ("46.785", "53.150", "58.088"), "10583.4"),
 ]
 # Over 400 K the rule is off by 1.8% for type K, which is why the range of `seebeck` ends at 200 K.
 _TOO_WIDE = ("K", 0, 400, ("39.450", "39.965", "42.241"), "16397.1", "1")
 
 
-def _from_the_table(kind, cold, hot, coefficients, voltage, bound):
+def _from_the_table(kind, cold, hot, coefficients, voltage):
     """The arguments of `seebeck` for one row."""
     s = [measured(f"{x}(1) uV/K", f"{_NIST}, table {kind}") for x in coefficients]
-    volts = measured(f"{voltage}({bound}) uV", f"{_NIST}, table {kind}")
+    volts = measured(f"{voltage}(1) uV", f"{_NIST}, table {kind}")
     return volts, *s, _ZERO + quantity(f"{cold} K"), _ZERO + quantity(f"{hot} K")
 
 
