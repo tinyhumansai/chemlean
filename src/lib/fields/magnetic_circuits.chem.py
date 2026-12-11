@@ -375,8 +375,15 @@ def gapped_ring_flux(mmf, depth, cell, side, leg, gap, mu_r):
     finer cells resolve the fringing round the gap; it stays within 3% of the formula. The margin
     of air round the ring is half a side, which moves the ratio by under half a point from a
     margin of twice the side.
+
+    The comparison is like with like: the plain formula (no fringing term, the one under
+    `gapped_ring_floor`) against a flat ring, whose gap fringes in its plane only. The fringed
+    law is not tested here, as McLyman's factor is fitted to cores that fringe on all sides, and
+    a flat ring has no fringing out of the plane; only the data sheets hold that law. In the flat
+    ring the flux beside the gap can fall below the plain formula (to 3% at a permeability of
+    300) by leakage across the window, which the floor leaves out for a coil's own flux.
     """
-    _need("mmf", mmf, "1 A")
+    _need("mmf", mmf, "1 A"), mmf, "1 A")
     _need("depth", depth, "1 m")
     _need("cell", cell, "1 m")
     for name, count in (("side", side), ("leg", leg), ("gap", gap), ("mu_r", mu_r)):
