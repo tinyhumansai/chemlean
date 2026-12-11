@@ -421,38 +421,53 @@ def _stirred(hydrogen, layers, inside):
     return [middle(mean)] * count + list(hydrogen[count:])
 
 
-def older(star, time, steps=1):
-    """The same star after it has burned for this long, in this many steps.
+def older(star, time, careful="0.06"):
+    """The same star after it has burned for this long.
 
-    Each step uses the mean of how fast each layer burns at its start and at its end. The star has
-    to have hydrogen left in its middle. Heat from its slow shrinking is left out, as fusion gives
-    far more in all that time.
+    No step burns more than about the share `careful` of any layer, counted in hydrogen. Each one
+    uses the mean of how fast each layer burns at its start and at its end. The star has to have
+    hydrogen left in its middle. Heat from its slow shrinking is left out, as fusion gives far more
+    in all that time.
     """
     if not time > 0 * time:
         raise ChemError(f"a star only gets older, so the time must be above zero, not {time}")
-    if steps not in range(1, 101):
-        raise ChemError(f"the time can be cut into 1 to 100 steps, not {steps}")
-    part = middle(time / _AGE / steps)
-    for _ in range(steps):
+    careful = exact(careful)
+    if not exact("0.01") <= careful <= exact("0.1"):
+        raise ChemError(f"`careful` is a share from 0.01 to 0.1, not {careful}")
+    ahead = middle(time / _AGE)
+    while ahead > 0:
         before = star.layers()
-        now, states = star, star.states
         pace = [layer.burned for layer in before]
-        mixed = before
-        for _ in range(2):
-            left = [middle(x - part * p) for x, p in zip(star.hydrogen, pace, strict=True)]
-            left = _stirred(left, mixed, star.inside)
-            if not all(x > exact("0.02") for x in left):
-                raise ChemError(
-                    "the hydrogen in the middle of the star runs out, and it becomes a giant. "
-                    "Follow it for less time, or in more steps."
-                )
-            now = _Star(
-                star.suns, star.boiling, star.inside, left, states, star.age + part
-            ).settled()
-            states, mixed = now.states, now.layers()
-            pace = [(a.burned + b.burned) / 2 for a, b in zip(before, mixed, strict=True)]
-        star = now
+        after = _stirred(
+            [x - p for x, p in zip(star.hydrogen, pace, strict=True)], before, star.inside
+        )
+        fastest = max(middle(x - y) for x, y in zip(star.hydrogen, after, strict=True))
+        # Whole parts of what is left, so that the last one is not a sliver.
+        parts = 1
+        while ahead * fastest > careful * parts:
+            parts += 1
+        star = _burned(star, before, middle(ahead / parts))
+        ahead = middle(ahead - ahead / parts) if parts > 1 else 0
     return star
+
+
+def _burned(star, before, part):
+    """One step in time, of `part` billion years. `before` are the layers as they are now."""
+    now, states = star, star.states
+    pace = [layer.burned for layer in before]
+    mixed = before
+    for _ in range(2):
+        left = [middle(x - part * p) for x, p in zip(star.hydrogen, pace, strict=True)]
+        left = _stirred(left, mixed, star.inside)
+        if not all(x > exact("0.02") for x in left):
+            raise ChemError(
+                "the hydrogen in the middle of the star runs out, and it becomes a giant. "
+                "Follow it for less time."
+            )
+        now = _Star(star.suns, star.boiling, star.inside, left, states, star.age + part).settled()
+        states, mixed = now.states, now.layers()
+        pace = [(a.burned + b.burned) / 2 for a, b in zip(before, mixed, strict=True)]
+    return now
 
 
 def look(star):
@@ -499,7 +514,7 @@ def look(star):
 
 
 _young = new_star(1)
-_today = older(_young, sun_age, 5)
+_today = older(_young, sun_age)
 _sun_young, _sun_today = look(_young), look(_today)
 _later = look(older(_today, quantity("1e9 yr")))
 _heavy = [(x, look(new_star(x))) for x in (*_RUNGS[1:], exact(6))]
