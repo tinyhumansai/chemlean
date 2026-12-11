@@ -534,9 +534,9 @@ def three_points_of_m87_fix_a_curve_that_runs_through_the_other_47():
         - measured("27.715(33)", _KORMENDY)
     )
     return (
-        all(gap < exact("0.3") for gap in _gaps_to_the_rest(table, chosen, curve))
+        all(gap < exact("1/3") for gap in _gaps_to_the_rest(table, chosen, curve))
         and 14 < curve[0] < 15
-        and last > exact("0.3")
+        and last > exact("1/3")
         and _refused(lambda: _curve_through([(exact(2), exact(1))] * 3), "grow")
     )
 
@@ -564,6 +564,6 @@ def three_points_of_ngc_4478_fix_a_curve_with_the_index_of_its_paper():
         and abs(n - fit_n) < exact("0.24")
         and abs(half - fit_half) < exact("3") * exact("0.28")
         and abs(edge - fit_edge) < exact("3") * exact("0.05")
-        and all(gap < exact("0.3") for gap in _gaps_to_the_rest(_N4478_TABLE, chosen, (n, half, edge)))
-        and any(gap > exact("0.3") for gap in _gaps_to_the_rest(_N4478_TABLE, [], deep))
+        and all(gap < exact("1/3") for gap in _gaps_to_the_rest(_N4478_TABLE, chosen, (n, half, edge)))
+        and any(gap > exact("1/3") for gap in _gaps_to_the_rest(_N4478_TABLE, [], deep))
     )
