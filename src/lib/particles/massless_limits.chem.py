@@ -151,9 +151,8 @@ def has_a_covariant_stress_tensor(particle):
 def charge_needs_helicity_up_to_half(particle):
     """A massless particle with charge has helicity at most 1/2, if its current is covariant.
 
-    The charge is the one of the current, and the particle may have no other. This is a
-    claim about theories: it holds for each one whose current is a Lorentz-covariant vector,
-    conserved, and unchanged by a choice of gauge. It says nothing of a particle that has mass.
+    The charge is the one of the current. This is a claim about theories, and says nothing
+    of a particle that has mass, or a current that changes with a choice of gauge.
     """
     return particle.charge == 0 or survives(1, particle.spin)
 
@@ -162,8 +161,8 @@ def charge_needs_helicity_up_to_half(particle):
 def energy_needs_helicity_up_to_one(particle):
     """A massless particle has helicity at most 1, if the theory has a covariant stress tensor.
 
-    Every particle carries energy, so the charge is never zero. The stress tensor must be a
-    Lorentz-covariant tensor, conserved, and unchanged by a choice of gauge.
+    Every particle carries energy, so the charge is never zero. It says nothing of a stress
+    tensor that changes with a choice of gauge.
     """
     return survives(2, particle.spin)
 
@@ -179,14 +178,8 @@ gluon = _with(_particles.gluon, charge=1, covariant_current=False, covariant_str
 w_boson = _with(_particles.w_boson, covariant_current=True, covariant_stress_tensor=True)
 electron = _with(_particles.electron, covariant_current=True, covariant_stress_tensor=True)
 # Gravity has no stress tensor of its own that is covariant, and no gauge-invariant one.
-graviton = thing(
-    "graviton",
-    mass=_none,
-    charge=0,
-    spin=2,
-    covariant_current=True,
-    covariant_stress_tensor=False,
-)
+graviton = thing("graviton", mass=_none, charge=0, spin=2, covariant_current=True)
+graviton = _with(graviton, covariant_stress_tensor=False)
 # What the theorem forbids: made of other things in a theory that has a covariant stress tensor.
 composite_graviton = _with(graviton, covariant_stress_tensor=True)
 charged_massless_photon = _with(photon, charge=1)
