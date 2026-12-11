@@ -450,7 +450,7 @@ def test_a_root_of_a_root_does_not_make_it_a_root_of_anything(spoil: Any) -> Non
         spoil(x, y)
     with pytest.raises(ChemError, match="cannot help"):
         show(x >= -5000, using=[root])
-    with pytest.raises(ChemError):
+    with pytest.raises(ChemError, match="could be below"):
         show(root >= 0)
 
 
