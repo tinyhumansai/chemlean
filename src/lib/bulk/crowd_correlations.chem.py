@@ -417,9 +417,13 @@ def _crowd_problem_of_steps(first, others, particles, stiffness, mass_, step):
         ok = ok and stiffness > 0 * stiffness and mass_ > 0 * mass_ and step > 0 * step
     except (ChemError, TypeError, ValueError, AttributeError):
         ok = False
-    return None if ok else (
-        "give two lists of (place in m, speed in m/s) states, a number of particles of two or "
-        "more, a stiffness in N/m^3, a mass in kg and a step in s, all above zero"
+    return (
+        None
+        if ok
+        else (
+            "give two lists of (place in m, speed in m/s) states, a number of particles of two or "
+            "more, a stiffness in N/m^3, a mass in kg and a step in s, all above zero"
+        )
     )
 
 
@@ -487,6 +491,9 @@ def mean_field_speed_change(first, others, particles, stiffness, mass_, step):
     be short for that. The raw run follows all members in 8 sub-steps, and 4 times as many move
     the gaps at the edges by under 0.01%.
     """
+    message = _crowd_problem_of_steps(first, others, particles, stiffness, mass_, step)
+    if message:
+        raise ChemError(message)
     return step * _mean_field_pull(first, others, particles, stiffness, mass_)
 
 
@@ -774,6 +781,34 @@ def senseless_input_is_refused_with_a_message():
         and _refuses(lambda: crowd((_C0, _C1), "4", 4), "two or more")
         and _refuses(lambda: independent_crowd(_THREE, _THREE, 0), "two or more")
         and _refuses(lambda: independent_crowd(None, _THREE, 3), "list of (place, speed)")
+        and _refuses(
+            lambda: mean_field_speed_change(_FIRST, _OTHERS, 3, _K, _KG, quantity("0 s")),
+            "all above zero",
+        )
+        and _refuses(
+            lambda: mean_field_speed_change(_FIRST, _OTHERS, True, _K, _KG, quantity("1 s")),
+            "all above zero",
+        )
+        and _refuses(
+            lambda: mean_field_speed_change(_FIRST, _OTHERS, 3, "1", _KG, quantity("1 s")),
+            "all above zero",
+        )
+        and _refuses(
+            lambda: mean_field_speed_change(_FIRST, _OTHERS, 3, _K, _KG, quantity("1 m")),
+            "all above zero",
+        )
+        and not mean_field_speed_change.applies(None, _OTHERS, 3, _K, _KG, quantity("1 s"))
+        and not mean_field_speed_change.applies(_FIRST, _OTHERS, 3, _K, _KG, quantity("-1 s"))
+        and _refuses(lambda: distribution(None, (0,)), "give a crowd")
+        and _refuses(lambda: reduced_distributions(ensemble, (0, 1, 2)), "fewer particles")
+        and _refuses(
+            lambda: followed_rate_in_steps(ensemble, q, (0,), _PULL, _KG, quantity("0 s")),
+            "time above zero",
+        )
+        and _refuses(
+            lambda: followed_rate_in_steps(ensemble, q, (0,), _PULL, _KG, "1 ms"),
+            "time above zero",
+        )
         and _refuses(lambda: polynomial(("v",)), "a term is")
         and _refuses(lambda: polynomial((1, ((-1, 0),))), "a term is")
         and _refuses(lambda: polynomial((True, ((0, 1),))), "a term is")
