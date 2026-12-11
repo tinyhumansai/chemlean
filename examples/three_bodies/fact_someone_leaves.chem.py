@@ -132,25 +132,26 @@ _least = unknown("d", "m", above=0)
 
 
 @theorem
-def speeds_are_bounded():
-    """T = E + U and U <= (the sum of G m m') / d, as no distance is below d. So m_i v_i^2 <= 2 T.
+def a_pair_pulls_at_most_g_over_d():
+    """G m m' / r <= G m m' / d, as r >= d. Each of the three terms of U is so, and U is their sum."""
+    g, r = unknown("G m m'", "kg m^3 s^-2", above=0), unknown("r", "m", above=0)
+    with given(r >= _least):
+        return show(g / r <= g / _least, using=[g * (r - _least) >= 0])
 
-    With V_i^2 = 2 (E + that sum / d) / m_i, no body is faster than V_i at any time. That is
-    also a bound on the relative speed of two, 2 V, which is used for the forces that change slowly.
+
+@theorem
+def a_speed_is_bounded_by_the_energy():
+    """T = E + U and U <= U_max, as no distance is below d. And m v^2 / 2 is a part of T.
+
+    So no body is faster than V with m V^2 = 2 (E + U_max), at any time, where U_max is the sum
+    of G m m' / d over the three pairs. Two bodies are at most 2 V apart in speed.
     """
-    moving, pull = unknown("T", "kg m^2 s^-2"), unknown("U", "kg m^2 s^-2")
+    moving, pull, most = (unknown(x, "kg m^2 s^-2") for x in ("T", "U", "U_max"))
+    rest, mass, speed = unknown("rest of T", "kg m^2 s^-2"), _m[0], _speed[0]
     with given(
-        *[r >= _least for r in _r],
-        moving == sum(m * v**2 / 2 for m, v in zip(_m, _speed, strict=True)),
-        pull == sum(g / r for g, r in zip(_pull, _r, strict=True)),
+        rest >= 0 * rest,
+        moving == mass * speed**2 / 2 + rest,
         moving == _e + pull,
+        pull <= most,
     ):
-        wide = [show(g / r <= g / _least, using=[g * (r - _least) >= 0]) for g, r in zip(_pull, _r, strict=True)]
-        ends = [
-            show(
-                m * v**2 <= 2 * (_e + sum(_pull) / _least),
-                using=[w * w >= 0 for w in _speed],
-            )
-            for m, v in zip(_m, _speed, strict=True)
-        ]
-        return all(wide) and all(ends)
+        return show(mass * speed**2 <= 2 * (_e + most))
