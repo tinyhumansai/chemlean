@@ -429,6 +429,36 @@ def a_pair_that_hits_after_the_third_has_left_is_found():
 
 
 @theorem
+def the_walk_ends_where_settled_by_does():
+    """On starts of A, B, and C, `what_happens_to` ends at the same moment as `settled_by`.
+
+    `settled_by.chem.py` answers A (a hit), B (one leaves), or C (together at T). Here
+    `what_happens_to` is asked with `first` and the same time. It has to say a hit with the same
+    pair and time, who leaves with the same leaver and time, and together with the same steps and
+    distances. This is a check on three starts, and not a proof that the two loops are alike:
+    `_walk` is the loop of `settled_by._settle`, with what else it asks in `ask`, as its docstring
+    says, and that is read.
+    """
+    seen = []
+    for rows, size, span in ((_late, "3/10", 30), (_visitor, "1/100", 30), (_uneven, "1/100", 10)):
+        start, until, near = _read(rows, span, size, _G)
+        old = _settled.settled_by(start.bodies, start.strength, until, near)
+        new = what_happens_to(rows, size, span, first=True)
+        same = old.time == new.time and old.steps == new.steps
+        if old.answer == "A":
+            same = same and new.kind == "hit" and old.pair == new.pair
+        elif old.answer == "B":
+            same = same and new.kind == "leaves" and old.leaver == new.leaver
+        else:
+            same = same and new.kind == "together"
+            same = same and all(
+                agrees(a, b) for a, b in zip(old.distances, new.distances, strict=True)
+            )
+        seen.append((old.answer, same))
+    return seen == [("A", True), ("B", True), ("C", True)]
+
+
+@theorem
 def three_that_fly_apart_are_settled_for_ever():
     """Energy above 0 and none near another. With a time of 5 s as well, it is for ever."""
     got = what_happens_to(_fast, "1/100")
