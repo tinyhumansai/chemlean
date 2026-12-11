@@ -874,9 +874,9 @@ def _moment(guess: _Guess, value: Tube, side: int) -> Tube | None:
         when = Tube(time.terms, off, one)
         if min(when.least(), Tube({guess.nothing: one}, 0, one).plus(when, -1).least()) < 0:
             return None
-        early, late_by = (value.when(_later(time, more), most) for more in (-off, off))
+        sooner, later = (value.when(_later(time, more), most) for more in (-off, off))
         room = value.off // 8  # The checker puts it in another order, and so rounds in another.
-        if min(_on(early, side), _on(late_by, -side)) > room:
+        if min(_on(sooner, side), _on(later, -side)) > room:
             return when
         off *= 2
     return None
