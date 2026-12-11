@@ -420,9 +420,9 @@ def sersic_law_follows_the_brightness_of_m87_from_20_to_1800_arcseconds():
     """M 87 keeps to the fit at each of 50 measured points from 20 to 1800 arcseconds, to 0.099 mag.
 
     The bound of each point is three times 0.033 mag, so the fit must be as close as the profile is
-    accurate. The largest gap of the 50 is 0.09 mag, in a range of 10 magnitudes. These points
+    accurate. The largest gap of the 50 is 0.09 mag, in a range of 8.6 magnitudes. These points
     made the fit (see above), so this tests that one Sersic curve, with n near 12, runs through
-    the whole profile, and not that nature obeys it. The range is mine: from 14 arcseconds out the
+    the whole profile, and not that nature obeys it. The range is mine: from 13 arcseconds out the
     fit is inside the bound, and the paper gives no break radius. Where the paper gives a reason, the
     fit fails: in the core, and the last two points past 1800 (sky subtraction is doubtful there).
     """
