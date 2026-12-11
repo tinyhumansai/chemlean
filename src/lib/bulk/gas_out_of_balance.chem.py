@@ -387,20 +387,23 @@ def _gas(molar, kelvin, table, source):
     )
 
 
-# These numbers are from the equations of Lemmon and Jacobsen, which they fitted to measurements:
-# they are not direct readings. Their published bounds are used whole, as the half-width of the
-# bracket, because the paper's coverage factor could not be read (see the note on `prandtl`). A
-# table gives density and heat capacity to 5 digits, so (1). Rounded up in the last digit:
-# - argon at 300 K, 1 atm: viscosity 0.5% and conductivity 2% (dilute gas), as quoted from
-#   Lemmon and Jacobsen by Hellmann and others (arXiv 2304.14308, section on transport);
-# - argon at 200 K and 400 K, just outside the 202 to 394 K of that 0.5%, and nitrogen: 2% for
-#   both, the general bound of the abstract for nitrogen and argon;
-# - argon at 100 MPa: viscosity 2% (the paper's bound for 1 to 100 MPa as quoted in
-#   arXiv 2023 Gao et al.), conductivity 5%, wider than the 2% of the abstract, to be safe.
+# These numbers are from the equations of Lemmon and Jacobsen (2004), which were fitted to
+# measurements: they are not direct readings. Their published bounds are used whole, as the
+# half-width of the bracket: no source that could be opened says what coverage they have (the paper
+# itself is behind a paywall). A table gives density and heat capacity to 5 digits, so (1). The
+# bounds are rounded up in the last digit:
+# - argon at 1 atm, viscosity 0.5%: "for the dilute-gas viscosity ... generally within about 0.5%"
+#   (Sotiriadou et al., Int. J. Thermophys. 46:133, 2025, quoting Lemmon and Jacobsen);
+# - argon at 1 atm, conductivity 2%: "estimated the uncertainty of the correlated values of
+#   lambda_Ar was 2%" (Garberoglio et al., arXiv 2304.14308, section on transport);
+# - nitrogen, 2% for both: "generally within 2% for nitrogen and argon" (the abstract of Lemmon
+#   and Jacobsen, doi 10.1023/B:IJOT.0000022327.04529.f3);
+# - argon at 100 MPa, viscosity 2% (the 1% to 2% of Sotiriadou et al. for 180 to 300 K, 1 to 100
+#   MPa) and conductivity 5%, which is wider than the abstract's 2%, to be safe.
 _ONE_ATM = "1 atm isobar"
-cold_argon = _gas(_AR, 200, ("2.4413(1)", "0.52369(1)", "15.998(320)", "0.012540(251)"), _ONE_ATM)
+cold_argon = _gas(_AR, 200, ("2.4413(1)", "0.52369(1)", "15.998(80)", "0.012540(251)"), _ONE_ATM)
 room_argon = _gas(_AR, 300, ("1.6238(1)", "0.52154(1)", "22.741(114)", "0.017837(357)"), _ONE_ATM)
-hot_argon = _gas(_AR, 400, ("1.2171(1)", "0.52094(1)", "28.704(574)", "0.022516(451)"), _ONE_ATM)
+hot_argon = _gas(_AR, 400, ("1.2171(1)", "0.52094(1)", "28.704(144)", "0.022516(451)"), _ONE_ATM)
 room_nitrogen = _gas(
     _N2, 300, ("1.1382(1)", "1.0414(1)", "17.890(358)", "0.025969(520)"), _ONE_ATM
 )
@@ -606,7 +609,7 @@ def nitrogen_and_crushed_argon_are_outside_the_range_and_miss_two_thirds():
 
 @theorem
 def hard_balls_miss_how_fast_argons_viscosity_grows_with_heat():
-    """Balls that fit argon at 300 K give 26.3 uPa s at 400 K. It is given as 28.7 +- 0.6."""
+    """Balls that fit argon at 300 K give 26.3 uPa s at 400 K. It is given as 28.7 +- 0.15."""
     d = effective_diameter(room_argon)
     guess = hard_sphere_viscosity(room_argon.molecule_mass, hot_argon.temperature, d)
     return guess < hot_argon.viscosity * exact("19/20")
