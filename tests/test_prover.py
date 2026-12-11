@@ -1021,23 +1021,22 @@ def test_what_is_known_at_the_start_only_is_refused_once_it_has_a_rate() -> None
 
 
 def test_a_helper_can_show_that_something_happens() -> None:
+    """The fall is - (v + k)^3, a product of three given things, and the search stops at two."""
     x, pace, least = unknown("x"), unknown("v"), unknown("k", above=0)
-    with given(pace <= 0):
-        gap = (pace**2 - least**2) / (least - pace)
 
     def ask(using: list[object]) -> bool:
         return happens(
             x <= 0,
-            [(x, pace), (pace, unknown("a"))],
+            [(x, (pace + least) ** 3 - least), (pace, unknown("a"))],
             counts_down=x,
             by=least,
-            throughout=[pace**2 >= least**2, pace <= 0],
+            throughout=[pace <= -least],
             using=using,
         )
 
     with pytest.raises(ChemError, match="may fall more slowly"):
         ask([])
-    assert ask([gap >= 0])
+    assert ask([(pace + least) ** 2 >= 0])
 
 
 def test_a_state_that_is_hard_to_find_can_be_named_for_what_happens() -> None:

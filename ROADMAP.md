@@ -14,8 +14,9 @@
   never above where it was dropped, through every flight and every bounce, that no reactant of a reaction
   runs out, nor does a cup of coffee cool past the room, that the speed of a sliding puck settles at some
   number, and long proofs whose steps are checked to fit
-  together. Each can be written to a file that [a small checker](docs/specs/certificates.md) goes through
-  without the prover
+  together. The search for a proof [uses signs, what is given as equal or as not zero, and squares of
+  sums](docs/specs/every-case.md#what-the-search-finds). Each proof can be written to a file that
+  [a small checker](docs/specs/certificates.md) goes through without the prover
 - a [search](docs/specs/discovery.md) for what a motion never changes, which finds the energy, the spin, and the
   momentum of three bodies from the law of gravity, and for the reason why something lasts for ever
 - [every motion from a box](docs/specs/orbits.md) followed to a goal, with a bound on each error, such as three bodies
@@ -79,6 +80,8 @@
 - more molecules whose heats of reaction are worked out from electrons, and shapes found instead of
   measured
 - the rest of astronomy: how galaxies turn, and the first minutes of the universe
+- proofs for every case that need three or more given things multiplied, and exponentials and logarithms of
+  an unknown, which rates, equilibria, and decay are written with
 - more experiments, each named on the map first
 - raw physics for more laws on the map, so that fewer are taken as given
 - what the map lists as still missing, such as atoms heavier than oxygen in computed

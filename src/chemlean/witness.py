@@ -364,10 +364,13 @@ class _Writer:
 
     def _from_claim(self, fact: _Fact, why: FromClaim, given: Sequence[Claim]) -> int:
         known = self.claim(why.claim, given)
+        twice = 1
+        if why.claim.kind == "!=":  # The fact is about its square, which is above zero.
+            known, twice = self.add("square", known), 2
         facts = [known]
         if not why.split:
             for key, power in why.claim.of.below.items():
-                facts += self.base_above_zero(self.table.inverse(key.base), power, given)
+                facts += self.base_above_zero(self.table.inverse(key.base), twice * power, given)
         formula = self.table.polynomial(fact.of)
         self.let_exist(_atoms_in(formula), given)
         kind = ">" if fact.strict else ">="
