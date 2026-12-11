@@ -310,17 +310,18 @@ def the_test_on_the_energy_is_what_the_last_theorem_is_given():
 def a_yes_of_leaves_sooner_lasts():
     """What `leaves_sooner` says yes to at one moment is true of the truth from then on.
 
-    The two theorems are joined, in order, and each is checked to fit:
+    Three theorems are joined, in order, and each is checked to fit:
 
     1. `the_bounds_give_what_the_last_theorem_starts_from`: from the bounds that the code has, the
-       state meets what `the_sooner_tests_last` needs at the start, and K > G m1 m2 / A, which it
-       is given. (The test G m1 m2 / K < A of the code is that, as
-       `the_code_asks_what_the_last_theorem_is_given` says, in its own unknowns.)
-    2. `the_sooner_tests_last`, which then holds from that moment on.
+       state meets what `the_sooner_tests_last` needs at the start.
+    2. `the_test_on_the_energy_is_what_the_last_theorem_is_given`: from the test on K, which is
+       about numbers that do not change, K > G m1 m2 / A, which the last theorem is given.
+    3. `the_sooner_tests_last`, which then holds from that moment on.
 
-    **Assumed**, and listed by `--evidence`: at the start, what the code checks of the bounds, and
-    r < A < R. At every moment, e > 0, r > 0, and the three facts of `for_ever_after`
-    (`_triangle`, `_slowing`, `_binding`). These are the facts that `the_sooner_tests_last` takes.
+    **Assumed**, and listed by `--evidence`. At the start: R' and R - A are at least what the code
+    has, and r < A < R. At every moment, about the numbers that do not change: what the code
+    checks of the bounds, K and w. And e > 0, r > 0, and the three facts of `for_ever_after`
+    (`_triangle`, `_slowing`, `_binding`), which are the facts that `the_sooner_tests_last` takes.
     That they hold for three bodies is shown in `for_ever_after`, with the same formulas. That is
     joined by hand, as the unknowns there are not reachable from here.
     """
@@ -329,6 +330,7 @@ def a_yes_of_leaves_sooner_lasts():
         return joined(
             [
                 the_bounds_give_what_the_last_theorem_starts_from,
+                the_test_on_the_energy_is_what_the_last_theorem_is_given,
                 the_sooner_tests_last,
             ],
             [
@@ -340,14 +342,13 @@ def a_yes_of_leaves_sooner_lasts():
                 _speed >= _low,
                 _room >= _near,
                 _room > 0,
-                _gap > 0,
                 _within < _reach,
                 _room == _room_first,
+            ],
+            throughout=[
                 _least**2 == _low**2 - 2 * _pull / _near,
                 _share * _least**2 / 2 - _energy >= _spare,
                 _inner / _spare < _reach,
-            ],
-            throughout=[
                 _within > 0,
                 _gap > 0,
                 _triangle(_out, _within, _gap) >= 0,
