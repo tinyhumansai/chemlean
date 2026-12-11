@@ -553,11 +553,24 @@ def a_start_that_hill_holds_can_still_lose_its_third():
 
 
 @theorem
-def a_calm_pair_with_a_light_third_is_held_by_one_spin():
-    """The calm orbit of `tree_what_is_left`: all that is left is that one pair keeps its spin."""
+def a_pair_on_a_circle_holds_a_light_third_by_its_spin():
+    """Reason 7 for a pair that starts on a circle. Reason 8 for one that is off it by 2%.
+
+    The spin of a pair on a circle is as large as its energy allows, and the third has to take some
+    of it to get away. The calm orbit of `tree_what_is_left` is off its circle by 2%. Its third is
+    so light that this is already too much.
+    """
+    circle = [
+        (1, (Fraction(-1, 4), 0), (0, -1)),
+        (1, (Fraction(1, 4), 0), (0, 1)),
+        (Fraction(1, 100), (10, 0), (0, Fraction(4, 9))),
+    ]
     calm = [
         (1, (Fraction(-1, 2), 0), (0, Fraction(-7, 10))),
         (1, (Fraction(1, 2), 0), (0, Fraction(7, 10))),
         (Fraction(1, 1000), (10, 0), (0, Fraction(4, 9))),
     ]
-    return what_is_left_to_show(start(calm)).reason == "one spin"
+    return (
+        what_is_left_to_show(start(circle)).reason == "one spin"
+        and what_is_left_to_show(start(calm)).reason == "one energy"
+    )
