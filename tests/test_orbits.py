@@ -134,7 +134,7 @@ def test_a_not_equal_claim_at_the_middle_of_the_box_moves_the_start() -> None:
     A start is then taken from another point of the box, such as 2.5.
     """
     result = ran(
-        'reaches(SPRING, start=[x >= 2, x <= 4, x != 3, v == 0], '
+        "reaches(SPRING, start=[x >= 2, x <= 4, x != 3, v == 0], "
         'goal=[x == 0, v < -exact("0.99")], within=2)'
     )
     assert result.ok, result.problems
