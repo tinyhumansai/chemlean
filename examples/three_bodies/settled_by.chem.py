@@ -293,16 +293,22 @@ def _length_of(bodies, i, j):
     return _length([b - a for a, b in zip(bodies[i].place, bodies[j].place, strict=True)])
 
 
+def _horizon(run, time):
+    """`time` in the unit of the run, rounded down by less than 2^-64 of itself.
+
+    What is left is a number that steps can reach.
+    """
+    ratio = (time / run.time).value
+    grid = 1 << (64 + max(0, ratio.denominator.bit_length() - ratio.numerator.bit_length() + 1))
+    return Fraction(ratio * grid // 1, grid)
+
+
 def _settle(bodies, strength, time, near, bits, count):
     """One try with this many bits. It raises `_Lost` if more are needed."""
     with digits(_ell._enough(bits)):
         total = _fates.energy(bodies, strength)
         run = _Watched(bodies, strength, bits)
-        # `time` is rounded down by less than 2^-64 of itself, to a number that steps can reach.
-        ratio = (time / run.time).value
-        grid = 1 << (64 + max(0, ratio.denominator.bit_length() - ratio.numerator.bit_length() + 1))
-        ratio *= grid
-        horizon = Fraction(ratio // 1, grid)
+        horizon = _horizon(run, time)
         close = (near / run.length).value
         while run.passed < horizon:
             run, hit = _advance(run, horizon, close, near, count)

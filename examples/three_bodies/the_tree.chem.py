@@ -244,8 +244,10 @@ def _on_one_line(start, steps):
     return line, "all lie on one line" if line else "they span more than a line"
 
 
-def _mirrored_with_spin(start, steps):
-    """The test of `longest_reach`, with the energy decided exactly, not with bounds.
+def held_by_a_mirror(start):
+    """The two that mirror each other, the third, and c^2, if question 4 is a yes. `None` if not.
+
+    The test of `longest_reach`, with the energy decided exactly, not with bounds.
 
     Two bodies of one mass m mirror each other through an axis, the third is on it and moves along
     it, and they spin (c is not 0). Then E must be below -G^2 m^5 / (4 c^2), with c^2 = m^2 A / 4
@@ -272,11 +274,16 @@ def _mirrored_with_spin(start, steps):
         floor = g**2 * masses[i] ** 5 / (4 * spin)
         # -E - floor = sum of sqrt(u) - K - floor, and it must be above 0.
         if _spare(-(kinetic + floor), roots, True) > 0:
-            return (
-                True,
-                f"bodies {i} and {j} mirror each other, with spin, and E is under the floor",
-            )
-    return False, "no pair of equal masses mirrors with enough spin and too little energy"
+            return i, j, k, spin
+    return None
+
+
+def _mirrored_with_spin(start, steps):
+    found = held_by_a_mirror(start)
+    if found is None:
+        return False, "no pair of equal masses mirrors with enough spin and too little energy"
+    i, j, _, _ = found
+    return True, f"bodies {i} and {j} mirror each other, with spin, and E is under the floor"
 
 
 def _mirrored_without_spin(start, steps):
