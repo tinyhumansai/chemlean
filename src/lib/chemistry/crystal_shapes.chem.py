@@ -403,7 +403,8 @@ def small_indices_reach_few_angles_and_the_measured_ones_are_among_them():
     that no small plane gives are not found. A run with indices to 3 gave 29 in 90 (not rerun
     here): the test is lost with larger indices, and 4 in particular, which the calcite cleavage
     needs in the X-ray cell of 17 angstrom. Haüy took the cell from the faces, with a c that
-    is 1/4 of that, and in it the cleavage is (1 0 1): the same planes with indices of 1, which is shown here.
+    is 1/4 of that, and in it the cleavage is (1 0 1): the same planes with indices of 1,
+    which is shown here.
     """
     system, cell = _quartz
     met = faces_at(system, cell, _QUARTZ_R[0], _quartz_r_r, 1)
