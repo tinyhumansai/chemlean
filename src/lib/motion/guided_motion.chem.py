@@ -341,7 +341,7 @@ def _let_go_on_a_stiff_string(first, second, time):
 
     The string pulls by its stretch times a stiffness, chosen so that it stretches by 0.2 mm under the
     weight of both masses. It makes the masses ring a little, and it goes slack nowhere in this fall.
-    The pulley and the string have no mass and no friction. Each step is at most half the time of one
+    The pulley and the string have no mass and no friction. Each step is at most a sixteenth of the time of one
     ring. Each changes the speeds for half a step, then the places, then the speeds again.
     """
     with digits(_DIGITS):
@@ -375,9 +375,9 @@ def _let_go_on_a_stiff_string(first, second, time):
         (quantity("0.3 kg"), quantity("0.5 kg"), quantity("0.4 s")),
         (quantity("1 kg"), quantity("50 g"), quantity("0.2 s")),
         (quantity("2 kg"), quantity("1.6 kg"), quantity("0.6 s")),
-        (quantity("70 g"), quantity("50 g"), quantity("0.2 s")),
+        (quantity("61.2 g"), quantity("50 g"), quantity("0.2 s")),
     ],
-    within=exact("0.01"),
+    within=exact("0.003"),
 )
 def atwood_fall(first, second, time):
     """How far the first mass falls from rest in a given time (upwards if it is the lighter).
