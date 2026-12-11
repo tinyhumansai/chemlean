@@ -82,6 +82,9 @@ what every start that stays must do, such as have room enough for its energy and
 kinds of them out for starts with no symmetry (one step of each is in words). What is left is one number. If no two hit,
 the three stay exactly if the far body turns back on each long trip, and the pair that it left keeps back a fixed share of
 the energy each time. Nobody knows how to show that for every trip. None of the 195 has an exact symmetry now.
+[`what_could_be_kept.chem.py`](what_could_be_kept.chem.py) tries the statements that one would hope are kept from one
+turn to the next, on exact runs of [`what_could_be_kept_map.py`](what_could_be_kept_map.py), and refutes most of
+them on named starts. [Note 8](notes/8-what-a-kept-quantity-would-be.md) says what is left.
 
 ## A yes or a no for every start
 
