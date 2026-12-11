@@ -215,8 +215,7 @@ def kutta_joukowski(lift, density, speed, circulation, sound_speed):
     the speed along any loop around the body, and it is what makes the pressure higher on one side.
     Approximate: friction and the squeezing of the fluid are left out, and the flow must be steady.
     The lift must be within a thousandth of that. This was not fitted to data: it is far above the
-    1e-9 that the sums over panels leave, and a lift 1% too big fails it. Real wings and balls
-    depart from it by friction and squeezing, which are left out here.
+    1e-9 that the sums over panels leave, and a lift 1% too big fails it.
     """
     _need("N/m", floor="none", lift=lift)
     _need("kg/m^3", density=density)
