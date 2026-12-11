@@ -250,15 +250,15 @@ _N = quantity("1 N/m")
         (16 * _A, 24 * _A, 30 * _N, quantity("940 K")),
         (16 * _A, 200 * _A, 30 * _N, quantity("1200 K")),
     ],
-    within=exact("0.02"),
+    within=exact("0.011"),
 )
 def warm_atoms_hold_3r(light, heavy, stiffness, temperature):
     """Once the temperature is twice that of the fastest swing, a mole of atoms holds 3R.
 
     Every swing then holds about k, and each atom has three, whatever its mass and whatever its
     bonds. This is why the heat of a compound is a sum over its atoms. Approximate: the swings
-    hold slightly less than k, by x^2 / 12 for a swing of energy x kT; at the edge of the range
-    the fastest is 2% short and the chain as a whole less.
+    hold slightly less than k, by about x^2 / 12 for a swing of energy x kT. At the edge of the
+    range the chain as a whole is 1.04% short, and at 4.5 times that temperature 0.5%.
     """
     if not _above_zero(light, heavy, stiffness, temperature):
         raise ChemError("give masses, a stiffness and a temperature above zero")
@@ -287,8 +287,8 @@ def one_formula_serves_atoms_of_very_different_mass():
 
 
 @theorem
-def a_warm_solid_holds_3r_per_atom_by_dulong_and_petit():
-    """Kopp's sum of 3R per heavy atom is the Dulong and Petit value, for the compounds warm."""
+def einstein_heat_of_a_warm_solid_is_3r_by_dulong_and_petit():
+    """A solid at five times its Einstein temperature holds 3R per mole of atoms, within 8%."""
     heat = _solids.heat_capacity(quantity("1000 K"), quantity("200 K"))
     return _solids.dulong_petit(heat, quantity("1000 K"), quantity("200 K"))
 
@@ -309,10 +309,10 @@ def debye_says_why_magnesia_and_sapphire_fall_short_of_3r_per_atom():
 
 
 @theorem
-def debye_is_near_the_measured_heat_of_the_salts_within_ten_percent():
-    """Debye's curve times the atoms is below the measured heat by 3% to 14%, here for four solids.
+def debye_curve_lies_below_the_measured_heat_by_3_to_15_percent_for_four_solids():
+    """Debye's curve times the atoms is below the measured heat by 3.5% to 14.5%, for four solids.
 
-    The 14% is MgO, where one Debye temperature fits the whole curve less well.
+    The largest is MgO, where one Debye temperature fits the whole curve less well.
     """
     result = True
     for name in ("NaCl", "CaF2", "Al2O3", "MgO"):
