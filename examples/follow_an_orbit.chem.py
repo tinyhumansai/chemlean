@@ -17,6 +17,11 @@ def _orbit():
     return [(_x, _across), (_y, _up), (_across, -_x / apart**3), (_up, -_y / apart**3)]
 
 
+# A spring that pulls with the cube of how far it is drawn out. By energy, x'^2 = 1 - x^4.
+_place, _speed, _time = unknown("x"), unknown("v"), unknown("t")
+_stiff = [(_place, _speed), (_speed, -2 * _place**3), (_time, 1)]
+_drawn = [_place == 1, _speed == 0, _time == 0]
+
 # Three equal bodies in a plane, on the figure of eight that Chris Moore found in 1993. The numbers
 # for its start are from Chenciner and Montgomery (2000), after Simo. Body 2 starts in the middle.
 _places = [(unknown(f"x{n}"), unknown(f"y{n}")) for n in range(3)]
@@ -26,7 +31,7 @@ _FAST = (exact("-0.93240737"), exact("-0.86473146"))
 
 
 def _squared(i, j):
-    return sum((a - b) ** 2 for a, b in zip(_places[i], _places[j]))
+    return sum((a - b) ** 2 for a, b in zip(_places[i], _places[j], strict=True))
 
 
 def _three_bodies():
@@ -80,7 +85,7 @@ def three_bodies_in_a_row_become_a_triangle_with_two_equal_sides():
 
 
 @main
-def far_ends():
-    with given(_x**2 + _y**2 > 0):
-        for claim in arrival(_orbit(), start=_start, goal=_y == 0, within=6, of=[_x], bends=4):
-            print(claim)
+def a_stiff_spring():
+    print("It is let go at 1, and is at 0 for the first time when:")
+    for claim in arrival(_stiff, start=_drawn, goal=_place == 0, within=2, of=[_time, _speed]):
+        print(f"  {claim}")
