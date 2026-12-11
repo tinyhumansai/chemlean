@@ -355,6 +355,8 @@ def _kept(changing: Mapping[int, Unknown], parts: Sequence[Unknown], factors: in
                 continue
             for shares in _dependences(_on_one_line([one.change(changing) for one in here])):
                 one = _sum(shares, here)
+                if one.top[min(one.top)] < 0:  # It is kept with either sign, so it starts with +.
+                    one = -one
                 if not _written_out(one.change(changing).top):
                     found.append(one)
                     known.append(_Term(one, most))

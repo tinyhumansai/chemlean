@@ -45,6 +45,16 @@ def fast_enough_is_for_ever():
 
 
 # Prints:
+#
+#     On an orbit, these never change:
+#       x y' - y x'
+#       (2 G M - x'^2 sqrt(x^2 + y^2) - y'^2 sqrt(x^2 + y^2)) / (sqrt(x^2 + y^2))
+#       (G M x - x y'^2 sqrt(x^2 + y^2) + y x' y' sqrt(x^2 + y^2)) / (sqrt(x^2 + y^2))
+#       (G M y + x x' y' sqrt(x^2 + y^2) - y x'^2 sqrt(x^2 + y^2)) / (sqrt(x^2 + y^2))
+#     Straight up, this never changes:
+#       (2 G M - R v^2) / (R)
+#     and while it goes up, this never falls:
+#       R
 @main
 def what_lasts():
     print("On an orbit, these never change:")
