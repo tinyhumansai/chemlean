@@ -30,7 +30,6 @@ from chemlean import *
 
 _raw = use("interacting_bodies")
 _rules = use("for_ever_rules")
-_facts = use("proof_of_the_facts")
 _grown = use("proof_of_the_ellipsoid")
 
 
@@ -128,20 +127,52 @@ def the_spin_never_changes():
         )
 
 
+def _own_energy():
+    """E as `energy` in `three_body_fates` works it out, from pairs: seen from the common centre."""
+    total = 0 * _pair_energy()
+    for one, other, apart in ((_one, _two, _near), (_one, _three, _d1), (_two, _three, _d2)):
+        both = one.mass * other.mass
+        pace = [a - b for a, b in zip(one.velocity, other.velocity, strict=True)]
+        total += both * _dot(pace, pace) / (2 * _all) - _strength * both / apart
+    return total
+
+
+@theorem
+def the_energy_never_changes():
+    """E stays as it was at the start, for as long as no two bodies meet."""
+    with given(*_apart(), example=_example):
+        return show(change(_own_energy(), _rates()) == 0)
+
+
 @theorem
 def the_energy_splits_in_three():
-    """E = H + n |D'|^2 / 2 - G m1 m3 / d1 - G m2 m3 / d2. That E never changes is in
-    `proof_of_the_facts`, as `their_own_energy_never_changes`.
-    """
+    """E = H + n |D'|^2 / 2 - G m1 m3 / d1 - G m2 m3 / d2."""
     with given(*_apart(), example=_example):
-        total = 0 * _pair_energy()
-        for one, other, apart in ((_one, _two, _near), (_one, _three, _d1), (_two, _three, _d2)):
-            both = one.mass * other.mass
-            pace = [a - b for a, b in zip(one.velocity, other.velocity, strict=True)]
-            total += both * _dot(pace, pace) / (2 * _all) - _strength * both / apart
         outer = _share * _dot(_dv, _dv) / 2
         pulled = _strength * _m1 * _m3 / _d1 + _strength * _m2 * _m3 / _d2
-        return show(total == _pair_energy() + outer - pulled)
+        return show(_own_energy() == _pair_energy() + outer - pulled)
+
+
+@theorem
+def the_leaver_stays_away_from_both():
+    """Each d_i is at least R - r. The arrow D is a - b, with a that from one of the pair to body 3.
+
+    b is m2 s or -m1 s, the way from that one to the centre, so its length is at most r.
+    """
+    one, other = _arrow("a", "m"), _arrow("b", "m")
+    long, along = _size(one) * _size(other), _dot(one, other)
+    with given(_size(one) > 0, _size(other) > 0):
+        steps = show(long**2 >= along**2, using=_turned(one, other))
+    product, dot = unknown("|a| |b|", above=0), unknown("a . b")
+    with given(product**2 >= dot**2):
+        steps = steps and show(product + dot >= 0)
+    far, near = unknown("R", above=0), unknown("r", above=0)
+    first, second = unknown("|a|", above=0), unknown("|b|", above=0)
+    with given(far**2 == first**2 - 2 * dot + second**2, first * second + dot >= 0):
+        steps = steps and show((first + second) ** 2 >= far**2)
+    with given((first + second) ** 2 >= far**2, second <= near):
+        steps = steps and show(first + second >= far) and show(first >= far - near)
+    return steps
 
 
 @theorem
@@ -203,7 +234,8 @@ def the_spin_of_the_pair_stays_bounded():
 def the_leaver_moves_straight_out_in_the_end():
     """n |V|^2 <= n (v + e)^2 + S^2 / (n R^2), where S bounds the spin of the leaver.
 
-    That is the whole spin and the most of that of the pair. `side` is |D x V| / R. The spin of the leaver, n |D x V|, is at most S. So `side` goes to 0.
+    S is the whole spin and the most that the pair can have of it. `side` is |D x V| / R. The spin
+    of the leaver, n |D x V|, is at most S. So `side` goes to 0.
     """
     side, speed, spin = unknown("side"), unknown("|V|"), unknown("S", above=0)
     with given(
@@ -284,8 +316,8 @@ def the_pair_ends_up_bound():
     return (
         the_spin_never_changes()
         and the_energy_splits_in_three()
-        and _facts.their_own_energy_never_changes()
-        and _facts.the_leaver_stays_away_from_both()
+        and the_energy_never_changes()
+        and the_leaver_stays_away_from_both()
         and the_pair_bends_as_its_energy_says()
         and an_arrow_splits_into_along_and_across()
         and the_spin_of_the_pair_stays_bounded()
@@ -983,9 +1015,9 @@ def a_step_costs_a_third_of_a_bit():
     for any masses, distances, and speeds, with the formulas of `_grow` and a step that `_plan`
     allows. It leaves out what both round, and what the step adds afresh.
 
-    `up` and `down` are the roots of t and s, and x is `down` h. If t <= s, the cost is
-    `_growth` at 0.1886 at most. If not, take the body with the stiffness t after. With y^2 its own
-    stiffness before, times h^2, y <= x. So the theorems before give (`up` h)^2 <= y^2 (64 / (60 + 3 u))^3, and so
+    `up` and `down` are the roots of t and s, and x is `down` h. If t <= s, the cost is `_growth` at
+    0.1886 at most. If not, take the body with the stiffness t after. With y^2 its own stiffness
+    before, times h^2, y <= x. So the theorems before give (`up` h)^2 <= y^2 (64 / (60 + 3 u))^3, and
     `up` / `down` times the growth at x is at most the growth at y times the root of that cube.
     """
     up, down = unknown("sqrt(t)", above=0), unknown("sqrt(s)", above=0)
