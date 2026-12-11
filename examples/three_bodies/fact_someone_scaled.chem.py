@@ -86,6 +86,14 @@ def the_scaled_kinetic_energy_is_P_over_t_squared_plus_the_pull():
         _t > 0,
         _ss * _t**2 == _tk * _t**2 - _jj * _t + _i,
         _tk == _e + _u,
-        example=[_t == 1, _tk == 3, _jj == 1, _i == 1, _ss == 3, _e == 1, _u == 2],
+        example=[
+            _t == quantity("1 s"),
+            _tk == quantity("3 kg m^2 s^-2"),
+            _jj == quantity("1 kg m^2/s"),
+            _i == quantity("1 kg m^2"),
+            _ss == quantity("3 kg m^2 s^-2"),
+            _e == quantity("1 kg m^2 s^-2"),
+            _u == quantity("2 kg m^2 s^-2"),
+        ],
     ):
         return show(_ss * _t**2 == _u * _t**2 + _e * _t**2 - _t * _jj + _i)
