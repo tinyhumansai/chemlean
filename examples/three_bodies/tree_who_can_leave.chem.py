@@ -68,3 +68,45 @@ def the_spin_stays():
             show(change(part, rates) == 0)
             print(time.time() - t)
         return True
+
+
+def _stored(a, b, s):
+    """U: G times the sum of m_i m_j over the distance, for d12 = a, d13 = b, d23 = s."""
+    return _strength * (_m1 * _m2 / a + _m1 * _m3 / b + _m2 * _m3 / s)
+
+
+def _size_of(a, b, s):
+    """I, the sum over pairs of m_i m_j d^2 / M."""
+    return (_m1 * _m2 * a**2 + _m1 * _m3 * b**2 + _m2 * _m3 * s**2) / _all
+
+
+_pairs_sum = _m1 * _m2 + _m1 * _m3 + _m2 * _m3
+_hill_bound = 4 * _strength**2 * _pairs_sum**3 / _all  # f <= this at a tie
+
+_a, _b, _s = unknown("d12", "m"), unknown("d13", "m"), unknown("d23", "m")
+_da, _db, _ds = unknown("d12'", "m/s"), unknown("d13'", "m/s"), unknown("d23'", "m/s")
+_kept = unknown("-2 E c^2", "kg^3 m^6 s^-4")
+_room = unknown("room", "kg^3 m^6 s^-4", above=0)
+
+
+@theorem
+def the_closest_pair_stays_closest():
+    ties = []
+    with given(_kept >= _hill_bound + _room):
+        return lasts(
+            [(_a, _da), (_b, _db), (_s, _ds)],
+            always=[_b - _a > 0, _s - _a > 0],
+            never_falls=[_kept - _hill_bound - _room >= 0],
+            throughout=[
+                _a > 0, _b > 0, _s > 0,
+                _a + _b >= _s, _a + _s >= _b, _b + _s >= _a,
+                _stored(_a, _b, _s) ** 2 * _size_of(_a, _b, _s) >= _kept,
+            ],
+            example=[
+                _strength == quantity("1 m^3 kg^-1 s^-2"),
+                *[m == quantity("1 kg") for m in _masses],
+                _a == quantity("1/4 m"), _b == quantity("4 m"), _s == quantity("4 m"),
+                _kept == quantity("100 kg^3 m^6 s^-4"),
+                _room == quantity("1 kg^3 m^6 s^-4"),
+            ],
+        )
