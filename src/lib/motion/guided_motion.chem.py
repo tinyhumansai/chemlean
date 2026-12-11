@@ -317,6 +317,7 @@ def it_refuses_what_it_cannot_read():
     return lengths and not d_alembert.applies((mass_,), (0 * _FORCE,), (0 * _ACC,), [], (0 * _CM,))
 
 
+_DIGITS = 400
 _ONE = pi / pi  # As near to one as the digits kept: it stops exact fractions from growing.
 
 
@@ -329,30 +330,32 @@ def _in_range(first, second, time):
 def _let_go_on_a_stiff_string(first, second, time):
     """Let go, and follow both masses on a stretchy string over a pulley, and say how far the first fell.
 
-    The string pulls by 100,000 N/m times its stretch, and goes slack nowhere in this fall.
-    It makes the masses ring a little. The pulley and the string have no mass and no friction.
-    Each step is at most half the time of one ring. Each changes the speeds for half a step, then
-    the places, then the speeds again.
+    The string pulls by its stretch times a stiffness, chosen so that it stretches by 1 mm under the
+    weight of both masses. It makes the masses ring a little, and it goes slack nowhere in this fall.
+    The pulley and the string have no mass and no friction. Each step is at most half the time of one
+    ring. Each changes the speeds for half a step, then the places, then the speeds again.
     """
-    one, ring = _ONE, 100000 * _ONE  # In kg, m and s, as plain numbers: that is far faster.
-    m1, m2, total, pull = first / _KG * one, second / _KG * one, time / _S * one, _g / _ACC * one
-    steps = 20
-    while total > steps * sqrt(m1 * m2 / (m1 + m2) / ring) / 2:
-        steps += 10
-    step = total / steps
-    x = y = u = v = 0 * one
+    with digits(_DIGITS):
+        one = _ONE  # In kg, m and s, as plain numbers: that is far faster.
+        m1, m2, total, pull = first / _KG * one, second / _KG * one, time / _S * one, _g / _ACC * one
+        ring = (m1 + m2) * pull * 1000
+        steps = 20
+        while total > steps * sqrt(m1 * m2 / (m1 + m2) / ring) / 2:
+            steps += 10
+        step = total / steps
+        x = y = u = v = 0 * one
 
-    def pulls(x, y):
-        tension = ring * (x + y)
-        return pull - tension / m1, pull - tension / m2
+        def pulls(x, y):
+            tension = ring * (x + y)
+            return pull - tension / m1, pull - tension / m2
 
-    a, b = pulls(x, y)
-    for _ in range(steps):
-        u, v = u + a * step / 2, v + b * step / 2
-        x, y = x + u * step, y + v * step
         a, b = pulls(x, y)
-        u, v = u + a * step / 2, v + b * step / 2
-    return x * _M
+        for _ in range(steps):
+            u, v = u + a * step / 2, v + b * step / 2
+            x, y = x + u * step, y + v * step
+            a, b = pulls(x, y)
+            u, v = u + a * step / 2, v + b * step / 2
+        return x * _M
 
 
 @reduction(
