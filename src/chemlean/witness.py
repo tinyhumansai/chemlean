@@ -771,8 +771,8 @@ def _write_joined(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
         for name in followed:
             value = table.formula(link.by.get(name.number, _itself(name)))
             fits.let_exist(_rate_of(table, value, rates)[1], given)
-        for number in other.limits:
-            here = _alone_in(link.by.get(number, _itself(_names[number])))
+        for limit in other.limits:
+            here = _alone_in(link.by.get(limit, _itself(_names[limit])))
             assert here is not None
             fits.let_exist(_atoms_in(table.formula(shown.limits[here.number])), given)
         begins = writer(True)

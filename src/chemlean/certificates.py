@@ -916,7 +916,7 @@ def _check_joined(s: Statement, data: Json, before: Sequence[Statement]) -> None
         now += says["goal"]
         ever += says["always"]
     # If it does not say so, `always` would be read as true from the first moment on.
-    _ask(settled.keys() == s.limits.keys(), "nothing shows that there is such a limit")
+    _ask([*settled] == [*s.limits], "nothing shows that there is such a limit")
     later = bool(s.goal) and not s.at_once
     _ask(waits == later, "it has to say what it waits for, and to wait for what it says")
     proofs = data["proofs"]
