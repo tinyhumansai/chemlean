@@ -201,11 +201,12 @@ def assume(what: list[str], caller: CodeType) -> None:
     if not _open:
         # A True that rests on it could be kept, and used later without its mark.
         raise ChemError(
-            "write `given`, `lasts`, `happens`, `settles`, `repeats`, and `joined` inside a theorem "
-            "or an assert"
+            "write `given`, `lasts`, `happens`, `settles`, `repeats`, and `joined` inside a "
+            "theorem or an assert"
         )
     _refuse_helper(
-        "`given`, `lasts`, `happens`, `settles`, `repeats`, and `joined` say what one claim assumes",
+        "`given`, `lasts`, `happens`, `settles`, `repeats`, and `joined` say what one claim "
+        "assumes",
         caller,
     )
     _add(what, _open[-1].evidence.assumed)

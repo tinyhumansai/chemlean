@@ -17,8 +17,8 @@ goal. `_vanishes` decides whether two formulas are the same, wherever they have 
 
 **What has to be trusted.** This file: about a dozen kinds of steps, and the five rules at the end
 for motion and for steps, which the docstrings of `lasts`, `happens`, `settles`, `repeats`, and
-`joined` argue. And that the formulas written down are those of the program, which is up to `witness.py`. A claim
-says nothing of units, as the prover has checked those.
+`joined` argue. And that the formulas written down are those of the program, which is up to
+`witness.py`. A claim says nothing of units, as the prover has checked those.
 """
 
 import json
@@ -493,16 +493,17 @@ class Statement:
     See `Shown` in `prover.py` for what each part means. Here it is read again by itself:
 
     - "numbers": if all of `given` is true, so is all of `always`.
-    - "lasts", "happens", "settles", "joined": for each motion that obeys `rates`, in which the unknowns in
-      `fixed` never change, and `given` and `throughout` are true at each moment. If `start` is true
-      at a moment, there is a later one, or the same, at which all of `goal` is true, or the motion
-      ends first. From that moment on, `always` is true. Without a `goal`, it is the first moment.
+    - "lasts", "happens", "settles", "joined": for each motion that obeys `rates`, in which the
+      unknowns in `fixed` never change, and `given` and `throughout` are true at each moment. If
+      `start` is true at a moment, there is a later one, or the same, at which all of `goal` is
+      true, or the motion ends first. From that moment on, `always` is true. Without a `goal`, it is
+      the first moment.
       For "lasts", the motion may also jump at any of its `events`, at a moment at which the `when`
       of that event is true. From there it goes on from what the event makes of the state.
-      For "settles" and "joined", an unknown in `limits` is not any number. It is the one at which its
-      formula settles in this motion, which is the greatest floor of what never rises, or the least
-      ceiling of what never falls. There is such a number if all of `given`, `throughout`, and
-      `start` that does not mention it is true.
+      For "settles" and "joined", an unknown in `limits` is not any number. It is the one at which
+      its formula settles in this motion: the greatest floor of what never rises from some moment
+      on, or the least ceiling of what never falls. That there is such a number rests on no claim
+      that is about it, or about one that comes after it in `limits`.
     - "repeats": `always` is true after any number of steps, if `given` is true, and `throughout`
       is true at each step.
 
@@ -902,12 +903,14 @@ def _check_joined(s: Statement, data: Json, before: Sequence[Statement]) -> None
                 _ask(kind == known and run.same(here, placed.put(of)), "it says something else")
         for atom, formula in other.limits.items():
             here, value = placed.put(formula), placed.put(_atom(atom))
-            [limit] = _atoms_in(value) or {-1}
+            limit = max(_atoms_in(value), default=-1)
             _ask(value == _atom(limit) and limit in s.limits, "a limit is not any number")
             early = s.limits.keys() - settled.keys()
             _ask(not _unknowns(s.atoms, here) & early, "a limit is told from one that comes later")
-            _ask(run.same(here, s.limits[limit]), "a limit is where something else settles")
-            settled[limit] = s.limits[limit]
+            known = s.limits[limit]
+            _ask(_atoms_in(known) <= run.exist, "what settles may have no value")
+            _ask(run.same(here, known), "a limit is where something else settles")
+            settled[limit] = known
         if other.goal and not other.at_once:
             begun, now, waits = [], [], True
         now += says["goal"]
