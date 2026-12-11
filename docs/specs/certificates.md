@@ -71,6 +71,10 @@ number.
 | `square`, fact | that the square of what is not zero is above it |
 | `use`, statement, claim, formulas, facts, bounds | what an earlier statement says, with formulas in for its atoms |
 
+Something given as `!=` is used through its `square`. Something given as `==`, say `e == 0`, may be multiplied by
+any monomial `m`, of either sign. That is written as a `sum` with two parts, `e (m + 1)^2 / 4` and
+`(-e) (m - 1)^2 / 4`, which add up to `e m`. So neither needs a step of its own.
+
 **Rules.** `rule` says what has to be shown. The checker works out the rates of change itself.
 
 | Rule | What is shown |

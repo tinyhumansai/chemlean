@@ -42,6 +42,28 @@ A comparison of unknowns is a claim, and asking whether it is true asks for a pr
   `'x^2 > 0' does not hold in every case: it fails for x = 0`. If not, it says that nothing was shown, which does
   not mean that the claim is false.
 
+## What the search finds
+
+A proof is a list of things that are not below zero, which add up to the claim. The search makes them from what
+is given, from names whose sign is known, and from squares, and an exact linear program says how much of each to
+take. It finds what follows in this way, which is not all that is true.
+
+- **Signs.** A name that is below zero is used as one that is above it: from `x < 0` and `y < 0`, `x * y > 0`. Two
+  things that are given are multiplied, whatever they are about: from `a >= b` and `c >= d`,
+  `(a - b) * (c - d) >= 0`.
+- **Not zero, and equal.** Given `x != y`, `(x - y)**2 > 0`. What is given as equal may be put in for either
+  side: given `x == y + 1`, `x**2 == y**2 + 2 * y + 1`.
+- **Squares.** A sum that is a square is found by completing the square, as in `(x + y + z)**2 + 1 > 0`.
+- **Three at once.** A product of three given things, none a single name, is not tried. Given `x >= y`,
+  `show((x - y)**3 >= 0)` is refused, and `show((x - y)**3 >= 0, using=[(x - y)**2 >= 0])` is not.
+- **A case first.** Before a long search, 400 cases are tried, and a claim that fails in one is refused with
+  it. If none drawn at random fits, some are read from what is given: a number between the two ends that it
+  leaves a name, and a name worked out from what it is equal to. So `P2 * V2 == n * R * T` can be given beside
+  `P1 * V1 == n * R * T`, and nobody has to name an `example`.
+
+[ADR 26](../adr/0026-search-further-for-proofs.md) says why, and
+[a benchmark](../research/proof-search/README.md) has the times.
+
 ## What lasts
 
 `lasts` is for motion, where nobody has a formula for the path. A body goes straight up from a planet, at a
@@ -425,7 +447,8 @@ the number is, and is not listed, but for a number that is new at each step.
   `lasts` with its events, `happens`, `settles`, `joined`, and `repeats`. They are in `src/chemlean/prover.py` and `joins.py`,
   with the reason for each beside it.
 - **We tried to fool it.** Of random claims with random things given, it showed 409. None failed on the cases
-  tried. Of random motions, `lasts` showed 239, and none failed in 5,917 runs that followed them in small steps.
+  tried. After [the search was made to reach further](../adr/0026-search-further-for-proofs.md), it showed 255 of
+  900 more, and none failed on 240,349 exact cases. Of random motions, `lasts` showed 239, and none failed in 5,917 runs that followed them in small steps.
   Of random sums and steps, `repeats` showed over 1,000, and none failed in about 200,000 exact steps. Versions
   that we broke on purpose were caught in all three ways. Of random motions, `happens` showed over 1,000. None
   failed in about 9,000 runs, with forces picked to hold it up, and four broken versions were caught. Of 1,301 claims
@@ -469,6 +492,7 @@ the number is, and is not listed, but for a number that is new at each step.
 - A motion needs something to show. `lasts` with no claim in `always` and none in `never_falls` is refused.
 - Numbers have to be exact, so `pi` and measured numbers are refused.
 - Many facts at once are slow. A claim about 14 unknowns took 45 seconds with every step named. `using` helps.
+- The search stops at products of two given things, and at squares that completing the square finds.
 - `joined` takes theorems about one motion, or about numbers. It does not take what `repeats` showed, so joining a
   sum within a sum is still up to the reader. Nor does it know that a program computes the formulas in a theorem.
 - It shows what follows from a law, and not that nature obeys it.
