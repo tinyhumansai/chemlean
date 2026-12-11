@@ -51,8 +51,10 @@ def _smooth_and_short(
     number over the plasma frequency (a measure of the time between collisions)."""
     if not all(isinstance(x, Quantity) and x > 0 * x for x in (density, temperature, duration)):
         return False
-    if any(x.dimension != quantity(f"1 {u}").dimension for x, u in
-           ((density, "m^-3"), (temperature, "K"), (duration, "s"))):
+    if any(
+        x.dimension != quantity(f"1 {u}").dimension
+        for x, u in ((density, "m^-3"), (temperature, "K"), (duration, "s"))
+    ):
         return False
     number = middle(_plasma.debye_number(density, temperature))
     return number >= 10 and middle(duration * _plasma.plasma_frequency(density)) <= number / 10
@@ -286,11 +288,64 @@ def a_density_is_carried_along_every_path_in_a_steady_field():
         down * 2 * (s1 * -time + s2),
     )
     rate, in_place, in_speed = slopes
+    crowd = (quantity("1e18 m^-3"), quantity("1e6 K"), quantity("1 ns"))
     return (
         carried
         and refused
-        and vlasov_equation(rate, in_place, in_speed, exact("1/2"), exact("1/5"))
-        and not vlasov_equation(rate, in_place, in_speed, exact("1/2"), exact("2/5"))
+        and vlasov_equation(rate, in_place, in_speed, exact("1/2"), exact("1/5"), *crowd)
+        and not vlasov_equation(rate, in_place, in_speed, exact("1/2"), exact("2/5"), *crowd)
+    )
+
+
+@theorem
+def a_crowd_that_makes_its_own_field_swings_at_the_plasma_frequency_with_any_speeds():
+    """Shown for every case, for the field that the crowd makes itself. Electrons spread evenly
+    with any distribution of speeds f0(v) feel no field from their density, but their mean speed u
+    is a current: E changes as q n u / eps (Ampere, as the ions are still), and each electron
+    accelerates at -q E / m. So f(x, v, t) = f0(v - u(t)) has df/dt = -u' f0', no slope in place,
+    and `vlasov_equation` holds for every f0', E, and speed, at every density, temperature
+    and duration where it applies. The same two rules give E'' = -(q^2 n / eps m) E, whatever
+    the speeds: the wave swings at the plasma frequency (checked against `plasma`, which has
+    the same formula) with no thermal term, as Bohm and Gross has none at a wavenumber of zero.
+
+    A field twice that of the current gives E'' = -2 w^2 E: refused with a case. A push of twice
+    -q E / m against the same drift fails the equation, and so does a crowd with under ten
+    electrons in its Debye sphere or one watched for far longer than it has between collisions
+    (the range, `applies`, is False).
+    """
+    n, slope = unknown("n", "m^-3", above=0), unknown("f0'", "s m^-1")
+    charge, eps = unknown("q", "C", above=0), unknown("eps", "kg^-1 m^-3 s^4 A^2", above=0)
+    mass, speed = unknown("m", "kg", above=0), unknown("v", "m/s")
+    field, mean = unknown("E", "V/m"), unknown("u", "m/s")
+    pull = -charge * field / mass
+    rates = [(field, charge * n * mean / eps), (mean, pull)]
+    drift = change(mean, rates)
+    none = 0 * quantity("1 m^-1")
+    crowd = (quantity("1e18 m^-3"), quantity("1e6 K"), quantity("1 ns"))
+    carried = show(vlasov_equation(-drift * slope, none, slope, speed, pull, *crowd))
+    swing = show(change(change(field, rates), rates) == -(charge**2 * n / (eps * mass)) * field)
+    doubled = [(field, 2 * charge * n * mean / eps), (mean, pull)]
+    try:
+        show(change(change(field, doubled), doubled) == -(charge**2 * n / (eps * mass)) * field)
+        refused = False
+    except ChemError as error:
+        refused = "does not hold in every case" in str(error)
+    try:
+        wrong = bool(vlasov_equation(-drift * slope, none, slope, speed, 2 * pull, *crowd))
+    except ChemError as error:
+        wrong = "does not hold in every case" not in str(error)
+    omega = _plasma.plasma_frequency(crowd[0])
+    return (
+        carried
+        and swing
+        and refused
+        and not wrong
+        and agrees(_e**2 * crowd[0] / (_eps * _m_e), omega**2)
+        and not vlasov_equation.applies(
+            0, 0, 0, 0, 0, quantity("1e30 m^-3"), quantity("1e3 K"), quantity("1 ns")
+        )
+        and not vlasov_equation.applies(0, 0, 0, 0, 0, *crowd[:2], quantity("1 s"))
+        and vlasov_equation.applies(0, 0, 0, 0, 0, *crowd)
     )
 
 
