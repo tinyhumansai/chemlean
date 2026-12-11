@@ -508,8 +508,10 @@ def a_photon_known_only_by_limits_is_not_shown_to_be_inside_the_range():
     "below" some mass. The table takes the photon to be exactly massless, as the Standard
     Model does, and that is an assumption that the limits do not remove.
     """
+    around_zero = quantity("1 kg") * Quantity.bounded(exact(0), (0,) * 7, exact("1e-54"))
     return (
-        not has_a_covariant_current(photon_known_by_limits)
+        not has_a_covariant_current(_with(photon, mass=around_zero))
+        and not has_a_covariant_current(photon_known_by_limits)
         and not charge_needs_helicity_up_to_half.applies(photon_known_by_limits)
         and not energy_needs_helicity_up_to_one.applies(photon_known_by_limits)
         and charge_needs_helicity_up_to_half.applies(photon)
