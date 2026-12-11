@@ -398,7 +398,7 @@ def eight_sheets_keep_their_number_their_momentum_and_their_energy():
 
     Fast sheets that pass each other (10 times those speeds): the sum is still exact, but the
     force jumps when two meet, so the energy moves by 2.4%, 1.7%, and 0.81% at steps of 1/16, 1/32,
-    and 1/64, and (in a longer run of this check) 0.19% at 1/128 and 0.024% at 1/1024. It falls
+    and 1/64, and (in longer runs outside this check) 0.19% at 1/128 and 0.024% at 1/1024. It falls
     with the step, though not smoothly, so it is a stepping error that shrinks and not a loss
     of energy by the equation. This run shows nothing about the size of the error at other speeds.
     """
