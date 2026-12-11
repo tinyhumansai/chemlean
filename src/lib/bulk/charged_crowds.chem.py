@@ -75,7 +75,7 @@ def vlasov_equation(
     what the range adds is that the field is the crowd's own mean one. Outside it, collisions
     add a term on the right that this law leaves out.
     """
-    return rate + speed * slope_in_place + acceleration * slope_in_speed == 0 * rate
+    return bool(rate + speed * slope_in_place + acceleration * slope_in_speed == 0 * rate)
 
 
 # --- Sheets of charge in a box ----------------------------------------------------------------
@@ -322,7 +322,7 @@ def a_crowd_that_makes_its_own_field_swings_at_the_plasma_frequency_with_any_spe
     drift = change(mean, rates)
     none = 0 * quantity("1 m^-1")
     crowd = (quantity("1e18 m^-3"), quantity("1e6 K"), quantity("1 ns"))
-    carried = show(vlasov_equation(-drift * slope, none, slope, speed, pull, *crowd))
+    carried = vlasov_equation(-drift * slope, none, slope, speed, pull, *crowd)
     swing = show(change(change(field, rates), rates) == -(charge**2 * n / (eps * mass)) * field)
     doubled = [(field, 2 * charge * n * mean / eps), (mean, pull)]
     try:
