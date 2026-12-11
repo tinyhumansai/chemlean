@@ -470,4 +470,4 @@ def test_numbers_for_the_first_atoms_may_be_exact_or_text() -> None:
 def test_the_nucleons_for_each_photon_may_be_text() -> None:
     n = use("light_nuclei")
     text, number = (n.burn(ratio=x, careful="0.8") for x in ("6e-10", exact("6e-10")))
-    assert text.helium == number.helium
+    assert text.helium_share == number.helium_share
