@@ -196,3 +196,151 @@ def the_parabola_passes_any_size():
                 (time, abs(_growth_first) + _growth_first),
             )
         )
+
+
+@theorem
+def a_large_size_needs_a_large_distance():
+    """If no two are farther apart than L, then I is at most L^2 times the sum of m1 m2 / M."""
+    most = unknown("L", "m", above=0)
+    sizes = [unknown(f"d{i}{j}", "m", above=0) for i, j in ((1, 2), (1, 3), (2, 3))]
+    with given(*(d <= most for d in sizes)):
+        shares = [_masses[i] * _masses[j] / _all for i, j in _PAIRS]
+        size = sum(share * d**2 for share, d in zip(shares, sizes, strict=True))
+        return _adds_up(
+            most**2 * sum(shares) - size,
+            *((share, most - d, most + d) for share, d in zip(shares, sizes, strict=True)),
+        )
+
+
+# --- Thrown out. ---
+#
+# The leaver is the third body. It is at D from the centre c of the pair. One of the pair is at
+# -m2 s from that centre and the other at m1 s, so that s is their distance apart over m1 + m2. Any
+# three places can be written so.
+
+_c, _d, _s = _arrow("c", "m"), _arrow("D", "m"), _arrow("s", "m/kg")
+_cv, _dv, _sv = _arrow("c'", "m/s"), _arrow("D'", "m/s"), _arrow("s'", "m/kg/s")
+_leaving = [
+    _raw.body(_m1, _from(_c, -_m2, _s), _from(_cv, -_m2, _sv)),
+    _raw.body(_m2, _from(_c, _m1, _s), _from(_cv, _m1, _sv)),
+    _raw.body(_m3, _from(_c, 1, _d), _from(_cv, 1, _dv)),
+]
+_to_each = [_less(_leaving[2].place, one.place) for one in _leaving[:2]]
+_from_each = [_size(way) for way in _to_each]
+_far, _near = _size(_d), _size(_less(_leaving[1].place, _leaving[0].place))
+# The distance from the leaver to the nearer one of the pair. It changes without a jump.
+_nearer = unknown("e", "m", above=0)
+
+
+def _leaving_motion():
+    """Newton's law, for the centre of the pair, the leaver seen from there, and s."""
+    one, two, three = _pulled(_leaving)
+    centre = [(_m1 * a + _m2 * b) / _pair for a, b in zip(one, two, strict=True)]
+    leaver, within = _less(three, centre), [x / _pair for x in _less(two, one)]
+    places, speeds = [*_c, *_d, *_s], [*_cv, *_dv, *_sv]
+    return [
+        *zip(places, speeds, strict=True),
+        *zip(speeds, [*centre, *leaver, *within], strict=True),
+    ]
+
+
+def _no_meeting():
+    """No two meet, the leaver is not at the centre of the pair, and e is what it stands for."""
+    return _far > 0, _near > 0, *(d > 0 for d in _from_each), *(d >= _nearer for d in _from_each)
+
+
+_leaving_case = [
+    *[_strength == quantity("1 m^3 kg^-1 s^-2"), *(m == quantity("1 kg") for m in _masses)],
+    *[c == quantity("0 m") for c in _c],
+    *[d == quantity(size) for d, size in zip(_d, ["9 m", "2 m", "6 m"], strict=True)],
+    *[s == quantity(size) for s, size in zip(_s, ["1 m/kg", "0 m/kg", "0 m/kg"], strict=True)],
+    _nearer == quantity("1 m"),
+]
+
+
+# The facts, each as a formula that is never below zero. Facts about places use them with the
+# formulas of `_leaving`, and `lasts` uses them with plain numbers.
+
+
+def _slowing(gain, nearer, pull):
+    """R'' >= -G M / e^2."""
+    return gain + pull / nearer**2
+
+
+def _binding(near, speed, nearer, total, inner, outer, share):
+    """G m1 m2 / r >= n R'^2 / 2 - G m3 (m1 + m2) / e - E, with n = m3 (m1 + m2) / M."""
+    return inner / near + outer / nearer + total - share * speed**2 / 2
+
+
+def _triangle(far, near, nearer):
+    """e >= R - r."""
+    return nearer + near - far
+
+
+@theorem
+def the_pull_on_the_leaver_is_bounded():
+    """Gravity slows the leaver by at most G M / e^2, wherever the three are."""
+    with given(*_no_meeting(), example=_leaving_case):
+        rates = _leaving_motion()
+        speed = change(_far, rates)
+        push, parts = _strength * _all / _pair, []
+        for mass, other, way, apart in zip(
+            (_m1, _m2), (_m2, _m1), _to_each, _from_each, strict=True
+        ):
+            along = _dot(_d, way)
+            hints = [other * a for a in _turned(_d, _s)]
+            show(_far * apart - along >= 0, using=[*hints, (_far * apart) ** 2 >= along**2])
+            parts += [
+                (push * mass / (_far * apart**3), _far * apart - along),
+                (push * mass / (_nearer**2 * apart**2), apart - _nearer, apart + _nearer),
+            ]
+        across = [(1 / _far**3, a**2) for a in _turned(_d, _dv)]
+        gap = _slowing(change(speed, rates), _nearer, _strength * _all)
+        return _adds_up(gap, *across, *parts)
+
+
+@theorem
+def the_pair_is_bound_by_at_least_this():
+    """The energy within the pair cannot be too high, as motion takes some and E is all there is."""
+    with given(*_no_meeting(), example=_leaving_case):
+        speed, share = change(_far, _leaving_motion()), _m3 * _pair / _all
+        total = _fates.energy(_leaving, _strength)
+        inner, outer = _strength * _m1 * _m2, _strength * _m3 * _pair
+        return _adds_up(
+            _binding(_near, speed, _nearer, total, inner, outer, share),
+            *((_m1 * _m2 * _pair * _HALF, a**2) for a in _sv),
+            *((share * _HALF / _far**2, a**2) for a in _turned(_d, _dv)),
+            *(
+                (_strength * _m3 * mass / (apart * _nearer), apart - _nearer)
+                for mass, apart in zip((_m1, _m2), _from_each, strict=True)
+            ),
+        )
+
+
+@theorem
+def the_leaver_stays_away_from_both():
+    """R is at most r and the distance from either of the pair, so at most r + e."""
+    done = True
+    with given(_far > 0, _near > 0, *(d > 0 for d in _from_each)):
+        size = _size(_s)
+        for other, way, apart, sign in zip(
+            (_m2, _m1), _to_each, _from_each, (-1, 1), strict=True
+        ):
+            along = sign * _dot(way, _s)
+            squares = [*_turned(_d, _s), (apart * size) ** 2 >= along**2]
+            show(apart * size - along >= 0, using=squares)
+            done = done and _adds_up(
+                (apart + _near) ** 2 - _far**2,
+                (2 * other, apart * size - along),
+                (2 * (_pair - other), apart, size),
+                (_pair - other, _pair + other, size**2),
+            )
+    return done
+
+
+@theorem
+def a_larger_square_is_of_a_larger_length():
+    """If (d + r)^2 >= R^2, then d + r >= R. This ends `the_leaver_stays_away_from_both`."""
+    one, two = unknown("d + r", "m", above=0), unknown("R", "m", above=0)
+    with given(one**2 >= two**2):
+        return show(one >= two)
