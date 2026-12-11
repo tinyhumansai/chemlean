@@ -28,7 +28,7 @@ from itertools import accumulate as _accumulate
 
 from chemlean import *
 
-_ORDER, _STEPS = 30, 72  # Powers of the angle in each step, and steps in one turn.
+_ORDER = 30  # Powers of the angle in each step.
 _ONE = quantity("1")
 
 
@@ -222,8 +222,10 @@ def _first_orders(k, e):
     by_place = -32 * k * w0 / (2 * g * e)
     by_speed = -4 * k / (1 + k) * w0**2 / (2 * g * e)
     state = [one, o, o, one, by_place, o, o, o, by_speed, o, *[o] * 8]
-    step = 2 * pi / _STEPS
-    for i in range(_STEPS):
+    # All goes fastest at the far end, where W0 is g (1 - e). More steps only cost time.
+    steps = 16 + (16 / (1 - e)).most.__ceil__()
+    step = 2 * pi / steps
+    for i in range(steps):
         wave = (cos(i * step), sin(i * step)) if i else (one, o)
         box, ahead = _held(state, wave, k, e, step)
         near = _series(state, wave, k, e, _ORDER)
