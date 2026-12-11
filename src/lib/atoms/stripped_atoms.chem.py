@@ -494,11 +494,11 @@ def series_keeps_its_defect(charge, big_l, n_first, first, n_later, later):
     This is the Rydberg and Ritz formula.
 
     Binding energies are wavenumbers; `big_l` names the series and is not used in the formula.
-    Approximate: to 1.5%. Measured against Na I to Si IV with 3s to 4s, 3p to 4p, and 3d to 4d
-    type steps up to n = 7, the defect of one level predicts the next to 1.05% to 1.24% for
-    3s to 4s, to 1.36% at most for p, and to 0.7% at most for d and 0.1% for f. The disagreement
-    is the energy dependence of the defect, which one number cannot hold. P V to Cl VII stay
-    within 1.1%.
+    Approximate: to 1.5%. Measured against Na I to Si IV (NIST levels up to n = 7 for every
+    pair of n in one series), the defect of one level predicts a later one to 1.05% to 1.24% for
+    3s to 4s, to 1.36% at most for p, to 0.72% at most for d, and to 0.08% at most for f. The
+    disagreement is the energy dependence of the defect, which one number cannot hold. P V to
+    Cl VII stay within 1.1%.
     """
     predicted = predicted_binding(charge, n_first, first, n_later)
     return abs(predicted - later) < later * exact("0.015")
@@ -860,7 +860,7 @@ def _ground(levels):
 
 @law(when=_stripped_pair)
 def displaced_levels(before, after):
-    """The atom without one electron has the terms of the neutral atom before it, at higher energies.
+    """The atom without one electron has the terms of the atom before it, at higher energies.
 
     Every configuration, term, and J of the first spectrum is in the second, and nothing else;
     the ground level is the same one; every other level lies at a higher energy above the
@@ -944,7 +944,7 @@ def _lowest(levels, config, term):
 
 @theorem
 def the_order_of_singlet_and_triplet_3d_is_not_displaced():
-    """Mg I 3s.3d has the singlet below the triplet, Al II the triplet below: no order is claimed."""
+    """Mg I 3s.3d has the singlet below the triplet, Al II the reverse: no order is claimed."""
     magnesium, aluminium = spectrum("Mg I")[2], spectrum("Al II")[2]
     return (
         _lowest(magnesium, "3s.3d", "1D") < _lowest(magnesium, "3s.3d", "3D")

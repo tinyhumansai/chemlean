@@ -27,8 +27,8 @@ _JOULE = quantity("1 J").dimension
 
 
 def _energy(*values):
-    """Whether every value is an energy. It never raises, so that a range can use it."""
-    return all(isinstance(x, Quantity) and x.dimension == _JOULE for x in values)
+    """Whether every value is an energy, a number or an unknown. It never raises."""
+    return all(getattr(x, "dimension", None) == _JOULE for x in values)
 
 
 def _must_be_energies(**values):
@@ -314,7 +314,7 @@ def quasiparticle_energy(xi, gap):
     `xi` is the energy of the electron from the Fermi level. It may be below zero.
     """
     _must_be_energies(xi=xi, gap=gap)
-    if xi == 0 * xi and gap == 0 * gap:
+    if gap == 0 * gap and xi == 0 * xi:
         raise ChemError("with no energy and no gap there is nothing to measure: give one of them")
     return sqrt(xi**2 + gap**2)
 
