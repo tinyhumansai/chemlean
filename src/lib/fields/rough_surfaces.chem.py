@@ -114,8 +114,8 @@ def _rings_by_counting(rings):
     Ring k holds the directions whose cosine lies in a band of width 1 / rings, and its solid angle
     is 2 pi / rings (a band of that width on a sphere has an area of 2 pi times its width, which
     is geometry and does not say how bright a direction is). Each ring is counted at the middle
-    of its band, by the photons that reach the hole along it, with no weight put in by hand. The answer is all the photons
-    that leave, in units of the photons per solid angle going straight out.
+    of its band, by the photons that reach the hole along it, with no weight put in by hand. The
+    answer is all the photons that leave, in units of the photons per solid angle going straight out.
     """
     total = _F(0)
     for k in range(rings):
@@ -286,7 +286,7 @@ def polarized_share(first, absorb, leave, p1):
 
 
 def _same_ground(polarization_a, albedo_a, polarization_b, albedo_b):
-    """Both albedos are within a quarter of each other, and all four numbers are above 0 and at most 1."""
+    """The albedos are within a quarter of each other, and all four numbers are above 0 and at most 1."""
     if not all(0 < x <= 1 for x in (polarization_a, albedo_a, polarization_b, albedo_b)):
         return False
     return max(albedo_a, albedo_b) <= exact("5/4") * min(albedo_a, albedo_b)
@@ -294,10 +294,10 @@ def _same_ground(polarization_a, albedo_a, polarization_b, albedo_b):
 
 @law(when=_same_ground)
 def umov(polarization_a, albedo_a, polarization_b, albedo_b):
-    """On ground of one kind, within a quarter in albedo, polarization times albedo is the same (Umov).
+    """On ground of one kind, with albedos within a quarter, polarization times albedo is the same.
 
     Approximate: the two products agree to 10% of their mean. Umov's law has the polarization go as
-    the albedo to the power -1, which is exact in the model of grains below, whatever the albedo, but
+    the albedo to the power -1, which is exact in the model of grains below, but
     only for ground that differs in colour alone (same first touch and grain size). On the Moon it
     goes as the albedo to the power -1.36 (Dollfus 1998, from returned samples, as quoted by Bhatt
     et al. 2023). Then the products of two sites with albedos 5/4 apart differ by 8% of their mean,
@@ -424,7 +424,8 @@ def the_moon_is_not_matte_in_its_albedos():
 
 @theorem
 def a_surface_of_index_4_3_at_brewster_throws_back_4_percent_fully_polarized():
-    """At the angle where tan = 4/3, a surface of index 4/3 (water) throws back (49/625 + 0) / 2 = 49/1250, all of one kind.
+    """At the angle where tan = 4/3, a surface of index 4/3 (water) throws back
+    (49/625 + 0) / 2 = 49/1250, all of one kind.
 
     That is the `first` and `p1` of the grains below. At right angles to the surface it is 1/49.
     """
@@ -444,8 +445,8 @@ def dark_grains_polarize_more_and_the_product_stays_put():
     (absorbing 1/4) send back 0.52, polarized 0.075. Their products agree to 10%, though the
     law does not apply to albedos that far apart (it is held to a quarter), so the plain
     difference is taken. Two pale grounds with albedos 0.52 and 0.46 are within the range of the
-    law, and it holds. Ground whose first touch is 8 times stronger polarizes more at the same
-    darkness, and the law refuses it.
+    law, and it holds. Ground whose first touch is 8 times stronger (absorbing 1/2, the albedo near
+    0.49) polarizes far more at nearly the same albedo, and the law refuses it.
     """
     first, leave = exact("49/1250"), exact("1/3")
 
@@ -457,7 +458,7 @@ def dark_grains_polarize_more_and_the_product_stays_put():
 
     dark, pale = ground(first, exact("3/4"), 11), ground(first, exact("1/4"), 22)
     paler = ground(first, exact("3/10"), 44)
-    stronger = ground(8 * first, exact("3/4"), 33)
+    stronger = ground(8 * first, exact("1/2"), 33)
     far_apart = (
         abs(dark[0] * dark[1] - pale[0] * pale[1]) <= (dark[0] * dark[1] + pale[0] * pale[1]) / 20
     )
@@ -467,8 +468,7 @@ def dark_grains_polarize_more_and_the_product_stays_put():
         and far_apart
         and not umov.applies(*dark, *pale)
         and umov(*pale, *paler)
-        and not umov(*pale, *stronger[:1], pale[1])
-        and not umov(dark[0], dark[1], stronger[0], stronger[1] * exact("9/10"))
+        and not umov(*pale, *stronger)
         and not umov.applies(exact("1/2"), exact(2), exact("1/2"), exact("1/2"))
     )
 
