@@ -957,8 +957,8 @@ def _check_reaches(s: Statement, data: Json, before: Sequence[Statement]) -> Non
     _ask(len(crossed) <= 1, "only one equality can be waited for")
     _ask(bool(crossed) == ("when" in data), "an equality needs a time at which it comes true")
     if crossed:
-        # In the last step, for each motion by itself: at `when` - off it is below 0, and at `when` +
-        # off it is above, or the other way round. So it is 0 in between, as it does not jump.
+        # In the last step, for each motion by itself: it is below 0 at `when` - off, and above at
+        # `when` + off, or the other way round. So it is 0 in between, as it does not jump.
         [when] = _read_tubes([data["when"]], one, many, 1)
         nothing = (0,) * (many + 1)
         _ask(not any(powers[0] for powers in when.terms), "a time depends on itself")

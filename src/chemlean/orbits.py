@@ -10,8 +10,8 @@ Taylor did it. As they keep where in the box a motion began, a box that is stret
 not have to grow for that, and only what is bent too much for the polynomials is an error.
 
 Errors are stretched and turned too. If each number had its own bound, the box around them would
-have to grow with each turn. So there is a second box for the errors, which turns with them. After each
-step `_turn` lays it along the directions in which they grew most, as Lohner did it.
+have to grow with each turn. So there is a second box for the errors, which turns with them. After
+each step `_turn` lays it along the directions in which they grew most, as Lohner did it.
 
 **Nothing here is trusted.** It guesses polynomials, steps, and widths. `_check_reaches` in
 `certificates.py` then goes through every step with whole numbers, and says why a step is right.
@@ -63,7 +63,7 @@ def reaches(
     goal: object,
     within: object,
     digits: int = 12,
-    bends: int = 2,
+    bends: int = 3,
 ) -> bool:
     """Show that every motion that starts in a box comes to a goal, by following all of them.
 
@@ -115,7 +115,7 @@ def arrival(
     within: object,
     of: Sequence[object] = (),
     digits: int = 12,
-    bends: int = 2,
+    bends: int = 3,
 ) -> list[Claim]:
     """What `reaches` can show about the moment at which a goal is met, as a list of claims.
 
@@ -335,15 +335,11 @@ def _follow(
             break
         long = min(_short(long), motion.within - time)
         step = _step(guess, tubes, long)
-        if step is not None and back is not None:
-            step = replace(step, turned=back)
         if step is None:
-            raise ChemError(
-                f"lost track of the motions after {_about(time)} of the time in `rates`: "
-                "their tube grew too wide, or they came close to where something has no value. "
-                "Begin in a smaller box, or ask for more digits or bends"
-            )
+            raise _lost(time)
+        step = replace(step, turned=back)
         scale = scale or [max(1, tube.size()) for tube in step.start]
+        sooner = None
         if crossed is None:
             ready = [tube.at(1) for tube in step.tubes()]
             if all(_is_shown(kind, _value(of, ready, guess.most)) for kind, of in others):
@@ -357,22 +353,28 @@ def _follow(
                     path.steps.append(step)
                     return replace(path, when=when), _bounds(guess, formulas, there)
                 missed = " The equality came true, but not all of the rest was shown there."
-            if sooner:
-                path.steps.append(replace(sooner, turned=back))
-                tubes, back = _turn(guess, [tube.at(1) for tube in sooner.tubes()], scale)
-                time += sooner.time
-                long = step.time
-                continue
+        long = step.time if sooner else step.time * 5 / 4
+        step = replace(sooner, turned=back) if sooner else step
         path.steps.append(step)
-        tubes, back = _turn(guess, [tube.at(1) for tube in step.tubes()], scale)
         time += step.time
-        long = step.time * 5 / 4
+        turned = _turn(guess, [tube.at(1) for tube in step.tubes()], scale)
+        if turned is None:
+            raise _lost(time)
+        tubes, back = turned
     raise ChemError(
         f"the goal was not met by all of the motions at one moment within the time.{missed} "
         "Look at `arrival(...)` for what can be shown, begin in a smaller box, or raise `within`"
         if missed or crossed is None
         else "the equality in the goal did not surely come true within the time; raise `within`, "
         "begin in a smaller box, or check the goal"
+    )
+
+
+def _lost(time: Fraction) -> ChemError:
+    return ChemError(
+        f"lost track of the motions after {_about(time)} of the time in `rates`: their tube grew "
+        "too wide, or they came close to where something has no value. Begin in a smaller box, or "
+        "ask for more digits or bends"
     )
 
 
@@ -464,7 +466,13 @@ def _begin(guess: _Guess, names: Sequence[str]) -> list[Tube]:
                 continue
             everything = _in_order(tubes, len(guess.kinds), guess)
             value = _value(ready, everything, guess.most)
-            tubes[atom] = value if kind == "unknown" else _solve(guess, kind, value)
+            found = value if kind == "unknown" else _solve(guess, kind, value)
+            if found is None:
+                raise ChemError(
+                    "a formula in `rates` or in the goal may have no value at the start; begin in "
+                    "a smaller box"
+                )
+            tubes[atom] = found
         if len(left) == len(waiting):
             raise ChemError(f"nothing says where {names[left[0]] or 'a formula'} starts")
         waiting = left
@@ -502,14 +510,17 @@ def _between(
     return max(low, default=None), min(high, default=None), equal
 
 
-def _solve(guess: _Guess, kind: str, of: Tube) -> Tube:
-    """The root of something, or one over it, for every place in the box, as Newton did it."""
+def _solve(guess: _Guess, kind: str, of: Tube) -> Tube | None:
+    """The root of something, or one over it, for every place in the box, as Newton did it.
+
+    It gives nothing if there may be no such number.
+    """
     one, most = guess.one, guess.most
     nothing = guess.nothing
     middle = of.terms.get(nothing, 0)
     unit, plain = Tube({nothing: one}, 0, one), Tube(of.terms, 0, one)
     if not middle or (kind == "root" and middle < 0):
-        raise ChemError("a formula in `rates` or in the goal may have no value at the start")
+        return None
     over = Tube(
         {nothing: one * one // (middle if kind == "inverse" else isqrt(middle * one))}, 0, one
     )
@@ -531,10 +542,7 @@ def _solve(guess: _Guess, kind: str, of: Tube) -> Tube:
         below = found.least()
         gap = found.times(found, most).plus(of, -1)
     if below <= 0 or (kind == "root" and of.least() < 0):
-        raise ChemError(
-            "a formula in `rates` or in the goal may have no value at the start; begin in a "
-            "smaller box"
-        )
+        return None
     return Tube(found.terms, (gap.size() + gap.off) * one // below + 1, one)
 
 
@@ -696,11 +704,12 @@ _FINE = 1 << 80
 
 def _turn(
     guess: _Guess, old: Sequence[Tube], scale: Sequence[int]
-) -> tuple[list[Tube], list[list[int]]]:
+) -> tuple[list[Tube], list[list[int]]] | None:
     """New tubes that hold the old ones, with all errors in a box that lies along them.
 
     See `_turned` in `certificates.py` for why that is enough. `scale` has a usual size of each
-    atom, so that metres and kilograms can be compared.
+    atom, so that metres and kilograms can be compared. It gives nothing if a root or something that
+    is divided by has come too close to zero.
     """
     one, first = guess.one, 1 + guess.many
     moving = sorted(guess.moving)
@@ -762,7 +771,10 @@ def _turn(
     for atom, (kind, of) in enumerate(guess.kinds):  # Each comes after those that it is made of.
         if kind != "unknown":
             value = _value(of, _in_order(tubes, len(guess.kinds), guess), guess.most)
-            tubes[atom] = _solve(guess, kind, value)
+            found = _solve(guess, kind, value)
+            if found is None:
+                return None
+            tubes[atom] = found
     return _in_order(tubes, len(guess.kinds), guess), back
 
 
@@ -862,14 +874,17 @@ def _moment(guess: _Guess, value: Tube, side: int) -> Tube | None:
         when = Tube(time.terms, off, one)
         if min(when.least(), Tube({guess.nothing: one}, 0, one).plus(when, -1).least()) < 0:
             return None
-        if all(
-            Tube({}, 0, one).plus(value.when(_later(time, more), most), which).least()
-            > value.off // 8
-            for more, which in ((-off, side), (off, -side))
-        ):
+        early, late_by = (value.when(_later(time, more), most) for more in (-off, off))
+        room = value.off // 8  # The checker puts it in another order, and so rounds in another.
+        if min(_on(early, side), _on(late_by, -side)) > room:
             return when
         off *= 2
     return None
+
+
+def _on(value: Tube, side: int) -> int:
+    """How far something is above zero at least, or below it if `side` is -1."""
+    return Tube({}, 0, value.one).plus(value, side).least()
 
 
 def _later(time: Tube, by: int) -> Tube:
