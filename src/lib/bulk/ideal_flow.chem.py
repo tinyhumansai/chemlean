@@ -776,8 +776,8 @@ def a_stretched_tube_spins_faster_by_as_much_as_it_gets_longer_for_every_tube():
     """A tube of fluid keeps its volume and its strength, so its vorticity grows with its length.
 
     Given both, the vorticity after over the one before is the length after over the length before.
-    This is shown for every tube. A concrete one is stretched to twice its length in water. Its range ends at 25 s for a radius
-    of 10 cm, so 20 s is inside and 30 s is outside.
+    This is shown for every tube. A concrete one is stretched to twice its length in water. Its
+    range ends at 25 s for a radius of 10 cm, so 20 s is inside and 30 s is outside.
     """
     w1, w2 = unknown("w1", "s^-1", above=0), unknown("w2", "s^-1", above=0)
     a1, a2 = unknown("a1", "m^2", above=0), unknown("a2", "m^2", above=0)
