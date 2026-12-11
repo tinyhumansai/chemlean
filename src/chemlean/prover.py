@@ -804,8 +804,8 @@ _SHARES = 120
 """The most monomials that a share g in `_found_but_for` is made of."""
 
 
-def _found_but_for(goal: Polynomial, by: Polynomial) -> bool:
-    """Whether the goal is at least g times `by`, for some polynomial g, in every case open now.
+def _found_but_for(goal: Polynomial, by: Polynomial) -> Polynomial | None:
+    """A polynomial g such that the goal is at least g times `by` in every case open now, if found.
 
     The search looks for g as it does for the parts: each monomial of g is one more column, with a
     number of either sign. So it tries a g with no more than `_SHARES` monomials, of degree up to
@@ -813,7 +813,7 @@ def _found_but_for(goal: Polynomial, by: Polynomial) -> bool:
     """
     goal, by = _written_out(goal), _written_out(by)
     if not goal:
-        return True
+        return {}
     names = sorted({name.number for name in _names_in(goal, by)})
     degree = max(_degree(goal) - _degree(by), 0)
     monomials: list[Monomial] = [ONE]
@@ -825,10 +825,10 @@ def _found_but_for(goal: Polynomial, by: Polynomial) -> bool:
     for quick in (True, False):
         for near in [known] if quick else _nearest_first(goal, known):
             wanted = sorted(goal)
-            found = _searched(goal, False, (), near, wanted, quick=quick, free=(by, monomials))
+            found = _searched_but_for(goal, False, (), near, wanted, quick, (by, monomials))
             if found is not None:
-                return True
-    return False
+                return found[1]
+    return None
 
 
 def _degree(a: Polynomial) -> int:
@@ -878,13 +878,25 @@ def _searched(
     known: list[_Fact],
     wanted: list[Monomial],
     quick: bool = False,
-    free: tuple[Polynomial, Sequence[Monomial]] = ({}, ()),
 ) -> list[_Part] | None:
-    """Look for parts that add up to the goal, starting from products that have `wanted` in them.
+    """Look for parts that add up to the goal, starting from products that have `wanted` in them."""
+    found = _searched_but_for(goal, strict, hints, known, wanted, quick)
+    return None if found is None else found[0]
 
-    With `free` as a polynomial p and some monomials, the goal may also take p times each monomial,
-    with a number of either sign. Then the parts show that the goal is at least g times p, with g
-    the sum of those monomials, each times its number.
+
+def _searched_but_for(
+    goal: Polynomial,
+    strict: bool,
+    hints: Sequence[Polynomial],
+    known: list[_Fact],
+    wanted: list[Monomial],
+    quick: bool = False,
+    free: tuple[Polynomial, Sequence[Monomial]] = ({}, ()),
+) -> tuple[list[_Part], Polynomial] | None:
+    """As `_searched`, and with `free` as a polynomial p and some monomials, also g.
+
+    Then the goal may also take p times each monomial, with a number of either sign. The parts show
+    that the goal is at least g times p, with g the sum of those monomials, each times its number.
     """
     by, monomials = free
     extra = [_written_out(_multiply(by, {m: Fraction(1)})) for m in monomials] if by else []
@@ -953,7 +965,7 @@ def _searched(
             g = {m: c - d for m, c, d in zip(monomials, theirs[:half], theirs[half:], strict=True)}
             g = {m: c for m, c in g.items() if c}
             if _adds_up(goal, strict, proof, known, (g, by)):
-                return proof
+                return proof, g
         more = sorted(set(wanted).union(*columns, *extra))
         if more == wanted or len(columns) >= _COLUMNS:
             return None
@@ -1683,7 +1695,7 @@ def lasts(
         if not all(_is_defined(claim.of) for claim in strict):
             raise ChemError("a claim in `always` may divide by zero, so multiply it out")
         _use_if_defined(nature)
-        proofs: list[Proof] = []
+        proofs: list[Proof | InProportion] = []
         for claim in weak:
             rate = Claim(claim.of.change(changing), ">=")
             proof = _proof_with(rate, helpers) if _is_defined(claim.of) else None
@@ -1712,7 +1724,10 @@ def lasts(
             done = [claim for claim, proof in tried if proof]
             if not settled:
                 why = {id(c): _in_proportion(c, changing, while_true, helpers) for c in waiting}
-                done = [claim for claim in waiting if why[id(claim)] is None]
+                shares = [one for one in why.values() if isinstance(one, InProportion)]
+                # Such a claim is taken as it is by those after it, which the checker allows.
+                done = [one.claim for one in shares]
+                proofs += shares
                 if not done:
                     # One that cannot be shown may be why another cannot, so all of them are named.
                     more = "".join(f"; nor that '{c}' lasts{why[id(c)]}" for c in waiting[1:])
@@ -1764,17 +1779,32 @@ def lasts(
     return True
 
 
+@dataclass(frozen=True, eq=False)
+class InProportion:
+    """Why `p > 0` lasts: its change is at least `share` times p, and `share` has a value.
+
+    `rest` shows that the change, less `share` times p, is not below zero, while all claims of
+    `always` are true. `given` is what is true at the first moment at which one is only just true,
+    and `share` has a value with it. That is rule 2a and 2b of `lasts`.
+    """
+
+    claim: Claim
+    share: Unknown
+    rest: Proof
+    given: tuple[Claim, ...]
+
+
 def _in_proportion(
     claim: Claim,
     changing: Mapping[int, Unknown],
     while_true: Sequence[Claim],
     helpers: Sequence[Claim],
-) -> str | None:
+) -> InProportion | str:
     """Whether `x > 0` lasts as its change is x times a share, plus a rest that is not below zero.
 
-    This is rule 2a and 2b of `lasts`. `while_true` is what is given while every claim in `always`
-    is true, and what is given now is so where they are only just true. It says `None` if it lasts,
-    and otherwise why not, which is empty for a claim that cannot be taken this way.
+    `while_true` is what is given while every claim in `always` is true, and what is given now is
+    so where they are only just true. It gives why it lasts, or else why not, which is empty for a
+    claim that cannot be taken this way.
 
     For one unknown, the share is what is left of each term with it in it. For a claim about more,
     such as `T - room > 0`, a search looks for it, in `_in_proportion_of_many`.
@@ -1806,7 +1836,8 @@ def _in_proportion(
             left = _from_pieces(rest, change.dimension)
         except ChemError:
             return f": its change, but for {text} times a share, may have no value"
-        if left.top and not _proof_with(Claim(left, ">="), helpers):
+        proof = _proof_with(Claim(left, ">="), helpers)
+        if not proof:
             case = _a_case([*_now.given, Claim(left, ">=").opposite()])
             return f": its change is {text} times a share, plus {left}, which may be below zero" + (
                 f", as for {_spoken(case)}" if case else ""
@@ -1824,7 +1855,7 @@ def _in_proportion(
             f": it changes at {text} times a share that may have no value where {text} is 0, so "
             f"it may reach 0 in a finite time"
         )
-    return None
+    return InProportion(claim, part, proof, tuple(_now.given))
 
 
 def _in_proportion_of_many(
@@ -1832,7 +1863,7 @@ def _in_proportion_of_many(
     changing: Mapping[int, Unknown],
     while_true: Sequence[Claim],
     helpers: Sequence[Claim],
-) -> str | None:
+) -> InProportion | str:
     """Whether `p > 0` lasts as its change is at least g times p, for some polynomial g.
 
     The change is a polynomial N over a product D that is above zero where it has a value. So N at
@@ -1842,12 +1873,14 @@ def _in_proportion_of_many(
     """
     change = claim.of.change(changing)
     p = claim.of.top
+    under = frozenset(change.below.items())
     now = _now.given[:]
     _now.given[:] = while_true
     try:
         _use_if_shown(helpers)
         _use_if_shown(helpers, quickly=False)
-        if not _found_but_for(change.top, p):
+        h = _found_but_for(change.top, p)
+        if h is None:
             wrong = Claim(-change, ">")
             case = _a_case([*now, Claim(claim.of, "=="), wrong])
             if case is None:
@@ -1856,6 +1889,15 @@ def _in_proportion_of_many(
             return (
                 f": where '{claim.of}' is 0, its change can be below zero, as for {_spoken(case)}"
             )
+        # The share was found with the parts of a proof, and the rest is proved again with it as a
+        # claim like any other, so that it can be written down and checked.
+        rest = Claim(
+            _from_pieces({under: add(change.top, _multiply(h, p), -1)}, change.dimension), ">="
+        )
+        proof = _proof_with(rest, helpers)
+        if not proof:
+            share = f"'{claim.of}' times a share"
+            return f": its change is at least {share}, and no proof of the rest was found"
     finally:
         _now.given[:] = now
     if not _is_defined(change):
@@ -1863,7 +1905,8 @@ def _in_proportion_of_many(
             f": its change, {change}, may have no value where '{claim.of}' is only just true, so "
             "it may reach 0 in a finite time"
         )
-    return None
+    dimension = tuple(a - b for a, b in zip(change.dimension, claim.of.dimension, strict=True))
+    return InProportion(claim, _from_pieces({under: h}, dimension), proof, tuple(_now.given))
 
 
 def _from_pieces(
@@ -2131,7 +2174,7 @@ class Shown:
     throughout: tuple[Claim, ...] = ()
     goal: tuple[Claim, ...] = ()
     at_once: bool = False
-    proofs: tuple[Proof, ...] = ()
+    proofs: "tuple[Proof | InProportion, ...]" = ()
     """Of all that the rule asks for, in its order."""
     counts: tuple[Unknown, Unknown] | None = None
     """What counts down to the goal, and by how much at least."""
@@ -2190,7 +2233,7 @@ def _about_motion(
     throughout: Iterable[Claim] = (),
     always: Iterable[Claim] = (),
     goal: Iterable[Claim] = (),
-    proofs: Iterable[Proof] = (),
+    proofs: "Iterable[Proof | InProportion]" = (),
     counts: tuple[Unknown, Unknown] | None = None,
     links: Iterable[Link] = (),
     at_once: bool = False,

@@ -81,6 +81,14 @@ number.
 | `repeats` | each claim for what the unknowns start at, and for what one step makes of them |
 | `joined` | that each theorem speaks of this motion, and that what it needs is true at that moment |
 
+**In proportion to itself.** In `lasts`, the proof of a claim `p > 0` may be
+`{"lasts": [">", p], "share": g, "rest": steps, "value": steps}` instead of a list of steps. Then `rest` has to show
+that the change of `p`, less `g p`, is not below zero, from what is true while every claim of `start` is. And `value`
+has to give each atom of `g` a value, from what is true where they are only just true. That is the rule of
+[what never runs out](every-case.md#what-never-runs-out). Without `value`, `x' = -1` would pass with the share
+`-1 / x`, and `x` reaches 0. The proofs of claims with `>` come in the order in which they were shown, and each may
+take those before it for true at that moment, but not those after it, so that no two lean on each other.
+
 The reason why each is enough is in [proofs for every case](every-case.md).
 
 ## Using another prover

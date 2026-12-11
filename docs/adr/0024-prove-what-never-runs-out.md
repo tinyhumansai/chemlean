@@ -58,9 +58,15 @@ no free squares.
 - A claim that holds for another reason, such as `x + 2 > 0` for a point that goes round a circle of radius 1, is
   refused until that reason is said, here as `x^2 + y^2 <= 1` in `never_falls`. A complete method for such claims
   uses higher derivatives (Platzer and Tan, the same paper), and is not part of this.
-- One more rule is trusted. It was tried against random motions of two unknowns with rates of degree 2 at most,
-  with claims about one unknown and claims about a gap. [The spec](../specs/every-case.md#what-you-have-to-trust)
-  has the numbers.
+- One more rule is trusted by the prover. It was tried against random motions of two unknowns with rates of degree
+  2 at most, with claims about one unknown and claims about a gap.
+  [The spec](../specs/every-case.md#what-you-have-to-trust) has the numbers.
+- The second checker, `certificates.py` ([ADR 22](0022-write-proofs-down.md)), checks it too. For each claim settled
+  this way, the proof file has the share g, a proof that the change less g times the claim is not below zero, and a
+  proof that g has a value where the claims are only just true. The checker works out the change itself. As the
+  share is a formula like any other, a share with a root or one over something in it is checked in the same way.
+- Each claim shown in this way may be used by those shown after it, and the checker keeps that order. Otherwise one
+  share could have a value only because of another claim, whose own share needs the first.
 
 ## What we decided against
 

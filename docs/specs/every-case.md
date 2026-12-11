@@ -367,7 +367,7 @@ the number is, and is not listed, but for a number that is new at each step.
 - **A second program can check each proof.** `chemlean --proofs FILE` writes them down with every step, and
   [a small checker](certificates.md) that shares no code with the prover goes through them. Then you have to trust that
   one file, and the arithmetic that brings a formula to its simplest form. CI does this for the library and the
-  examples. The checker knows events and `so` as well.
+  examples. The checker knows events and `so` as well, and what lasts as it changes in proportion to itself.
 - **Without that, this is trusted:** the arithmetic of formulas, the rules for roots and for change, and the rules of
   `lasts` with its events, `happens`, `joined`, and `repeats`. They are in `src/chemlean/prover.py` and `joins.py`,
   with the reason for each beside it.

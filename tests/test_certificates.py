@@ -7,7 +7,7 @@ import subprocess
 import sys
 from collections.abc import Callable
 from pathlib import Path
-from textwrap import dedent
+from textwrap import dedent, indent
 from typing import Any
 
 import pytest
@@ -479,6 +479,120 @@ def test_what_follows_is_not_used_to_show_what_lasts() -> None:
         always=[[">=", X], [">=", y]],
         proofs=[[["given", ">=", y, True]], [["given", ">=", y, True]]],
     )
+    assert why(data) == "it: a proof assumes what it may not"
+
+
+# --- What shrinks in proportion to itself. ---
+
+
+K_ABOVE_ZERO = 'k = unknown("k", above=0)\n'
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        "return lasts([(x, -x)], always=[x > 0])",
+        # A + B -> C: each amount falls at k times the other, times itself.
+        K_ABOVE_ZERO + "return lasts([(x, -k * x * y), (y, -k * x * y)], always=[x > 0, y > 0])",
+        # Newton's cooling, whose share the search finds.
+        K_ABOVE_ZERO + "return lasts([(x, -k * (x - y)), (y, 0)], always=[x - y > 0])",
+        # A share that is one over something: Michaelis and Menten.
+        'K = unknown("K", above=0)\nwith given(x >= 0):\n    rate = -a * x / (K + x)\n'
+        "return lasts([(x, rate)], always=[x > 0])",
+        # A share of 1 / y, which has a value once y > 0 is known to last.
+        "with given(y > 0):\n    rate = x / y\n"
+        "return lasts([(x, rate), (y, 0)], always=[x > 0, y > 0])",
+        # A share with a root in it.
+        "with given(x >= 0):\n    rate = -(sqrt(x) ** 3)\n"
+        "return lasts([(x, rate)], always=[x > 0])",
+    ],
+)
+def test_takes_what_shrinks_in_proportion_to_itself(body: str) -> None:
+    data = written("@theorem\ndef it():\n" + indent(body, "    ") + "\n")
+    assert not certificates.check(data).problems
+
+
+def in_proportion(data: dict[str, Any]) -> dict[str, Any]:
+    """The proof of the one claim that lasts as it changes in proportion to itself."""
+    [found] = [one for one in data["statements"][0]["proofs"] if isinstance(one, dict)]
+    return found
+
+
+def test_refuses_a_share_that_the_change_is_not_at_least_times_the_claim() -> None:
+    data = one("lasts([(x, -x)], always=[x > 0])")
+    in_proportion(data)["share"] = [["-2", []]]
+    assert "a proof shows something else" in why(data)
+
+
+INVERSE_OF_X = {"inverse": X}
+
+
+def falls_at_one() -> dict[str, Any]:
+    """x' = -1 is -1 / x times x while x > 0, and so x reaches 0, where -1 / x has no value."""
+    goal = [["-1", []], ["1", [[0, 1], [1, 1]]]]
+    rest = [["given", ">", X, True], ["exists", 1, 0], ["sum", ">=", goal, []]]
+    return by_hand(
+        "lasts",
+        atoms=[{"name": "x"}, INVERSE_OF_X],
+        rates=[[0, [["-1", []]]]],
+        start=[[">", X]],
+        always=[[">", X]],
+        proofs=[{"lasts": [">", X], "share": [["-1", [[1, 1]]]], "rest": rest, "value": []}],
+    )
+
+
+@pytest.mark.parametrize(
+    ("value", "message"),
+    [
+        ([], "a share may have no value"),
+        ([["given", ">=", X, True], ["exists", 1, 0]], "that does not give it a value"),
+        ([["given", ">", X, True], ["exists", 1, 0]], "a proof assumes what it may not"),
+    ],
+)
+def test_refuses_a_share_with_no_value_where_the_claim_is_only_just_true(
+    value: Any, message: str
+) -> None:
+    data = falls_at_one()
+    in_proportion(data)["value"] = value
+    assert message in why(data)
+
+
+def test_refuses_a_rest_that_assumes_what_it_may_not() -> None:
+    """x' = -1 is 0 times x, plus -1, and -1 is not >= 0."""
+    minus_one = [["-1", []]]
+    proof = {"lasts": [">", X], "share": [], "rest": [["given", ">=", minus_one, True]]}
+    data = by_hand(
+        "lasts",
+        atoms=[{"name": "x"}],
+        rates=[[0, minus_one]],
+        start=[[">", X]],
+        always=[[">", X]],
+        proofs=[{**proof, "value": []}],
+    )
+    assert why(data) == "it: a proof assumes what it may not"
+
+
+def test_a_share_may_only_use_claims_that_were_shown_before_it() -> None:
+    """y > 0 lasts as y' = -y, and so does x > 0. Each may lean on the one before it."""
+    y = [["1", [[1, 1]]]]
+    none = [["sum", ">=", [], []]]
+
+    def lasting(claim: Any, value: Any) -> dict[str, Any]:
+        return {"lasts": [">", claim], "share": [["-1", []]], "rest": none, "value": value}
+
+    def two(first: Any, second: Any) -> dict[str, Any]:
+        return by_hand(
+            "lasts",
+            atoms=[{"name": "x"}, {"name": "y"}],
+            rates=[[0, MINUS_X], [1, [["-1", [[1, 1]]]]]],
+            start=[[">", X], [">", y]],
+            always=[[">", X], [">", y]],
+            proofs=[first, second],
+        )
+
+    leans_on_x = [["given", ">", X, False]]
+    assert not certificates.check(two(lasting(X, []), lasting(y, leans_on_x))).problems
+    data = two(lasting(y, leans_on_x), lasting(X, []))
     assert why(data) == "it: a proof assumes what it may not"
 
 
