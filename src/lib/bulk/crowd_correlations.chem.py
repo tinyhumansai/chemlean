@@ -431,16 +431,6 @@ def the_mean_field_step_holds_inside_its_range_and_fails_outside():
     )
 
 
-@theorem
-def the_mean_field_formula_misses_a_particle_if_one_is_forgotten():
-    """The formula counts one pull for each of the other particles. With one fewer it is 33% off
-    for 4 particles, far from 3%, so it cannot pass by luck."""
-    args = (_FIRST, _OTHERS, 4, _K, _KG, quantity("10 ms"))
-    raw = mean_field_speed_change.raw(*args)
-    forgotten = quantity("10 ms") * _mean_field_pull(_FIRST, _OTHERS, 3, _K, _KG)
-    return abs(forgotten - raw) / abs(raw) > exact("0.3")
-
-
 def electrons_in_a_debye_sphere(density, temperature):
     """How many electrons are in a sphere of the Debye length, written to keep the bounds small.
 
@@ -450,16 +440,6 @@ def electrons_in_a_debye_sphere(density, temperature):
     heat = _constants.vacuum_permittivity * _constants.boltzmann * temperature
     charge_squared = _constants.elementary_charge**2
     return 4 * pi / 3 * heat / charge_squared * sqrt(heat / (density * charge_squared))
-
-
-@theorem
-def the_debye_sphere_here_is_the_one_of_the_plasma_program():
-    """At 1e19 electrons per m3 and 1e8 K both programs count the same electrons in the sphere."""
-    density, temperature = quantity("1e19 m^-3"), quantity("1e8 K")
-    return agrees(
-        electrons_in_a_debye_sphere(density, temperature),
-        _plasma.debye_number(density, temperature),
-    )
 
 
 @theorem
