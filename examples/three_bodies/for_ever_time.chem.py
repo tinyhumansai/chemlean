@@ -3,17 +3,20 @@
 A part of `for_ever.chem.py`, which says how the parts fit together. It is about the faster solver,
 `three_body_ellipsoid`, and rests on no Lean. A step that nobody has shown is a `sorry`.
 
-**What this found.** The claim was false for the program as it was. Two limits did not grow with the
-bits, and now they do:
+**What this found.** Two limits in the program did not grow with the bits, and now they do. The first
+made the claim false for a time that needs very many bits. The second cost time only:
 
 - `_range` kept 64 bits, and takes up to k (k - 1) / 512 units off for order k. With 2^25 orders
   that is more than a distance of 1. No step with so many orders is taken, however calm the motion.
 - `_tune` asked for more orders while the gap of the pulls was over 2^14 units. Rounding alone adds
-  units for each order. So with many bits it asked for more at each step, until only shorter steps
-  were left. The least step then depended on the bits.
+  units for each order. So in a long run it asked for more at each step, until only shorter steps
+  were left. A run up to T has a number of steps that is known before the bits, so more bits still
+  got there. An earlier version of this file said otherwise.
 
-`the_program_leaves_room_for_many_orders` has the case for each, and what mended it. The rest is
-about the program with both changes.
+`the_program_leaves_room_for_many_orders` has the case for each, and what mended it. The program has
+both changes. The rest needs three more, which are in `the_program_keeps_every_step_in_check`. **No
+start is known for which the program fails without them.** They make it possible to show that none
+does.
 
 **The argument.** Until some time T, let all distances stay above some d > 0.
 
@@ -28,6 +31,8 @@ about the program with both changes.
    (`no_step_is_shorter_than_a_floor`), and enough of them pass T (`enough_steps_pass_any_time`).
 5. That many steps let the error grow by some factor. With enough bits it is still small at the end
    (`enough_bits_outlast_any_number_of_steps`), so no check raises `_Lost`.
+
+A step that was taken need not be safe. So what is said of taken steps comes from the checks alone.
 
 The program keeps numbers in other units than those here, and the theorems are about formulas. That
 the program computes these formulas is by hand, and each docstring says how. Bodies move in at most
@@ -145,17 +150,54 @@ def the_program_leaves_room_for_many_orders():
 
 
 @theorem
-def few_orders_are_added():
-    """With the change, `later` has a bound L that does not depend on the bits.
+def the_program_keeps_every_step_in_check():
+    """Three more changes to `three_body_ellipsoid`, and why the proof needs each.
 
-    It grows only if the gap is above 2^14 units for each order. Rounding gives fewer. What else is
-    in the gap are the orders left out. They start after 2 + later orders of at most 3 units each,
-    in a series that falls by a fixed share an order, as the step was taken.
+    1. `step` gives up after 40 tries, for any number of bits. If a step was taken that is over
+       2^24 times as long as a safe one, more bits do not help. Bodies that pull on each other turn
+       too fast for that, as far as is known here, but a proof would have to follow all orders.
+    2. `_expand` stops after 2 + later small orders. Nothing shows that the orders after them are
+       small too. If they are not, the gap of the pulls is large. It is counted, so the bounds hold,
+       but more bits may not make it smaller. Then a step has to be refused, and the next try has to
+       work out more orders. The same goes for a linear part that is off by as much as the error.
+    3. Nothing ends a run that has too few bits and makes ever shorter steps.
+
+    A copy with all three passed the 25 theorems of that program. With 160 bits or more it took the
+    same steps on 3 starts, of up to 200 steps. With 64 bits one run got 6 steps further.
     """
     return sorry(
-        "some L, the same for any number of bits, such that after any "
-        "taken step with later >= L the gap of the pulls is at most 2^14 units an order"
+        "changes in three_body_ellipsoid: `step` makes 40 + self.bits // 16 tries, and raises `_Lost` "
+        "if self.steps >= self.guard << 16. `_one` works out `pulls`, the first argument of `_tune`, "
+        "right after `_bound_pulls`. If self.orders is None and pulls > self.guard // 2, it sets "
+        "self.later to at least 7 * bits // 24 and raises `_Long`. After `_solve` it raises `_Long` "
+        "unless linear_place + linear_pace < 1"
     )
+
+
+@theorem
+def few_orders_are_added():
+    """`later` starts at 6. A step adds at most 2, and a refused try sets it to at most 7 b / 24.
+
+    So after n steps it is at most 7 b / 24 + 6 + 2 n. With b >= 48 n that leaves the room which
+    `a_safe_step_needs_few_orders` asks for. And n is known before b is chosen. Here `kept` is what
+    the tries of a step leave, in the two cases.
+    """
+    later, steps, kept, more = (unknown(x) for x in ("later", "n", "kept", "later next"))
+    bits = unknown("b", above=0)
+    cap = 7 * bits / 24 + 6
+    tune = [more <= kept + 2]
+    few = all(
+        repeats(
+            [(later, more), (steps, steps + 1)],
+            start=[(later, 6), (steps, 0)],
+            keeps=[steps >= 0, later <= cap + 2 * steps],
+            new=[kept, more],
+            each=[*tune, case],
+        )
+        for case in (kept <= later, kept <= 7 * bits / 24)
+    )
+    with given(steps >= 0, bits >= 48 * steps):
+        return few and show(cap + 2 * steps <= bits / 3 + 8)
 
 
 # --- 1. Speeds. ---
@@ -335,8 +377,9 @@ def a_safe_step_keeps_bodies_apart():
 
     In terms of that start, the rest of the polynomial has a sum of |S_k| 8^k of at most `rest`, as
     in `a_safe_step_moves_each_arrow_little`. So it moves by at most rest / 8, and `_range` takes
-    off at most rest / 32 / 512 for its bend. All rounding is in `tiny`, which falls with the bits.
-    With `few` at 8 or more, `_tides` drops at most rest / 8^8. So neither check fails.
+    off at most rest / 32 / 512 for its bend. What is in `tiny` falls with the bits, but for the
+    orders left out. At least two are worked out, so those are at most rest / 8^2, or 1/400.
+    `_tides` drops at most rest / 8^2 as well. So neither check fails.
     """
     moved, rest, tiny = unknown("moved"), unknown("rest"), unknown("tiny")
     with given(moved >= 0, moved <= exact("1/16"), tiny <= exact("1/64")):
@@ -347,7 +390,7 @@ def a_safe_step_keeps_bodies_apart():
             the_bend_is_a_small_part()
             and small
             and show(low >= exact("15/16"))
-            and show(low - rest / 8**8 - tiny >= exact("7/8"))
+            and show(low - rest / 64 - tiny >= exact("7/8"))
         )
 
 
@@ -423,13 +466,105 @@ def the_linear_part_fits_its_room():
     )
 
 
+def _power_is_off(square, other, odd, start=0, floors=0):
+    """What `_power_gap` gives for a safe step, if S is off by `square` in all it needs.
+
+    `other` bounds the dropped orders of S W. S is at most 17/16, and at least 1/1.08, of its start.
+    """
+    inverse = exact("1.08")
+    root = {3: exact("1.13"), 5: exact("1.22"), 7: exact("1.31")}  # inverse^(n / 2) is below these.
+    if not all(inverse**n <= x**2 for n, x in root.items()):
+        raise ChemError("the roots are too small")
+    most = {3: exact("1.04"), 5: exact("1.1")}[odd]  # S^(odd / 2 - 1)
+    if not exact("17/16") ** (odd - 2) <= most**2:
+        raise ChemError("the powers are too small")
+    missing = floors + odd * other
+    return root[odd] * (start + most * missing / 2) + exact(odd) / 2 * root[odd + 2] * square
+
+
+@theorem
+def a_safe_step_has_a_good_linear_part():
+    """`linear_place + linear_pace` is below 1/4 for a safe step, so it is not refused for that.
+
+    Everything is in terms of the distance at the start. An arrow has a sum of |a_k| 8^k of at most
+    17/16, |a|^2 at most 1 + 33/256, |a|^-3 at most 5/4, and |a|^-5 at most 3/2, as shown above. What
+    is left out of one of these, or of a product, starts at order 2 or later. So it is at most 1/64
+    of the sum of its orders past 0. The numbers follow `_bound_pulls`, `_tides`, and `_solve` line
+    by line. `tiny` is more than all rounding, with enough bits. Each number grows with those it is
+    made of. So one case, the largest, is enough.
+    """
+    tiny, two = exact("1/10000"), exact("3/2")  # more than the root of 2
+    arrow, square, cube, fifth = exact("17/16"), exact("289/256"), exact("5/4"), exact("3/2")
+
+    def dropped(one, other):
+        return (one * other - 1) / 64 + tiny
+
+    gap = dropped(arrow, arrow)
+    arrow_gap = (arrow - 1) / 64 + tiny
+    square_gap = (square - 1) / 64 + tiny + gap
+    cube_gap = (cube - 1) / 64 + tiny + _power_is_off(gap, dropped(square, cube), 3, tiny, tiny)
+    fifth_gap = _power_is_off(square_gap, dropped(square, fifth), 5, tiny, tiny)
+    longest, fifth_most = exact("1.03"), exact("1.22")
+    over = two * dropped(arrow, fifth) + arrow_gap * (fifth_most + fifth_gap) + longest * fifth_gap
+    tide = two * dropped(arrow, arrow * fifth) + arrow_gap * (longest * fifth_most + over)
+    tide = (tide + longest * over) * 3 + cube_gap
+    # Four parts of at most h^2 M / r^3 have a root of squares of at most twice that.
+    whole = 3 * (2 * _SAFE * tide + tiny)
+    # `sizes` are at most 1/200 over 8^k, and `each` is at most 12, for up to 8 rows.
+    sizes = 8 * exact("1/200") * exact("8/7")
+    tops = 2 + 12 * sizes
+    return (
+        the_linear_part_fits_its_room()
+        and (arrow**2, 2 * 8**2 < 12**2) == (square, True)
+        and 1 - exact("33/2048") - square_gap - gap - tiny >= 1 / exact("1.08")
+        and 1 + exact("33/2048") + gap + tiny <= longest**2
+        and 2 * tiny + sizes * tops + whole * tops < exact("1/4")
+    )
+
+
+@theorem
+def a_safe_step_has_a_small_gap():
+    """`pulls` is at most `guard` // 2 for a safe step, if enough orders were worked out.
+
+    After a try is refused for its gap, there are at least 7 b / 24 orders. The exact coefficients
+    past those add up to at most `tail`, which is 2^(b/8) units. So the gap is made of `tail` and of
+    n orders of rounding. Both are counted as `e` here: tail + n units. In units of its own pair, an
+    order of an arrow is off by at most 16 units, over all directions and with the length of at
+    least 1/2. From `rounding_stays_below_two_units`, one of |a|^2 is off by 88, and one of W by 420.
+    The sums are those of the theorem before, and now nothing is left of the part 1 in 64.
+
+    The result is at most 2 e for the three pairs, as h^2 M / r^3 is at most 1/4096. `force` is at
+    most M `unit`. The last line has `part` for 2^(b/8). `bits` of two bounds can differ by 1 more
+    than their logarithms do, and `guard` // 2 is more than b / 8 - 1. So a fourth of it is enough.
+    """
+    arrow, square, cube = exact("17/16"), exact("289/256"), exact("5/4")
+
+    def dropped(one, off, other, wrong):
+        # With n units below 1 / 1000, what two errors give together is at most 1 part more.
+        return one * other + off * other + one * wrong + 1
+
+    square_gap = 4 + 4 * dropped(arrow, 16, arrow, 16)
+    cube_gap = _power_is_off(square_gap, dropped(square, 88, cube, 420), 3, 4, 8)
+    gap = 8 + 4 * dropped(arrow, 16, cube, 420) + exact("1.03") * cube_gap
+    m1, m2, m3 = (unknown(f"m{i}", above=0) for i in (1, 2, 3))
+    force = show(m1 * m2 * (m1 + m2) <= (m1 * m2 + m1 * m3 + 4 * m2 * m3) * (m1 + m2 + m3))
+    part, orders = unknown("2^(b/8)"), unknown("n", above=0)
+    with given(part >= 16, orders >= 64):
+        last = show(2 * (part + orders) <= part / 4 * orders, using=[(part - 16) * orders >= 0])
+    return force and last and 3 * _SAFE * gap <= 2
+
+
 @theorem
 def a_safe_step_is_never_too_long():
     """All places that raise `_Long`: the orders in `_expand`, `least` and `stiff` in
-    `_bound_pulls`, and the long numbers of `_solve`.
+    `_bound_pulls`, the long numbers of `_solve`, and the two new ones in `_one`.
+
+    One try can be refused although it is safe: if its gap was too large, the next one has enough
+    orders.
     """
     return (
         the_program_leaves_room_for_many_orders()
+        and the_program_keeps_every_step_in_check()
         and few_orders_are_added()
         and a_coefficient_of_a_power_has_a_small_share()
         and a_safe_step_moves_each_arrow_little()
@@ -438,6 +573,8 @@ def a_safe_step_is_never_too_long():
         and a_safe_step_keeps_bodies_apart()
         and a_safe_step_is_not_stiff()
         and the_linear_part_fits_its_room()
+        and a_safe_step_has_a_good_linear_part()
+        and a_safe_step_has_a_small_gap()
     )
 
 
@@ -466,8 +603,8 @@ def a_step_is_close_to_its_logarithm():
 
 
 @theorem
-def a_safe_step_is_not_followed_by_a_shorter_one():
-    """`_rate` is at most -600 for a safe step, so `self.next` is not below `log`.
+def a_safe_step_is_followed_by_a_longer_try():
+    """`_rate` is at most -768 for a safe step, so `self.next` is at least `log` + 168.
 
     `first` is 256 log2 of the largest part of an arrow. With up to four directions that is at least
     half of its length. So coefficient j is below 1/6 of it over 8^j, rounding included, and
@@ -476,108 +613,78 @@ def a_safe_step_is_not_followed_by_a_shorter_one():
     first, found, start, j = unknown("first"), unknown("found"), unknown("start"), unknown("j")
     case = [j == 2, first == 0, start == 0, found == -2400]
     with given(j >= 2, found <= first - 640 - 768 * j, start >= first - 24, example=case):
-        return a_safe_step_moves_each_arrow_little() and show(found - start <= -600 * j)
-
-
-@theorem
-def no_try_goes_far_below_a_safe_step():
-    """A try is shortened by 160 only if it was too long, so only if `log` was above `safe`."""
-    log, first = unknown("log"), unknown("first")
-    with given(_floor <= first, _floor <= _safe - 160):
-        return repeats(
-            [(log, log - 160)], start=[(log, first)], keeps=[log >= _floor], each=[log > _safe]
+        return (
+            a_safe_step_moves_each_arrow_little()
+            and show(found - start <= -768 * j)
+            and min(-600 + 768, 256) == 168
         )
 
 
 @theorem
 def no_step_is_shorter_than_a_floor():
-    """`floor` is the first guess, or `safe` - 256 if that is less. No step is below it.
+    """`floor` is the first guess, or `safe` - 256 if that is less. No step is below it by over 160.
 
-    `log` is where the tries start, and `taken` the one that was taken, which is at least `floor` by
-    the theorem before. The first case is a step that was safe, and the second one that was not.
-    Each keeps the same claim, so any mix of them does. `turn` is what `step` adds for the next.
+    `log` is where the tries start, and `taken` the one that was taken. There are three cases. Each
+    keeps the same claim, so any mix of them does.
 
-    As `floor` depends on d, V, M, and the start alone, so does the least length of a step. `_rate`
-    may cut a step that was not safe by half, so a half of the safe length is the most that can be
-    said. Nothing in `step` forces a least length: it comes from the motion.
+    1. The first try was taken, and was safe. The next one starts higher.
+    2. A safe try was taken after one that was refused. That one was too long and not safe, or it was
+       safe and had too few orders. This happens once in a step, by `a_safe_step_is_never_too_long`.
+       So `taken` is at least log - 160, or safe - 320. The next tries start 168 above it.
+    3. The one that was taken was not safe. `_rate` may cut it by half.
+
+    As `floor` depends on d, V, M, and the start alone, so does the least length of a step. Nothing
+    in `step` forces a least length: it comes from the motion.
     """
-    log, taken, turn = unknown("log"), unknown("taken"), unknown("turn")
-    first = unknown("first")
+    log, taken, turn, first = (unknown(x) for x in ("log", "taken", "turn", "first"))
+    cases = (
+        [taken >= log, turn >= 168],
+        [taken >= log - 160, turn >= 168],
+        [taken >= _safe - 320, turn >= 168],
+        [taken > _safe, turn >= -256],
+    )
     with given(first >= _floor, _floor <= _safe - 256):
-        safe, long = (
+        kept = all(
             repeats(
                 [(log, taken + turn)],
                 start=[(log, first)],
                 keeps=[log >= _floor],
                 new=[taken, turn],
-                each=[taken >= _floor, *case],
+                each=case,
             )
-            for case in ([turn >= 0], [taken > _safe, turn >= -256])
+            for case in cases
         )
-    return (
-        a_step_is_close_to_its_logarithm()
-        and a_safe_step_is_not_followed_by_a_shorter_one()
-        and no_try_goes_far_below_a_safe_step()
-        and safe
-        and long
-    )
+        with given(log >= _floor):
+            for case in cases:
+                with given(*case):
+                    kept = kept and show(taken >= _floor - 160)
+    return a_step_is_close_to_its_logarithm() and a_safe_step_is_followed_by_a_longer_try() and kept
 
 
 @theorem
-def a_taken_step_moved_no_pair_by_much_more_than_its_distance():
-    """What the next theorem needs of the step before.
+def a_taken_step_has_a_greatest_length():
+    """`stiff` < 12 says that h^2 (m_i + m_j) <= 6 r^3 for each pair.
 
-    From `least` > 0 the bend is below |a|^2 at the end. So |h v|^2 is at most 256 |a|^2 there, if
-    the bodies did not pull. With the pull the number is larger, and not worked out.
+    Until T no distance is above some R, as speeds are at most V. So h^2 is at most 6 R^3 over the
+    mass of a pair, for any number of bits. The first guess does not depend on them either.
     """
-    return sorry(
-        "at the end of a step that passed all checks, h times the speed of a pair is at most 2^12 "
-        "times its distance, for each pair, from `least` > 0, `stiff` < 12, and the end of _expand"
-    )
+    far, most = unknown("r", above=0), unknown("R", above=0)
+    pair = unknown("pair", above=0)
+    with given(far <= most, _h**2 * pair <= 6 * far**3):
+        return show(_h**2 * pair <= 6 * most**3, using=[far**2 <= most**2, far**3 <= most**3])
 
 
 @theorem
-def forty_tries_are_enough():
-    """After a step of length h, the last of 40 tries is safe. Otherwise `step` raises `_Lost`, with
-    any number of bits.
+def enough_bits_make_enough_tries():
+    """The tries start at most 256 above the last taken step, so at most `top` + 256.
 
-    The first try is at most 2 * 17/16 as long as the step before, and the last one is 39 * 160 /
-    256 halvings shorter. Together that is below 2^-23 of h. The step before passed `stiff` < 12, so
-    h^2 (m_i + m_j) <= 6 r^3 at its end for the closest pair, with `pair` for its sum of masses.
-    Here that pair has to have at least 2^-31 of all the mass, and h has to be at most 2^23 times
-    the `time` of the run.
-
-    The first step of all starts from `_guess`, a quarter of the least time in which two could meet.
+    The first of them that is safe is the one after (top + 256 - safe) / 160 others, at the latest.
+    One more can be needed for its orders. So there are enough tries if 40 + b / 16 is more than
+    that. Both `top` and `safe` are known before the bits are chosen.
     """
-    pair, far, v = unknown("pair", above=0), unknown("far", above=0), unknown("v")
-    last = _h / 2**23
-    halvings = exact("17/8") ** 256 * 2 ** (23 * 256) <= 2 ** (39 * 160)
-    with given(_near > 0, _every <= 2**31 * pair, _h**2 * pair <= 6 * _near**3):
-        calm = show(
-            last**2 * _every <= _SAFE * _near**3, using=[_h**2 * _every <= _h**2 * 2**31 * pair]
-        )
-    with given(_h * v <= 2**12 * far):
-        slow = show(last * v <= far / 256)
-    return (
-        a_taken_step_moved_no_pair_by_much_more_than_its_distance() and halvings and calm and slow
-    )
-
-
-@theorem
-def forty_tries_are_enough_in_the_other_cases():
-    """The same for a close pair with less than 2^-31 of all the mass, and after a very long step.
-
-    A heavy third body pulls both alike, and `a_safe_step_moves_each_arrow_little` does not count on
-    that. Pairs with 2^-10 to 2^-80 of the mass took one try for each of 60 steps. After bodies went
-    far apart, a step can be long in the `time` of the run. Then `_expand` multiplies the floor of a
-    velocity by it, which is below one unit only from some order on.
-    """
-    return sorry(
-        "two cases. Light pairs: with m3 |pull 13 - pull 23| bounded by the tides, 2 m3 r12 / r^3, "
-        "in place of the sum of both pulls, h is safe if h^2 (m_i + m_j) / r_ij^3 is small for "
-        "each pair on its own. Steps over 2^23 `time`: with enough bits, h / (k + 2) is below 1/2 "
-        "long before the orders end, and the rounding of the first orders dies out"
-    )
+    top, tries, bits = unknown("top"), unknown("tries"), unknown("b", above=0)
+    with given(bits >= (top - _safe) / 10, tries >= 40 + bits / 16 - 1):
+        return show(top + 256 - 160 * (tries - 2) <= _safe)
 
 
 @theorem
@@ -618,20 +725,149 @@ def a_step_stretches_an_error_by_at_most_this():
 
 
 @theorem
+def the_gap_of_a_taken_step_falls_with_the_bits():
+    """A step is refused if `pulls` is above `guard` // 2, which is at most b / 8.
+
+    `bits` of a bound is at least its logarithm, and at most 1 more. So the gap is at most
+    2^(b/8) * 4 n units, with n orders. The other new errors are n + 2 units for places, and n + 1
+    for velocities times h, which is at most H. Together they are `new`. A unit is 2^-b here, times
+    `unit`. And n is at most b.
+    """
+    gap, part, unit, orders = (unknown(x, above=0) for x in ("gap", "2^(b/8)", "unit", "n"))
+    longest, bits = unknown("H", above=0), unknown("b", above=0)
+    with given(part >= 1, orders >= 2, orders <= bits, gap <= part * 4 * orders * unit):
+        new = unit * (orders + 2) + unit * longest * (orders + 1) + gap
+        each = unit * orders
+        return show(
+            new <= (6 + 2 * longest) * unit * bits * part,
+            using=[
+                unit * (orders + 2) <= 2 * each,
+                unit * longest * (orders + 1) <= 2 * longest * each,
+                each <= unit * bits,
+                each * part <= unit * bits * part,
+                unit * bits <= unit * bits * part,
+                longest * each <= longest * unit * bits,
+                longest * unit * bits <= longest * unit * bits * part,
+            ],
+        )
+
+
+@theorem
+def the_map_of_a_taken_step_has_a_bound():
+    """The matrix M of `_push` makes no error over 988 times as large, whatever the step.
+
+    Y solves the linear equations up to defects of at most `linear_place` and `linear_pace` for each
+    unit of error, which is below 1 together. So `_grown` bounds Y e too, with |e| for each part at
+    the start, and |e| more. And a sum of squares of rows grows by at most the square of that.
+    """
+    size, place, pace = unknown("|e|", above=0), unknown("place"), unknown("pace")
+    total, moved = unknown("sum |v|^2"), unknown("sum |M v|^2")
+    part, after, most = unknown("|v|^2"), unknown("|M v|^2"), unknown("|M|^2", above=0)
+    with given(place <= 2 * size, pace <= 2 * size):
+        one = show(247 * (place + pace) <= 988 * size)
+    return (
+        a_step_stretches_an_error_by_at_most_this()
+        and one
+        and repeats(
+            [(total, total + part), (moved, moved + after)],
+            start=[(total, 0), (moved, 0)],
+            keeps=[moved <= most * total],
+            new=[part, after],
+            each=[after <= most * part],
+        )
+    )
+
+
+@theorem
+def the_bend_of_a_taken_step_has_a_bound():
+    """`bend * reach * reach` is at most reach / 4.
+
+    For a pair it is 3 (h^2 (m_i + m_j) / r^3) (sqrt(light) reach / r) reach, as sqrt(light) times
+    `force` is m_i + m_j. The first is at most 6 by `stiff`, and the second below 1/256 by the test
+    in `_one`.
+    """
+    stiff, share, reach = unknown("h^2 m / r^3"), unknown("share"), unknown("reach", above=0)
+    with given(stiff >= 0, stiff <= 6, share >= 0, share <= exact("1/256")):
+        one = show(stiff * share <= exact("6/256"), using=[stiff * share <= stiff / 256])
+    bends = unknown("stiff * share")
+    with given(bends <= exact("6/256")):
+        return one and show(3 * 3 * bends * reach <= reach / 4)
+
+
+@theorem
+def what_a_taken_step_adds_has_a_bound():
+    """`_grown(in_place, in_pace, stiff)` is at most 15561 (s + q), over both of its parts.
+
+    s is `place` + `pace`, and q all that is new, as in `the_gap_of_a_taken_step_falls_with_the_bits`.
+    `reach` is at most 247 (s + q). The linear part adds at most s, and the bend reach / 4.
+    """
+    s, q = unknown("s", above=0), unknown("q", above=0)
+    reach, bend, added = unknown("reach"), unknown("bend"), unknown("added")
+    with given(reach <= 247 * (s + q), bend <= reach / 4, added <= 247 * (q + s + bend)):
+        return show(added <= 15561 * (s + q))
+
+
+@theorem
+def a_taken_step_makes_the_ellipsoid_larger_by_a_factor():
+    """The factor B is 2^26, whatever the step.
+
+    X is a number such that the diagonal of `errors` adds up to at most X^2. It never falls.
+
+    1. `_rescale` makes h up to 17/8 times as long. That and its cuts are below 5 X^2 together.
+    2. `_sizes` then gives s <= 7 X, as `loose` is below 2.
+    3. `_push` moves the ellipsoid. With |M| <= 988 in the mass norm, and `loose`, and 2^-13 more,
+       that is at most 2 * 1976^2 * 5 X^2.
+    4. `_widen` adds 2 (2^13 + 1) times the square of what is added, for each of up to 8 directions.
+       That is below 2^18 times its square.
+    5. Cuts are below X^2: the largest part keeps 2 `thin` + 16 bits, and `thin` is at least 64. At
+       the start a unit is 2^-64 of the square of the first error, and that error is in q.
+    """
+    size, q = unknown("X", above=0), unknown("q", above=0)
+    s, added = unknown("s", above=0), unknown("added", above=0)
+    square = unknown("X^2 next")
+    with given(s <= 7 * size, added <= 15561 * (s + q)):
+        most = show(added <= 15561 * (7 * size + q))
+    with given(
+        added <= 15561 * (7 * size + q),
+        square <= 2 * 1976**2 * 5 * size**2 + 2**18 * added**2 + size**2,
+    ):
+        return most and show(
+            square <= (2**26 * (size + q)) ** 2,
+            using=[added**2 <= (15561 * (7 * size + q)) ** 2, size * q >= 0],
+        )
+
+
+@theorem
+def no_digits_are_dropped_while_the_error_is_small():
+    """`_shorten` drops nothing while the error is below 2^(-3 b / 4) `unit`. So a unit stays 2^-b.
+
+    Here `size` and `unit` are `bits` of these, so `size` is at most unit - 3 b / 4 + 2. `less` has
+    to be 8 for anything to be dropped. `guard` is b // 4.
+    """
+    bits, guard, unit, size = (unknown(x) for x in ("b", "guard", "unit", "size"))
+    with given(guard >= bits / 4 - 1, size <= unit - 3 * bits / 4 + 6):
+        return show(bits - (guard + 8 + unit - size) < 8)
+
+
+@theorem
 def an_error_grows_by_a_factor_a_step():
-    """If a step makes at most B error + A of the error, then n steps make at most A (B + 1)^n."""
-    error, growth, more = unknown("error"), unknown("(B + 1)^n"), unknown("error next")
+    """If a step makes at most B (error + A) of the error, then n steps make at most A (2 B)^n.
+
+    The error starts at A or less. A is the q of the theorems before, which is the same at each
+    step.
+    """
+    error, growth, more = unknown("error"), unknown("(2 B)^n"), unknown("error next")
     factor, added = unknown("B"), unknown("A", above=0)
     with given(factor >= 1):
         return repeats(
-            [(error, more), (growth, growth * (factor + 1))],
+            [(error, more), (growth, growth * 2 * factor)],
             start=[(error, added), (growth, 1)],
             keeps=[growth >= 1, error <= added * growth],
             new=[more],
-            each=[more <= factor * error + added],
+            each=[more <= factor * (error + added)],
             using=[
                 added * growth >= added,
-                factor * error <= factor * added * growth,
+                factor * (error + added) <= factor * 2 * added * growth,
                 factor * growth >= growth,
             ],
         )
@@ -639,8 +875,8 @@ def an_error_grows_by_a_factor_a_step():
 
 @theorem
 def a_power_of_two_outgrows_a_square():
-    """2^b >= b^2, for b from 4 up."""
-    b, power = unknown("b"), unknown("2^b")
+    """2^c >= c^2, for c from 4 up."""
+    b, power = unknown("c"), unknown("2^c")
     return repeats(
         [(b, b + 1), (power, 2 * power)],
         start=[(b, 4), (power, 16)],
@@ -651,57 +887,123 @@ def a_power_of_two_outgrows_a_square():
 
 @theorem
 def enough_bits_outlast_any_number_of_steps():
-    """Let a step add at most C b / 2^b. From b = C G / most on, the error is at most `most`.
+    """Let c be b / 8 rounded down, and p = 2^c. From c = C G on, the error is at most 1 / p^6.
 
-    G is (B + 1)^n for the n steps that are needed. Neither it nor C depends on the bits. That is
-    what the two changes are for: else n would grow with the bits.
+    What a step adds is at most C c 2^(b/8) / 2^b, by `the_gap_of_a_taken_step_falls_with_the_bits`,
+    so at most C c p / p^8, with another C. G is (2 B)^n for the n steps that are needed. Neither
+    depends on the bits. And 1 / p^6 is at most 2^(6 - 3 b / 4), so `_shorten` drops nothing. It is
+    also as small as one likes: at most `most` as soon as c is 1 / most.
     """
-    bits, power = unknown("b", above=0), unknown("2^b", above=0)
+    c, part = unknown("c", above=0), unknown("p", above=0)
     size, growth, most = (unknown(n, above=0) for n in ("C", "G", "most"))
-    with given(power >= bits**2, size * growth <= most * bits):
-        return (
-            an_error_grows_by_a_factor_a_step()
-            and a_power_of_two_outgrows_a_square()
-            and show(
-                size * bits / power * growth <= most,
-                using=[size * growth * bits <= most * bits**2, most * bits**2 <= most * power],
-            )
+    with given(part >= c**2, size * growth <= c, c >= 1, c >= 1 / most):
+        small = show(
+            size * growth * c * part <= part**2,
+            using=[size * growth * c <= c**2, size * growth * c <= part],
         )
+        tiny = show(
+            most * part >= 1, using=[most * c >= 1, c**2 >= c, part >= c, most * part >= most * c]
+        )
+    with given(part >= 1, size * growth * c * part <= part**2):
+        error = show(size * c * part / part**8 * growth <= 1 / part**6)
+    return (
+        an_error_grows_by_a_factor_a_step()
+        and a_power_of_two_outgrows_a_square()
+        and small
+        and tiny
+        and error
+    )
+
+
+@theorem
+def a_taken_step_keeps_a_distance_from_collisions():
+    """`least` of a taken step is above some number that does not depend on the bits.
+
+    `stiff` < 12 says that h^2 (m_i + m_j) <= 6 least^(3/2) in the units of the run, and no try that
+    can be taken is shorter than the floor. Here `root` is the root of `least`.
+    """
+    root, least_h, pair = (unknown(x, above=0) for x in ("root", "least h", "pair"))
+    with given(_h >= least_h, _h**2 * pair <= 6 * root**3):
+        return show(
+            root**3 >= least_h**2 * pair / 6,
+            using=[_h**2 >= least_h**2, _h**2 * pair >= least_h**2 * pair],
+        )
+
+
+@theorem
+def the_linear_part_is_not_lost():
+    """`_tides` raises `_Lost` if what it leaves out of |a|^2 is as large as `least`. It is not.
+
+    - The bend in `_range` is below the least value of the polynomial, or the step was too long. So
+      the orders from f on add up to at most 512 `most` / (f (f - 1)), with `most` for the largest
+      |a|^2 up to T. `few` starts at thin / 4 + 4 and falls by at most 1 a step, so f grows with the
+      bits. If there are fewer orders than that, none is left out.
+    - `square_gap` is at most the gap of the pulls over some `share`, as `cube_gap` counts it and is
+      in there times h^2 `force` |a|. So it falls with the bits.
+
+    `low` is the number of the theorem before.
+    """
+    tail, most, low = unknown("tail"), unknown("most", above=0), unknown("low", above=0)
+    orders, gap, share = unknown("f (f - 1)", above=0), unknown("gap"), unknown("share", above=0)
+    lost, floors, least = unknown("square gap"), unknown("floors"), unknown("least")
+    few, steps, start = unknown("few"), unknown("n"), unknown("few at the start")
+    more = unknown("few next")
+    with given(tail * orders <= 512 * most, orders >= 2048 * most / low):
+        short = show(tail <= low / 4, using=[orders * low >= 2048 * most])
+    with given(lost * share <= gap, gap <= share * low / 4):
+        small = show(lost <= low / 4)
+    with given(tail <= low / 4, lost <= low / 4, floors <= low / 4, least >= low):
+        left = show(least - (tail + lost + floors) > 0)
+    return (
+        a_taken_step_keeps_a_distance_from_collisions()
+        and repeats(
+            [(few, more), (steps, steps + 1)],
+            start=[(few, start), (steps, 0)],
+            keeps=[few >= start - steps],
+            new=[more],
+            each=[more >= few - 1],
+        )
+        and short
+        and small
+        and left
+    )
 
 
 @theorem
 def a_small_error_passes_the_checks():
-    """`_one` raises `_Lost` unless |error|^2 light / |a|^2 is below 1 / 256^2 at the `reach`.
+    """`_one` raises `_Lost` unless |reach|^2 light / |a|^2 is below 1 / 256^2.
 
-    `_expand` does so unless the arrow has 16 bits. `root` squared is at least `light`. So both pass
-    if reach * root is at most d / 512, and 2^bits at least 2^16 / d. While the error is small,
-    `_shorten` leaves a quarter of the bits of the start, so there are as many as one likes.
+    `reach` is at most 247 (s + q), which falls with the bits. `root` squared is at least `light`,
+    and `low` squared at most `least`, by the theorems before. `_expand` raises `_Lost` unless an
+    arrow has 16 bits, so 2^b has to be 2^16 / d. This is for any step, safe or not. So a try that is
+    too long raises `_Long`, and never `_Lost`.
     """
-    reach, root, least = unknown("reach", above=0), unknown("root", above=0), unknown("d", above=0)
-    far, light, power = unknown("far"), unknown("light"), unknown("2^bits")
-    with given(light >= 0, light <= root**2, far >= least, reach * root <= least / 512):
-        # `pair.inverse` is at most 16/15 of 1 / far^2, by `a_safe_step_keeps_bodies_apart`.
+    reach, root, low = unknown("reach", above=0), unknown("root", above=0), unknown("low", above=0)
+    least, light, far = unknown("least"), unknown("light"), unknown("far")
+    floor, power = unknown("d", above=0), unknown("2^b", above=0)
+    with given(light >= 0, light <= root**2, least >= low**2, reach * root <= low / 512):
         wide = show(
-            reach**2 * light * exact("16/15") * 256**2 < far**2,
+            reach**2 * light * 256**2 < least,
             using=[
                 reach**2 * light <= reach**2 * root**2,
-                (reach * root) ** 2 <= least**2 / 512**2,
-                least**2 <= far**2,
+                (reach * root) ** 2 <= low**2 / 512**2,
             ],
         )
-    case = [least == 1, far == 1, power == 2**16]
-    with given(far >= least, power >= 2**16 / least, example=case):
-        return wide and show(far * power >= 2**16, using=[least * power >= 2**16])
+    case = [floor == 1, far == 1, power == 2**16]
+    with given(far >= floor, power >= 2**16 / floor, example=case):
+        return wide and show(far * power >= 2**16, using=[floor * power >= 2**16])
 
 
 @theorem
 def a_step_adds_an_error_that_falls_with_the_bits():
-    """The B and C of the theorems before."""
-    return a_step_stretches_an_error_by_at_most_this() and sorry(
-        "for steps between the floor and T, distances from d up, and errors below a fixed size: "
-        "the root of the sum of the diagonal of `errors` grows by at most a factor B in `_rescale` "
-        "and `_push`, and by C b / 2^b more, with B and C the same for any number of bits. "
-        "`_shorten` counts towards B, as it adds at most 2^-guard of the error"
+    """B is 2^26, and what is added falls with the bits. Neither asks for a step to be safe."""
+    return (
+        the_gap_of_a_taken_step_falls_with_the_bits()
+        and the_map_of_a_taken_step_has_a_bound()
+        and the_bend_of_a_taken_step_has_a_bound()
+        and what_a_taken_step_adds_has_a_bound()
+        and a_taken_step_makes_the_ellipsoid_larger_by_a_factor()
+        and no_digits_are_dropped_while_the_error_is_small()
     )
 
 
@@ -709,22 +1011,24 @@ def a_step_adds_an_error_that_falls_with_the_bits():
 def a_run_with_too_few_bits_ends():
     """`fate` tries one number of bits after the other. So those before the right one have to end.
 
-    `_push` makes the squares of the ellipsoid 1 + 2^-13 times as large as the motion does. The
-    motion keeps volumes. So the volume passes any limit: after n steps it is more than 1 + n / 2^13
-    times what it was, and then some check of a distance fails.
+    With the third change a run has at most 2^16 `guard` steps, and each step a known number of
+    tries. That does not stop the run that reaches T: it needs n steps, and 2^14 b - 2^16 >= n.
+
+    The limit hardly costs anything. `_push` makes the squares of the ellipsoid 1 + 2^-13 times as
+    large as the motion does, and the motion keeps volumes. So b bits should be used up long before.
     """
-    volume, steps, moved = unknown("volume"), unknown("n"), unknown("volume next")
-    share = exact(1) / 2**13
-    return repeats(
-        [(volume, moved), (steps, steps + 1)],
-        start=[(volume, 1), (steps, 0)],
-        keeps=[steps >= 0, volume >= 1 + steps * share],
-        new=[moved],
-        each=[moved >= volume * (1 + share)],
-    ) and sorry(
-        "`_push` with the matrix of `_solve` makes the volume at least 1 + 2^-13 times as large, "
-        "and an ellipsoid with a large volume fails a check, if distances and speeds are bounded"
+    tries, steps, each, limit = (unknown(x) for x in ("all tries", "n", "tries", "limit"))
+    most = unknown("most tries", above=0)
+    ends = repeats(
+        [(tries, tries + each), (steps, steps + 1)],
+        start=[(tries, 0), (steps, 0)],
+        keeps=[tries <= most * steps],
+        new=[each],
+        each=[each <= most],
     )
+    guard, bits = unknown("guard"), unknown("b")
+    with given(guard >= bits / 4 - 1, bits >= steps / 2**14 + 4, limit == 2**16 * guard):
+        return ends and show(limit >= steps)
 
 
 # --- All of it. ---
@@ -743,10 +1047,11 @@ def a_motion_ends_only_in_a_collision():
 def steps_reach_every_time():
     """If nothing collides up to a time T, some number of bits takes a run past T.
 
-    This is for the program with the two changes of `the_program_leaves_room_for_many_orders`. Take
-    d from the first theorem, then V, then `safe`, then the least step, then n = T / least, then
-    G = (B + 1)^n, and last the bits. None of these depends on one that comes later. While the error
-    is small all of this holds for the next step, and the bits keep it small for n steps.
+    This is for the program with the changes of `the_program_keeps_every_step_in_check`. Take d from
+    the first theorem, then V and the greatest distance, then `safe`, then the least and the
+    greatest step, then n = T / least + 1, then G = (2 B)^n, and last the bits. None of these depends
+    on one that comes later. While the error is small all of this holds for the next step, and the
+    bits keep it small for n steps.
     """
     return (
         a_motion_ends_only_in_a_collision()
@@ -754,11 +1059,12 @@ def steps_reach_every_time():
         and one_length_is_always_safe()
         and a_safe_step_is_never_too_long()
         and no_step_is_shorter_than_a_floor()
-        and forty_tries_are_enough()
-        and forty_tries_are_enough_in_the_other_cases()
+        and a_taken_step_has_a_greatest_length()
+        and enough_bits_make_enough_tries()
         and enough_steps_pass_any_time()
         and a_step_adds_an_error_that_falls_with_the_bits()
         and enough_bits_outlast_any_number_of_steps()
+        and the_linear_part_is_not_lost()
         and a_small_error_passes_the_checks()
         and a_run_with_too_few_bits_ends()
     )

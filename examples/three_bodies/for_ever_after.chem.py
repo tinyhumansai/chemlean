@@ -741,16 +741,22 @@ def the_mirror_breaks_no_faster_than_this():
         both, own = whole * change_of_pull, 2 * _strength * _m / _width**3
         factor = _beat + (both + own) / _beat
         odds = _beat**2 * _dot(off, off) + _dot(slip, slip)
-        inverse = 1 / sum(_sides), [_sides[0] * _sides[1]]  # These make 1 / L.
         tugs = [whole * pull[0], whole * pull[1], light * pull[2]]
-        return same and _adds_up(
-            factor * odds - change(odds, _even_motion()),
-            *((_beat, [_beat * a - b]) for a, b in zip(off, slip, strict=True)),
-            *((own / _beat, [x]) for x in (_beat * off[0], _beat * off[1], slip[0], slip[1])),
-            (own / _beat, [_beat * off[2] + slip[2]]),
-            *_mixed(both, off, slip, tugs),
-            *((_beat * whole, *inverse, *some) for some in _pulls_differ(_up, turned)),
-            (_beat / whole, whole - light, whole + light, *inverse, [pull[2]]),
+        # Both of these are not below zero: what is left of the bound on the pulls, and 1 / L.
+        spare = change_of_pull**2 * _dot(off, off) - _dot(pull, pull)
+        inverse = (_sides[0] * _sides[1]) ** 2 / sum(_sides)
+        return (
+            same
+            and _adds_up(spare, *_pulls_differ(_up, turned))
+            and show(inverse * change_of_pull == 1)
+            and _adds_up(
+                factor * odds - change(odds, _even_motion()) - _beat * whole * inverse * spare,
+                *((_beat, [_beat * a - b]) for a, b in zip(off, slip, strict=True)),
+                *((own / _beat, [x]) for x in (_beat * off[0], _beat * off[1], slip[0], slip[1])),
+                (own / _beat, [_beat * off[2] + slip[2]]),
+                *_mixed(both, off, slip, tugs),
+                (_beat / whole, whole - light, whole + light, inverse, [pull[2]]),
+            )
         )
 
 
