@@ -517,8 +517,8 @@ def a_short_step_cannot_reach_a_near_distance():
     **What is assumed, and listed by `--evidence`:** at the start, that r is r at the sample and
     t = 0. At every moment of the step: `t <= h`, the distances are above 0 and `q r = 1`, the
     energy law `T = E + sum of k q`, the kinetic one `2 M T = sum of m_i m_j S_ij`, that each
-    `_gram` is not below 0, and that `r'^2 <= S` (the four lemmas of part 1, which prove the last
-    three for arrows with three parts, and for the energy `for_ever_after.the_energy_stays_the_same`).
+    `_gram` is not below 0, and that `r'^2 <= S`. The lemmas of part 1 prove the last three for
+    arrows with three parts. The energy law is `for_ever_after.the_energy_stays_the_same`.
     About numbers that do not change: what the sample says (x, e, and A not said), `V^2 >= c (E +
     2 (sum of k) / d)` for each pair, which is what V means, and `h V <= d / 400`, the cap.
     """
