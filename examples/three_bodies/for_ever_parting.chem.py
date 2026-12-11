@@ -634,6 +634,30 @@ _settle_case = [
 ]
 
 
+_settle_motion = [
+    (_spin, _spin_rate),
+    (_level, _level_rate),
+    (_room, _speed),
+    (_within, _within_rate),
+]
+_settle_case_near = [*_settle_case, _near == quantity("0.1 m")]
+
+
+def _settle_throughout():
+    """The facts that `the_spin_and_energy_of_the_pair_settle` takes as true at every moment."""
+    return [
+        _within > 0,
+        _reach > _within,
+        _speed >= _slow,
+        _tide >= 0,
+        _pace >= 0,
+        2 * _third * _within - _tide * _room**3 >= 0,
+        _spin_rate + _within * _tide >= 0,
+        -_level_rate + _pace * _tide >= 0,
+        2 * _level * _within**2 + 2 * _hold * _within - _within**2 * _pace**2 >= 0,
+    ]
+
+
 @theorem
 def the_spin_and_energy_of_the_pair_settle():
     """After `leaves_sooner` said yes with A and w: c >= p and h <= q for ever, with p and q tested.
@@ -660,29 +684,14 @@ def the_spin_and_energy_of_the_pair_settle():
     """
     with given(_room > 0, _within > 0), given(_root**2 >= 2 * _hold * _reach, example=_settle_case):
         return lasts(
-            [
-                (_spin, _spin_rate),
-                (_level, _level_rate),
-                (_room, _speed),
-                (_within, _within_rate),
-            ],
+            _settle_motion,
             always=[_room > 0, _level < 0],
             never_falls=[
                 _room >= _room_start,
                 _spin - _third * _reach**2 / (_slow * _room**2) >= _low,
                 -_level - _third * _root / (_slow * _room**2) >= _high,
             ],
-            throughout=[
-                _within > 0,
-                _reach > _within,
-                _speed >= _slow,
-                _tide >= 0,
-                _pace >= 0,
-                2 * _third * _within - _tide * _room**3 >= 0,
-                _spin_rate + _within * _tide >= 0,
-                -_level_rate + _pace * _tide >= 0,
-                2 * _level * _within**2 + 2 * _hold * _within - _within**2 * _pace**2 >= 0,
-            ],
+            throughout=_settle_throughout(),
             using=[
                 _within**2 <= _reach**2,
                 _within * _tide <= 2 * _third * _within**2 / _room**3,
@@ -729,10 +738,13 @@ def the_pair_that_is_left_is_never_d_apart_by_what_settles():
     the test 2 g d < p^2 + 2 q d^2. It does not show that r never is d: for that, see
     `the_square_of_r_r_is_what_is_said`, and the step that r has no jumps, which is in words.
     """
-    with given(_room > 0, _within > 0), given(
-        _root**2 >= 2 * _hold * _reach,
-        2 * _hold * _near < _low**2 + 2 * _high * _near**2,
-        example=_settle_case_near,
+    with (
+        given(_room > 0, _within > 0),
+        given(
+            _root**2 >= 2 * _hold * _reach,
+            2 * _hold * _near < _low**2 + 2 * _high * _near**2,
+            example=_settle_case_near,
+        ),
     ):
         return joined(
             [the_spin_and_energy_of_the_pair_settle, a_pair_with_this_much_spin_is_never_d_apart],
@@ -745,7 +757,7 @@ def the_pair_that_is_left_is_never_d_apart_by_what_settles():
                 _spin - _third * _reach**2 / (_slow * _room**2) >= _low,
                 -_level - _third * _root / (_slow * _room**2) >= _high,
             ],
-            throughout=_settle_throughout(),
+            throughout=[_room > 0, *_settle_throughout()],
             using=[
                 _third * _reach**2 / (_slow * _room**2) >= 0,
                 _third * _root / (_slow * _room**2) >= 0,
