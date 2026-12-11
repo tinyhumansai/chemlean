@@ -13,11 +13,16 @@ finished paths once more, and shares nothing with it.
 
 Each thing that a path showed keeps the sides of the path in what it was given, so it is true by
 itself, whatever becomes of the walk.
+
+**By cases.** If two paths show the same claim, one where `x > 0` and one where `x <= 0`, with the
+same given besides, then `_joined_by_cases` keeps the claim without either. That is a rule of its
+own, "cases", with its part in `certificates.py`. It does not rest on the walk: it takes two
+statements that were shown, and asks only that their sides are the two sides of one comparison.
 """
 
 import dis
 import sys
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass, replace
 from fractions import Fraction
 from inspect import CO_NEWLOCALS
@@ -26,12 +31,18 @@ from types import CodeType, FrameType
 from typing import TextIO
 
 from chemlean.errors import ChemError, TheoremError
-from chemlean.evidence import Evidence, forget_shown, is_written_in, shown_here
+from chemlean.evidence import Evidence, forget_shown, is_written_in, keep_shown, shown_here
 from chemlean.prover import (
+    ABOUT_NUMBERS,
     Claim,
+    Proof,
+    Shown,
+    Use,
     _a_case,
+    _is_defined,
     _Name,
     _named,
+    _need,
     _not_shown,
     _now,
     _spoken,
@@ -337,3 +348,102 @@ def every_path(
         )
     if len(walk.finished) > 1:
         evidence.paths += walk.described
+    for found in _joined_by_cases([one for one in shown_here() if isinstance(one, Shown)]):
+        keep_shown(found)
+
+
+# --- By cases: one claim, shown on both sides of a comparison. ---
+
+
+def _same(a: Claim, b: Claim) -> bool:
+    """Whether two claims are written as the same formula. A "no" only loses a proof."""
+    one, other = a.of, b.of
+    return (
+        a.kind == b.kind
+        and one.dimension == other.dimension
+        and dict(one.top) == dict(other.top)
+        and dict(one.below) == dict(other.below)
+    )
+
+
+def _all_among(some: Sequence[Claim], others: Sequence[Claim]) -> bool:
+    return all(any(_same(one, other) for other in others) for one in some)
+
+
+def _joined_by_cases(shown: Sequence[Shown]) -> list[Shown]:
+    """What follows from pairs of statements that differ only in the side of one comparison.
+
+    It goes on with what it finds, so four paths that show one claim give it with nothing given.
+    Nothing is made that a statement already says with less given.
+    """
+    known = [one for one in shown if one.rule in ABOUT_NUMBERS and len(one.always) == 1]
+    found: list[Shown] = []
+
+    def next_one() -> Shown | None:
+        for a, b in _nearest_pairs(known):
+            if len(a.given) != len(b.given) or not _same(a.always[0], b.always[0]):
+                continue
+            for at, side in enumerate(a.given):
+                rest = [claim for n, claim in enumerate(a.given) if n != at]
+                other = _other_side_in(b, side, rest)
+                if other is None or any(
+                    _same(one.always[0], a.always[0]) and _all_among(one.given, rest)
+                    for one in known
+                ):
+                    continue
+                made = _both_sides(a, b, side, other, rest)
+                if made is not None:
+                    return made
+        return None
+
+    while (made := next_one()) is not None:
+        known.append(made)
+        found.append(made)
+    return found
+
+
+def _nearest_pairs(known: Sequence[Shown]) -> Iterator[tuple[Shown, Shown]]:
+    """Each two of them, those first that were shown one after the other, as two sides are."""
+    for apart in range(1, len(known)):
+        for first in range(len(known) - apart):
+            yield known[first], known[first + apart]
+
+
+def _other_side_in(b: Shown, side: Claim, rest: Sequence[Claim]) -> Claim | None:
+    """The other side of `side` as `b` was given it, if `b` was given that and `rest` only."""
+    others = [claim for claim in b.given if _same(claim, side.opposite())]
+    kept = [claim for claim in b.given if not any(claim is one for one in others[:1])]
+    if not others or not _all_among(kept, rest) or not _all_among(rest, kept):
+        return None
+    return others[0]
+
+
+def _both_sides(
+    a: Shown, b: Shown, side: Claim, other: Claim, rest: Sequence[Claim]
+) -> Shown | None:
+    """The claim of both with only `rest` given: `a` was given `side` too, and `b` its other side.
+
+    Wherever `rest` is true, `side` is true or it is not, as long as it has a value there. So that
+    is asked first. Then the claim is shown twice, each time from one of the two statements, and
+    `certificates.py` checks both again.
+    """
+    claim = a.always[0]
+    before = _now.given[:]
+    try:
+        _now.given[:] = rest
+        if not _is_defined(side.of) or not _is_defined(claim.of):
+            return None
+        proofs: list[Proof] = []
+        for taken, one in ((side, a), (other, b)):
+            _now.given[:] = [*rest, taken]
+            needs = tuple(_need(needed, "it was given") for needed in one.given)
+            _now.given.append(one.always[0].once_shown(Use(one, 0, {}, needs, {})))
+            proof = claim.proof(quickly=True)
+            if proof is None:
+                return None
+            proofs.append(proof)
+    except ChemError:
+        return None  # Then nothing is added, and the two statements stay as they are.
+    finally:
+        _now.given[:] = before
+    return Shown("cases", given=tuple(rest), always=(claim,), proofs=tuple(proofs), on=side)

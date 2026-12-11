@@ -2367,11 +2367,12 @@ class Shown:
     """One thing that a theorem showed, in full: what it took for true, and what follows.
 
     Without `rates` it is about numbers: whatever they are, if `given` is true of them, so is
-    `always`. With `rates` it is about every motion that obeys them, in which the unknowns in
-    `fixed` never change, and `given` and `throughout` are true at each moment. If `start` is true
-    at some moment, then `always` is true from then on. If there is a `goal`, there is first a
-    moment at which all of `goal` is true, and `always` is true from that one on. With `at_once`,
-    that is the same moment, so nothing has to be waited for.
+    `always`. The rule "cases" says the same, and shows it for both sides of the comparison `on`.
+    With `rates` it is about every motion that obeys them, in which the unknowns in `fixed` never
+    change, and `given` and `throughout` are true at each moment. If `start` is true at some
+    moment, then `always` is true from then on. If there is a `goal`, there is first a moment at
+    which all of `goal` is true, and `always` is true from that one on. With `at_once`, that is the
+    same moment, so nothing has to be waited for.
 
     An unknown in `limits` is not any number. It is the one at which its formula there settles in
     this motion: the greatest floor of what never rises, or the least ceiling of what never falls.
@@ -2402,6 +2403,12 @@ class Shown:
     limits: Mapping[int, Unknown] = field(default_factory=dict)
     """Each in terms of those before it."""
     settling: "Settling | None" = None
+    on: "Claim | None" = None
+    """For "cases": the comparison that the first proof takes for true, and the second for false."""
+
+
+ABOUT_NUMBERS = ("numbers", "cases")
+"""The rules for what is so whatever the numbers are: `show`, and two of those put together."""
 
 
 @dataclass(frozen=True)
@@ -2526,7 +2533,7 @@ def _used(what: "Usable | Placed", caller: CodeType) -> list[Claim]:
             f"theorem '{placed.of.name}' keeps nothing to build on; "
             "state what it shows with `show`, `lasts`, `happens`, or `settles`"
         )
-    numbers = [one for one in about if one.rule == "numbers"]
+    numbers = [one for one in about if one.rule in ABOUT_NUMBERS]
     if not numbers:
         raise ChemError(f"theorem '{placed.of.name}' is about a motion, so use it in `joined`")
     return _all_that_fit(placed, numbers, lambda shown: _fitted(placed, shown))
@@ -2535,14 +2542,20 @@ def _used(what: "Usable | Placed", caller: CodeType) -> list[Claim]:
 def _all_that_fit(
     placed: Placed, about: Iterable[Shown], fit: Callable[[Shown], list[Claim]]
 ) -> list[Claim]:
-    """All that the fitting ones say. A theorem can show steps that it needed for itself alone."""
+    """All that the fitting ones say. A theorem can show steps that it needed for itself alone.
+
+    If none fits, the reason is that of the one that was given the least. A theorem that took
+    cases says most with no side given, so that is the one that was meant.
+    """
     found: list[Claim] = []
     why: ChemError | None = None
+    least = 0
     for shown in about:
         try:
             found += fit(shown)
         except ChemError as error:
-            why = why or error
+            if why is None or len(shown.given) < least:
+                why, least = error, len(shown.given)
     if not found and why is not None:
         raise ChemError(f"theorem '{placed.of.name}' does not fit here: {why}")
     return found

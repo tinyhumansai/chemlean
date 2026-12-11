@@ -23,6 +23,7 @@ bodies keep their energy, whatever they weigh and wherever they are.
 | `unknown("m", "kg", above=0)` | a number with a name to print and a unit, above a bound if there is one |
 | `with given(x > y, y > 0):` | what is assumed inside the block |
 | `show(claim, using=[...])` | shows a claim, with formulas whose squares may help, or claims to show first |
+| `if x > 0:` in a theorem | [takes cases](cases.md): the theorem has to hold where it is so, and where it is not |
 | `change(formula, [(x, v), (v, a)])` | how fast a formula changes, if `x` changes at the rate `v`, and `v` at `a` |
 | `lasts(rates, always=[...], never_falls=[...])` | what is true at the start is true at every later time |
 | `event(steps, when=[...])` | a sudden change, such as a bounce, for `lasts` to take in `events=[...]` |
@@ -40,7 +41,7 @@ A comparison of unknowns is a claim, and asking whether it is true asks for a pr
 - **False** if it fails in every case.
 - **An error** otherwise. It names a case where the claim fails if it finds one, as in
   `'x^2 > 0' does not hold in every case: it fails for x = 0`. If not, it says that nothing was shown, which does
-  not mean that the claim is false.
+  not mean that the claim is false. In a theorem, an `if` does not stop there. It [takes cases](cases.md).
 
 ## What lasts
 

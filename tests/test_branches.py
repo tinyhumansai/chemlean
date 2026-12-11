@@ -243,6 +243,169 @@ def test_a_split_on_what_is_fixed_is_given_to_a_motion() -> None:
     )
 
 
+# --- By cases: one claim, shown on every path. ---
+
+
+def shown_by(result: Result, name: str) -> list[tuple[str, list[str], str]]:
+    [theorem] = [one for one in result.theorems if one.name == name]
+    return [
+        (one.rule, [str(claim) for claim in one.given], str(one.always[0]))
+        for one in theorem.shown
+        if isinstance(one, Shown)
+    ]
+
+
+FOURTH = """
+    x, y = unknown("x"), unknown("y")
+
+    @theorem
+    def a_fourth_power():
+        claim = x**3 * x >= 0
+        if x >= 0:
+            return show(claim)
+        return show(claim)
+"""
+
+
+def test_a_claim_shown_on_both_sides_holds_without_either() -> None:
+    result = checked(FOURTH)
+    assert shown_by(result, "a_fourth_power") == [
+        ("numbers", ["x >= 0"], "x^4 >= 0"),
+        ("numbers", ["- x > 0"], "x^4 >= 0"),
+        ("cases", [], "x^4 >= 0"),
+    ]
+
+
+def test_what_was_shown_by_cases_can_be_used_for_any_formula() -> None:
+    checked(
+        FOURTH
+        + """
+    @theorem
+    def for_another_formula():
+        return show((y - 1) ** 3 * (y - 1) >= 0, using=[a_fourth_power.where([(x, y - 1)])])
+    """
+    )
+
+
+def test_what_does_not_fit_is_said_of_the_claim_with_no_side_given() -> None:
+    [message] = messages(
+        """
+    x, y = unknown("x"), unknown("y")
+
+    @theorem
+    def a_product():
+        claim = x**3 * x * y >= 0
+        with given(y > 0):
+            if x >= 0:
+                return show(claim)
+            return show(claim)
+
+    @theorem
+    def used_where_it_is_not_so():
+        return show(x**4 * (y - 1) >= 0, using=[a_product.where([(y, y - 1)])])
+    """
+    )
+    assert message == (
+        "theorem 'a_product' does not fit here: cannot show '- 1 + y > 0' here, "
+        "and it was given; it fails for y = -1000"
+    )
+
+
+def test_four_paths_that_show_one_claim_give_it_with_nothing_given() -> None:
+    result = checked(
+        """
+        x, y = unknown("x"), unknown("y")
+
+        @theorem
+        def it():
+            claim = (x * y) ** 2 >= 0
+            if x >= 0:
+                if y >= 0:
+                    return show(claim)
+                return show(claim)
+            if y >= 0:
+                return show(claim)
+            return show(claim)
+        """
+    )
+    shown = shown_by(result, "it")
+    assert [rule for rule, _, _ in shown].count("cases") == 3
+    assert shown[-1] == ("cases", [], "x^2 y^2 >= 0")
+
+
+def test_what_else_is_given_stays_given_by_cases() -> None:
+    result = checked(
+        """
+        x, m = unknown("x"), unknown("m")
+
+        @theorem
+        def it():
+            with given(m > 0):
+                claim = m * x**2 >= 0
+                if x > 0:
+                    return show(claim)
+                return show(claim)
+        """
+    )
+    assert shown_by(result, "it")[-1] == ("cases", ["m > 0"], "x^2 m >= 0")
+
+
+def test_two_blocks_that_are_both_sides_join_too() -> None:
+    result = checked(
+        """
+        x = unknown("x")
+
+        @theorem
+        def it():
+            claim = x**3 * x >= 0
+            with given(x > 0):
+                first = show(claim)
+            with given(x <= 0):
+                return first and show(claim)
+        """
+    )
+    assert shown_by(result, "it")[-1] == ("cases", [], "x^4 >= 0")
+
+
+def test_sides_that_leave_a_case_out_do_not_join() -> None:
+    result = checked(
+        """
+        x = unknown("x")
+
+        @theorem
+        def it():
+            claim = x**3 * x >= 0
+            with given(x > 0):
+                first = show(claim)
+            with given(x < 0):
+                return first and show(claim)
+        """
+    )
+    assert [rule for rule, _, _ in shown_by(result, "it")] == ["numbers", "numbers"]
+
+
+def test_other_claims_on_each_side_do_not_join() -> None:
+    result = checked(SIZE)
+    assert [rule for rule, _, _ in shown_by(result, "it")] == ["numbers", "numbers"]
+
+
+def test_a_side_with_a_value_only_where_more_is_given_does_not_join_without_it() -> None:
+    result = checked(
+        """
+        x, m = unknown("x"), unknown("m")
+
+        @theorem
+        def it():
+            claim = x**2 >= 0
+            with given(m > 0):
+                if x / m > 1:
+                    return show(claim)
+                return show(claim)
+        """
+    )
+    assert shown_by(result, "it")[-1] == ("cases", ["m > 0"], "x^2 >= 0")
+
+
 # --- What is false, or cannot be followed, is refused. ---
 
 

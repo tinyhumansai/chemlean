@@ -16,6 +16,7 @@ from dataclasses import dataclass, field
 from chemlean.errors import ChemError
 from chemlean.evidence import assume, keep_shown, settle, use_theorem
 from chemlean.prover import (
+    ABOUT_NUMBERS,
     Claim,
     Link,
     Placed,
@@ -315,7 +316,7 @@ def _follow(told: _Told, placed: Placed) -> list[Claim]:
     waited: list[Claim] = []
 
     def one(shown: Shown) -> list[Claim]:
-        if shown.rule == "numbers":
+        if shown.rule in ABOUT_NUMBERS:
             return _about_numbers(told, placed, shown)
         try:
             goal, always = _about_this_motion(told, placed, shown)
