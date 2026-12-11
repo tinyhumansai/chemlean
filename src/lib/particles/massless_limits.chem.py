@@ -7,7 +7,20 @@ point opposite ways, a turn by t about their axis multiplies the matrix element 
 a vector only holds the turns 0 and +-1, and a symmetric tensor 0, +-1 and +-2. Here the turns are
 found from exact matrices. What the theorem forbids is a composite graviton, or a composite
 gluon with a covariant color current.
+
+Weinberg and Witten, "Limits on massless particles", Physics Letters B 96, 59 (1980). Only its
+abstract was read for this program (from INSPIRE); the proof here follows the sketch on Wikipedia.
+The step from a vanishing element at opposite momenta to the charge in the forward limit is not
+computed for a general current. It is computed for the one case where nothing vanishes, a
+massless spin-1/2 particle, and the limit is shown to fail for a spin-1 current built from
+polarization vectors, which is not gauge invariant.
+
+The table of particles below has two flags for each, `covariant_current` and
+`covariant_stress_tensor`. They are assumptions about a theory, written in by hand with a reason
+beside each. The laws read them, and do not derive them.
 """
+
+from numbers import Rational as _Rational
 
 from chemlean import *
 
@@ -56,8 +69,8 @@ def _character(rank, k):
 
 
 def check_rank(rank):
-    """Refuse a rank that is not 1 (a current) or 2 (a stress tensor)."""
-    if rank not in (1, 2):
+    """Refuse a rank that is not the whole number 1 (a current) or 2 (a stress tensor)."""
+    if type(rank) is not int or rank not in (1, 2):
         raise ChemError(f"a current has rank 1 and a stress tensor rank 2, not {rank}")
 
 
@@ -91,8 +104,8 @@ def survives(rank, helicity):
 
     Turning by t multiplies it by e^(2iht), so it needs a turn 2h that the tensor holds.
     """
-    if (2 * helicity) % 1:
-        raise ChemError(f"a helicity is 0, 1/2, 1, 3/2, ..., not {helicity}")
+    if isinstance(helicity, bool) or not isinstance(helicity, _Rational) or (2 * helicity) % 1:
+        raise ChemError(f"a helicity is 0, 1/2, 1, 3/2, ... (exact), not {helicity!r}")
     return abs(2 * helicity) in turns_held(rank)
 
 
@@ -103,7 +116,7 @@ def _raw_top_helicity(rank):
 
 def is_a_current_or_a_stress_tensor(rank):
     """The tensor has rank 1, a current, or rank 2, a stress tensor, which the matrices cover."""
-    return rank in (1, 2)
+    return type(rank) is int and rank in (1, 2)
 
 
 @reduction(
