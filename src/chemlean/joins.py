@@ -75,6 +75,8 @@ class _Told:
         that could rest on what was assumed of it.
         """
         found = [*self.ever, *(self.now if moment else [])]
+        if not self.waiting:
+            return found
         return [claim for claim in found if not _mentions(claim.of, self.waiting)]
 
     @contextmanager
@@ -88,6 +90,8 @@ class _Told:
             _now.given[:] = before
 
     links: list[Link] = field(default_factory=list)
+    later: bool = False
+    """Whether the moment that we have come to is a later one than the first."""
 
     def need(self, claim: Claim, by: Placed, why: str, moment: bool = False) -> Proof:
         """Show what a theorem rests on, put in terms of this motion."""
@@ -182,7 +186,7 @@ def joined(
         for one in placed:
             waited += _follow(told, one)
         # What was reached by waiting is a goal too. It is known, so showing it again is quick.
-        goal = [*told.now, *at_last] if waited else at_last
+        goal = [*told.now, *at_last] if told.later else at_last
         proofs = [
             told.need(claim, Placed(Usable()), "it is what is to be shown", moment)
             for claims, moment in ((wanted, False), (goal, True))
@@ -207,7 +211,7 @@ def joined(
             throughout=nature,
             always=wanted,
             goal=goal,
-            at_once=not waited,
+            at_once=not told.later,
             proofs=proofs,
             links=told.links,
             limits=told.limits,
@@ -289,8 +293,9 @@ def _follow(told: _Told, placed: Placed) -> list[Claim]:
         goal, always = _about_this_motion(told, placed, shown)
         if shown.goal and not shown.at_once:
             told.now.clear()  # That was true at an earlier moment.
-            # What settles comes near its limit however soon the motion ends.
-            waited.extend(goal)
+            told.later = True
+            if shown.rule != "settles":  # That comes, however soon the motion ends.
+                waited.extend(goal)
         told.now += goal
         told.ever += always
         return [*goal, *always]

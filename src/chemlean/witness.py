@@ -561,6 +561,11 @@ class Book:
             statement = {"rule": shown.rule, **_WRITE[shown.rule](self, table, shown)}
             for word in ("given", "always", "start", "throughout", "goal"):
                 statement[word] = [table.claim(claim) for claim in getattr(shown, word)]
+            if shown.limits:
+                statement["limits"] = [
+                    [table.name(_names[n]), _data(table.formula(of))]
+                    for n, of in shown.limits.items()
+                ]
             statement["atoms"] = table.data()
             # Atoms that were found later have no entry there.
             placed = statement["proofs"] if shown.rule == "repeats" else []
@@ -695,6 +700,25 @@ def _write_happens(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
     return {**data, "counts": [_data(count), _data(rate)], "proofs": proofs}
 
 
+def _write_settles(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
+    """That the formula never passes its bound, and that it never turns back."""
+    rates, data = _motion(table, shown)
+    told = shown.settling
+    assert told is not None
+    [formula] = shown.limits.values()
+    of, bound = table.formula(formula), table.formula(told.bound)
+    _, needed = _rate_of(table, of, rates)
+    whole, moving = _one_of([*shown.given, *shown.throughout]), frozenset(shown.rates or {})
+    proofs = [
+        _Writer(book, table, whole, moving).end(proof, atoms)
+        for proof, atoms in zip(
+            _proofs(shown), (_atoms_in(of) | _atoms_in(bound), needed), strict=True
+        )
+    ]
+    margin = table.name(_names[told.margin])
+    return {**data, "margin": margin, "bound": _data(bound), "falls": told.falls, "proofs": proofs}
+
+
 def _write_repeats(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
     steps = shown.steps
     assert steps is not None
@@ -739,6 +763,7 @@ def _write_joined(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
             *(there.formula(claim.of) for claim in claims),
             *(there.formula(rate) for rate in (other.rates or {}).values()),
             *(_alone(there.name(name)) for name in followed),
+            *(there.formula(of) for of in other.limits.values()),
         ]
         for name in followed:
             value = table.formula(link.by.get(name.number, _itself(name)))
@@ -770,6 +795,7 @@ _WRITE: dict[str, Callable[[Book, _Table, Shown], dict[str, Any]]] = {
     "numbers": _write_numbers,
     "lasts": _write_lasts,
     "happens": _write_happens,
+    "settles": _write_settles,
     "repeats": _write_repeats,
     "joined": _write_joined,
 }

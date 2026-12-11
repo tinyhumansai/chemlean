@@ -15,9 +15,9 @@ the sum of two atoms. A polynomial is `[[number, [[atom, power], ...]], ...]`, a
 Nearly all the work is done by one of them: a sum of products of known facts and squares is the
 goal. `_vanishes` decides whether two formulas are the same, wherever they have a value.
 
-**What has to be trusted.** This file: about a dozen kinds of steps, and the four rules at the end
-for motion and for steps, which the docstrings of `lasts`, `happens`, `repeats`, and `joined` argue.
-And that the formulas written down are those of the program, which is up to `witness.py`. A claim
+**What has to be trusted.** This file: about a dozen kinds of steps, and the five rules at the end
+for motion and for steps, which the docstrings of `lasts`, `happens`, `settles`, `repeats`, and
+`joined` argue. And that the formulas written down are those of the program, which is up to `witness.py`. A claim
 says nothing of units, as the prover has checked those.
 """
 
@@ -493,12 +493,16 @@ class Statement:
     See `Shown` in `prover.py` for what each part means. Here it is read again by itself:
 
     - "numbers": if all of `given` is true, so is all of `always`.
-    - "lasts", "happens", "joined": for each motion that obeys `rates`, in which the unknowns in
+    - "lasts", "happens", "settles", "joined": for each motion that obeys `rates`, in which the unknowns in
       `fixed` never change, and `given` and `throughout` are true at each moment. If `start` is true
       at a moment, there is a later one, or the same, at which all of `goal` is true, or the motion
       ends first. From that moment on, `always` is true. Without a `goal`, it is the first moment.
       For "lasts", the motion may also jump at any of its `events`, at a moment at which the `when`
       of that event is true. From there it goes on from what the event makes of the state.
+      For "settles" and "joined", an unknown in `limits` is not any number. It is the one at which its
+      formula settles in this motion, which is the greatest floor of what never rises, or the least
+      ceiling of what never falls. There is such a number if all of `given`, `throughout`, and
+      `start` that does not mention it is true.
     - "repeats": `always` is true after any number of steps, if `given` is true, and `throughout`
       is true at each step.
 
@@ -523,6 +527,8 @@ class Statement:
     """For "repeats": the unknowns that are other numbers at each step."""
     events: list[tuple[dict[int, Polynomial], list[Claim]]] = field(default_factory=list)
     """For "lasts": what each event makes of the unknowns, and what is true just before it."""
+    limits: dict[int, Polynomial] = field(default_factory=dict)
+    """For "settles" and "joined": what settles at each of these unknowns."""
 
 
 def _ask_unknowns(atoms: Sequence[Atom], numbers: Iterable[Json]) -> None:
@@ -547,6 +553,16 @@ def _read_statement(data: Json) -> Statement:
     at_once = data.get("at_once", False)
     _ask(type(at_once) is bool, "a moment is neither the first one nor a later one")
     _ask(not at_once or data["rule"] == "joined", "only what is joined can be so at once")
+    limits = {atom: _polynomial(of, n) for atom, of in data.get("limits", [])}
+    _ask_unknowns(atoms, limits)
+    _ask(len(limits) == len(data.get("limits", [])), "one unknown stands for two limits")
+    _ask(not limits or data["rule"] in ("settles", "joined"), "nothing settles by this rule")
+    for atom in limits:
+        _ask(atoms[atom].above is None, "a limit has a bound that was not shown")
+        in_rates = _unknowns(atoms, *rates.values()) | rates.keys()
+        _ask(
+            atom not in in_rates and atom in fixed, "a limit is a number that the rates are without"
+        )
     return Statement(
         data["rule"],
         atoms,
@@ -558,6 +574,7 @@ def _read_statement(data: Json) -> Statement:
         rates=rates,
         fixed=fixed,
         at_once=at_once,
+        limits=limits,
     )
 
 
@@ -567,6 +584,7 @@ def _check(statement: Statement, data: Json, before: Sequence[Statement]) -> Non
         "numbers": _check_numbers,
         "lasts": _check_lasts,
         "happens": _check_happens,
+        "settles": _check_settles,
         "repeats": _check_repeats,
         "joined": _check_joined,
     }
@@ -747,6 +765,55 @@ def _check_happens(s: Statement, data: Json, before: Sequence[Statement]) -> Non
     _check_fixed(s, count, rate)
 
 
+def _check_settles(s: Statement, data: Json, before: Sequence[Statement]) -> None:
+    """What never rises, and never passes a floor that is fixed, has a greatest floor L.
+
+    1. The formula, less `bound`, is not below zero at any moment.
+    2. Its change is not above zero at any moment.
+
+    By 1 and as the real numbers have no gaps, there is an L, and L is at least `bound`. For a
+    margin above zero, L and the margin together are no floor, so the formula is below that at some
+    moment, and by 2 from then on. If `falls` is false, all of it is the other way round.
+
+    The margin is any number, and L does not depend on it. So neither may be in anything that is
+    taken for true, or in what they are said of.
+    """
+    n = len(s.atoms)
+    margin, falls, bound = data["margin"], data["falls"], _polynomial(data["bound"], n)
+    _ask(len(s.limits) == 1 and not s.start, "one formula settles at one number")
+    [(limit, of)] = s.limits.items()
+    _ask_unknowns(s.atoms, [margin])
+    above = s.atoms[margin].above
+    _ask(above is not None and above >= 0 and margin != limit, "a margin has to be above zero")
+    _ask(type(falls) is bool, "it says not which way it goes")
+    said = [of, bound, *s.rates.values(), *(one for _, one in [*s.given, *s.throughout])]
+    inside = _unknowns(s.atoms, *said) | s.rates.keys()
+    _ask(not {limit, margin} & inside, "a limit or a margin is not any number there")
+    _ask(not _unknowns(s.atoms, bound) & s.rates.keys(), "the bound has to be fixed")
+    way = 1 if falls else -1
+    over = _add({}, _add(of, _atom(limit), -1), way)
+    near = _add(_atom(margin), over, -1)
+    beyond = _add({}, _add(_atom(limit), bound, -1), way)
+    says = [(">", near), (">=", over), (">", near), (">=", beyond)]
+    _ask(len(s.goal) == 1 and len(s.always) == 3, "it says something else")
+    for (kind, shown), (wanted, formula) in zip([*s.goal, *s.always], says, strict=True):
+        _ask(
+            kind == wanted and _vanishes(s.atoms, _add(shown, formula, -1)), "it says another thing"
+        )
+    needed: set[int] = set()
+    back = _add({}, _change(s.atoms, of, s.rates, needed), -way)
+    gap = _add({}, _add(of, bound, -1), way)
+    _ask(len(data["proofs"]) == 2, "two things have to be shown")
+    for steps, goal, atoms in zip(
+        data["proofs"], (gap, back), (_atoms_in(of) | _atoms_in(bound), needed), strict=True
+    ):
+        run = _run(s, steps, before)
+        _allow(run, [*s.given, *s.throughout])
+        _shows(run, ">=", goal, atoms)
+    s.bounds.add(margin)
+    _check_fixed(s, of, bound, _atom(limit), _atom(margin))
+
+
 def _check_repeats(s: Statement, data: Json, before: Sequence[Statement]) -> None:
     """Each claim is so for what each unknown starts at, and is kept by one step of them all."""
     n = len(s.atoms)
@@ -777,11 +844,17 @@ def _check_repeats(s: Statement, data: Json, before: Sequence[Statement]) -> Non
     _ask(not s.bounds & after.keys(), "a bound is used of what changes")
 
 
+_OF_MOTION = ("lasts", "happens", "settles", "joined")
+
+
 def _check_joined(s: Statement, data: Json, before: Sequence[Statement]) -> None:
     """Statements about this motion, one after another. See `joined`.
 
     `ever` holds what is true from the moment that has been reached on, and `now` what is true at
     that moment. What other statements say may have no value here until that is shown.
+
+    What is taken for true of a limit does not count until a statement has shown that there is one.
+    `settled` holds those that are there, each for the formula that settles at it.
     """
     whole = [*s.given, *s.throughout]
     ever: list[Claim] = []
@@ -789,17 +862,21 @@ def _check_joined(s: Statement, data: Json, before: Sequence[Statement]) -> None
     now: list[Claim] = []
     followed: list[Polynomial] = []
     waits = False
+    settled: dict[int, Polynomial] = {}
 
     def at(steps: Json, moment: bool) -> Run:
         run = _run(s, steps, before)
-        _allow(run, [*whole, *(begun if moment else [])], [*ever, *(now if moment else [])])
+        early = s.limits.keys() - settled.keys()
+        taken = [*whole, *(begun if moment else [])]
+        taken = [claim for claim in taken if not _unknowns(s.atoms, claim[1]) & early]
+        _allow(run, taken, [*ever, *(now if moment else [])])
         return run
 
     for link in data["links"]:
         number = link["statement"]
         _ask(type(number) is int and 0 <= number < len(before), "no such statement yet")
         other = before[number]
-        _ask(other.rule in ("lasts", "happens", "joined"), "it is not about a motion")
+        _ask(other.rule in _OF_MOTION, "it is not about a motion")
         run = at(link["fits"], False)
         placed = Placed(run, other, link["into"])
         changes = dict(link["changes"])
@@ -823,11 +900,20 @@ def _check_joined(s: Statement, data: Json, before: Sequence[Statement]) -> None
             _ask(len(says[word]) == len(claims), "it says something else")
             for (kind, here), (known, of) in zip(says[word], claims, strict=True):
                 _ask(kind == known and run.same(here, placed.put(of)), "it says something else")
+        for atom, formula in other.limits.items():
+            here, value = placed.put(formula), placed.put(_atom(atom))
+            [limit] = _atoms_in(value) or {-1}
+            _ask(value == _atom(limit) and limit in s.limits, "a limit is not any number")
+            early = s.limits.keys() - settled.keys()
+            _ask(not _unknowns(s.atoms, here) & early, "a limit is told from one that comes later")
+            _ask(run.same(here, s.limits[limit]), "a limit is where something else settles")
+            settled[limit] = s.limits[limit]
         if other.goal and not other.at_once:
             begun, now, waits = [], [], True
         now += says["goal"]
         ever += says["always"]
     # If it does not say so, `always` would be read as true from the first moment on.
+    _ask(settled.keys() == s.limits.keys(), "nothing shows that there is such a limit")
     later = bool(s.goal) and not s.at_once
     _ask(waits == later, "it has to say what it waits for, and to wait for what it says")
     proofs = data["proofs"]
@@ -876,8 +962,11 @@ def in_words(s: Statement) -> list[str]:
         f"{s.atoms[atom].name} changes at the rate {_formula_in_words(s.atoms, rate)}"
         for atom, rate in sorted(s.rates.items())
     ]
-    if s.fixed:
-        lines.append(f"{names(s.fixed)} never change" + ("s" if len(s.fixed) == 1 else ""))
+    still = s.fixed - s.limits.keys()
+    if still:
+        lines.append(f"{names(still)} never change" + ("s" if len(still) == 1 else ""))
+    for atom, of in s.limits.items():
+        lines.append(f"{s.atoms[atom].name} is where {_formula_in_words(s.atoms, of)} settles")
     for number, (first, after) in sorted(s.steps.items()):
         lines.append(
             f"{s.atoms[number].name} starts at {_formula_in_words(s.atoms, first)}, and each step"
@@ -898,6 +987,7 @@ def in_words(s: Statement) -> list[str]:
         "repeats": "so, after any number of steps",
         "lasts": "so, from then on",
         "happens": "so, at some later moment",
+        "settles": "so, from some moment on",
         "joined": "so, from some moment on" if s.goal and not s.at_once else "so, from then on",
     }
     for word, found in (
