@@ -8,7 +8,7 @@ from typing import Any
 
 import pytest
 
-from chemlean import ChemError, change, given, lasts, repeats, quantity, show, sqrt, unknown, use
+from chemlean import ChemError, change, given, lasts, quantity, repeats, show, sqrt, unknown, use
 from chemlean.checker import check
 from chemlean.evidence import gather
 from chemlean.polynomials import Polynomial
@@ -511,7 +511,6 @@ def test_steps_that_are_not_complete_are_refused() -> None:
         ([(x, far)], [(x, 0)], [x >= 0], "unit"),
         ([(x, x), (x, x + 1)], [(x, 0)], [x >= 0], "x has two steps"),
         ([(x**2, x)], [(x, 0)], [x >= 0], "only a single unknown"),
-        ([(x, x + 1)], [(x, 0)], [1 / (x + 1) > 0], "divide by zero|could be zero"),
     ):
         with pytest.raises(ChemError, match=message):
             repeats(steps, start, keeps=keeps)
@@ -536,3 +535,13 @@ def test_the_evidence_names_what_each_step_is_assumed_to_do() -> None:
     text = str(result.theorems[0].evidence)
     assert "at every step: 'c >= 0'" in text
     assert "at every step: 'd > 0'" in text
+
+
+def test_what_is_kept_has_a_value_after_each_step() -> None:
+    x = unknown("x")
+    with given(x > 0):
+        kept = 1 / x > 0
+    with pytest.raises(ChemError, match="could be zero|divide by zero"):
+        repeats([(x, x - 1)], [(x, 1)], keeps=[kept])
+    with pytest.raises(ChemError, match="could be zero|divide by zero"):
+        repeats([(x, x + 1)], [(x, 0)], keeps=[kept])
