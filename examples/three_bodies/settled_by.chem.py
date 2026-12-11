@@ -60,8 +60,8 @@ within `near` in the step. If it is, the pair may have been, and the end of the 
 end passes the second. That is why the margin is above 256/255.
 
 **What is on `sorry`, and what is joined by hand.** The facts of textbooks are on `sorry` below:
-that a motion goes on until two bodies meet, and the gravity of `for_ever_after`. That `_one` keeps the
-true motion inside its bounds is shown in `for_ever_step.chem.py`, for the formulas of the
+that a motion goes on until two bodies meet, and the gravity of `for_ever_after`. That `_one` keeps
+the true motion inside its bounds is shown in `for_ever_step.chem.py`, for the formulas of the
 program. That the program computes those formulas was checked by reading. The same holds for
 `leaves_sooner` and `tree_escapes_sooner.the_sooner_tests_last`. What is joined by hand here: that
 `_Watched` keeps the arrows of the step that `_one` went on with, that `_saved` goes back to the
@@ -362,7 +362,7 @@ def a_pass_between_two_sample_times_is_not_missed():
         and hit.pair == (0, 1)
         and hit.time < exact("0.7855") * _s
         and clear.answer == "C"
-        and all(x.least > exact("1/4100000") * _m for x in clear.distances)
+        and all(x.least > exact("1/4100000") for x in clear.distances)
     )
 
 
@@ -393,23 +393,23 @@ def a_calm_orbit_is_c_and_says_only_that():
     return (
         got.answer == "C"
         and got.time == exact(5) * _s
-        and exact("0.99") * _m < first.least
-        and first.most < _m
-        and second.least > 10 * _m
-        and third.most < 11 * _m
+        and exact("0.99") < first.least
+        and first.most < 1
+        and second.least > 10
+        and third.most < 11
         and "nothing is said" in got.meaning
     )
 
 
 @theorem
 def the_same_orbit_is_a_hit_for_a_larger_size():
-    """The pair of `_calm` is 0.9912 m apart at its nearest. A size of 99/100 m has the margin 0.9999.
+    """The pair of `_calm` is 0.9912 m apart at its nearest. The size 99/100 m has the margin 0.9999.
 
     Its distance is at 1 m at the start, and a little under at 0.899 s, so this is A, and was
     found with tight bounds at the end of a step, not with the 1/256.
     """
     got = _ask(_calm, 50, "99/100")
-    return got.answer == "A" and got.pair == (0, 1) and got.distance.most <= exact("0.9999") * _m
+    return got.answer == "A" and got.pair == (0, 1) and got.distance.most <= exact("0.9999")
 
 
 @theorem
@@ -421,9 +421,9 @@ def a_start_with_energy_above_zero_needs_no_case_of_its_own():
     rows = _fast
     first, last = _ask(rows, 5, "1/100"), _ask(rows, 2000, "1/100")
     return (
-        _fates.energy(_body(*rows), _G).least > 0 * _G * _m
+        _fates.energy(_body(*rows), _G).least > 0
         and first.answer == last.answer == "C"
-        and all(x.least > 10 * _m for x in first.distances)
+        and all(x.least > 10 for x in first.distances)
     )
 
 
