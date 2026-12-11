@@ -227,7 +227,12 @@ def boltzmann_equation(shares_in_time, rate, time):
     `shares_in_time(t)` gives the shares at a time t, which may be a series. The law checks the
     slope of each against `collision_change`, at the time given.
     """
+    if not callable(shares_in_time):
+        raise ChemError("give shares_in_time as a function of the time")
+    _rate(rate)
+    _says(time, "s", "the time")
     found = shares_in_time(_calculus.variables(time, order=1)[0])
+    _by_velocity(found, broadwell, "the shares")
     ruled = collision_change(broadwell, {v: x.value for v, x in found.items()}, rate)
     return all(
         agrees(_calculus.derivative(x, 0).value, ruled[v], within=quantity("1e-9 s^-1"))
@@ -246,8 +251,13 @@ def _with_unit(slope, unit):
 
 def _slopes(shares_in_place_time, place, time):
     """For each velocity: its share, and the slopes of the share in time and in place."""
+    if not callable(shares_in_place_time):
+        raise ChemError("give the shares as a function of place and time")
+    _says(place, "m", "the place")
+    _says(time, "s", "the time")
     x, t = _calculus.variables(place, time, order=1)
     found = shares_in_place_time(x, t)
+    _by_velocity(found, broadwell, "the shares")
     return {
         v: (
             s.value,
@@ -284,6 +294,7 @@ def boltzmann_equation_in_place(shares_in_place_time, rate, place, time):
     time t. A velocity step is one metre per second. Streaming is v times the slope in place;
     collisions are `collision_change`. Leaving out either part makes the equation false.
     """
+    _rate(rate)
     return _balanced(_slopes(shares_in_place_time, place, time), rate, True, True)
 
 
