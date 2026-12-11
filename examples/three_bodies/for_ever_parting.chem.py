@@ -603,7 +603,7 @@ def the_pair_that_is_left_is_judged_by_its_nearest_point():
 
 @theorem
 def a_pair_at_its_nearest_point_is_judged_by_a_length_from_the_energy():
-    """Two of mass 1 at their nearest point, 1/10 m apart, and the third far: 0.09999 m yes, 0.11 no.
+    """Two of mass 1 at their nearest point, 1/10 m apart, the third far: 0.09999 m yes, 0.11 no.
 
     The pair is at (0, -1/20) and (0, 1/20) with the speeds (-3.12, 0) and (3.12, 0), the third at
     100000 m with 3 m/s. Of the lengths that `every_hold` once tried, none passed here, as 4 r is
