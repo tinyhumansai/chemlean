@@ -212,3 +212,48 @@ def bohm_gross_frequency(density, temperature, wavenumber):
     return sqrt(
         _plasma.plasma_frequency(density) ** 2 + 3 * wavenumber**2 * _k * temperature / _m_e
     )
+
+
+# --- Theorems ---------------------------------------------------------------------------------
+
+
+@theorem
+def a_density_is_carried_along_every_path_in_a_steady_field():
+    """In a field that gives every charge the acceleration a, the numbers s1 = x - v t + a t^2 / 2
+    and s2 = v - a t do not change along any path, whatever x, v, t, and a are (shown for every
+    case). So any density that depends on them alone is carried, which is what `vlasov_equation`
+    says. Taking twice the acceleration along the path breaks it: refused, with a case.
+
+    For f = 1 / (1 + s1^2 + s2^2) at x = 1/3, v = 1/2, t = 2, a = 1/5 (plain numbers, with the
+    slopes worked out by hand) the law holds for a, and fails for 2 a.
+    """
+    x, v, t = unknown("x", "m"), unknown("v", "m/s"), unknown("t", "s")
+    a = unknown("a", "m s^-2")
+    first, second = x - v * t + a * t**2 / 2, v - a * t
+    carried = show(change(first, [(x, v), (v, a), (t, 1)]) == 0) and show(
+        change(second, [(x, v), (v, a), (t, 1)]) == 0
+    )
+    try:
+        show(change(first, [(x, v), (v, 2 * a), (t, 1)]) == 0)
+        refused = False
+    except ChemError as error:
+        refused = "does not hold in every case" in str(error)
+
+    def slopes(at):  # f = 1 / D, so its slope is minus that of D over D^2, with D = 1 + s1^2 + s2^2
+        s1, s2 = 1 / 3 - 2 * exact("1/2") + 2 * at * 2**0 * 0 + 0, 0
+        s1 = exact("1/3") - exact("1/2") * 2 + exact("1/5") * 2**2 / 2
+        s2 = exact("1/2") - exact("1/5") * 2
+        down = -1 / (1 + s1**2 + s2**2) ** 2
+        return (
+            down * 2 * (s1 * (-exact("1/2") + exact("1/5") * 2) + s2 * -exact("1/5")),
+            down * 2 * s1,
+            down * 2 * (s1 * -2 + s2),
+        )
+
+    rate, in_place, in_speed = slopes(0)
+    return (
+        carried
+        and refused
+        and vlasov_equation(rate, in_place, in_speed, exact("1/2"), exact("1/5"))
+        and not vlasov_equation(rate, in_place, in_speed, exact("1/2"), exact("2/5"))
+    )

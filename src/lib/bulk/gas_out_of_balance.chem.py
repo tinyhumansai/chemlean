@@ -186,7 +186,7 @@ def _early_enough(rate, time):
     within=exact("1/25"),
 )
 def lopsidedness_in_time(rate, time):
-    """A gas of four velocities loses its lopsidedness as exp(-2 rate time): Boltzmann's equation solved.
+    """A gas of four velocities loses its lopsidedness as exp(-2 rate time).
 
     Approximate: the dice of 20000 molecules differ from it by up to 3 in 100. Later than the range,
     what is left is smaller than the dice's noise.
@@ -232,7 +232,7 @@ def effective_diameter(fluid):
 
 
 def one_atom_and_thin(fluid):
-    """n d^3 is under 1/100 (d from viscosity), and heat capacity per molecule is 5/2 k within 1/50."""
+    """n d^3 is under 1/100 (d from viscosity), and the heat per molecule is 5/2 k to 1/50."""
     n = fluid.density / fluid.molecule_mass
     heat = fluid.heat_capacity * fluid.molecule_mass / _constants.boltzmann
     thin = n * effective_diameter(fluid) ** 3 < exact("1/100")
