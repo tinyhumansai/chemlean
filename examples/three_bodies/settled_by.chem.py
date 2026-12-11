@@ -59,8 +59,8 @@ within `near` in the step. If it is, the pair may have been, and the end of the 
 1/256: a distance at least 256/255 of `near` passes the first, and one within 101/100 of it at the
 end passes the second. That is why the margin is above 256/255.
 
-**What is on `sorry`, and what is joined by hand.** The facts of textbooks are on `sorry` below: that
-a motion goes on until two bodies meet, and the gravity of `for_ever_after`. That `_one` keeps the
+**What is on `sorry`, and what is joined by hand.** The facts of textbooks are on `sorry` below:
+that a motion goes on until two bodies meet, and the gravity of `for_ever_after`. That `_one` keeps the
 true motion inside its bounds is shown in `for_ever_step.chem.py`, for the formulas of the
 program. That the program computes those formulas was checked by reading. The same holds for
 `leaves_sooner` and `tree_escapes_sooner.the_sooner_tests_last`. What is joined by hand here: that
@@ -165,7 +165,7 @@ def _halved(size):
 def _advance(run, horizon, close, near, count):
     """Take one step, as long as it takes to be sure. It gives the run, and a hit or `None`.
 
-    `close` is `near` in the length of the run. A hit is the pair and its bounds at the end of the step.
+    `close` is `near` in the length of the run. A hit is the pair and its bounds at the end.
     """
     start = _saved(run)
     size, shortened = _planned(run, horizon), 0
@@ -403,7 +403,7 @@ def a_calm_orbit_is_c_and_says_only_that():
 
 @theorem
 def the_same_orbit_is_a_hit_for_a_larger_size():
-    """The pair of `_calm` is 0.9912 m apart at its nearest. For 99/100 m, the margin 0.9999 catches it.
+    """The pair of `_calm` is 0.9912 m apart at its nearest. A size of 99/100 m has the margin 0.9999.
 
     Its distance is at 1 m at the start, and a little under at 0.899 s, so this is A, and was
     found with tight bounds at the end of a step, not with the 1/256.
@@ -448,8 +448,8 @@ def a_start_that_is_already_within_the_margin_is_a_hit_at_time_0():
 def a_try_with_too_few_bits_starts_over_with_more():
     """Two that fall onto each other, with a size of 1/10^9 m, are lost with 64 bits.
 
-    `_settle` raises `_Lost` then, as `fate` does for this start. `settled_by` begins at 160 bits and
-    gives an answer. If it is lost, it takes half as many bits again, and begins at time 0.
+    `_settle` raises `_Lost` then, as `fate` does for this start. `settled_by` begins at 160 bits
+    and gives an answer. If it is lost, it takes half as many bits again, and begins at time 0.
     """
     count = lambda: None  # noqa: E731 (no budget here)
     try:
