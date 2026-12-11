@@ -8,6 +8,8 @@ an integral over the past (a Volterra equation) and stepped in time. It gives Bo
 waves for long waves and Landau's damping for short ones.
 """
 
+from functools import cache as _cache
+
 from chemlean import *
 from chemlean.units import middle
 
@@ -151,6 +153,12 @@ def langmuir_wave(reach):
             f"the reach {reach} is above 1/2, where the wave dies within a swing or two and "
             "zeros of the ripple are not a wave: ask for 1/2 or less"
         )
+    return _read_wave(_fine(reach))
+
+
+@_cache
+def _read_wave(reach, /):
+    """`langmuir_wave` for a reach rounded to 2^-50, which it remembers (arguments by place)."""
     step, rate = exact("1/20"), reach * reach / 2
     kernel, ripple, zeros, slopes, pending = [0], [exact(1)], [], [], None
     while len(zeros) < 5:
