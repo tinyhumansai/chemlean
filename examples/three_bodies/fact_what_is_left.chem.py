@@ -186,20 +186,22 @@ def the_pull_of_the_pair_is_near_G_M_over_R_squared():
     1 / R^2 - (R - rho) / (R + rho)^3 <= 5 rho / R^3. A random test of 200,000 cases, for any
     masses, spins and directions, found the sum below to hold with 0.99999 to spare at the least.
     """
-    with given(_R >= 8 * _rho_, _R - _rho_ > 0):
-        with given(
+    with (
+        given(8 * _rho_ <= _R, _R - _rho_ > 0),
+        given(
             _g <= _K * (_R + _rho_) / (_R - _rho_) ** 3,
             _g >= _K * (_R - _rho_) / (_R + _rho_) ** 3,
-        ):
-            up = show(
-                _g <= _K / _R**2 + 6 * _K * _rho_ / _R**3,
-                using=[(_R + _rho_) / (_R - _rho_) ** 3 <= 1 / _R**2 + 6 * _rho_ / _R**3],
-            )
-            down = show(
-                _g >= _K / _R**2 - 5 * _K * _rho_ / _R**3,
-                using=[(_R - _rho_) / (_R + _rho_) ** 3 >= 1 / _R**2 - 5 * _rho_ / _R**3],
-            )
-            return up and down
+        ),
+    ):
+        up = show(
+            _g <= _K / _R**2 + 6 * _K * _rho_ / _R**3,
+            using=[(_R + _rho_) / (_R - _rho_) ** 3 <= 1 / _R**2 + 6 * _rho_ / _R**3],
+        )
+        down = show(
+            _g >= _K / _R**2 - 5 * _K * _rho_ / _R**3,
+            using=[(_R - _rho_) / (_R + _rho_) ** 3 >= 1 / _R**2 - 5 * _rho_ / _R**3],
+        )
+        return up and down
 
 
 @theorem
@@ -302,7 +304,7 @@ def _stays_back():
 @theorem
 def _then_falls_in():
     """R comes down to S1 at a speed of v1 at least."""
-    return happens(_R <= _s1, _motion, counts_down=_R - _s1, by=_v1, throughout=[_w <= -_v1])
+    return happens(_s1 >= _R, _motion, counts_down=_R - _s1, by=_v1, throughout=[_w <= -_v1])
 
 
 @theorem
@@ -314,7 +316,7 @@ def a_far_body_that_has_turned_back_comes_below_S1():
     return joined(
         [_stays_back, _then_falls_in],
         _motion,
-        once=[_R <= _s1],
+        once=[_s1 >= _R],
         always=[],
         start=[_w <= -_v1],
         throughout=[_a_ <= quantity("0 m s^-2")],
@@ -339,7 +341,7 @@ def a_far_body_that_goes_out_has_a_slowly_changing_energy():
         return lasts(
             _motion,
             always=[_R > 0],
-            never_falls=[_R >= _start_far, -_phi >= -_phi0],
+            never_falls=[_start_far <= _R, -_phi >= -_phi0],
             throughout=[_w >= 0, _w * (_C / _R**3 - _a_ - _K / _R**2) >= 0],
         )
 
@@ -438,7 +440,7 @@ def at_zero_energy_the_push_on_the_size_is_T_and_U():
     I'' = sum of m |v|^2 + sum of x . F, which is 2 T - U since the pull is of degree -1 in
     the places (Euler). U > 0 here, as each distance is finite.
     """
-    with given(_E == quantity("0 kg m^2 s^-2"), _E == _T - _U, _i2 == 2 * _T - _U):
+    with given(quantity("0 kg m^2 s^-2") == _E, _E == _T - _U, _i2 == 2 * _T - _U):
         return show(_i2 == _U) and show(_T == _U)
 
 
@@ -605,7 +607,7 @@ def at_zero_energy_all_speeds_shrink_with_the_distances():
     """T = U <= S / r (`the_pull_is_at_most_its_sum_over_the_nearest`), so m_i v_i^2 / 2 <= S / r: if every distance is at least r, each speed is
     at most sqrt(2 S / (m_i r)), which tends to 0 as r does to infinity.
     """
-    with given(_T <= _sum / _small, _m_i * _v_i**2 <= 2 * _T, _T >= 0):
+    with given(_sum / _small >= _T, _m_i * _v_i**2 <= 2 * _T, _T >= 0):
         return show(_m_i * _v_i**2 <= 2 * _sum / _small)
 
 

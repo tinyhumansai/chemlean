@@ -168,14 +168,39 @@ def _pulls_differ(one, other):
     return [(share, *some) for some in _short_of(one, other, (a, b))]
 
 
+_RATE, _TOP, _BIG, _SMALL = unknown("L"), unknown("c"), unknown("|g|^2"), unknown("|q|^2")
+
+
+@theorem
+def a_bound_on_a_rate_gives_one_on_a_square():
+    """If |q|^2 <= L^2 |g|^2 and 0 <= L <= c, then |q|^2 <= c^2 |g|^2."""
+    with given(_RATE >= 0, _RATE <= _TOP, _BIG >= 0, _RATE**2 * _BIG >= _SMALL):
+        return show(
+            _SMALL <= _TOP**2 * _BIG,
+            using=[
+                _RATE * _RATE <= _RATE * _TOP,
+                _RATE * _TOP <= _TOP * _TOP,
+                _RATE**2 * _BIG <= _TOP**2 * _BIG,
+            ],
+        )
+
+
+@theorem
+def a_bound_on_a_square_gives_one_on_a_size():
+    """If |q|^2 <= c^2 |g|^2 and c >= 0, then |q| <= c |g|, with |q|^2 and |g|^2 not below 0."""
+    with given(_TOP >= 0, _BIG >= 0, _SMALL >= 0, _SMALL <= _TOP**2 * _BIG):
+        return show(sqrt(_SMALL) <= _TOP * sqrt(_BIG))
+
+
 @theorem
 def the_pull_changes_by_at_most_16_over_d_cubed_a_unit():
     """|pull of p - pull of q| <= (16 / d^3) |p - q|, if p and q are both at least d / 2 long.
 
-    Put as squares. First, L^2 |p - q|^2 - |pull of p - pull of q|^2 is a sum of squares times
-    factors above 0, for L = (a + b) / (a^2 b^2) with a = |p| and b = |q|. In a line, with q = s p
-    for s above 0, this is the change of 1 / r^2, which is (a + b) |a - b| / (a^2 b^2). Then L is at
-    most 16 / d^3, as a and b are at least d / 2: L = 1 / (a b^2) + 1 / (a^2 b).
+    First, L^2 |p - q|^2 - |pull of p - pull of q|^2 is a sum of squares times factors above 0, for
+    L = (a + b) / (a^2 b^2) with a = |p| and b = |q|. In a line, with q = s p for s above 0, this
+    is the change of 1 / r^2, which is (a + b) |a - b| / (a^2 b^2). Then L is at most 16 / d^3, as
+    a and b are at least d / 2: L = 1 / (a b^2) + 1 / (a^2 b). The two lemmas above turn that
+    into squares and then into sizes.
     """
     one, other = _arrow("p"), _arrow("q")
     a, b = _size(one), _size(other)
@@ -187,14 +212,23 @@ def the_pull_changes_by_at_most_16_over_d_cubed_a_unit():
             rate <= 16 / _SIZE**3,
             using=[a * b**2 >= _SIZE**3 / 8, a**2 * b >= _SIZE**3 / 8],
         )
+        flat = [(_RATE, rate), (_TOP, 16 / _SIZE**3)]
+        flat += [(_BIG, _dot(gap, gap)), (_SMALL, _dot(pull, pull))]
         squares = show(
-            _dot(pull, pull) <= 256 / _SIZE**6 * _dot(gap, gap),
+            _dot(pull, pull) <= (16 / _SIZE**3) ** 2 * _dot(gap, gap),
             using=[
-                rate * rate <= rate * (16 / _SIZE**3),
-                rate * (16 / _SIZE**3) <= (16 / _SIZE**3) ** 2,
-                rate**2 * _dot(gap, gap) >= _dot(pull, pull),
+                show(rate >= 0),
+                show(_dot(gap, gap) >= 0),
+                a_bound_on_a_rate_gives_one_on_a_square.where(flat),
             ],
         )
-        return exactly and small and squares and show(
-            _size(pull) <= 16 / _SIZE**3 * _size(gap)
+        flat = [(_TOP, 16 / _SIZE**3), (_BIG, _dot(gap, gap)), (_SMALL, _dot(pull, pull))]
+        return (
+            exactly
+            and small
+            and squares
+            and show(
+                _size(pull) <= 16 / _SIZE**3 * _size(gap),
+                using=[a_bound_on_a_square_gives_one_on_a_size.where(flat)],
+            )
         )

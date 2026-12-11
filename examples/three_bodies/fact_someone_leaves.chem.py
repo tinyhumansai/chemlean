@@ -248,3 +248,88 @@ def r_over_t_stays_near():
                 _rr * _t1 >= (_r1 - _k) * _t,
                 using=[(_p1 * _t1 - _r1) * (_t - _t1) >= 0],
             )
+
+
+# --- 4. What the pair that is left does, when two are near and the third is far. ---
+
+_h, _hr = unknown("H", "kg m^2 s^-2"), unknown("H'", "kg m^2 s^-3")
+_h0 = unknown("H at the start", "kg m^2 s^-2")
+_c = unknown("C", "kg m^2 s^-1", above=0)
+
+
+@theorem
+def the_energy_of_the_pair_settles():
+    """If |H'| <= C / t^2 from t0 on, H stays within C / t0 of H0, so H has a limit.
+
+    `throughout`: H' = mu x'.f, where f is the pull of the far one on the second of the pair,
+    less that on the first. It is at most 2 G m3 r / L^3 in size, for L the least distance to the
+    far one, and |x'| <= 2 V by `a_speed_is_bounded_by_the_energy`. Here r <= t, and L >= a t / 2,
+    from `the_widest_distance_grows_at_least_like_time` and `the_two_far_ones_are_far`. So
+    C = 2 mu V 2 G m3 8 / a^3 is one number. It needs no use of how small r / t is.
+    """
+    with given(_t0 > 0, _t > 0):
+        return lasts(
+            [(_t, quantity("1")), (_h, _hr)],
+            always=[_t > 0],
+            never_falls=[
+                _h - _c / _t >= _h0 - _c / _t0,
+                -_h - _c / _t >= -_h0 - _c / _t0,
+            ],
+            throughout=[_hr + _c / _t**2 >= 0, _c / _t**2 - _hr >= 0],
+        )
+
+
+_q, _qp, _qpp = unknown("r^2", "m^2"), unknown("(r^2)'", "m^2/s"), unknown("(r^2)''", "m^2 s^-2")
+_lift = unknown("c", "m^2 s^-2", above=0)
+_q0, _qp0 = unknown("r^2 at the start", "m^2"), unknown("(r^2)' at the start", "m^2/s")
+
+
+@theorem
+def a_pair_with_energy_above_zero_is_not_small_next_to_time():
+    """If (r^2)'' >= c from t0 on, with c above 0, then r^2 >= c t^2 / 2 + a line in t.
+
+    So r / t does not tend to 0. For a pair with x the arrow between, (r^2)'' / 2 =
+    |x'|^2 + x.x'', and with the energy h per unit of reduced mass, |x'|^2 = 2 h + 2 g / r, and
+    x.x'' = - g / r + x.f. So (r^2)'' = 4 h + 2 g / r + 2 x.f >= 4 h - 2 r |f|. With r <= t and
+    |f| <= C' / t^3, r |f| <= C' / t^2. So if h is at least h1 above 0 from t0 on, (r^2)'' >= 2 h1
+    for t >= sqrt(C' / h1): c = 2 h1. The same steps as `the_size_grows_like_time_squared`.
+    """
+    with given(_t0 > 0):
+        return lasts(
+            [(_t, quantity("1")), (_q, _qp), (_qp, _qpp)],
+            always=[],
+            never_falls=[
+                _qp - _lift * _t >= _qp0 - _lift * _t0,
+                _q - _lift * _t**2 / 2 - (_qp0 - _lift * _t0) * _t
+                >= _q0 - _lift * _t0**2 / 2 - (_qp0 - _lift * _t0) * _t0,
+            ],
+            throughout=[_qpp >= _lift],
+        )
+
+
+_gp = unknown("G m1 m2", "kg m^3 s^-2", above=0)
+_lev, _hh = unknown("P", "kg m^2 s^-2"), unknown("hh", "kg m^2 s^-2", above=0)
+_kk, _sm = unknown("K", "kg m^2 s^-2"), unknown("small", "kg m^2 s^-2")
+_pr, _big_a = unknown("r", "m", above=0), unknown("A", "m", above=0)
+
+
+@theorem
+def a_bound_pair_passes_the_test_of_leaves_sooner():
+    """With P = -H at least hh > 0 and A = 2 g / hh, r < A and K = P - small is above g / A.
+
+    r P <= g, as H = (kinetic part) - g / r is at least - g / r. And small is what is lost of the
+    energy to the far one: the term E - n R'^2 / 2 - H of the cross energy, at most
+    G m3 M / (R - r) in size, and n G M / (R - A), with n w^2 / 2 - E = - H - cross - n G M / (R - A)
+    for `leaves_sooner`. Both tend to 0 as R grows, with A fixed, so small <= hh / 4 in the end.
+    """
+    with given(
+        _lev >= _hh,
+        _pr * _lev <= _gp,
+        _big_a * _hh == 2 * _gp,
+        _kk >= _lev - _sm,
+        _sm <= _hh / 4,
+    ):
+        return (
+            show(_pr < _big_a, using=[_pr * _hh <= _pr * _lev])
+            and show(_kk * _big_a > _gp, using=[(_kk - _hh / 2) * _big_a >= 0])
+        )
