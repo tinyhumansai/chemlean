@@ -982,7 +982,7 @@ def test_the_evidence_names_what_is_taken_as_fixed() -> None:
             return """
     )
     fixed = {
-        "lasts([(x, v)], always=[], never_falls=[x + root >= 0], throughout=[v >= low])": "area, low, v",
+        "lasts([(x, v)], always=[], never_falls=[x + root >= 0], throughout=[v >= 0])": "area, v",
         "lasts([(x, v), (v, a)], always=[], never_falls=[x >= 0], throughout=[v >= low])": "a, low",
         "happens(x <= 0, [(x, v)], counts_down=x, by=low, throughout=[v <= -low])": "low, v",
     }

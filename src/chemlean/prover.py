@@ -1313,7 +1313,8 @@ def lasts(
     What is given and has an unknown that changes is not used, as it may be true only at the start.
     Nor is what such an unknown is `above`. If nature keeps it there, say so in `throughout`.
 
-    The evidence of the theorem says what has to be true at the start, and what is assumed.
+    The evidence of the theorem says what has to be true at the start, what is assumed, and which
+    unknowns have no rate, and so are taken to be fixed.
     """
     changing = _rates(rates)
     strict, weak = _as_claims(always, "always"), _as_claims(never_falls, "never_falls")
@@ -1399,7 +1400,7 @@ def happens(
     be what `lasts` showed, or a fact of nature. The evidence of the theorem lists it.
 
     **An unknown without a rate is taken to be fixed**, and the evidence names each of them. One
-    that moves in a way nobody knows needs a rate too, such as `(speed, unknown("speed'", "m/s^2"))`.
+    that moves in a way nobody knows needs a rate too, as in `(speed, unknown("a", "m s^-2"))`.
     Without it, this is only about motions in which it stays the same.
 
     There are two other ways out. The motion may end first, as at a collision. Or something in
@@ -1438,12 +1439,12 @@ def happens(
                 "`show` it"
             )
         falls = count.change(changing) if _is_defined(count) else None
-        if falls is not None and not _is_plain_zero(falls) and not _is_plain_zero(rate):
-            if falls.dimension != rate.dimension:
-                raise ChemError(
-                    f"`by` has the wrong unit: it is how much '{count}' falls in each unit of "
-                    f"time, so it has the unit of its change, which is '{falls}'"
-                )
+        fits = falls is None or falls.dimension == rate.dimension
+        if not fits and not any(_is_plain_zero(one) for one in (falls, rate) if one is not None):
+            raise ChemError(
+                f"`by` has the wrong unit: it is how much '{count}' falls in each unit of time, so "
+                f"it has the unit of its change, which is '{falls}'"
+            )
         if not _is_defined(rate) or not _holds_with(Claim(rate, ">"), helpers):
             raise ChemError(f"cannot show that '{rate}' is above zero, and `by` has to be")
         if falls is None or not _is_defined(falls):
