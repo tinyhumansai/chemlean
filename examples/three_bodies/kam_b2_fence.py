@@ -1,10 +1,11 @@
-"""Put the Taylor models of `kam_b2_taylor` together into the bounds that the KAM theorem asks of B2.
+"""Put the Taylor models of `kam_b2_taylor` together into the bounds the KAM theorem asks of B2.
 
 This is the second half of note 9's missing step. `kam_b2_taylor` follows every start of a complex
 disc; this file says which discs, why they hold the whole region of the theorem, and what bound on
 P each gives there. Then it puts the bounds into `what_the_kam_theorem_asks`.
 
-**The region.** As in `for_ever_fence_kam`, the coordinates are an angle theta in turns and a size J,
+**The region.** As in `for_ever_fence_kam`, the coordinates are an angle theta in turns and a
+size J,
 with x - i Y = sqrt(2 unit J) e^(2 pi i theta). The theorem needs P for all theta with
 |Im theta| <= FAR and all complex J with |J - 1| <= BAND. P(-z) = -P(z), as gravity does not know up
 from down, and -z is theta + 1/2. So half a turn of theta is enough.
@@ -16,7 +17,8 @@ J = 1, and radius r in x and in Y. For a point with |Re theta - theta_j| <= 1/(4
     |x - x_j| <= R0 (|sqrt J - 1| |cos 2 pi theta| + |cos 2 pi theta - cos 2 pi theta_j|)
               <= R0 (BAND / (1 + sqrt(1 - BAND)) + 2 pi sqrt(1/(16 n^2) + FAR^2)) cosh(2 pi FAR),
 
-with R0 = sqrt(2 unit), and the same for Y with sin. For |cos(a + i b)| and |sin(a + i b)| are at most
+with R0 = sqrt(2 unit), and the same for Y with sin. For |cos(a + i b)| and |sin(a + i b)| are at
+most
 cosh b, the rate of cos is sin, and Re sqrt J >= sqrt(1 - BAND) when |J - 1| <= BAND. This rests on
 nothing but these inequalities: no Lipschitz bound of P and no sampling. `needed_radius` computes it
 with chemlean's bounds on cos, exp, and sqrt, and adds how far the rational centres are from the
@@ -31,7 +33,8 @@ cell lies in a small polydisc round a complex point xi_c (by the same inequaliti
 term by term, as every power of (xi_c + d) is at most that. Then |c_a| <= |u - i v| / |a| with
 |a| = R0 |s| e^(-2 pi Im theta), and the same for b with e^(+2 pi Im theta); and
 |J' - J| = |growth| / (2 unit). As in `_rest` of `for_ever_fence_named`, the angle of P is then off
-the plain turn by at most (L(s_a) + L(s_b)) / (4 pi), with L(s) = s + s^2 / (2 (1 - s)) >= -ln(1 - s).
+the plain turn by at most (L(s_a) + L(s_b)) / (4 pi), with L(s) = s + s^2 / (2 (1 - s)), which
+is at least -ln(1 - s).
 
 Run it from the root of the repository; `--help` lists what it can do. Results are written under
 `examples/three_bodies/data/`.
@@ -192,7 +195,8 @@ def _spread_in_cell(
     """p at the complex point xi_c, and a bound on |p(xi_c + d) - p(xi_c)| for |d_i| <= rho.
 
     The first and second rates at xi_c are summed exactly, and the terms of the third order and
-    beyond are bounded by sum_k |c_k| sum_{a + b >= 3} C(i, a) C(j, b) |xi_c|^(k - (a, b)) rho^(a+b),
+    beyond are bounded by
+    sum_k |c_k| sum_{a + b >= 3} C(i, a) C(j, b) |xi_c|^(k - (a, b)) rho^(a+b),
     with `near` at least |xi_c|. Returns the real and imaginary part of p(xi_c), and that bound
     (with the rest of m added).
     """

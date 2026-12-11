@@ -380,7 +380,7 @@ GAMMA = Fraction(1, 4)
 
 
 def kam(points: int, workers: int) -> None:
-    """Bound everything for the curve that is kept, and put it into the inequality of the theorem."""
+    """Bound all that the theorem asks of the curve that is kept, and put it into its inequality."""
     from chemlean import use
 
     rest = json.loads((fence.DATA / "kam_b2_rest.json").read_text())
