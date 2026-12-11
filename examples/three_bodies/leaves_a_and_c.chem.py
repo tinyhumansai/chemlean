@@ -59,10 +59,10 @@ A and C
 |- F1  mirror with spin, E below the floor
 |  |- A    `held_by_a_mirror` on a named start, exact                   P  run in `show_the_leaves`
 |  |- C1   the margin is a quarter of the room under the floor          P  a_mirror_below_its_floor_has_the_margin_...
-|  `- C2   the pair and the third are apart at all times, so C3 too     P  a_mirror_below_its_floor_never_hits
+|  `- C2   the pair and the third are apart at all times, so C3 too     P  a_mirror_with_spin_never_hits
 |- F2  mirror in the window, inside the closed curve
 |  |- A    `the_start_is_inside`, for the one named start               P  called
-|  `- C    `one_start_never_parts`: bounds at all times, so C3 too      P  called
+|  `- C    `one_start_never_parts` and the mirror's lower bound, so C3 too P  called
 `- F3  Lagrange triangle or Euler line
    |- A    `what_happens` on a named start of each shape                P  run in `show_the_leaves`
    |- C1   the margin of a size bound, with the size of the shape       P  a_shape_has_the_margin_of_its_size_bound
@@ -484,12 +484,12 @@ def a_mirror_below_its_floor_has_the_margin_of_a_quarter_of_its_room():
 
 
 @theorem
-def a_mirror_below_its_floor_never_hits():
-    """C2 for F1, at all times: the pair is at least 4 m L^2 / (G m (m + 4 M)) apart, and the third
-    at least half of that from each. This is above 0 if the spin L is.
+def a_mirror_with_spin_never_hits():
+    """C2 for F1 and F2, at all times: the pair is at least 4 m L^2 / (G m (m + 4 M)) apart, and the
+    third at least half of that from each. This is above 0 if the spin L is.
 
-    `the_pair_stays_between_these` is called, with its hypotheses, at every time. The third's
-    distance d has d^2 = r^2 / 4 + h^2, so d >= r / 2. So B2 is closed here.
+    `the_pair_stays_between_these` needs only E < 0, so it holds in the window too. The third's
+    distance d has d^2 = r^2 / 4 + h^2, so d >= r / 2. So B2 is closed for a mirror with spin.
     """
     r, d = unknown("r", "m", above=0), unknown("d", "m", above=0)
     twist = unknown("4 m L^2", "kg m^4 s^-2", above=0)
@@ -610,9 +610,9 @@ LEAVES = (
         "P",
         "a_mirror_below_its_floor_has_the_margin_of_a_quarter_of_its_room",
     ),
-    Leaf("F1 C2", "no hit at all times", "P", "a_mirror_below_its_floor_never_hits"),
+    Leaf("F1 C2", "no hit at all times, B2 too", "P", "a_mirror_with_spin_never_hits"),
     Leaf("F2 A", "the start is inside the curve", "P", "the_window_start_is_inside"),
-    Leaf("F2 C", "bounds at all times", "P", "the_window_start_never_parts"),
+    Leaf("F2 C", "bounds, and no hit, at all times", "P", "the_window_start_never_parts"),
     Leaf("F3 A", "what_happens, run", "P", "named_shapes_get_their_answer"),
     Leaf("F3 C1", "margin of the size bound", "P", "a_shape_has_the_margin_of_its_size_bound"),
     Leaf("F3 C2", "size above 0 at all times", "P", "a_shape_never_hits"),
@@ -731,9 +731,11 @@ def the_window_start_is_inside():
 @theorem
 def the_window_start_never_parts():
     """C for F2: `one_start_never_parts`, called: the two are never over 7 apart, and the third is
-    never over 1 from the middle, at all times. So no turn beyond S1 is far enough to need a margin
-    that the bounds do not already give, and B2 is closed."""
-    return _fence.one_start_never_parts()
+    never over 1 from the middle, at all times. That is STAY. The lower bound, so no hit, is the
+    mirror's own (`a_mirror_with_spin_never_hits`), at all times, as the start has spin. So B2 is
+    closed. Whether a turn beyond S1 exists is not asked: if one does, the margin is that of
+    `the_margin_of_a_size_bound` with S = 1."""
+    return _fence.one_start_never_parts() and a_mirror_with_spin_never_hits()
 
 
 @theorem
@@ -770,7 +772,7 @@ def leaves_a_and_c_are_closed_but_for_b2_and_one_nohit():
         and a_pair_over_its_bound_holds_the_third()
         and a_pair_over_its_bound_keeps_this_far_apart()
         and a_mirror_below_its_floor_has_the_margin_of_a_quarter_of_its_room()
-        and a_mirror_below_its_floor_never_hits()
+        and a_mirror_with_spin_never_hits()
         and a_shape_has_the_margin_of_its_size_bound()
         and a_shape_never_hits()
         and the_energy_margin_is_decided_for_each_start()
