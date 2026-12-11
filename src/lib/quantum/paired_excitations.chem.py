@@ -635,10 +635,12 @@ def the_depletion_coefficient_agrees_with_a_box_of_potassium_39():
 def the_mix_and_its_energies_hold_for_every_pair_of_energies():
     """For any e and g n above zero, any xi, and any gap above zero.
 
-    Bosons, with A = e + g n, u^2 = (A + E) / 2E and v^2 = (A - E) / 2E: u^2 - v^2 = 1, the
-    coefficients of [H, b-dagger] = E b-dagger hold, E^2 = A^2 - (g n)^2, and the ground energy
-    E - A is below zero. Fermions: u^2 + v^2 = 1, the same coefficients hold, and E is at least
-    |xi| and the gap. The operators themselves are checked on states in the theorems above."""
+    Bosons, with A = e + g n, u^2 = (A + E) / 2E and v^2 = (A - E) / 2E: u^2 - v^2 = 1,
+    u^2 + v^2 = A / E, 2 u v E = g n, E^2 = A^2 - (g n)^2, and the ground energy E - A is below
+    zero. The three about u and v give both coefficient equations of [H, b-dagger] = E b-dagger,
+    u A - v g n = E u and u g n - v A = E v, in a line each. Fermions, with v below zero: u^2 + v^2 = 1,
+    u^2 - v^2 = xi / E, 2 u v E = -gap, which give u xi - v gap = E u and -u gap - v xi = E v; and E is
+    at least |xi| and the gap. The operators themselves are checked on states in the theorems above."""
     e, push = unknown("e", "J", above=0), unknown("g n", "J", above=0)
     xi, gap = unknown("xi", "J"), unknown("gap", "J", above=0)
     a = e + push
@@ -649,13 +651,13 @@ def the_mix_and_its_energies_hold_for_every_pair_of_energies():
     return (
         show(energy**2 == a**2 - push**2)
         and show(u**2 - v**2 == 1)
-        and show(u * a - v * push == energy * u)
-        and show(u * push - v * a == energy * v)
+        and show(u**2 + v**2 == a / energy)
+        and show(2 * u * v * energy == push)
         and show(energy - a < 0)
         and show(fermi**2 == xi**2 + gap**2)
         and show(up**2 + down**2 == 1)
-        and show(up * xi - down * gap == fermi * up)
-        and show(-up * gap - down * xi == fermi * down)
+        and show(up**2 - down**2 == xi / fermi)
+        and show(2 * up * down * fermi == -gap)
         and show(fermi >= gap)
         and show(fermi >= abs(xi))
     )
