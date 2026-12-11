@@ -128,8 +128,13 @@ def kozeny_carman(permeability, porosity, grain):
     """Packed equal spheres have a permeability of d^2 p^3 / (180 (1 - p)^2), for porosity p.
 
     Approximate: to a factor of 2. Kozeny and Carman model the gaps as curved pipes (Carman, 1937).
-    One measured pack of glass beads, at porosity 0.38, lay 23% under it, and 0.38 itself was only
-    known to 0.04, which moves the guess from 5e-4 to 12e-4 times the squared grain width.
+    Two measured packs of glass spheres lie within it. Beads of 0.5 to 2 mm, at a porosity of
+    0.38 known only to 0.04, gave 6.1e-4 of the squared width, 23% under the guess of 7.9e-4, and
+    that guess moves from 5.0e-4 to 12e-4 over the porosity's own error. Microspheres of 42 um, at
+    0.36 known to 0.02, gave 1.21e-12 m^2, 8% over the guess of 1.12e-12 m^2. At 0.36 the guess
+    is 6.3e-4, and Beavers and others measured 6.3e-4. No pack with a porosity known to 0.005 was
+    found, so the factor of 2 is wider than these packs need; it is kept because their porosities
+    allow nothing tighter, and a constant of 90 or 360 fails them.
     """
     guess = carman_permeability(porosity, grain)
     return guess / 2 < permeability < 2 * guess
