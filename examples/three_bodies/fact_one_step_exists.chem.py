@@ -15,7 +15,7 @@ There is a span h = 1 / D, with D from d, g, and V alone, such that each state w
 at least d and every relative speed at most V has a motion that obeys gravity for the time h, with
 every distance at least d / 2 in it.
 
-**The tree.** S: shown here. W: in words (a definition or a plain reading, named below). T: textbook.
+**The tree.** S: shown here. W: in words (a definition or a plain reading). T: textbook.
 
 - `one_step_exists`: the statement.
   - 1. Gravity for pairs at least d / 2 apart, as squares: S. `a_pull_is_at_most_4_over_d_squared`,
@@ -467,32 +467,42 @@ def the_triangle_inequality():
     )
 
 
-_PATH, _RATE_OF, _UNIT = _arrow("y"), _arrow("y'"), _arrow("e")
+_RATE_OF, _UNIT = _arrow("y'"), _arrow("e")
 _NOW, _TOP, _SPAN2 = unknown("t"), unknown("M"), unknown("h")
 
 
 @theorem
-def a_rate_of_size_at_most_M_moves_a_path_along_a_unit_arrow_at_most_M_t():
-    """If y starts at 0 and |y'| <= M at every moment, then y.e <= M t for each e of size 1.
+def a_rate_along_an_arrow_is_at_most_the_size_of_the_rate():
+    """If |y'| <= M and |e| = 1, then y'.e <= M. Put as squares, with the root of M.
 
-    This is `|integral of f over 0 to t| <= M t` for a path of three parts, along one arrow. The
-    rate of y.e is y'.e, which is at most |y'| |e| <= M by the identity of Lagrange.
-    `throughout` is **assumed**: it is the pointwise bound that each line of 3b derives. The start
-    is y = 0 and t = 0, where both sides are 0.
+    By the identity of Lagrange, (y'.e)^2 <= |y'|^2 |e|^2 <= M^2, and M is at least 0.
     """
     along = _dot(_RATE_OF, _UNIT)
-    with given(_dot(_UNIT, _UNIT) == 1, _TOP >= 0):
-        return lasts(
-            [*zip(_PATH, _RATE_OF, strict=True), (_NOW, 1)],
-            always=[_NOW > -1],
-            never_falls=[_NOW >= 0, _TOP * _NOW - _dot(_PATH, _UNIT) >= 0],
-            throughout=[_dot(_RATE_OF, _RATE_OF) <= _TOP**2],
+    with given(_dot(_UNIT, _UNIT) == 1, _TOP >= 0, _dot(_RATE_OF, _RATE_OF) <= _TOP**2):
+        return show(
+            along <= _TOP,
             using=[
                 _dot(_RATE_OF, _RATE_OF) * _dot(_UNIT, _UNIT) >= along**2,
                 _TOP**2 - along**2 >= 0,
-                _TOP - along >= 0,
             ],
         )
+
+
+@theorem
+def a_rate_of_at_most_M_moves_a_number_at_most_M_t():
+    """If z starts at 0, and z' <= M at every moment, then z <= M t.
+
+    This is the integral bound for one number, from 0 to t. z is y.e of a path y, and so
+    z' = y'.e, which is at most M by the theorem above. **Joined by hand:** the z' of this is the
+    y'.e of that, with the same M.
+    """
+    value, rate = unknown("z"), unknown("z'")
+    return lasts(
+        [(value, rate), (_NOW, 1)],
+        always=[_NOW > -1],
+        never_falls=[_NOW >= 0, _TOP * _NOW - value >= 0],
+        throughout=[rate <= _TOP],
+    )
 
 
 @theorem
@@ -512,11 +522,13 @@ def a_size_met_along_one_arrow_is_at_most_that_bound():
 def a_rate_of_size_at_most_M_moves_a_path_at_most_M_h():
     """If y starts at 0 and |y'| <= M for a time h, then |y| <= M h at each time of it.
 
-    It is `|integral of f| <= h max |f|`, for a path of three parts, which is all that the four
+    Along each arrow e of size 1, y.e <= M t, by the two theorems before. At a time t, take the e
+    of y itself. It is `|integral of f| <= h max |f|`, for a path of three parts, which is all that the four
     lines of `each` use. M is at least 0 there.
     """
     return (
-        a_rate_of_size_at_most_M_moves_a_path_along_a_unit_arrow_at_most_M_t()
+        a_rate_along_an_arrow_is_at_most_the_size_of_the_rate()
+        and a_rate_of_at_most_M_moves_a_number_at_most_M_t()
         and a_size_met_along_one_arrow_is_at_most_that_bound()
     )
 
@@ -589,9 +601,9 @@ def the_four_lines_of_each():
 
     In each, `a_rate_of_size_at_most_M_moves_a_path_at_most_M_h` gives the bound M h for the path
     of the difference, with M = A, V + sigma, s, and L r. M is at least 0 in all four. A bound that
-    holds at every time of the span is one for the most that it is (the supremum): a definition. The same
-    is done for the other two pairs, as the guesses differ only in the names of the bodies. The
-    sizes of the pulls are put as squares in their theorems, and here the root.
+    holds at every time of the span is one for the most that it is (the supremum): a definition.
+    The same is done for the other two pairs, as the guesses differ only in the names of the
+    bodies. The sizes of the pulls are put as squares in their theorems, and here the root.
 
     **Joined by hand:** that what a guess is, in `a_uniform_limit_of_paths_is_a_path` below, is the
     X, Y of this theorem, and the facts under it are about those. These are readings.

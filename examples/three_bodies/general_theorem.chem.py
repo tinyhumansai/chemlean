@@ -155,8 +155,8 @@ def each_kind_of_leaving_is_found():
 
     1. `all_part`, by `three_that_part_are_found_some_day`.
     2. `leaves_sooner`, as it says yes wherever `least_speed` does, and that is found by
-       `for_ever_escapes.every_clean_escape_is_found`. Here the two that stay are the nearest by
-       far, so `loner` names the right one.
+       `for_ever_escapes.a_clean_escape_is_found_by_the_faster_solver`. Here the two that stay
+       are the nearest by far, so `loner` names the right one.
     3. `leaves_a_loose_pair`, by `a_leaver_of_a_loose_pair_is_found_some_day`. `loner` names it, as
        the two grow apart slower than time.
 
@@ -174,15 +174,22 @@ def each_kind_of_leaving_is_found():
       eps the error of a length. Kind 3: `loner_names_the_leaver_of_a_loose_pair`, from
       t = 6 eps / v. So eps below (w t - 3 A) / 3 for kind 2, and below v t / 6 for kind 3.
 
-    `for_ever_escapes.every_clean_escape_is_found` is called, so that what it rests on shows here:
-    a `sorry` of its own, and one of `for_ever_rules`. That is where kind 2 is said to say yes
-    for `leaves_sooner`. Joined by reading: the facts that the `loner` theorems are given (R at
-    least w t, the pair within A, the triangle inequality for d, and for kind 3 the pair within
-    v t / 6) are those of the kinds, from `fact_someone_leaves`; and `loner` of the code asks what
+    `for_ever_escapes.a_clean_escape_is_found_by_the_faster_solver` is called. It is about the
+    solver of `three_body_ellipsoid`, which `any_start` uses by way of `settled_by`, and not the
+    `fate` of `three_body_fates`. Its setting is this one: d is given, no two bodies come within d, and
+    the motion goes on for ever. `any_start._walk` asks the test after every 4th step, which is
+    what its part 3 needs (`a_try_comes_within_four_steps`), and has no limit on digits unless
+    a `budget` is given. The two joins that it leaves to the caller are by hand, here:
+    (1) that the bounds of the solver are the `w` of its part 4, read in the code as in
+    `settled_by_proof`; (2) that the motion exists for ever, which is
+    `settled_by_proof.a_motion_goes_on_while_it_stays_apart`, from `fact_the_motion_goes_on`.
+    That kind 2 says yes for `leaves_sooner` is what it shows. Joined by reading: the facts that
+    the `loner` theorems are given (R at least w t, the pair within A, the triangle inequality
+    for d, and for kind 3 the pair within v t / 6) are those of the kinds, from `fact_someone_leaves`; and `loner` of the code asks what
     the formula says (`the_loner_is_found.chem.py`, at its top).
     """
     return (
-        _escapes.every_clean_escape_is_found()
+        _escapes.a_clean_escape_is_found_by_the_faster_solver()
         and _parting.three_that_part_are_found_some_day()
         and _parting.a_leaver_of_a_loose_pair_is_found_some_day()
         and _sooner.the_old_test_says_yes_only_where_the_new_one_does()
