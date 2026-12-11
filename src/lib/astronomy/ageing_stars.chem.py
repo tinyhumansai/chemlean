@@ -514,7 +514,8 @@ def older(star, time, careful="0.06"):
     in all that time.
 
     With steps a quarter as long, the power and radius move by 0.1%, and the hydrogen left in the
-    middle by 0.5%. The cut into layers matters more, as the top of this program says.
+    middle by 0.5%, as long as there is plenty. The cut into layers matters more, as the top of this
+    program says.
     """
     _need_number("careful", careful)
     if not isinstance(time, Quantity):
@@ -799,8 +800,8 @@ def eleven_young_stars_shine_as_brightly_as_they_should():
     """From 1.5 to 5.2 suns their power grows a hundredfold. All eleven agree within three errors.
 
     Ten do within two. The last, IQ Persei B, is fainter than it should be by 19%, or 2.8 errors.
-    The mix of gas in them is not known, and here they all have that of the Sun. They were chosen for
-    having about the radius of a new star here, which makes the test of their power easier.
+    The mix of gas in them is not known, and here they all have that of the Sun. They were chosen
+    for having about the radius of a new star here, which makes the test of their power easier.
     """
     found = []
     for suns, radius, power in _YOUNG_STARS.values():

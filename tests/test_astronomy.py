@@ -578,11 +578,12 @@ def test_the_age_of_a_star_does_not_depend_on_the_steps() -> None:
         assert abs(getattr(few, of) / getattr(many, of) - 1) < exact(near), of
 
 
-def test_a_star_that_has_run_out_is_refused_and_not_stepped_over() -> None:
-    """One step of 80 million years left 0.026 hydrogen in 5 suns, where small ones find none."""
+def test_a_star_that_has_run_out_is_refused_whatever_the_steps() -> None:
+    """Here 5 suns burn for 80 million years. A single long step once went past the end."""
     stars = use("ageing_stars")
-    with pytest.raises(ChemError, match="becomes a giant"):
-        stars.older(stars.new_star(5), quantity("8e7 yr"))
+    for careful in ("0.1", "0.03"):
+        with pytest.raises(ChemError, match="becomes a giant"):
+            stars.older(stars.new_star(5), quantity("8.5e7 yr"), careful)
 
 
 def test_a_star_with_more_helium_is_brighter() -> None:
@@ -623,7 +624,8 @@ def test_stars_with_a_mixed_core_age_the_same_in_steps_half_as_long(suns: str, t
         stars.look(stars.older(young, quantity(time), careful)) for careful in ("0.06", "0.03")
     )
     for of, near in (("hydrogen_left", "0.02"), ("stirred_core", "0.02"), ("radius", "0.005")):
-        assert abs(middle(getattr(few, of) / getattr(many, of)) - 1) < exact(near), of
+        share: Any = middle(getattr(few, of) / getattr(many, of))
+        assert abs(share - 1) < exact(near), of
 
 
 def test_a_mixed_core_ends_between_two_layers() -> None:
@@ -651,7 +653,8 @@ def test_a_mixed_core_keeps_count_of_its_hydrogen() -> None:
     )
     pace = [sum(t * x.burned for t, x in zip(thick, star.layers(), strict=True)) for star in ages]
     burned = (pace[0] + 4 * pace[1] + 2 * pace[2] + 4 * pace[3] + pace[4]) / 12 * ages[-1].age
-    assert abs(middle(gone / burned) - 1) < exact("0.005")
+    share: Any = middle(gone / burned)
+    assert abs(share - 1) < exact("0.005")
 
 
 @pytest.mark.parametrize("layers", [150, 240])
@@ -660,16 +663,19 @@ def test_a_heavy_star_can_be_cut_into_many_layers(layers: int) -> None:
     stars = use("ageing_stars")
     rough, fine = (stars.look(stars.new_star(6, layers=n)) for n in (60, layers))
     for of in ("power", "radius", "middle_heat"):
-        assert abs(middle(getattr(fine, of) / getattr(rough, of)) - 1) < exact("0.02"), of
+        share: Any = middle(getattr(fine, of) / getattr(rough, of))
+        assert abs(share - 1) < exact("0.02"), of
 
 
 def test_a_star_refuses_what_is_not_a_number() -> None:
     stars = use("ageing_stars")
-    for ask in (
-        lambda: stars.new_star("x"),
-        lambda: stars.new_star(1, hydrogen="x"),
-        lambda: stars.older(stars.new_star(1), "x"),
-        lambda: stars.older(stars.new_star(1), quantity("1e9 yr"), "x"),
-    ):
+    star = stars.new_star(1)
+    asks: list[tuple[Any, tuple[Any, ...]]] = [
+        (stars.new_star, ("x",)),
+        (stars.new_star, (1, "x")),
+        (stars.older, (star, "x")),
+        (stars.older, (star, quantity("1e9 yr"), "x")),
+    ]
+    for ask, given in asks:
         with pytest.raises(ChemError, match="must be"):
-            ask()
+            ask(*given)
