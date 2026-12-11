@@ -654,7 +654,7 @@ def test_a_star_that_is_looked_for_has_the_mass_that_was_asked(kind: str, suns: 
 
 
 def test_the_heaviest_star_may_sit_where_sound_reaches_the_speed_of_light() -> None:
-    """In matter this stiff the mass still rises there. The search stopped at density 3, 9% short."""
+    """In matter this stiff the mass still rises there. The search stopped at 3, and was 9% short."""
     nuclear, stars = use("nuclear_matter"), use("neutron_stars")
     made = nuclear.matter(quantity("32 MeV"), quantity("60 MeV"), quantity("450 MeV"))
     top = stars.heaviest(made)

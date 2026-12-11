@@ -165,8 +165,8 @@ def proton_share(made, crowd):
     """The share of protons once neutrons have decayed as far as they can, with their electrons.
 
     A neutron turns into a proton and an electron as long as that frees energy. The electrons fill
-    up from the lowest state, until one more costs as much as it frees. Muons are left out. The share is found to within
-    0.00002, and one under 0.0002 counts as none.
+    up from the lowest state, until one more costs as much as it frees. Muons are left out. The
+    share is found to within 0.00002, and one under 0.0002 counts as none.
     """
     _check(made, crowd)
     crowd = _middle(crowd)
