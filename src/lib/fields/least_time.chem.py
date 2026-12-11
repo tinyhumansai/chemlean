@@ -112,7 +112,7 @@ def follow(indices, thicknesses, sine):
     if not 0 < sine < 1 or len(indices) != len(thicknesses):
         raise ChemError("give a sine between 0 and 1, and one thickness for each index")
     keep = indices[0] * sine
-    down, x = [], exact(0)
+    down, x = [], thicknesses[0] * 0
     for n, t in zip(indices, thicknesses, strict=True):
         if keep >= n:
             break
