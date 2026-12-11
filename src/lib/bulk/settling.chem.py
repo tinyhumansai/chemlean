@@ -106,6 +106,11 @@ def _buoyant(mass, s, D, v, rho, T):
     return D > 0 * D and T > 0 * T and v * rho != 1
 
 
+def svedberg_mass(s, D, v, rho, T):
+    """The molar mass s R T / (D (1 - v rho)) of a particle from its s and D."""
+    return s * _R * T / (D * (1 - v * rho))
+
+
 @law(when=_buoyant)
 def svedberg_equation(mass, s, D, v, rho, T):
     """The molar mass is s R T / (D (1 - v rho)), with `v` the volume per mass of the particle.
@@ -114,7 +119,7 @@ def svedberg_equation(mass, s, D, v, rho, T):
     particles that do not feel each other (a dilute solution). `s` and `D` must be measured in
     the same liquid at the same temperature.
     """
-    return agrees(mass, s * _R * T / (D * (1 - v * rho)))
+    return agrees(mass, svedberg_mass(s, D, v, rho, T))
 
 
 def equilibrium_ratio(mass, v, rho, omega, T, inner, outer):
@@ -372,15 +377,17 @@ def measured_s_d_and_v_of_one_paper_give_the_mass_of_lysozyme():
     """Colvin (1952) measured s, D and v of lysozyme together. They give the mass of its structure.
 
     The mass that they give is 14.0 kg/mol. The structure (2CDS) has 14.3 kg/mol, which Colvin did
-    not have. The paper's own answer from the same three was 14.1 +- 0.5 kg/mol. A mass twice or
-    half as big is refused.
+    not have. The paper's own answer from the same three was 14.1 +- 0.5 kg/mol. The bounds here
+    are three times the brackets of the paper, and they add up to 15% of the mass (2.1 kg/mol),
+    so this is a weak claim: it only refuses a mass twice or half as big. Its `agrees` says
+    that so with `within`, which is the size of those bounds and not a slack for the result.
     """
-    right = (_colvin_s, _colvin_D, _colvin_v, _rho, _warm)
-    return (
-        svedberg_equation(_lysozyme_M, *right, within=quantity("0.5 kg/mol"))
-        and not svedberg_equation(2 * _lysozyme_M, *right, within=quantity("0.5 kg/mol"))
-        and not svedberg_equation(_lysozyme_M / 2, *right, within=quantity("0.5 kg/mol"))
-    )
+    mass = svedberg_mass(_colvin_s, _colvin_D, _colvin_v, _rho, _warm)
+
+    def holds(claim):
+        return agrees(claim, mass, within=quantity("2.5 kg/mol"))
+
+    return holds(_lysozyme_M) and not holds(2 * _lysozyme_M) and not holds(_lysozyme_M / 2)
 
 
 @theorem

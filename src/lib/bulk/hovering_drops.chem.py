@@ -387,7 +387,8 @@ def the_gap_is_thick_enough_for_fourier_and_the_heat_of_boiling_is_the_tables():
 def ranges_are_tried_on_each_side_and_formulas_hold_just_inside_them():
     """The gap is held to the raw sum in 18 puddles just inside the edges (plates 1 K to 61 K above
     458.15 K, radii 1.001 to 1.051 and 3.899 to 3.949 capillary lengths), and the time at the widest
-    range, to a five-thousandth. Steam of another mean than the film's is outside the law's range. A plate at 450 K, a puddle of 2 mm or 10 mm, a reversed pair, and a
+    range, to a five-thousandth. Steam of another mean than the film's is outside the law's range.
+    A plate at 450 K, a puddle of 2 mm or 10 mm, a reversed pair, and a
     last radius under one capillary length are outside."""
     steam, hot, wide = _steam_table[1], quantity("573.15 K"), quantity("5 mm")
     reach = _surfaces.capillary_length(_water.tension, _water.density)
