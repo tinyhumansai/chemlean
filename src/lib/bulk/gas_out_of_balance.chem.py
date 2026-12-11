@@ -365,7 +365,7 @@ def prandtl_two_thirds(fluid):
     """In a thin gas of single atoms, heat capacity times viscosity over heat conductivity is 2/3.
 
     Chapman and Enskog's first step from Boltzmann's equation. Approximate: argon is 0.664 to
-    0.668 from 200 K to 400 K, and the bound on the numbers is 2.5%, so no gap is seen. Those
+    0.668 from 200 K to 400 K, and the bound on the numbers is 7.5% (see the note above the tables), so no gap is seen. Those
     numbers come from fitted correlations (Lemmon and Jacobsen), not from a direct reading of the
     ratio. It could not be read whether the correlation ties heat conductivity to viscosity by
     kinetic theory, which would give 2/3 by construction, so the match is not shown to be
@@ -392,18 +392,17 @@ def _gas(molar, kelvin, table, source):
 
 
 # These numbers are from the equations of Lemmon and Jacobsen (2004), which were fitted to
-# measurements: they are not direct readings. Their published bounds are used whole, as the
-# half-width of the bracket: no source that could be opened says what coverage they have (the paper
-# itself is behind a paywall). A table gives density and heat capacity to 5 digits, so (1). The
-# bounds are rounded up in the last digit:
+# measurements: they are not direct readings. The paper says what bounds it claims, but no source
+# that could be opened says what coverage they have (the paper is behind a paywall, and NIST's
+# page for it is gone). So each published bound is written as ONE standard uncertainty in the
+# brackets, and `measured` allows three times that: the widest reading, sound for any coverage
+# factor up to 3. A table gives density and heat capacity to 5 digits, so (1). Bounds, rounded up:
 # - argon at 1 atm, viscosity 0.5%: "for the dilute-gas viscosity ... generally within about 0.5%"
 #   (Sotiriadou et al., Int. J. Thermophys. 46:133, 2025, quoting Lemmon and Jacobsen);
 # - argon at 1 atm, conductivity 2%: "estimated the uncertainty of the correlated values of
 #   lambda_Ar was 2%" (Garberoglio et al., arXiv 2304.14308, section on transport);
-# - nitrogen, 2% for both: "generally within 2% for nitrogen and argon" (the abstract of Lemmon
-#   and Jacobsen, doi 10.1023/B:IJOT.0000022327.04529.f3);
-# - argon at 100 MPa, viscosity 2% (the 1% to 2% of Sotiriadou et al. for 180 to 300 K, 1 to 100
-#   MPa) and conductivity 5%, which is wider than the abstract's 2%, to be safe.
+# - nitrogen, 2% for both, and argon at 100 MPa, 2% for both: "generally within 2% for nitrogen
+#   and argon" (the abstract of Lemmon and Jacobsen, doi 10.1023/B:IJOT.0000022327.04529.f3).
 _ONE_ATM = "1 atm isobar"
 cold_argon = _gas(_AR, 200, ("2.4413(1)", "0.52369(1)", "15.998(80)", "0.012540(251)"), _ONE_ATM)
 room_argon = _gas(_AR, 300, ("1.6238(1)", "0.52154(1)", "22.741(114)", "0.017837(357)"), _ONE_ATM)
@@ -412,7 +411,7 @@ room_nitrogen = _gas(_N2, 300, ("1.1382(1)", "1.0414(1)", "17.890(358)", "0.0259
 crushed_argon = _gas(
     _AR,
     300,
-    ("964.82(1)", "0.77613(1)", "75.589(1512)", "0.070570(3529)"),
+    ("964.82(1)", "0.77613(1)", "75.589(1512)", "0.070570(1412)"),
     "300 K isotherm, 100 MPa",
 )
 
@@ -611,16 +610,17 @@ def argon_has_the_heat_to_viscosity_ratio_that_boltzmanns_equation_gives():
 
 
 @theorem
-def nitrogen_and_crushed_argon_are_outside_the_range_and_miss_two_thirds():
+def nitrogen_and_crushed_argon_are_outside_the_range_and_crushed_argon_misses_two_thirds():
+    """Nitrogen is not single atoms, and 100 MPa argon is not thin: it is 25% off, beyond its bound."""
     gases = (room_nitrogen, crushed_argon)
     far_apart = thin(room_argon) and thin(room_nitrogen) and not thin(crushed_argon)
     outside = not any(prandtl_two_thirds.applies(g) for g in gases)
-    return far_apart and outside and not any(agrees(g.prandtl, exact("2/3")) for g in gases)
+    return far_apart and outside and crushed_argon.prandtl.least > exact("2/3")
 
 
 @theorem
 def hard_balls_miss_how_fast_argons_viscosity_grows_with_heat():
-    """Balls that fit argon at 300 K give 26.3 uPa s at 400 K. It is given as 28.7 +- 0.15."""
+    """Balls that fit argon at 300 K give 26.3 uPa s at 400 K. It is given as 28.7 +- 0.43."""
     d = effective_diameter(room_argon)
     guess = hard_sphere_viscosity(room_argon.molecule_mass, hot_argon.temperature, d)
     return guess < hot_argon.viscosity * exact("19/20")
