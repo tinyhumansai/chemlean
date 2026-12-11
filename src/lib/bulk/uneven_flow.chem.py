@@ -149,6 +149,10 @@ def _turning_ball(radius, spin):
     return flow
 
 
+def _cross(a, b):
+    return (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
+
+
 def _pull(flow, viscosity, at, direction):
     """The force on each area of a ball's surface, from the pressure and the friction of a flow.
 
@@ -473,29 +477,24 @@ def the_flow_around_a_moving_ball_obeys_stokes_and_pulls_evenly_on_its_surface()
 
 
 @theorem
-def the_flow_around_a_turning_ball_obeys_stokes_and_gives_it_a_torque_of_8_pi_mu_a_cubed():
+def the_flow_around_a_turning_ball_obeys_stokes_and_pulls_as_minus_three_mu_spin_cross_n():
     """Known flow around a ball of radius 2 that turns at (2, -1, 1), in a fluid of viscosity 3.
 
-    It obeys the creeping-flow equations, moves with the ball on its surface, and the pull on each
-    area, found from its slopes, is -3 mu (spin x n). Summed as (position x pull) over the surface,
-    the torque is -8 pi mu a^3 times the spin.
+    It obeys the creeping-flow equations at points outside the ball, moves with the ball on its
+    surface, and the force on each area of the surface, found from its slopes, is -3 mu (spin x n)
+    at every direction tried. Its torque follows in the next theorems, by adding it up.
     """
     flow = _turning_ball(_ball, _turn)
     on_surface = [tuple(_ball * c for c in n) for n in _out]
-    sticks = all(
-        all(
-            agrees(u, a * (_turn[(i + 1) % 3] * n[(i + 2) % 3] - _turn[(i + 2) % 3] * n[(i + 1) % 3]))
-            for i, u in enumerate(flow(*at)[1:])
-        )
+    stuck = all(
+        all(agrees(u, a * v) for u, v in zip(flow(*at)[1:], _cross(_turn, n), strict=True))
         for at, n, a in zip(on_surface, _out, (_ball,) * len(_out), strict=True)
     )
-    pulls = [_pull(flow, _grip, at, n) for at, n in zip(on_surface, _out, strict=True)]
-    wanted = [
-        tuple(-3 * _grip * c for c in _cross(_turn, n)) for n in _out
-    ]
-    _ = (-8 * pi * _grip * _ball**3)
-    return (
-        all(_obeys_stokes(flow, e) for e in [(2, 3, 6), (-4, 4, 7)])
-        and sticks
-        and all(all(agrees(f, w) for f, w in zip(p, c, strict=True)) for p, c in zip(pulls, wanted, strict=True))
+    even = all(
+        all(
+            agrees(f, -3 * _grip * v)
+            for f, v in zip(_pull(flow, _grip, at, n), _cross(_turn, n), strict=True)
+        )
+        for at, n in zip(on_surface, _out, strict=True)
     )
+    return all(_obeys_stokes(flow, e) for e in [(2, 3, 6), (-4, 4, 7)]) and stuck and even

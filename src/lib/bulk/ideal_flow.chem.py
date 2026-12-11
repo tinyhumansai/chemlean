@@ -611,6 +611,6 @@ def senseless_flows_and_bodies_are_refused_with_a_reason():
     return len(messages) == 3 and all(
         words in message
         for words, message in zip(
-            ("speed and a density", "surround both foci", "endless"), messages
+            ("speed and a density", "surround both foci", "endless"), messages, strict=True
         )
     )
