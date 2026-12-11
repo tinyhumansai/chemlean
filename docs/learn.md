@@ -473,6 +473,8 @@ def two_masses_move_like_less_than_either():
 ```
 
 [Proofs for every case](specs/every-case.md) shows how to say that something lasts for ever.
+If you do not want to trust the prover, `chemlean --proofs FILE` writes each proof down, and
+[a small program](specs/certificates.md) checks it step by step.
 
 ## Where next
 

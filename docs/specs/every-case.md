@@ -26,6 +26,8 @@ bodies keep their energy, whatever they weigh and wherever they are.
 | `change(formula, [(x, v), (v, a)])` | how fast a formula changes, if `x` changes at the rate `v`, and `v` at `a` |
 | `lasts(rates, always=[...], never_falls=[...])` | what is true at the start is true at every later time |
 | `happens(goal, rates, counts_down=..., by=...)` | the goal comes true in the end, if the motion goes on |
+| `joined([a, b], rates, start=[...], always=[...])` | theorems about one motion, put together, with each join checked |
+| `theorem.where([(x, 2 * y)])` | a theorem with formulas in for its unknowns, for `joined` and for `using` |
 | `repeats(steps, start=[...], keeps=[...])` | what is true at the start, and is kept by each step, is true after any number of steps |
 
 A comparison of unknowns is a claim, and asking whether it is true asks for a proof:
@@ -107,6 +109,88 @@ for ever and never gets to 0.
   being true first. With a goal that no motion can meet, such as a gap below zero, one of these has to come.
 - It does not say that the goal stays true after that.
 
+## Joining theorems
+
+`a() and b()` says that both theorems are true. It does not say that the second is about what the first has shown:
+that was for the reader to check. `joined` checks it.
+
+```python
+from chemlean import *
+
+far, speed = unknown("x", "m"), unknown("v", "m/s")
+push, least = unknown("a", "m s^-2"), unknown("w", "m/s", above=0)
+goal = unknown("L", "m")
+motion = [(far, speed), (speed, push)]
+
+
+@theorem
+def it_stays_fast():
+    return lasts(motion, always=[], never_falls=[speed >= least], throughout=[push >= 0 * push])
+
+
+@theorem
+def a_fast_one_gets_there():
+    return happens(
+        far >= goal, motion, counts_down=goal - far, by=least, throughout=[speed >= least]
+    )
+
+
+@theorem
+def it_gets_there():
+    return joined(
+        [it_stays_fast, a_fast_one_gets_there],
+        motion,
+        once=[far >= goal],
+        always=[speed >= least],
+        start=[speed >= least],
+        throughout=[push >= 0 * push],
+    )
+```
+
+`a_fast_one_gets_there` assumes `speed >= least` at every moment. `it_gets_there` no longer does, as
+`it_stays_fast` shows it. It goes through the theorems in order, and shows for each that:
+
+- its unknowns change here as they do there, and what it takes as fixed is fixed here,
+- what it was given, and what it assumes for every moment, is true at every moment here,
+- what it needs at the start is true at the moment that has been reached.
+
+Then what it says is known from there on. After `happens`, the moment at which the goal is met has been reached, and
+what was true only before it is forgotten. So the order matters, and the two swapped are refused.
+
+- `always` is what is then shown for every moment from the last one reached, and `once` for that moment itself.
+- `start` and `throughout` are **assumed, and not shown**. `--evidence` lists them. Nothing else that the theorems
+  assume is left over. A `sorry` in one of them is passed on.
+- It also lists each goal that the motion has to go on for, as it may end before.
+- A theorem that used `show`, or a comparison by itself, counts for every moment if what it was given is true at every moment, and otherwise
+  for the one that has been reached.
+- What a theorem showed is kept whole, whatever else the theorem says. If it showed several things, those that do
+  not fit are left out, and at least one has to fit.
+
+**Formulas for unknowns.** `theorem.where([(x, formula)])` uses a theorem with a formula in place of an unknown. If
+that unknown moves there, the formula has to change here at that rate, which is worked out. If it is fixed there, the
+formula has to stay the same here, as an energy does. A bound that it is `above` has to be shown.
+
+For claims about numbers only, `show` takes theorems too, and shows what they were given:
+
+```python
+from chemlean import *
+
+p, q = unknown("p"), unknown("q")
+
+
+@theorem
+def a_cube_is_larger():
+    with given(p > 1):
+        return show(p**3 > p)
+
+
+@theorem
+def for_any_q():
+    return show((q**2 + 2) ** 3 > q**2 + 2, using=[a_cube_is_larger.where([(p, q**2 + 2)])])
+```
+
+`for_any_q` rests on nothing but its own numbers, as `q^2 + 2 > 1` was shown on the way.
+
 ## Any number of steps
 
 A sum can have any number of terms. `repeats` says what one more step does, and what stays true:
@@ -158,7 +242,7 @@ said to hold at every moment or step, and what is taken as fixed.
     taken as fixed, having no rate: G M, c, start, w
 ```
 
-So that nothing goes missing, `given`, `lasts`, `happens`, and `repeats` have to be in the theorem or `assert`
+So that nothing goes missing, `given`, `lasts`, `happens`, `joined`, and `repeats` have to be in the theorem or `assert`
 itself, and not in a helper outside it. `given` cannot be in a generator either. What a number is `above` is part of what
 the number is, and is not listed, but for a number that is new at each step.
 
@@ -167,9 +251,13 @@ the number is, and is not listed, but for a number that is new at each step.
 - **The search is not trusted.** A proof is a list of products of known facts and squares that add up to the
   claim. Another piece of code multiplies it out and compares, so a search that errs loses proofs and makes no
   false ones.
-- **This is trusted:** the arithmetic of formulas, the rules for roots and for change, and the rules of `lasts`,
-  `happens`, and `repeats`. They are in `src/chemlean/prover.py`, with the reason for each beside it. No one has checked them
-  with another prover.
+- **A second program can check each proof.** `chemlean --proofs FILE` writes them down with every step, and
+  [a small checker](certificates.md) that shares no code with the prover goes through them. Then you have to trust that
+  one file, and the arithmetic that brings a formula to its simplest form. CI does this for the library and the
+  examples.
+- **Without that, this is trusted:** the arithmetic of formulas, the rules for roots and for change, and the rules of
+  `lasts`, `happens`, `joined`, and `repeats`. They are in `src/chemlean/prover.py` and `joins.py`, with the reason for
+  each beside it.
 - **We tried to fool it.** Of random claims with random things given, it showed 409. None failed on the cases
   tried. Of random motions, `lasts` showed 239, and none failed in 5,917 runs that followed them in small steps.
   Of random sums and steps, `repeats` showed over 1,000, and none failed in about 200,000 exact steps. Versions
@@ -179,6 +267,11 @@ the number is, and is not listed, but for a number that is new at each step.
   whose evidence names one, 41% failed when that one did. This finds mistakes, and cannot show that there are
   none. Reviews found eight ways to a false theorem, which are now refused. Four of
   them hung on what had been written before: after `abs(sqrt(x))`, the root of `x` was taken to exist for every `x`.
+- **We tried to fool `joined` too.** Random theorems about motions that can be followed exactly were put together at
+  random. It accepted 11,721 of these, 6,031 of them with a goal, and none failed in about 132,000 runs. Four versions
+  that we broke on purpose were caught: one that does not ask for what is true at the start, one that keeps it after a
+  goal, one that takes it for true at every moment, and one that does not compare the rates. Still, a review then found
+  a false one: it forgot what an unknown is `above`, if that was only in what is given. The second checker refuses it.
 - **What can never be true is refused.** From `x > 1` and `x < 0` anything follows. So one case has to meet all
   that is given. If none is found, name one: `given(..., example=[x == 2, y == 1])`.
 
@@ -192,4 +285,6 @@ the number is, and is not listed, but for a number that is new at each step.
 - A motion needs something to show. `lasts` with no claim in `always` and none in `never_falls` is refused.
 - Numbers have to be exact, so `pi` and measured numbers are refused.
 - Many facts at once are slow. A claim about 14 unknowns took 45 seconds with every step named. `using` helps.
+- `joined` takes theorems about one motion, or about numbers. It does not take what `repeats` showed, so joining a
+  sum within a sum is still up to the reader. Nor does it know that a program computes the formulas in a theorem.
 - It shows what follows from a law, and not that nature obeys it.
