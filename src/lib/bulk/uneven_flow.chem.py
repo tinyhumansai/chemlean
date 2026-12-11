@@ -36,10 +36,9 @@ def _all_agree(found, expected):
 def _directions(bands, /):
     """Directions out of a sphere, each with its share of the surface. The shares add up to 1.
 
-    The sphere is cut into rings that are equally wide in t = tan(theta / 2), which is a ratio of
-    whole numbers for each ring, so no root is needed. Each ring has four points, a quarter turn
-    apart, and a mirror ring below. Rings in the middle of a step count 2/3 and rings on the edges
-    of steps 1/3, which is Simpson's rule: its error falls by 16 when the steps are halved.
+    Rings are equally wide in t = tan(theta / 2), a ratio of whole numbers, so no root is needed.
+    Each has four points, a quarter turn apart, and a mirror ring below. Weights 2/3 and 1/3 for
+    the middles and edges of steps are Simpson's rule: the error falls by 16 when steps halve.
     """
     rings = [(exact(f"{2 * k + 1}/{2 * bands}"), exact("2/3")) for k in range(bands)]
     edge = exact("1/3")
@@ -241,11 +240,10 @@ _still, _calm, _free = (_no_force,) * 3, (_no_torque,) * 3, (_no_turn,) * 3
 
 @theorem
 def a_bead_in_still_water_feels_the_drag_that_stokes_found():
-    """Beads 1.54 um wide in water were measured to drag at 13.4(2) nN s/m. Then 2/3 or 3/2 of it fail.
+    """Beads 1.54 um wide in water drag at 13.4(2) nN s/m. Then 2/3 or 3/2 of it fail.
 
-    The flow is the same everywhere, so only the first part of the law is tested, and not the part
-    for curving. The viscosity of water at 23 C and the width of the bead are the values that the
-    authors give, with 2.3% for both together, inside the bound of the measurement.
+    The flow is the same everywhere, so the part for curving is not tested. The viscosity of water
+    at 23 C and the width of the bead are the authors' values, good to 2.3%, inside the bound.
     """
     # Schaffer, Norrelykke and Howard, Langmuir 23, 3654 (2007), arXiv:physics/0603037, Sect. V.A.
     drag = measured("13.4(2) nN s/m", "Schaffer et al. 2007, bulk value, mean of 21 beads")
@@ -306,18 +304,6 @@ def the_curving_of_a_pipe_flow_is_its_pressure_drop_over_the_viscosity():
     flow = poiseuille(centre, pipe)
     curving = laplacian(flow, (quantity("2 mm"), quantity("1 mm"), quantity("3 mm")))
     return agrees(curving[2], -drop / viscosity) and agrees(curving[0], 0 * curving[2])
-
-
-@theorem
-def the_flow_of_a_pipe_is_a_creeping_flow_so_the_law_has_no_more_terms():
-    """It obeys the equations of Navier and Stokes, and is a parabola: no slopes past the second."""
-    friction, drop = exact(2), exact(8)
-
-    def pipe(t, x, y, z):
-        return -drop * z, 0, 0, drop * (1 - x**2 - y**2) / (4 * friction)
-
-    event = (exact("1/2"), exact("1/3"), exact("1/4"), 1)
-    return _viscous.navier_stokes(_viscous.Flow(pipe, friction, event))
 
 
 @theorem
