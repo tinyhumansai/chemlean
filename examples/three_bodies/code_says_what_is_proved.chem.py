@@ -41,7 +41,6 @@ checked here as `energy_is_the_energy_seen_from_the_centre`).
 import inspect
 import linecache
 import sys
-from fractions import Fraction
 from pathlib import Path
 from types import SimpleNamespace
 
