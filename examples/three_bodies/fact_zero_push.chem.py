@@ -95,6 +95,7 @@ def the_rates_of_the_size():
 # --- 2. The size cannot grow faster than the speeds allow. ---
 
 _aa, _bb, _cc = unknown("A", "kg m^2"), unknown("B", "kg m^2/s"), unknown("C", "kg m^2 s^-2")
+_cp = unknown("C", "kg m^2 s^-2", above=0)
 _lam = unknown("l", "s")
 _m, _x, _v = unknown("m", "kg"), unknown("x", "m"), unknown("v", "m/s")
 
@@ -122,11 +123,11 @@ def sums_of_squares_have_no_negative_mix():
 @theorem
 def the_mix_gives_cauchy_and_schwarz():
     """Take l = B / C. Then B^2 <= A C."""
-    best = _bb / _cc
-    with given(_cc > 0, _aa - 2 * best * _bb + best**2 * _cc >= 0):
+    best = _bb / _cp
+    with given(_aa - 2 * best * _bb + best**2 * _cp >= 0):
         return show(
-            _bb**2 <= _aa * _cc,
-            using=[_cc * (_aa - 2 * best * _bb + best**2 * _cc) >= quantity("0 kg^2 m^4 s^-2")],
+            _bb**2 <= _aa * _cp,
+            using=[_cp * (_aa - 2 * best * _bb + best**2 * _cp) >= quantity("0 kg^2 m^4 s^-2")],
         )
 
 
