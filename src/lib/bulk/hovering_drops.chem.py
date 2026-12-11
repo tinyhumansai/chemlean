@@ -1,4 +1,4 @@
-"""Hovering drops: the Leidenfrost effect, for a puddle of water on a plate far above its boiling point.
+"""Hovering drops: a puddle of water floating on its own steam over a plate far above boiling.
 
 A plate much hotter than the boiling point turns the bottom of a drop to steam at once. The steam
 cannot leave fast, so its pressure holds the drop up, and the thin layer between plate and drop
@@ -18,12 +18,11 @@ _surfaces = use("surfaces")
 _g = use("constants").standard_gravity
 
 # Water at its boiling point and one atmosphere: the saturation line of the NIST Chemistry WebBook,
-# fluid properties of water (https://webbook.nist.gov/chemistry/fluid/, ID C7732185), read between
-# 372.88 K and 373.50 K to 101.325 kPa: 958.4 kg/m^3, 58.92 mN/m, 2256.4 kJ/kg. Burton et al.
-# (arXiv:1202.2157) use 958 kg/m^3 and 59 mN/m. The Leidenfrost point is that of water on polished
-# aluminium, nickel, or silver, 170 C (degassed 178 C), "within a +-15 C band", in Bernardin and
-# Mudawar, J. Heat Transfer 121, 894 (1999), Table 5 and text. The band is taken as the bound, so the
-# standard uncertainty is 5 K. Copper and rough plates have higher points.
+# fluid properties of water (https://webbook.nist.gov/chemistry/fluid/, ID C7732185), read to
+# 101.325 kPa: 958.4 kg/m^3, 58.92 mN/m, 2256.4 kJ/kg. The Leidenfrost point is that of water on
+# polished aluminium, nickel, or silver, 170 C (degassed 178 C) "within a +-15 C band", in
+# Bernardin and Mudawar, J. Heat Transfer 121, 894 (1999), Table 5 and text. The band is taken as
+# the bound, so the standard uncertainty is 5 K. Copper and rough plates have higher points.
 _POINT = measured("443.15(500) K", "Bernardin and Mudawar 1999, Table 5: 170 C, a band of 15 C")
 boiling_water = thing(
     "water at its boiling point on a smooth plate",
@@ -35,15 +34,9 @@ boiling_water = thing(
 )
 
 
-def _steam(mean, density, heat_capacity, viscosity, conductivity):
-    return thing(
-        "steam at one atmosphere",
-        mean=quantity(mean),
-        density=quantity(density),
-        heat_capacity=quantity(heat_capacity),
-        viscosity=quantity(viscosity),
-        conductivity=quantity(conductivity),
-    )
+def _steam(*row):
+    names = ("mean", "density", "heat_capacity", "viscosity", "conductivity")
+    return thing("steam at one atmosphere", **{n: quantity(v) for n, v in zip(names, row)})
 
 
 # Steam at one atmosphere, the isobar of the same NIST source: temperature, density, specific heat,
@@ -58,8 +51,7 @@ _STEAM = (
 def steam_in_the_gap(plate, liquid):
     """The steam in the gap, at the mean of the plate and the boiling point of the liquid.
 
-    The table holds means of 423.15, 473.15, and 523.15 K, so for water the plate must be at
-    473.15, 573.15, or 673.15 K. Another plate is refused, and not read between the rows.
+    For water the plate must be at 473.15, 573.15, or 673.15 K, as the table has no other rows.
     """
     mean = (plate + liquid.boils) / 2
     for steam in _STEAM:
@@ -85,9 +77,8 @@ def _heat_per_mass(plate, liquid, steam):
 def _pressure_to_push_out(gap, radius, plate, liquid, steam):
     """The pressure that pushes steam out of a flat gap, added up in six rings from the middle.
 
-    Each ring boils off liquid with the heat conducted through the gap. The steam that leaves a
-    radius is what boiled inside it, and it flows out between plates with the speed of viscous
-    flow (lubrication): pressure gradient = 12 viscosity flow per width / gap^3.
+    The steam that leaves a radius is what the heat through the gap boiled inside it, and it flows
+    between plates (lubrication): pressure gradient = 12 viscosity flow per width / gap^3.
     """
     flux = steam.conductivity * (plate - liquid.boils) / gap / _heat_per_mass(plate, liquid, steam)
     width = radius / 6
@@ -99,11 +90,7 @@ def _pressure_to_push_out(gap, radius, plate, liquid, steam):
 
 
 def _solve_the_gap(radius, plate, liquid, steam):
-    """Find the gap at which the pressure of the steam holds the puddle up, by halving 30 times.
-
-    The pressure of the weight is density g thickness. It is searched between nothing and the
-    radius, where a thicker gap lets the steam out with less pressure.
-    """
+    """Find the gap at which the steam's pressure equals density g thickness, by halving 30 times."""
     if not (radius > 0 * radius and plate > liquid.boils):
         raise ChemError(f"a puddle of radius {radius} on a plate at {plate} above {liquid.boils}?")
     weight_pressure = liquid.density * _g * puddle_thickness(liquid)
@@ -129,9 +116,9 @@ def _hovering_puddle(radius, plate, liquid, steam):
     """The plate is above the Leidenfrost point, the puddle is between 1 and 3.95 capillary lengths
     wide, and the gap is under a tenth of its thickness.
 
-    The point is the highest that the measurement allows. 3.95 is the largest puddle, by Snoeijer,
-    Brunet, and Eggers (Phys. Rev. E 79, 036307, 2009), where the steam breaks through; Burton et
-    al. (arXiv:1202.2157) measured the largest water drops to within 4% of it.
+    The point is the highest that the measurement allows. 3.95 is the largest puddle, where steam
+    breaks through (Snoeijer, Brunet, and Eggers, Phys. Rev. E 79, 036307, 2009); Burton et al.
+    (arXiv:1202.2157) measured the largest water drops to within 4% of it.
     """
     if not (radius > 0 * radius and plate > liquid.boils and steam.viscosity > 0 * steam.viscosity):
         return False
@@ -160,9 +147,8 @@ def film_gap(radius, plate, liquid, steam):
 
     Approximate: the raw sum has the same flat gap, so the two differ by 1.4e-8 at worst, the
     rounding of its 30 halvings. Against nature it is of the right size only: the real gap is a
-    bubble with a thin neck, which Burton et al. measured (see the theorems), and this one grows
-    as the square root of the radius. It holds from one capillary length to 3.95 of them, for a plate
-    above the highest Leidenfrost point of the measurement, and is refused elsewhere.
+    bubble with a thin neck (Burton et al., see the theorems). It holds from one capillary length
+    to 3.95 of them, above the highest Leidenfrost point of the measurement, and is refused elsewhere.
     """
     return _gap_by_formula(radius, plate, liquid, steam)
 
@@ -170,9 +156,8 @@ def film_gap(radius, plate, liquid, steam):
 def _let_the_puddle_shrink(first, last, plate, liquid, steam):
     """Boil a puddle from radius `first` to `last` in 40 steps of radius.
 
-    In each step the gap comes from `_solve_the_gap`, the heat through it boils off liquid, and the
-    time is the liquid in the step, pi h (R + dR)^2 less pi h R^2, over the rate of boiling at the
-    middle of the step.
+    Each step takes the gap from `_solve_the_gap`, and its liquid, pi h R^2 less what is left,
+    over the rate of boiling at the middle of the step.
     """
     thickness = puddle_thickness(liquid)
     step = (first - last) / 40
@@ -209,10 +194,9 @@ def shrinking_time(first, last, plate, liquid, steam):
     """The time for a hovering puddle to shrink from one radius to a smaller one.
 
     It is 4 density heat per mass thickness gap (1 - sqrt(last / first)) / (conductivity (T -
-    boiling)), with the gap of the first radius: the gap is c sqrt(R), so the square root of the
-    radius falls in a straight line. The range is that of `film_gap`, at both radii. Approximate:
-    the raw sum takes 40 steps of radius, and the gap to it is at most 4.9e-5, at the widest range.
-    With 80 and 160 steps it is 1.2e-5 and 3.0e-6, so the steps make the gap.
+    boiling)), with the gap of the first radius: the square root of the radius falls in a straight
+    line. The range is that of `film_gap`, at both radii. Approximate: the raw sum takes 40 steps,
+    and the gap to it is at most 4.9e-5; with 80 and 160 steps, 1.2e-5 and 3.0e-6.
     """
     gap = film_gap(first, plate, liquid, steam)
     heat = _heat_per_mass(plate, liquid, steam)
@@ -243,8 +227,7 @@ def _a_hovering_time(time, first, last, plate, liquid, steam):
 def leidenfrost_gap(gap, radius, plate, liquid, steam):
     """Weight, flow of steam in the gap, and conduction through it fix the gap of a puddle.
 
-    The pressure of the weight pushes steam out of a gap just thick enough that the heat across it
-    makes as much steam as leaves. The gap is that of `film_gap`, with its range.
+    The gap is that of `film_gap`, with its range.
     """
     return agrees(gap, film_gap(radius, plate, liquid, steam))
 
@@ -253,8 +236,8 @@ def leidenfrost_gap(gap, radius, plate, liquid, steam):
 def leidenfrost_lifetime(time, first, last, plate, liquid, steam):
     """A puddle on its own steam shrinks from one radius to another in the time of `shrinking_time`.
 
-    A hotter plate boils the liquid faster but also thickens the gap, as the fourth root of the
-    excess over boiling, so the time falls only as that excess to the power of -3/4.
+    The gap thickens as the fourth root of the excess over boiling, so the time falls only as that
+    excess to the power of -3/4.
     """
     return agrees(time, shrinking_time(first, last, plate, liquid, steam))
 
