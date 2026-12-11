@@ -4,7 +4,7 @@ A part of `general_theorem.chem.py`, for `what_goes_on_for_ever_is_one_of_three_
 makes it easier than the textbook: no two bodies are ever within d > 0 (a hit ends the motion),
 masses, d, G are fixed above 0, and the energy E and the spin (angular momentum) are kept.
 
-**Is the statement exactly right?** Nearly. Read with care:
+**Is the statement exactly right?** Yes, with the changes below. Read with care:
 
 - E < 0, kind 2 (one leaves, its speed tends to 0): the same body is the one that goes, from some
   time on. Proved here (`far_body_cannot_change`). The other two stay within `rho0` of each other.
@@ -18,7 +18,10 @@ masses, d, G are fixed above 0, and the energy E and the spin (angular momentum)
   The motion cannot be bounded, and it cannot come back either: the size goes to infinity
   (`at_zero_energy_the_size_grows_for_ever`). What is not shown here is the step from there to
   "all three part", which needs each pair to be far in the end, and not only the largest distance
-  to be so. That is `sorry` below, and **I am not sure that it is a textbook fact for E = 0**.
+  to be so. That is the `sorry` below. **It is a true textbook fact for E = 0** (Marchal and Saari
+  1976, with Pollard 1967 and Chazy 1922: at E = 0 all three distances grow like t^(2/3), or one
+  body leaves with speed above 0). A pair on ever longer ellipses is shut out by their theorem
+  on the energy of the pair. Cited, not read in the original.
 - "All speeds tend to 0" follows from "all three part" at E = 0: T = U, and U tends to 0.
 
 **What is shown, with two `sorry` below E = 0**: the completeness of the real numbers
