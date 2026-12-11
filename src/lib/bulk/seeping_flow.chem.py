@@ -14,6 +14,7 @@ _viscous = use("viscous_flow")
 _fluids = use("fluids")
 _gravity = use("constants").standard_gravity
 
+# The page gives no uncertainty; each number is taken to be off by one unit in its last digit.
 _WATER_10C = "Wikipedia, Water (data page), Liquid physical properties"
 _VISCOSITY = measured("1.3077(5) mPa s", _WATER_10C)
 _DENSITY = measured("0.9997026(5) g/cm^3", _WATER_10C)
@@ -25,8 +26,12 @@ _NO_UNIT = (quantity("1 m") / quantity("1 m")).dimension
 
 def _need(x, unit, what):
     """Refuse anything that is not a quantity in `unit`, above zero."""
-    if isinstance(x, bool) or not isinstance(x, _QUANTITY) or x.dimension != quantity(unit).dimension:
-        raise ChemError(f"{what} must be a quantity in {unit}, such as quantity(\"1 {unit}\")")
+    if (
+        isinstance(x, bool)
+        or not isinstance(x, _QUANTITY)
+        or x.dimension != quantity(unit).dimension
+    ):
+        raise ChemError(f'{what} must be a quantity in {unit}, such as quantity("1 {unit}")')
     if x.value <= 0:
         raise ChemError(f"{what} must be above zero")
 
@@ -35,7 +40,7 @@ def _share(x):
     """Refuse a porosity that is not a plain number between 0 and 1."""
     plain = isinstance(x, int | _FRACTION) or (isinstance(x, _QUANTITY) and x.dimension == _NO_UNIT)
     if isinstance(x, bool) or not plain:
-        raise ChemError("a porosity is a plain number between 0 and 1, such as exact(\"0.38\")")
+        raise ChemError('a porosity is a plain number between 0 and 1, such as exact("0.38")')
     if not 0 < x < 1:
         raise ChemError("a pack needs a porosity between 0 and 1")
 
@@ -60,8 +65,9 @@ def _below(x, limit):
 
 def darcy_flux(permeability, viscosity, gradient):
     """The volume per time and area that crosses sand. `gradient` is pressure per length."""
-    if viscosity <= quantity("0 Pa s"):
-        raise ChemError("a fluid that flows through sand needs a viscosity above zero")
+    _need(permeability, "m^2", "the permeability")
+    _need(viscosity, "Pa s", "the viscosity")
+    _need(gradient, "Pa/m", "the pressure gradient")
     return permeability / viscosity * gradient
 
 
@@ -69,34 +75,52 @@ def _creeping(flux, permeability, viscosity, density, grain, gradient):
     """The Reynolds number of the grains is below 1, which is where flow between them is smooth.
 
     It is the density times the flux times the grain width over the viscosity. Above about 1 the
-    water swirls in the pores and the flow no longer grows evenly with the push (Firdaouss, Guermond
-    and Le Quere, J. Fluid Mech. 343, 331, 1997, for Stokes flow in a porous medium).
+    water swirls in the pores and the flow no longer grows evenly with the push: the usual limit of
+    Darcy's law, as in Wikipedia, "Kozeny-Carman equation". Hazen's sand shows the same (below).
+    A case that is not made of positive quantities of the right units, or whose number cannot be
+    told from 1, is outside.
     """
-    if grain <= quantity("0 m"):
-        raise ChemError("the grains need a width above zero to count a Reynolds number")
-    return _fluids.reynolds(density, flux, grain, viscosity) < 1
+    units = [
+        (flux, "m/s"),
+        (permeability, "m^2"),
+        (viscosity, "Pa s"),
+        (density, "kg/m^3"),
+        (grain, "m"),
+        (gradient, "Pa/m"),
+    ]
+    return _fits(*units) and _below(_fluids.reynolds(density, flux, grain, viscosity), 1)
 
 
 @law(when=_creeping)
 def darcy(flux, permeability, viscosity, density, grain, gradient):
     """The flux is the permeability over the viscosity times the pressure gradient.
 
-    Approximate: to 10% for a grain Reynolds number below 1. Hazen's sand (0.75 mm grains) was
-    6% below the straight line at 1, and 14% below it at 1.4.
+    Approximate: to 10% for a grain Reynolds number below 1. Hazen's sand with 0.75 mm grains was
+    6% below the straight line at 1.0, and 14% below it at 1.4. His sand with 0.9 mm grains was
+    8% below at 0.9 (6% to 11% once his rounding is allowed for), so the 10% is at its edge there.
+    The 10% was set from these runs and is not an independent check: the shortfall grows as the
+    square of the number, with a coefficient from 2% to 11% in the four sands, so a sand with
+    a larger one would break it.
     """
     return abs(flux / darcy_flux(permeability, viscosity, gradient) - 1) < exact("0.1")
 
 
 def carman_permeability(porosity, grain):
     """The permeability of packed equal spheres, d^2 p^3 / (180 (1 - p)^2), for porosity p."""
-    if not 0 < porosity < 1:
-        raise ChemError("a pack needs a porosity between 0 and 1")
+    _share(porosity)
+    _need(grain, "m", "the grain width")
     return grain**2 * porosity**3 / (180 * (1 - porosity) ** 2)
 
 
 def _open(permeability, porosity, grain):
     """The pores are open: the share of the volume that is empty is above 0 and below 1."""
-    return 0 < porosity < 1
+    if not _fits((permeability, "m^2"), (grain, "m")):
+        return False
+    try:
+        _share(porosity)
+    except ChemError:
+        return False
+    return True
 
 
 @law(when=_open)
@@ -111,11 +135,22 @@ def kozeny_carman(permeability, porosity, grain):
     return guess / 2 < permeability < 2 * guess
 
 
-def _bundle(radii, area, length, drop, viscosity):
-    if not radii or length <= 0 * length or area <= 0 * area:
-        raise ChemError("a bundle needs pipes, a length above zero and an area above zero")
+def _pipes(radii, area):
+    """Refuse pipes that are not a non-empty tuple of widths, or do not fit into the area."""
+    if not isinstance(radii, tuple | list) or not radii:
+        raise ChemError('a bundle needs pipes: give a tuple of radii, such as (quantity("50 um"),)')
+    for r in radii:
+        _need(r, "m", "a pipe radius")
+    _need(area, "m^2", "the area")
     if pi * sum(r**2 for r in radii) >= area:
         raise ChemError("the pipes do not fit into that area: widen it or take narrower pipes")
+
+
+def _bundle(radii, area, length, drop, viscosity):
+    _pipes(radii, area)
+    _need(length, "m", "the length")
+    _need(drop, "Pa", "the pressure drop")
+    _need(viscosity, "Pa s", "the viscosity")
 
 
 def pour_through_pipes(radii, area, length, drop, viscosity):
@@ -134,6 +169,7 @@ def bundle_permeability(radii, area):
     S is the wall of the pores per volume of the pores. A round pipe has 2 / r, and so a bundle of
     equal pipes gets porosity * r^2 / 8.
     """
+    _pipes(radii, area)
     porosity = pi * sum(r**2 for r in radii) / area
     wall_per_room = 2 * sum(radii) / sum(r**2 for r in radii)
     return porosity / (2 * wall_per_room**2)
@@ -141,9 +177,11 @@ def bundle_permeability(radii, area):
 
 def _alike(radii, area, length, drop, viscosity):
     """The widest pipe is at most a fifth wider than the narrowest, and they fit in the area."""
-    if not radii or min(radii) <= quantity("0 m"):
+    try:
+        _bundle(radii, area, length, drop, viscosity)
+    except ChemError:
         return False
-    return 5 * max(radii) <= 6 * min(radii) and pi * sum(r**2 for r in radii) < area
+    return 5 * max(radii) <= 6 * min(radii)
 
 
 @reduction(
@@ -171,7 +209,8 @@ def bundle_flux(radii, area, length, drop, viscosity):
     """Darcy's law, with the permeability that Kozeny's guess gives, replaces the sum over pipes.
 
     Approximate: the guess is lower than the sum, because wide pipes carry more than their share of
-    wall suggests. For pipes at most a fifth wider than the narrowest it is under 3% lower.
+    wall suggests. For pipes at most a fifth wider than the narrowest it is under 2.5% lower (at
+    most 2.45%, found by trying every mix of two widths with up to 60 pipes of each), so 3% holds.
     """
     _bundle(radii, area, length, drop, viscosity)
     return darcy_flux(bundle_permeability(radii, area), viscosity, drop / length)
