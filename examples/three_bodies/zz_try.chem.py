@@ -24,6 +24,7 @@ another start, and nothing here is about it.
 """
 
 from fractions import Fraction
+from functools import cache as _cache
 from math import isqrt as _isqrt
 from operator import mul as _mul
 
@@ -95,7 +96,7 @@ def the_rest_of_the_pull():
 _SCALE = exact("3.383399062896")  # x = X * _SCALE, y = Y / _SCALE: a turn is nearly a circle.
 _UNIT = exact("0.000579825293100344")  # J = 1 stands for (x^2 + y^2) / 2 = _UNIT.
 _SHARE = exact("0.7651118360643")  # The share of a turn for a start next to the middle.
-_STEPS = 600  # Of one turn of the clock.
+_STEPS = 2000  # Of one turn of the clock.
 
 
 def _up(x):
@@ -295,11 +296,11 @@ _TINY = Fraction(1, 10**50)
 _FAR = exact("1/20")  # Angles with an imaginary part up to this many turns.
 _BAND = exact("1/20")  # Sizes J within this of 1.
 _STRIP = exact("1/125")  # K is bounded for t with an imaginary part up to this.
-_POINTS = 301  # How many returns are worked out.
+_POINTS = 301  # How many returns are worked out. It is odd.
 
 _BITS = 200
 _WHOLE = 1 << _BITS
-_ORDER = 56  # Powers of the angle in each step.
+_ORDER = 66  # Powers of the angle in each step.
 
 
 def _share():
@@ -487,7 +488,7 @@ def _follow(state):
     ahead = (2 * pi).least * _WHOLE // 1
     while ahead:
         far, rooms = _widest_disc(state)
-        step = min(far // 10, ahead)
+        step = min(far // 7, ahead)
         left = _left_out(far, rooms, step)
         rows = _motion_series(state, _ORDER - 1)
         state = [_after(row, step, rest) for row, rest in zip(rows, left, strict=True)]
@@ -575,12 +576,233 @@ def _miss(t):
     return 3 * part
 
 
+# --- 4. What the known theorem asks for. ---
+
+
+def _growth(width, n=1):
+    """e^(4 pi n width), from above: the most that a wave can grow within this strip."""
+    return _up(exp(4 * pi * n * width))
+
+
+@_cache
+def _rest():
+    """Bounds for the angle and for J on how far P is from the plain turn by _SHARE.
+
+    They hold for all angles with an imaginary part up to _FAR, and J within _BAND of 1. There
+    |x|^2 + |y|^2 = 2 J _UNIT cosh(4 pi Im) bounds the size, and |x - i y| and |x + i y| are at
+    least sqrt(2 J _UNIT) e^(-2 pi _FAR). Each of those two moves by at most sqrt(2) times what the
+    point does. So each changes by a factor 1 + c with |c| <= s.
+    """
+    wide = _growth(_FAR)
+    size = _root(2 * _UNIT * (1 + _BAND) * (wide + 1 / wide) / 2)
+    least = sqrt(2 * _UNIT * (1 - _BAND) * _ONE) / _root(wide)
+    s = _up(sqrt(2 * _ONE) * _tube(size) / least)
+    if s >= 1:
+        raise ChemError("the rest is too large for these bounds")
+    angle = _up((s + s**2 / (2 * (1 - s))) / (2 * pi))  # At least -ln(1 - s) / (2 pi).
+    return angle, _up((1 + _BAND) * ((1 + s) ** 2 - 1))
+
+
+def _spread(width, rates=False):
+    """How far K(t) is from (t, 1) within a strip: in the angle, and in J. Or so for its rates."""
+    waves, sizes = Fraction(0), abs(_SIZES[0] * _TINY - 1) * (not rates)
+    for i, (u, v) in enumerate(zip(_WAVES, (*_SIZES[1:], 0), strict=False), start=1):
+        more = _growth(width, i) * (_up(4 * pi * i) if rates else 1)
+        waves, sizes = waves + abs(u) * _TINY * more, sizes + abs(v) * _TINY * more
+    return _up(waves), _up(sizes)
+
+
+_WIDE = _FAR - exact("1/1000")  # For t in this strip, K(t) is where `_rest` holds.
+
+
+def _beyond(most, n, width):
+    """What sampling misses, for a function with period 1/2 that is at most `most` within _WIDE.
+
+    Its wave i is at most most r^i, with r = e^(-4 pi _WIDE). From n samples in a period, each of
+    the waves from -m to m, with n = 2 m + 1, comes out with those i + n, i - n, i + 2 n, ... added.
+    So it is off by at most 2 most r^(n - i) / (1 - r^n). The rest are not seen at all. This adds
+    up both, in a strip with this width, where wave i grows by x^i with x = e^(4 pi width).
+    """
+    m = n // 2
+    r, x = _up(exp(-4 * pi * _WIDE)), _growth(width)
+    unseen = 2 * most * (r * x) ** (m + 1) / (1 - r * x)
+    mixed = 4 * most * r ** (n - m) * x**m / ((1 - r**n) * (1 - r / x))
+    return unseen + mixed
+
+
+@_cache
+def _farthest_miss():
+    """A bound on P(K(t)) - K(t + w) for all t with an imaginary part up to _STRIP.
+
+    P takes (-x, -y) to minus what it takes (x, y) to, as gravity does not know up from down. So
+    this has period 1/2. Each wave of the samples is at most the largest of them.
+    """
+    angle, size = _rest()
+    waves, sizes = _spread(_WIDE)
+    if not (waves <= exact("1/1000") and sizes <= _BAND):
+        raise ChemError("the curve leaves the region of these bounds")
+    most = max(angle + _up(abs(_share() - _SHARE)) + 2 * waves, size + 2 * sizes)
+    if most >= exact("1/2"):  # Then angles that differ by whole turns cannot be mixed up.
+        raise ChemError("the rest is too large for these bounds")
+    with digits(60):
+        worst = max(_miss(Fraction(j, 2 * _POINTS)) for j in range(_POINTS))
+    seen = _POINTS * worst * _growth(_STRIP, _POINTS // 2)
+    return seen + _beyond(most, _POINTS, _STRIP)
+
+
+@_cache
+def _second_number():
+    """A lower bound on the size of the average of T(t) = s(t + w) s(t) d, over a turn.
+
+    Here s is 1 over the rate of the angle of K, and d is how fast the angle that P gives changes
+    with J. This is the twist. d is taken from J - 1/10^6 and J + 1/10^6. What that misses is a
+    sixth of 10^-12 times the third derivative, which is at most 6 times the bound on the angle,
+    over the cube of how far J may still go (Cauchy).
+    """
+    n, apart, total = 31, Fraction(1, 10**6), 0 * _ONE
+    angle, _ = _rest()
+    room = _BAND - _spread(_WIDE)[1] - apart
+    off = apart**2 * angle / room**3
+
+    def slow(t):
+        turn = 4 * pi * t
+        waves = sum(u * (i + 1) * cos((i + 1) * turn) for i, u in enumerate(_WAVES))
+        return 1 / (1 + 4 * pi * waves * _TINY)
+
+    for j in range(n):
+        t = Fraction(j, 2 * n) * _ONE
+        where, size = _on_the_curve(t)
+        (a, b), (c, d) = (_return(*_place(where, size + x)) for x in (-apart, apart))
+        sine = (c * b - d * a) / sqrt((a**2 + b**2) * (c**2 + d**2))
+        # The angle between them is within |sine|^3 of its sine, as it is far below 1.
+        bent = _wide(_wide(sine, _up(abs(sine) ** 3)) / (2 * pi) / (2 * apart), off)
+        total += bent * slow(t) * slow(t + _share())
+    steep = 1 / (1 - _spread(_WIDE, rates=True)[0])
+    return (abs(total / n)).least - _beyond(angle / room * steep**2, n, 0)
+
+
+@theorem
+def a_product_of_two_gaps():
+    """Let w = (2749 - sqrt(5)) / 3602 and v the same with a plus. Then for whole k and l
+
+        1801 (k w - l) (k v - l) = 1049 k^2 - 2749 k l + 1801 l^2, a whole number.
+
+    It is not 0 for k > 0, as 4 * 1801 times it is (3602 l - 2749 k)^2 - 5 k^2, and no fraction has
+    the square 5. So it is at least 1 in size.
+    """
+    k, whole, five = unknown("k"), unknown("l"), unknown("sqrt(5)")
+    w, v = (2749 - five) / 3602, (2749 + five) / 3602
+    number = 1049 * k**2 - 2749 * k * whole + 1801 * whole**2
+    return (
+        show(
+            1801 * (k * w - whole) * (k * v - whole) - number == k**2 * (5 - five**2) / 7204,
+        )
+        and show(7204 * number == (3602 * whole - 2749 * k) ** 2 - 5 * k**2)
+    )
+
+
+@theorem
+def the_share_is_far_from_fractions():
+    """|k w - l| >= 1 / (5 k) for all whole k > 0 and l.
+
+    With t = |k w - l|, the other gap is at most t + (v - w) k, where v - w = sqrt(5) / 1801. So
+    t (t + sqrt(5) k / 1801) >= 1 / 1801, by the theorem before. If t were below 1 / (5 k), that
+    would be false for k from 12 up. For k below 12, the whole numbers next to k w are tried.
+    """
+    few = True
+    for k in range(1, 12):
+        turns = k * _share()
+        low = turns.least // 1
+        few = few and all((gap * 5 * k).least >= 1 for gap in (turns - low, low + 1 - turns))
+    k, five = unknown("k", above=0), unknown("sqrt(5)", above=0)
+    with given(k >= 12, five <= exact("2.2361")):
+        small = show(1 / k**2 <= exact("1/144")) and show(
+            1 / (5 * k) * (1 / (5 * k) + five * k / 1801) < exact("1/1801"),
+            using=[1 / k**2 <= exact("1/144")],
+        )
+    return a_product_of_two_gaps() and few and sqrt(5 * _ONE) < exact("2.2361") and small
+
+
+_GAMMA = exact("1/5")
+_SHRINK, _END = 2, 10  # How fast the strips shrink, and how much of the first is left.
+_RUSSMANN = exact("0.0905")
+
+
+@theorem
+def the_constant_of_russmann():
+    """c = sqrt(2^(n - 3) zeta(2, 2^t) Gamma(2 t + 1)) / (2 pi)^t is below 0.0905 for n = t = 1.
+
+    zeta(2, 2) is 1 / 4 + 1 / 9 + ... = pi^2 / 6 - 1.
+    """
+    return (pi**2 / 6 - 1) * 2 / 4 / (2 * pi) ** 2 < _RUSSMANN**2
+
+
+def _asked():
+    """(C1 and C2 of the theorem below for our map and curve, and what has to be below 1).
+
+    The names are those of the paper, section 3.3, with n = 1, t = 1, and its constants unchanged.
+    Our coordinates are the angle and J. The area is that of the plane, so its matrix is constant:
+    it counts 1, and its rates 0. The direction N0 is that of J, so N0' Omega N0 = 0 and c_A = 0.
+    """
+    angle, size = _rest()
+    waves, sizes = _spread(_STRIP)
+    steep, steeper = _spread(_STRIP, rates=True)
+    # P is bounded halfway out to where `_rest` holds, so Cauchy has the other half to work with.
+    tilt, band = (_FAR + _STRIP) / 2, _BAND / 2
+    far, high = _FAR - tilt, _BAND - band
+    dist = min(tilt - _STRIP - waves, band - sizes)
+    c_df = max(1 + angle / far + angle / high, 1 + size / far + size / high)
+    c_d2f = max(2 * x / far**2 + 2 * x / (far * high) + 2 * x / high**2 for x in (angle, size))
+
+    extra = exact("1/50")
+    norm_dk, norm_dkt = max(1 + steep, steeper), 1 + steep + steeper
+    norm_b, norm_t = 1 / (1 - steep), _up(1 / _second_number())
+    s_dk, s_dkt, s_b, s_t = norm_dk + extra, norm_dkt + extra, norm_b + extra, norm_t * (1 + extra)
+
+    a1, a2 = _SHRINK, _END
+    a3 = 3 * Fraction(a1, a1 - 1) * Fraction(a2, a2 - 1)
+    g, c_r, delta = _GAMMA, _RUSSMANN, _STRIP / a3
+    gd = g * delta
+    c_n = c_nt = s_b  # c_A = 0, c_N0 = 1.
+    c_p, c_t = s_dk + c_n, c_nt * c_df * c_n
+    beta1 = 4 * s_b**2
+    beta5 = 2 * s_t**2 * (c_nt * c_n * c_d2f * delta + c_df * (c_nt * beta1 + c_n * beta1))
+    worst = max(1 / extra, 2 / extra, beta1 / extra, beta5 / (norm_t * extra))
+    c1 = s_dkt + 2 * c_df * s_dk
+    c2 = c_r * c1
+    c3 = c2
+    c4 = c_nt * gd
+    c5 = c2 + s_dkt * gd
+    c6 = 2 * c_df * c_n * gd
+    c7 = max(c4, c5 + c6)
+    c8 = 2 * c_r * s_dkt
+    c9 = c8 + s_t * (c_nt * gd + c_t * c8)
+    c10 = c_r * (c_nt * gd + c_t * c9)
+    hat2 = s_dk * c10 + c_n * c9 * gd
+    c15 = (c3 + c7) * max(c9 * gd, c10) + 2 * gd**3
+    hat5 = 2 * c_p * c15 * g + c_d2f * hat2**2 / 2
+    late = 1 - Fraction(1, a1)
+    first = max(
+        2 * a3**2 * g**3 * _STRIP**2 * c3,
+        (a1 * a3) ** 4 * hat5,
+        worst * a3**3 * g**2 * _STRIP * hat2 / late,
+        a3**2 * g**2 * _STRIP**2 * hat2 / (dist * (1 - Fraction(1, a1**2))),
+    )
+    miss = _farthest_miss()
+    asked = first * miss / (g**4 * _STRIP**4)
+    near = a3**2 * hat2 / late * miss / (g**2 * _STRIP**2)
+    return dist, asked, near
+
+
 @main
 def look():
     import time
-    with digits(60):
-        for j in (0, 7, 100):
-            a = time.time()
-            s = _at_the_start(*_place(*_on_the_curve(Fraction(j, 2 * _POINTS) * _ONE)))
-            print([x[1].bit_length() - 200 for x in s], [x[1].bit_length() - 200 for x in _follow(s)], round(1000 * (time.time() - a)))
-            print((_miss(Fraction(j, 2 * _POINTS)) * 10**40) * _ONE)
+    f = lambda x: print(x * _ONE)
+    print("rest"); f(_rest()[0]); f(_rest()[1])
+    print("spread"); f(_spread(_WIDE)[0]); f(_spread(_WIDE)[1]); f(_spread(_STRIP)[0]); f(_spread(_STRIP, rates=True)[0]); f(_spread(_STRIP, rates=True)[1])
+    a = time.time()
+    print("twist"); f(_second_number()); print(round(time.time() - a))
+    print("beyond"); f(_beyond(Fraction(1), _POINTS, _STRIP) * 10**30)
+    global _farthest_miss
+    _farthest_miss = lambda: Fraction(1, 10**30)
+    d, q, near = _asked(); f(d); f(q); f(near)

@@ -24,6 +24,7 @@ another start, and nothing here is about it.
 """
 
 from fractions import Fraction
+from functools import cache as _cache
 from math import isqrt as _isqrt
 from operator import mul as _mul
 
@@ -96,7 +97,7 @@ def the_rest_of_the_pull():
 _SCALE = exact("3.383399062896")  # x = X * _SCALE, y = Y / _SCALE: a turn is nearly a circle.
 _UNIT = exact("0.000579825293100344")  # J = 1 stands for (x^2 + y^2) / 2 = _UNIT.
 _SHARE = exact("0.7651118360643")  # The share of a turn for a start next to the middle.
-_STEPS = 600  # Of one turn of the clock.
+_STEPS = 2000  # Of one turn of the clock.
 
 
 def _up(x):
