@@ -396,8 +396,8 @@ def the_motion_goes_on():
     Every statement below about "for ever" waits for it, and so does this one.
     """
     return sorry(
-        "for gravity, a solution that is defined for a time can be taken further, unless two bodies "
-        "come together or one goes to infinity in finite time; for three bodies, that is a theorem "
+        "for gravity, a solution that is defined for a time can be taken further, unless "
+        "two bodies         "come together or one goes to infinity in finite time; for three bodies, that is a theorem "
         "(Painleve), but the prover has no words for equations of motion"
     )
 
@@ -1215,8 +1215,8 @@ def over_an_ellipse_the_third_of_mass_zero_has_oscillating_motions():
     motions can be coded by any sequence of whole numbers. This is a named theorem, not a step here.
     """
     return the_third_of_mass_zero_over_an_ellipse_gains_energy_as_the_pair_widens() and sorry(
-        "for the circular pair of two equal masses, with the third of mass 0 on the axis and the pair's "
-        "eccentricity e > 0 small enough, there are starts with limsup |h| = infinity and "
+        "for the circular pair of two equal masses, with the third of mass 0 on the axis and "
+        "the pair's         "eccentricity e > 0 small enough, there are starts with limsup |h| = infinity and "
         "liminf |h| < infinity (Sitnikov 1960; Alekseev 1968-69; Moser 1973)"
     )
 
@@ -1272,10 +1272,10 @@ def in_the_window_the_third_turns_back_at_every_swing_or_it_does_not():
         and no_ring_test_covers_every_swing()
         and between_the_two_tests_there_is_a_gap()
         and sorry(
-            "for e < E < 0, L != 0, M > 0: decide for every exact start whether h is bounded for ever, "
-            "whether h is unbounded and returns near the plane again and again, or whether h goes "
-            "to infinity with no speed to spare; the tests of this program leave a gap, and nothing "
-            "that is known fills it"
+            "for e < E < 0, L != 0, M > 0: decide for every exact start whether h is bounded "
+            "for ever,             "whether h is unbounded and returns near the plane again and again, or whether h goes "
+            "to infinity with no speed to spare; the tests of this program leave a gap, and "
+            "nothing             "that is known fills it"
         )
     )
 
