@@ -186,7 +186,7 @@ _flat = (45 * _GEV, 3 * _KM)
         (100 * _GEV, 3 * _KM, quantity("5 min")),
         (5 * _GEV, quantity("30 m"), _HOUR),
     ],
-    within=exact("0.002"),
+    within=exact("0.00001"),
 )
 def polarization_by_formula(energy, radius, time):
     """The polarization is 8 / (5 sqrt 3) times 1 - exp(-t / tau), with the time constant tau."""
