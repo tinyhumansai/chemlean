@@ -248,7 +248,9 @@ def kelvin_relations(peltier, thomson, seebeck_coefficient, seebeck_slope, tempe
     coefficient is held against them here.
     """
     _in("V", peltier=peltier)
-    _in("V/K", thomson=thomson)
+    _in("V/K", thomson=thomson, seebeck_coefficient=seebeck_coefficient)
+    _in("V/K^2", seebeck_slope=seebeck_slope)
+    _need("K", temperature=temperature)
     return agrees(peltier, peltier_coefficient(seebeck_coefficient, temperature)) and agrees(
         thomson, thomson_coefficient(seebeck_slope, temperature)
     )

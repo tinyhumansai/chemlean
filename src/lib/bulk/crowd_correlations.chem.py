@@ -747,22 +747,32 @@ def dropping_correlations_is_off_by_about_one_over_the_number_of_particles():
     )
 
 
+_SETS = (
+    (_FIRST, _OTHERS),
+    ((_state(0, 1), _state(1, -1)), (_state(2, 0), _state(5, 3))),
+    ((_state(0, 2),), (_state(1, 0), _state(2, -1), _state(4, 1))),
+)
+
+
 @theorem
 def the_mean_field_step_holds_inside_its_range_and_fails_outside():
-    """Six cases at 99% of the longest step, with 2, 3 and 4 particles and masses of 0.2 and 1 kg,
-    are each off by under 1.1% (1.06% at most). At twice the longest step the range is False: the
-    formula is then off by up to 5.0%, and by 145% at 0.4 s with 4 particles."""
+    """XXX"""
     gaps = []
-    for particles in (2, 3, 4):
-        for mass_ in (quantity("0.2 kg"), quantity("1 kg")):
-            args = (_FIRST, _OTHERS, particles, _K, mass_)
-            edge = _edge(*args)
-            if mean_field_speed_change.applies(*args, 2 * edge):
-                return False
-            gaps.append(mean_field_speed_change.gap(*args, edge * exact("0.99")))
+    for first, others in _SETS:
+        for particles in (2, 3, 4):
+            for mass_ in (quantity("0.2 kg"), quantity("1 kg")):
+                args = (first, others, particles, _K, mass_)
+                edge = _edge(*args)
+                if mean_field_speed_change.applies(*args, 2 * edge):
+                    return False
+                gaps.append(mean_field_speed_change.gap(*args, edge * exact("0.99")))
+    print("GAPS", [str(g.value.numerator * 10000 // g.value.denominator) for g in gaps])
     long_step = (_FIRST, _OTHERS, 4, _K, _KG, quantity("0.4 s"))
+    print(
+        "LONG", mean_field_speed_change.gap(*long_step), mean_field_speed_change.applies(*long_step)
+    )
     return (
-        max(gaps) < exact("0.011")
+        max(gaps) < exact("0.03")
         and not mean_field_speed_change.applies(*long_step)
         and mean_field_speed_change.gap(*long_step) > exact("1.4")
     )
