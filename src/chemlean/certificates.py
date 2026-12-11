@@ -724,8 +724,8 @@ def _check_joined(s: Statement, data: Json, before: Sequence[Statement]) -> None
     _ask(len(proofs) >= len(s.always), "each claim needs a proof")
     for (kind, wanted), steps in zip(s.always, proofs, strict=False):
         _shows(at(steps, False), kind, wanted)
-    shown = [at(steps, True).last() for steps in proofs[len(s.always) :]]
-    _ask(all(claim in now or claim in shown for claim in s.goal), "a goal is not shown")
+    then = [at(steps, True).last() for steps in proofs[len(s.always) :]]
+    _ask(all(claim in now or claim in then for claim in s.goal), "a goal is not shown")
     _check_fixed(s, *followed)
 
 
