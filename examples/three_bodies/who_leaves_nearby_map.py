@@ -211,10 +211,10 @@ def _proved(args):
     return [*row, round(time.time() - began)]
 
 
-def soonest(each):
+def soonest(each, guesses=GUESSES):
     """For each start and delta, the `each` neighbours that a float run guessed to end soonest."""
     found = {}
-    with GUESSES.open(newline="") as file:
+    with guesses.open(newline="") as file:
         for row in csv.DictReader(file):
             if row["guess"] in ("leaves", "hit") and row["k"] != "0":
                 key = int(row["number"]), row["delta"]
@@ -222,9 +222,10 @@ def soonest(each):
     return {key: sorted(some)[:each] for key, some in found.items()}
 
 
-def write_witnesses(rows):
+def write_witnesses(rows, table):
     """The exact numbers of each start and of its neighbours that were proved to leave or hit."""
-    with WITNESSES.open("w", newline="") as file:
+    where = WITNESSES if table == TABLE else table.with_name(f"witnesses of {table.name}")
+    with where.open("w", newline="") as file:
         table = csv.writer(file, lineterminator="\n")
         names = ["number", "delta", "k", "body", "mass", "place", "velocity"]
         table.writerow([*names, "place of the neighbour", "velocity of the neighbour"])
@@ -248,6 +249,8 @@ def main():
     parser.add_argument("--seconds", type=int, default=1800, help="longest time for one proof")
     parser.add_argument("--starts", type=int, nargs="+", help="only these starts")
     parser.add_argument("--processes", type=int, default=8)
+    parser.add_argument("--guesses", type=Path, default=GUESSES, help="the table of guesses")
+    parser.add_argument("--table", type=Path, default=TABLE, help="where the proofs go")
     given = parser.parse_args()
     numbers = given.starts or open_starts()
     DATA.mkdir(parents=True, exist_ok=True)
@@ -264,7 +267,7 @@ def main():
             for row in pool.imap_unordered(_guessed, jobs, chunksize=1):
                 rows.append(row)
                 print(f"{len(rows)}/{len(jobs)}", *row, flush=True)
-        with GUESSES.open("w", newline="") as file:
+        with given.guesses.open("w", newline="") as file:
             table = csv.writer(file, lineterminator="\n")
             table.writerow(["number", "delta", "k", "guess", "time", "steps"])
             table.writerows(sorted(rows, key=lambda r: (r[0], Fraction(r[1]), r[2])))
@@ -273,7 +276,7 @@ def main():
         any_start_map.load()
         jobs = [
             (number, Fraction(delta), k, kind, given.seconds)
-            for (number, delta), some in soonest(given.each).items()
+            for (number, delta), some in soonest(given.each, given.guesses).items()
             if number in numbers
             for _, k, kind in some
         ]
@@ -282,12 +285,12 @@ def main():
             for row in pool.imap_unordered(_proved, jobs, chunksize=1):
                 rows.append(row)
                 print(f"{len(rows)}/{len(jobs)}", *row, flush=True)
-        with TABLE.open("w", newline="") as file:
+        with given.table.open("w", newline="") as file:
             table = csv.writer(file, lineterminator="\n")
             names = ["number", "delta", "k", "guess", "answer", "who", "sure at (s)", "steps"]
             table.writerow([*names, "bits", "seconds"])
             table.writerows(sorted(rows, key=lambda r: (r[0], Fraction(r[1]), r[2])))
-        write_witnesses(rows)
+        write_witnesses(rows, given.table)
 
 
 if __name__ == "__main__":
