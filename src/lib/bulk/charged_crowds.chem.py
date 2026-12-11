@@ -240,7 +240,7 @@ def bohm_gross_frequency(density, temperature, wavenumber):
     (Bohm and Gross), for the wavenumber k.
 
     Approximate: it is the first terms of an expansion in k times the Debye length. Against the
-    linear Vlasov equation it is 0.4% high at 0.2 and 1.5% low at 1/4, and 3% low at 0.3. It has no
+    linear Vlasov equation it is 0.4% low at 0.2, 1.5% low at 1/4, and 3% low at 0.3. It has no
     damping, which Landau's is 0.1533 at 0.5 and exponentially small below.
     """
     _need("m^-3", density=density)
@@ -448,47 +448,51 @@ def _case(reach, density, temperature):
 
 
 @theorem
-def waves_of_a_fifth_of_a_debye_length_swing_within_half_a_percent_of_bohm_and_gross():
+def waves_up_to_a_fifth_of_a_debye_length_swing_within_half_a_percent_of_bohm_and_gross():
     """The formula `bohm_gross_frequency` against the linear Vlasov equation (`langmuir_wave`).
 
-    Six plasmas from 1e10 to 1e24 electrons per cubic metre and 1e3 to 1e8 K, each with the
-    wavenumber just inside the range, at 0.199 over the Debye length: the formula is 0.42% low in
-    each. The sum depends on the plasma only through that number, so six equal gaps show that the
-    units of the formula are right, and not more. Just outside, at 0.25 and 0.3 (where `applies`
-    is False, and the formula refuses to run) it is 1.5% and 2.9% low, and at 0.5 it is 6.6% low.
-    The wave with a 1 in place of the 3 is 4% low at 0.2: it would fail.
+    Four plasmas from 1e10 to 1e24 electrons per cubic metre and 1e3 to 1e8 K, at 0.05, 0.1, 0.15,
+    and 0.199 of a Debye length, where the formula is 0.04%, 0.17%, 0.15%, and 0.42% low (the
+    equation itself is about 0.1% off the root of the dispersion relation, which is why the gap
+    does not grow smoothly). Different plasmas at one reach give the same gap, so this checks the
+    units of the formula; the reach is what checks its physics. Just outside, at 0.25 and 0.3
+    (where `applies` is False, and the formula refuses to run) it is 1.5% and 2.9% low, and at 0.5
+    it is 6.6% low. The wave with a 1 in place of the 3 is 4% low at 0.2: it would fail.
 
-    The range is where the damping is also small, which the formula cannot give. The dispersion
-    relation, worked out apart (the plasma dispersion function, not part of this program), has
-    1.0640 and 5.5e-5 at 0.2: the equation here has 1.0629, 0.1% low, so Bohm and Gross are 0.5%
-    low there, as the formula should be (Wikipedia, Plasma oscillation, has the formula).
+    The dispersion relation, worked out apart in a scratch run (roots of 1 + (1 + z Z(z)) / k^2 = 0
+    with the plasma dispersion function Z, which this program does not have), gives 1.0640 plasma
+    frequencies at 0.2 and a damping of 5.5e-5. The equation here has 1.0629 there, 0.1% low, so
+    Bohm and Gross (1.0583) is 0.54% low, as a formula cut after the first term should be. It is a
+    computed value, not a measurement.
     """
-    edge = exact("199/1000")
     plasmas = [
-        (quantity(f"{n} m^-3"), quantity(f"{t} K"))
-        for n, t in (
-            ("1e10", "1e3"),
-            ("1e14", "1e4"),
-            ("1e18", "1e6"),
-            ("1e24", "1e8"),
-            ("1e10", "1e8"),
-            ("1e24", "1e3"),
+        (quantity(f"{n} m^-3"), quantity(f"{t} K"), exact(r))
+        for n, t, r in (
+            ("1e10", "1e3", "1/20"),
+            ("1e14", "1e4", "1/10"),
+            ("1e18", "1e6", "3/20"),
+            ("1e24", "1e8", "199/1000"),
         )
     ]
-    cases = [_case(edge, n, t) for n, t in plasmas]
-    outside = [_case(r, *plasmas[2]) for r in (exact("1/4"), exact("3/10"), exact("1/2"))]
-    density, temperature, wavenumber = cases[2]
+    cases = [_case(r, n, t) for n, t, r in plasmas]
+    outside = [_case(r, *plasmas[2][:2]) for r in (exact("1/4"), exact("3/10"), exact("1/2"))]
+    density, temperature, wavenumber = cases[3]
     one_for_three = sqrt(
         _plasma.plasma_frequency(density) ** 2 + wavenumber**2 * _k * temperature / _m_e
     )
+    apart = exact("1.0640")  # the root at 0.2 of the dispersion relation, from a scratch run
+    at_a_fifth = _case(exact("1/5"), *plasmas[2][:2])
+    swing = bohm_gross_frequency.raw(*at_a_fifth) / _plasma.plasma_frequency(at_a_fifth[0])
     return (
         all(bohm_gross_frequency.applies(*case) for case in cases)
         and all(bohm_gross_frequency.gap(*case) < exact("0.0045") for case in cases)
+        and exact("0.004") < bohm_gross_frequency.gap(*cases[3])
         and not any(bohm_gross_frequency.applies(*case) for case in outside)
         and exact("0.013") < bohm_gross_frequency.gap(*outside[0]) < exact("0.016")
         and exact("0.027") < bohm_gross_frequency.gap(*outside[1]) < exact("0.031")
         and exact("0.06") < bohm_gross_frequency.gap(*outside[2]) < exact("0.07")
-        and abs(one_for_three / bohm_gross_frequency.raw(*cases[2]) - 1) > exact("0.03")
+        and abs(one_for_three / bohm_gross_frequency.raw(*cases[3]) - 1) > exact("0.03")
+        and abs(swing / apart - 1) < exact("0.002")
     )
 
 
