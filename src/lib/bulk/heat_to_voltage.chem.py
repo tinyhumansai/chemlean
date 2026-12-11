@@ -28,9 +28,9 @@ _WIKI = (
     "https://en.wikipedia.org/wiki/Seebeck_coefficient"
 )
 _BURKOV = (
-    "A. T. Burkov, A. I. Fedotov, S. V. Novikov, Methods and Apparatus for Measuring Thermopower and "
-    "Electrical Conductivity of Thermoelectric Materials at High Temperatures, in Thermoelectrics for "
-    "Power Generation (InTech, 2016), Table 1 (R. B. Roberts' absolute scale), "
+    "A. T. Burkov, A. I. Fedotov, S. V. Novikov, Methods and Apparatus for Measuring "
+    "Thermopower and Electrical Conductivity of Thermoelectric Materials at High Temperatures, "
+    "in Thermoelectrics for Power Generation (InTech, 2016), Table 1 (R. B. Roberts' absolute scale), "
     "https://www.intechopen.com/chapters/53165"
 )
 _KASAP = (
@@ -47,7 +47,9 @@ _PLAIN = pi.dimension  # the dimension of a number with no unit
 
 
 def _is(x, unit):
-    """Whether x is a quantity in `unit` (or of its kind); `None` asks for a plain number. Never raises.
+    """Whether x is a quantity in `unit` (or of its kind); `None` asks for a plain number.
+
+    It never raises.
 
     A bare 0 fits every unit (the proofs write 0 for "no coefficient"), and so does an unknown
     of the proofs of its unit.
@@ -92,7 +94,7 @@ def pair_voltage(s_cold, s_mid, s_hot, cold, hot):
 
 
 def _heated(voltage, s_cold, s_mid, s_hot, cold, hot):
-    """The cold junction is at 0 C or above, the hot one is hotter, up to 1372 C, and they are at most 200 K apart."""
+    """The cold junction is at 0 C or more, the hot one is hotter, up to 1372 C, and at most 200 K apart."""
     return (
         _is(voltage, "V")
         and all(_is(x, "V/K") for x in (s_cold, s_mid, s_hot))
