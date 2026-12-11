@@ -22,6 +22,9 @@ and the exact numbers of each such neighbour, beside those of its start, in
   again by this file. The others are read from the table and not run again, as that takes hours.
 - `how_wide_j_could_be`: for each start, the least delta at which a neighbour was proved to leave
   or hit. No J for that start holds the box of that half-width round it.
+- `some_of_the_starts_end_themselves`: a float run guessed that some of the starts end themselves,
+  and the exact run agreed for those in [`themselves.csv`](data/who_leaves_nearby/themselves.csv)
+  that say `leaves` or `hit`. Those starts are settled, and are no longer open at B.
 
 **What this does not show.** Nothing here says that a start of the 195 leaves, or that it stays. A
 neighbour has an energy and a spin of its own, so it is not on the level of energy and spin of its
@@ -135,12 +138,19 @@ def the_quickest_are_proved_again_here():
     return all(same(key) for key in quickest())
 
 
-def least_delta():
-    """For each start that has a proved neighbour, the least delta of one."""
+def least_delta(kinds=("leaves", "hit")):
+    """For each start that has a proved neighbour of these kinds, the least delta of one."""
     least = {}
-    for number, delta, _ in proved():
-        least[number] = min(delta, least.get(number, delta))
+    for (number, delta, _), row in proved().items():
+        if row["answer"] in kinds:
+            least[number] = min(delta, least.get(number, delta))
     return least
+
+
+def themselves():
+    """The starts that were followed themselves, after a float run guessed that they end."""
+    with (_HERE / "data" / "who_leaves_nearby" / "themselves.csv").open(newline="") as file:
+        return {int(r["number"]): r for r in csv.DictReader(file)}
 
 
 @theorem
@@ -151,7 +161,24 @@ def how_wide_j_could_be():
     Joined by reading: a state of J stays with no hit, and the neighbour does not.
     """
     least, still = least_delta(), set(open_starts())
-    return len(still) == 94 and len(least) > 0 and set(least) <= still
+    return (
+        len(still) == 94
+        and len(least) > 0
+        and set(least) <= still
+        and set(least_delta(("leaves",))) <= set(least)
+        and all(a <= b for n, b in least_delta(("leaves",)).items() for a in [least[n]])
+    )
+
+
+@theorem
+def some_of_the_starts_end_themselves():
+    """Each start that was followed itself is one of the 94, and for at least one the run ended
+    with `leaves` or `hit`. Such a start is settled: it is refuted, as the 101 before it were.
+
+    Read from the table, and not run again here: the shortest of these runs took over 40 minutes.
+    """
+    rows, still = themselves(), set(open_starts())
+    return set(rows) <= still and any(r["answer"] in ("leaves", "hit") for r in rows.values())
 
 
 def table():
@@ -172,6 +199,16 @@ def table():
         )
         for at in range(0, len(some), 18):
             lines.append("    " + " ".join(map(str, some[at : at + 18])))
+    gone = least_delta(("leaves",))
+    lines.append(
+        f"by a neighbour that leaves alone, which needs no size of a hit: {len(gone)} starts;"
+        f" at delta 1/10^9: {sum(1 for d in gone.values() if d == DELTAS[2])}"
+    )
+    ended = {n: r["answer"] for n, r in themselves().items() if r["answer"] in ("leaves", "hit")}
+    lines.append(
+        "the start itself was proved to end: "
+        + ", ".join(f"{n} ({kind})" for n, kind in sorted(ended.items()))
+    )
     none = sorted(n for n in still if n not in least)
     lines.append(f"no neighbour proved: {len(none)}")
     for at in range(0, len(none), 18):
