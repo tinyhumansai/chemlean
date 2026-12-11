@@ -157,12 +157,12 @@ def _bose_levels(kinetic, push, sector, index, size):
 
 
 def _one_excitation_on_a_ladder(kinetic, push):
-    """The lowest atom-count-one level less the lowest even one, on a ladder of 12 pairs.
+    """The lowest atom-count-one level less the lowest even one, on a ladder of 20 pairs.
 
     Each level is the lowest eigenvalue of a matrix built from `add_boson` and `remove_boson`.
     The extra atom in k cannot be paired, so it is an excitation that stands alone.
     """
-    return _bose_levels(kinetic, push, 1, 0, 12) - _bose_levels(kinetic, push, 0, 0, 12)
+    return _bose_levels(kinetic, push, 1, 0, 20) - _bose_levels(kinetic, push, 0, 0, 20)
 
 
 def _ladder_reaches(kinetic, push):
@@ -179,7 +179,7 @@ def _ladder_reaches(kinetic, push):
         (quantity("1 eV"), quantity("4 eV")),
         (quantity("40 eV"), quantity("1 eV")),
     ],
-    within=exact("1e-6"),
+    within=exact("1e-7"),
 )
 def bogoliubov_energy(kinetic, push):
     """One excitation of a pair of places costs sqrt(e (e + 2 g n)), as the matrix of the pair says.
@@ -425,9 +425,9 @@ def a_matrix_of_pairs_shows_one_excitation_costing_the_same_whatever_the_count()
     two more atoms in k, and the lowest with one more are compared.
     """
     kinetic, push = quantity("1 eV"), quantity("1 eV")
-    one = _bose_levels(kinetic, push, 1, 0, 12) - _bose_levels(kinetic, push, 0, 0, 12)
-    pair = _bose_levels(kinetic, push, 0, 1, 12) - _bose_levels(kinetic, push, 0, 0, 12)
-    two = _bose_levels(kinetic, push, 2, 0, 12) - _bose_levels(kinetic, push, 0, 0, 12)
+    one = _bose_levels(kinetic, push, 1, 0, 20) - _bose_levels(kinetic, push, 0, 0, 20)
+    pair = _bose_levels(kinetic, push, 0, 1, 20) - _bose_levels(kinetic, push, 0, 0, 20)
+    two = _bose_levels(kinetic, push, 2, 0, 20) - _bose_levels(kinetic, push, 0, 0, 20)
     return (
         agrees(one, excitation_energy(kinetic, push))
         and agrees(pair, 2 * excitation_energy(kinetic, push))

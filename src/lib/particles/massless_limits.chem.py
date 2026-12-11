@@ -220,6 +220,26 @@ charged_massless_photon = _with(photon, charge=1)
 massless_w_boson = _with(w_boson, mass=_none)
 
 
+_i = turn(exact(1) / 4)
+_sigma = (_m.identity(2), *_m.pauli)  # the four matrices of a spin-1/2 current, t then x, y, z
+_up, _down = _m.column(_one, _zero), _m.column(_zero, _one)
+
+
+def _spinor_turn(k):
+    """The turn by k twelfths about the z axis, on the two states of a spin 1/2."""
+    return _m.diagonal(turn(-exact(k) / (2 * _STEPS)), turn(exact(k) / (2 * _STEPS)))
+
+
+def _current_element(out, into):
+    """The four parts of the current of a massless spin-1/2 particle, between two states."""
+    return [(out.dagger @ _sigma[mu] @ into).rows[0][0] for mu in range(4)]
+
+
+def _dot(a, b):
+    """The product of two 4-vectors, with the time part positive."""
+    return a[0] * b[0] - a[1] * b[1] - a[2] * b[2] - a[3] * b[3]
+
+
 @theorem
 def a_vector_holds_the_turns_0_and_plus_or_minus_1():
     """The time and the z parts do not turn, and the x and y parts turn once either way."""
@@ -283,6 +303,66 @@ def a_massless_momentum_has_no_rest_frame_so_it_is_never_zero():
         and seen[1] > small
         and abs(at_rest[1]) < small
         and _space.interval(massive) > nothing
+    )
+
+
+@theorem
+def a_massless_spin_half_current_is_nonzero_both_ways():
+    """For spin 1/2 the element survives at opposite momenta, and the limit is charge times momentum.
+
+    The current of a massless spin-1/2 particle is the state turned into a vector by the Pauli
+    matrices. With the momenta opposite it is the one turn that a vector holds, and it is not
+    zero. With equal momenta it is the momentum itself, along z, so the forward limit that the
+    proof needs is nonzero too. The state turns are found by turning the two spinors, and the
+    vector turn is the matrix of `turns_held`, so they are two ways to the same answer.
+    """
+    opposite = _current_element(_down, _up)
+    forward = _current_element(_up, _up)
+    same_way = forward == [1, 0, 0, 1] and opposite[1] == 1 and opposite[2] == _i
+    for k in range(_STEPS):
+        turned = _spinor_turn(k)
+        states = _current_element(turned @ _down, turned @ _up)
+        vector = [row[0] for row in (_rotation(k) @ _m.column(*opposite)).rows]
+        phase = turn(-exact(k) / _STEPS)
+        if states != vector or states != [phase * x for x in opposite]:
+            return False
+        if _current_element(turned @ _up, turned @ _up) != forward:
+            return False
+    return same_way and survives(1, _half)
+
+
+@theorem
+def a_minimal_current_of_a_massless_vector_depends_on_the_gauge():
+    """For spin 1 the form that would give charge times momentum is not gauge invariant.
+
+    A vector particle's current built from polarization vectors e is (e' . e)(p + p'), with e'
+    conjugated. It is -2 times (p + p') for equal momenta, which is charge times momentum, and
+    it is zero for opposite ones, as the theorem needs. In between, adding a multiple of the
+    momentum to e, which is a change of gauge, changes it by (e' . p)(p + p') and that is not
+    zero. So it is not a covariant current in the sense of the theorem, which is why a color
+    current is outside the range. Only this one form is tried here. The theorem itself says
+    that none other is both covariant and gauge invariant.
+    """
+
+    def current(sin, cos, gauge):
+        p, p_out = (1, 0, 0, 1), (1, sin, 0, cos)
+        e = (gauge, 1, _i, gauge)  # e + gauge * p, and p is lightlike, so e . p stays zero
+        e_out_conjugate = (0, cos, -_i, -sin)
+        return [_dot(e_out_conjugate, e) * (p[mu] + p_out[mu]) for mu in range(4)]
+
+    def change(sin, cos):
+        return [a - b for a, b in zip(current(sin, cos, 1), current(sin, cos, 0), strict=True)]
+
+    steps = (exact(0), exact(1)), (exact("3/5"), exact("4/5")), (exact(0), exact(-1))
+    forward, middle_, opposite = (current(*case, 0) for case in steps)
+    nothing = [0, 0, 0, 0]
+    return (
+        forward == [-4, 0, 0, -4]
+        and opposite == nothing
+        and change(*steps[0]) == nothing
+        and change(*steps[2]) == nothing
+        and change(*steps[1]) != nothing
+        and middle_ != nothing
     )
 
 
