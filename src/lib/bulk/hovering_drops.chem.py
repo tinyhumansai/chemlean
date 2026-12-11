@@ -287,7 +287,9 @@ def a_plate_at_150_c_does_not_float_a_drop_and_one_at_250_c_does():
 def a_drop_at_165_c_lasts_fifty_times_longer_than_one_at_150_c():
     """Li et al. timed a 10 microlitre drop on flat aluminium: under 0.5 s at 150 C, about 80 s at
     165 C. A hotter plate keeps the drop far longer. Their plate floats drops from about 160 C, not
-    170 C, so the point depends on the plate as well as the liquid."""
+    170 C, so the point depends on the plate as well as the liquid. 165 C is inside the 15 C band
+    of `leidenfrost_effect`, which claims nothing there and raises, so the 80 s does not
+    contradict it."""
     silent = False
     try:
         leidenfrost_effect(True, quantity("438.15 K"), _water)
@@ -330,6 +332,34 @@ def half_a_millilitre_boils_down_to_a_drop_in_about_the_measured_lifetime():
         and not leidenfrost_lifetime(2 * time, radius, last, plate, _water, steam)
         and not leidenfrost_lifetime(time / 2, radius, last, plate, _water, steam)
     )
+
+
+# Enthalpy of steam on the same NIST isobar (0.101325 MPa), kJ/kg: at 373.15 K and at the means of
+# the film for plates at 473.15, 573.15, and 673.15 K. These are computed from the IAPWS-95
+# equation of state, not measured, so they are plain quantities.
+_ENTHALPY_AT_BOILING = quantity("2675.6 kJ/kg")
+_ENTHALPY = (quantity("2776.5 kJ/kg"), quantity("2875.4 kJ/kg"), quantity("2974.5 kJ/kg"))
+
+
+@theorem
+def the_sensible_heat_of_the_steam_adds_to_the_latent_heat_as_the_tables_enthalpy_does():
+    """Turning boiling water to steam at the mean of the film takes the latent heat and the warming
+    of the steam from 373.15 K to that mean. NIST's enthalpy of steam rises by 100.9, 199.8, and
+    298.9 kJ/kg for plates at 473.15, 573.15, and 673.15 K, and `cp (T - boiling) / 2` gives 99.3,
+    197.6, and 298.4 kJ/kg: within 2%, as the specific heat varies a little over the range. With
+    the sign reversed the heat would fall by that much instead, which fails."""
+    ok = True
+    for plate, steam, enthalpy in zip(
+        (quantity("473.15 K"), quantity("573.15 K"), quantity("673.15 K")),
+        _steam_table,
+        _ENTHALPY,
+        strict=True,
+    ):
+        sensible = _heat_per_mass(plate, _water, steam) - _water.heat
+        table = enthalpy - _ENTHALPY_AT_BOILING
+        ok = ok and abs(sensible - table) < table / 50
+        ok = ok and not abs(-sensible - table) < table / 50
+    return ok
 
 
 @theorem
