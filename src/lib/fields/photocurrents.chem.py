@@ -159,18 +159,8 @@ def a_calibrated_silicon_detector_follows_the_photon_count():
     )
 
 
-@theorem
-def no_detector_frees_more_than_one_electron_per_photon():
-    """Both radiometer values give a yield below 1, as one electron for each photon demands."""
-    return (
-        _yield_of(_at_514, quantity("514 nm")) < 1
-        and _yield_of(_at_633, quantity("632.8 nm")) < 1
-        and not stoletov.applies(*_gap[:0], quantity("1 A"), 1, _watt, quantity("1 PHz"), *_gap)
-        or _refused_yield()
-    )
-
-
 def _refused_yield():
+    """Whether a yield above one is refused."""
     try:
         saturation_current(_watt, quantity("500 nm"), exact("3/2"))
     except ChemError:
@@ -179,11 +169,19 @@ def _refused_yield():
 
 
 @theorem
+def no_detector_frees_more_than_one_electron_per_photon():
+    """Both radiometer values give a yield below 1, and a yield above 1 is refused."""
+    return (
+        _yield_of(_at_514, quantity("514 nm")) < 1
+        and _yield_of(_at_633, quantity("632.8 nm")) < 1
+        and _refused_yield()
+    )
+
+
+@theorem
 def the_current_stays_in_proportion_over_two_decades_of_power():
     """At 10 uW and at 1 mW the same detector gives the same amps per watt, to the uncertainty."""
-    return agrees(_at_633_weak, _at_633) and not agrees(
-        _at_633_weak, 1.1 * _at_633 + quantity("0 A/W") * 0
-    )
+    return agrees(_at_633_weak, _at_633) and not agrees(_at_633_weak, exact("1.1") * _at_633)
 
 
 @theorem
