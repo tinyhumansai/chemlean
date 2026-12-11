@@ -291,7 +291,7 @@ def rounding_stays_below_two_units():
     return repeats(
         [(off, more), (cube, next_cube)],
         start=[(off, 1), (cube, 1)],
-        keeps=[off >= 0, off <= 2, cube >= 0, cube <= 200],
+        keeps=[off >= 0, off <= 2, cube >= 0, cube <= 210],
         new=[more, square, next_cube, pull],
         each=[
             more >= 0,
@@ -541,10 +541,10 @@ def forty_tries_are_enough():
     """After a step of length h, the last of 40 tries is safe. Otherwise `step` raises `_Lost`, with
     any number of bits.
 
-    The first try is at most 2 * 17/16 as long as the step before, and the last one is 39 * 160 / 256
-    halvings shorter. Together that is below 2^-23 of h. The step before passed `stiff` < 12, so
-    h^2 (m_i + m_j) <= 6 r^3 at its end for the closest pair, with `pair` for its sum of masses. Here
-    that pair has to have at least 2^-31 of all the mass.
+    The first try is at most 2 * 17/16 as long as the step before, and the last one is 39 * 160 /
+    256 halvings shorter. Together that is below 2^-23 of h. The step before passed `stiff` < 12, so
+    h^2 (m_i + m_j) <= 6 r^3 at its end for the closest pair, with `pair` for its sum of masses.
+    Here that pair has to have at least 2^-31 of all the mass.
 
     The first step of all starts from `_guess`, a quarter of the least time in which two could meet.
     """
@@ -691,9 +691,9 @@ def a_small_error_passes_the_checks():
 def a_step_adds_an_error_that_falls_with_the_bits():
     """The B and C of the theorems before."""
     return a_step_stretches_an_error_by_at_most_this() and sorry(
-        "for steps between the floor and T, distances from d up, and errors below a fixed size: the "
-        "root of the sum of the diagonal of `errors` grows by at most a factor B in `_rescale` and "
-        "`_push`, and by C b / 2^b more, with B and C the same for any number of bits. `_shorten` "
+        "for steps between the floor and T, distances from d up, and errors below a fixed size: "
+        "the root of the sum of the diagonal of `errors` grows by at most a factor B in `_rescale` "
+        "and `_push`, and by C b / 2^b more, with B and C the same for any number of bits. `_shorten` "
         "counts towards B, as it adds at most 2^-guard of the error"
     )
 
