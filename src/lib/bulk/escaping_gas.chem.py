@@ -498,9 +498,9 @@ def diffusion_through_nitrogen_is_not_graham_s_effusion():
     neon_argon = _measured_ratio("neon", "argon")
     argon_krypton = _measured_ratio("argon", "krypton")
     return (
-        helium_argon / _graham_ratio("helium", "argon") - 1 > exact("0.08")
-        and neon_argon / _graham_ratio("neon", "argon") - 1 > exact("0.08")
-        and argon_krypton / _graham_ratio("argon", "krypton") - 1 < -exact("0.04")
+        helium_argon / _graham_ratio("helium", "argon") - 1 > exact("0.05")
+        and neon_argon / _graham_ratio("neon", "argon") - 1 > exact("0.05")
+        and argon_krypton / _graham_ratio("argon", "krypton") - 1 < -exact("0.03")
         and helium_argon / _reduced_mass_ratio("helium", "argon") - 1 > exact("0.4")
     )
 

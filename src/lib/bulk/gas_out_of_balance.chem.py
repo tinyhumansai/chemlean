@@ -231,12 +231,15 @@ def effective_diameter(fluid):
     return sqrt(5 * root / (16 * pi * fluid.viscosity))
 
 
+def thin(fluid):
+    """The molecules are far apart: n d^3 is under 1/100, with d from viscosity."""
+    return fluid.density / fluid.molecule_mass * effective_diameter(fluid) ** 3 < exact("1/100")
+
+
 def one_atom_and_thin(fluid):
-    """n d^3 is under 1/100 (d from viscosity), and the heat per molecule is 5/2 k to 1/50."""
-    n = fluid.density / fluid.molecule_mass
+    """The gas is thin, and its heat capacity per molecule is 5/2 k, to within 1/50."""
     heat = fluid.heat_capacity * fluid.molecule_mass / _constants.boltzmann
-    thin = n * effective_diameter(fluid) ** 3 < exact("1/100")
-    return thin and abs(heat - exact("5/2")) < exact("1/50")
+    return thin(fluid) and abs(heat - exact("5/2")) < exact("1/50")
 
 
 @law(when=one_atom_and_thin)
