@@ -283,7 +283,7 @@ def the_fourth_root_is_not_driven_to_zero():
     k = exact("9/2") * u**4 * w**2 + exact("3/2") * c / u**2
     return lasts(
         [(clock, 1), (u, w), (w, b)],
-        always=[clock > -1, u > 0],
+        always=[clock > -1],
         never_falls=[clock >= 0, k0 - k >= 0],
-        throughout=[w <= 0, 6 * u**6 * w**2 + 3 * u**7 * b - c >= 0],
+        throughout=[u > 0, w <= 0, 6 * u**6 * w**2 + 3 * u**7 * b - c >= 0],
     )
