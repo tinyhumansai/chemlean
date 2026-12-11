@@ -71,8 +71,9 @@ reading: a step puts new lists in place of the old ones, and changes none of the
 
 **What it leaves out.** The time is rounded down by less than 2^-64 of itself, to a number that the
 steps can reach, and the answer says to which time it speaks, in `time`. A reaches the end of a
-step, and so is a little later than the first time at which two bodies are within the margin. B gives the
-speed `w` that the leaver keeps, but not the size of the pair that `leaves_sooner` used inside.
+step, and so is a little later than the first time at which two bodies are within the margin. B
+gives the speed `w` that the leaver keeps, but not the size of the pair that `leaves_sooner` used
+inside.
 Two bodies in one place are refused, as in `fate`. Starts of masses that are not exact are refused.
 
 **Measured** on 2026-12-11, with `settled_map.py`: the 64 starts of each family of `map_tree.py` on
