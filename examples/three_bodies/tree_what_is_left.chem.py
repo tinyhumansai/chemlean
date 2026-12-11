@@ -73,9 +73,10 @@ start with a whole box that never leaves would be a first answer there. Nothing 
 
 **What would be enough for a leaf.** `what_staying_rests_on.chem.py` goes on from here. It lists the
 reasons to stay that are known, and shows that no wall of energy and spin holds any start without a
-mirror, at any leaf below. For the leaves where only the far body can leave, what is left is one
-number: at each turn of the far body, the energy of the pair has to be above E by one fixed amount.
-That is enough, and it is needed. For the other leaves no claim about so few numbers is known.
+mirror, at any leaf below. With no hit, what is left is one number for each trip: where the far body
+turns, the energy of the pair that it left has to be above E by one fixed amount. That is enough,
+and it is needed. Where only one body can leave, it is the same pair on each trip. At the other
+leaves the pair may change.
 [`what_staying_needs.csv`](data/what_staying_needs.csv) has the claim for each start, and
 `what_staying_needs.chem.py` has what a start must do to stay at all.
 

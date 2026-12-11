@@ -322,9 +322,11 @@ def at_a_turn_the_pair_keeps_back():
     is at least 2 j^2 / (G M), so the turning has T <= B / (4 R). Both hold beyond the explicit size
     S1 of `fact_what_is_left`. So beyond S1:
 
-    **the third stays within a size if and only if it turns on each trip, and there is one e > 0
-    with the pair's energy above E + e at each of the turns.** To stay: take e = B / (4 S). The
-    other way: at each turn it is within B / e of one of the pair, by the theorem before, and R is
+    **the three stay within a size if and only if the far body turns on each trip beyond S1, and
+    there is one e > 0 with the energy of the pair that it left above E + e at each of the turns.**
+    This is for every start with E < 0 and no two within d. If Hill holds a pair, the far body is
+    the same one on each trip. If not, it may change from trip to trip. If they stay, take
+    e = B / (4 S), with the least B of the three bodies. The other way: at each turn it is within B / e of one of the pair, by the theorem before, and R is
     largest at a turn. The pair has the energy -G m1 m2 / (2 a), so this says that the pair's
     width a stays above G m1 m2 / (2 W) by a fixed amount, at each turn.
     """
@@ -441,7 +443,8 @@ def spin_holds(start):
 def what_is_left_to_show(start):
     """The smallest claim known here that would show that this start stays. E < 0 is needed.
 
-    `numbers` is how many numbers the claim is about, or `None` if it is about the whole motion.
+    `numbers` is how many numbers the claim follows, or `None` if a symmetry decides. That a claim
+    is about one number does not make it easy: what that number does depends on the whole motion.
     """
     if start.energy_sign >= 0:
         raise ChemError("with energy of 0 or above the three never stay together")
@@ -470,8 +473,11 @@ def what_is_left_to_show(start):
         claim = "each of the three pairs keeps its spin above its bound"
         return SimpleNamespace(reason="three spins", numbers=3, claim=claim, kept=kept)
     loose = [k for k in range(3) if k not in held]
-    claim = f"a size that they never pass. The spin of no pair holds {loose} even now"
-    return SimpleNamespace(reason="none", numbers=None, claim=claim, kept=kept)
+    claim = (
+        "at each turn of whichever body is far, the energy of the pair that it left is above E by"
+        f" one fixed amount. No spin holds {loose} even now"
+    )
+    return SimpleNamespace(reason="one energy, of any pair", numbers=1, claim=claim, kept=kept)
 
 
 # --- What was checked. ---

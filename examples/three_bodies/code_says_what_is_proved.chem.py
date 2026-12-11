@@ -86,7 +86,9 @@ _found = _loaded(
         ("for_ever_parting", "# --- 2. One leaves a loose pair. ---"),
     ]
 )
-_parting, _sooner, _fates = (_found[n] for n in ("for_ever_parting", "tree_escapes_sooner", "three_body_fates"))
+_parting, _sooner, _fates = (
+    _found[n] for n in ("for_ever_parting", "tree_escapes_sooner", "three_body_fates")
+)
 
 # --- The stand-in. ---
 
