@@ -16,6 +16,7 @@ stem, and takes the Mach stem to be a normal shock.
 from chemlean import *
 
 _blast_waves = use("blast_waves")
+_constants = use("constants")
 _gases = use("gases")
 _simulation = use("simulation")
 _waves = use("waves")
@@ -578,7 +579,7 @@ def the_temperature_jump_follows_from_the_gas_law():
     """
     one, two = quantity("101325 Pa"), pressure_jump(air, exact(2)) * quantity("101325 Pa")
     volume, moles = quantity("1 m^3"), quantity("40 mol")
-    cold = one * volume / (moles * _gases._R)
+    cold = one * volume / (moles * _constants.gas_constant)
     more = moles * density_jump(air, exact(2))
     hot = cold * pressure_jump(air, exact(2)) / density_jump(air, exact(2))
     return (
