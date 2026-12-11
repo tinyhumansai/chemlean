@@ -450,8 +450,9 @@ def the_ideal_flow_past_a_cylinder_obeys_navier_and_stokes_yet_slips():
 def real_balls_feel_the_drag_that_ideal_ones_do_not():
     """NASA's tunnels measured 0.07 to 0.5 of density x speed squared / 2 x frontal area on balls.
 
-    That is 3.5% to 25% of density x speed squared x area, and the law of d'Alembert says 0 for
-    all of them. Prandtl's reason (1904): friction holds a thin layer of fluid against the surface,
+    That is 3.5% to 25% of density x speed squared x area. The law of d'Alembert says 0, so it is
+    false for those drags. It is also refused for any fluid with friction, even a viscosity of a
+    billionth of a pascal second, for that is the range of the law. Prandtl's reason (1904): friction holds a thin layer of fluid against the surface,
     the layer lets go on the back of a bluff body, and a wake with low pressure is left there. The
     front is pushed as the ideal flow says and the back is not, so the pressures no longer cancel.
     """
@@ -461,6 +462,7 @@ def real_balls_feel_the_drag_that_ideal_ones_do_not():
     tiny = quantity("1e-9 Pa s")
     return (
         _least_ball_drag > exact("0.05")
+        and all(not d_alembert(d, _AIR, speed, size, _sound, _NO_FRICTION) for d in drags)
         and all(not d_alembert.applies(d, _AIR, speed, size, _sound, tiny) for d in drags)
         and all(_refused(d_alembert, d, _AIR, speed, size, _sound, tiny) for d in drags)
         and all(abs(d) > _AIR * speed**2 * size / 10**3 for d in drags)
@@ -473,8 +475,8 @@ def _refused(rule, *case):
     try:
         rule(*case)
     except ChemError:
-        return False
-    return True
+        return True
+    return False
 
 
 _THREE = quantity("3 m^2/s")
