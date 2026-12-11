@@ -70,10 +70,10 @@ def _up(x):
     return -_down(-x)
 
 
-class Iv:
+class _Iv:
     """A closed interval of fractions, rounded outward, that holds a true number."""
 
-    __slots__ = ("lo", "hi")
+    __slots__ = ("hi", "lo")
 
     def __init__(self, lo, hi=None):
         hi = lo if hi is None else hi
@@ -83,12 +83,12 @@ class Iv:
 
     def __add__(self, o):
         o = _iv(o)
-        return Iv(self.lo + o.lo, self.hi + o.hi)
+        return _Iv(self.lo + o.lo, self.hi + o.hi)
 
     __radd__ = __add__
 
     def __neg__(self):
-        return Iv(-self.hi, -self.lo)
+        return _Iv(-self.hi, -self.lo)
 
     def __sub__(self, o):
         return self + -_iv(o)
@@ -99,14 +99,14 @@ class Iv:
     def __mul__(self, o):
         o = _iv(o)
         ends = [self.lo * o.lo, self.lo * o.hi, self.hi * o.lo, self.hi * o.hi]
-        return Iv(min(ends), max(ends))
+        return _Iv(min(ends), max(ends))
 
     __rmul__ = __mul__
 
     def inverse(self):
         if self.lo <= 0 <= self.hi:
             raise ZeroDivisionError("an interval that holds 0 has no inverse")
-        return Iv(1 / self.hi, 1 / self.lo)
+        return _Iv(1 / self.hi, 1 / self.lo)
 
     def __truediv__(self, o):
         return self * _iv(o).inverse()
@@ -116,10 +116,10 @@ class Iv:
 
     def square(self):
         if self.lo >= 0:
-            return Iv(self.lo**2, self.hi**2)
+            return _Iv(self.lo**2, self.hi**2)
         if self.hi <= 0:
-            return Iv(self.hi**2, self.lo**2)
-        return Iv(0, max(self.lo**2, self.hi**2))
+            return _Iv(self.hi**2, self.lo**2)
+        return _Iv(0, max(self.lo**2, self.hi**2))
 
     def root(self):
         lo, hi = max(self.lo, Fraction(0)), self.hi
@@ -128,24 +128,24 @@ class Iv:
         scale = 1 << (2 * FINE)
         low = Fraction(isqrt(lo.numerator * scale // lo.denominator), 1 << FINE)
         high = Fraction(isqrt(-(-hi.numerator * scale // hi.denominator)) + 1, 1 << FINE)
-        return Iv(low, high)
+        return _Iv(low, high)
 
     def hull(self, o):
-        return Iv(min(self.lo, o.lo), max(self.hi, o.hi))
+        return _Iv(min(self.lo, o.lo), max(self.hi, o.hi))
 
     def widen(self, by):
-        return Iv(self.lo - by, self.hi + by)
+        return _Iv(self.lo - by, self.hi + by)
 
     def meet(self, o):
-        return Iv(max(self.lo, o.lo), min(self.hi, o.hi))
+        return _Iv(max(self.lo, o.lo), min(self.hi, o.hi))
 
 
 def _iv(x):
-    return x if isinstance(x, Iv) else Iv(x)
+    return x if isinstance(x, _Iv) else _Iv(x)
 
 
 def _dot(a, b):
-    return sum((x * y for x, y in zip(a, b, strict=True)), Iv(0))
+    return sum((x * y for x, y in zip(a, b, strict=True)), _Iv(0))
 
 
 def _cross_square(a, b):
@@ -157,21 +157,23 @@ def energy(rows):
     """E of an exact start, with G = 1, as an interval."""
     masses = [Fraction(m) for m, _, _ in rows]
     total = sum(masses)
-    moving, pull = Fraction(0), Iv(0)
+    moving, pull = Fraction(0), _Iv(0)
     for i, j in PAIRS:
         both = masses[i] * masses[j]
         way = [Fraction(b) - Fraction(a) for a, b in zip(rows[i][1], rows[j][1], strict=True)]
         pace = [Fraction(b) - Fraction(a) for a, b in zip(rows[i][2], rows[j][2], strict=True)]
         moving += both * sum(x * x for x in pace) / (2 * total)
-        pull = pull + both / Iv(sum(x * x for x in way)).root()
+        pull = pull + both / _Iv(sum(x * x for x in way)).root()
     return moving - pull
 
 
 def _state(bodies, masses, total_energy):
-    """What a row needs at one moment, from the bounds of `now()`, or `None` if the pair is unclear."""
-    places = [[Iv(x.least, x.most) for x in b.place] for b in bodies]
-    speeds = [[Iv(x.least, x.most) for x in b.velocity] for b in bodies]
-    squares = [_dot(*(2 * [[b - a for a, b in zip(places[i], places[j], strict=True)]])) for i, j in PAIRS]
+    """What a row needs at one moment, from the bounds of `now()`. `None` if the pair is unclear."""
+    places = [[_Iv(x.least, x.most) for x in b.place] for b in bodies]
+    speeds = [[_Iv(x.least, x.most) for x in b.velocity] for b in bodies]
+    squares = [
+        _dot(*(2 * [[b - a for a, b in zip(places[i], places[j], strict=True)]])) for i, j in PAIRS
+    ]
     order = sorted(range(3), key=lambda k: squares[k].lo)
     near = order[0]
     if not squares[near].hi < min(squares[k].lo for k in order[1:]):
@@ -216,7 +218,10 @@ def _rates(state, least, span, total_energy, all_masses):
     _, _, mk = state["masses"]
     n = state["n"]
     stored = sum(
-        (all_masses[a] * all_masses[b] / Fraction(d) for (a, b), d in zip(PAIRS, least, strict=True)),
+        (
+            all_masses[a] * all_masses[b] / Fraction(d)
+            for (a, b), d in zip(PAIRS, least, strict=True)
+        ),
         Fraction(0),
     )
     moving = total_energy + stored  # T = E + U, and U is at most this in the step.
@@ -363,7 +368,8 @@ def main():
     )
     for t in turns[:5] + turns[-3:]:
         print(
-            f"  t {float(t['after']):9.3f}  pair {t['pair']}  R/r {float(t['R'].lo / t['r'].hi):6.2f}"
+            f"  t {float(t['after']):9.3f}  pair {t['pair']}"
+            f"  R/r {float(t['R'].lo / t['r'].hi):6.2f}"
             f"  u [{float(t['u'].lo):.4f}, {float(t['u'].hi):.4f}]"
             f"  v [{float(t['v'].lo):.4f}, {float(t['v'].hi):.4f}]"
         )

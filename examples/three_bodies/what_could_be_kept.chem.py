@@ -94,9 +94,11 @@ def changes_that_fill_space_leave_no_mix_that_never_falls():
     D1, D2, D3 are changes of (u, v, R) from one turn to a later one. If they are a basis, w . D = 0
     for the three gives w = 0. So no a u + b v + c R but 0 never falls (candidate 4).
     """
-    with given(*(x >= 0 for x in _a), _a[3] + sum(l * x for l, x in zip(_l, _a[:3], strict=True)) == 0):
+    with given(
+        *(x >= 0 for x in _a), _a[3] + sum(k * x for k, x in zip(_l, _a[:3], strict=True)) == 0
+    ):
         return all(
-            show(x <= 0, using=[l * y >= 0 for l, y in zip(_l, _a[:3], strict=True)]) for x in _a
+            show(x <= 0, using=[k * y >= 0 for k, y in zip(_l, _a[:3], strict=True)]) for x in _a
         )
 
 
@@ -166,7 +168,9 @@ def hierarchical_turns(name, times):
 def leaves(name):
     """Whether `any_start` says, final, that one body of this start leaves (`any_start_longer`)."""
     with (_HERE / "data" / "any_start_longer.csv").open(newline="") as file:
-        return any(row["number"] == name and row["answer"] == "leaves" for row in csv.DictReader(file))
+        return any(
+            row["number"] == name and row["answer"] == "leaves" for row in csv.DictReader(file)
+        )
 
 
 # --- 3. The judges. Each gives a witness, or None. ---
@@ -336,7 +340,10 @@ def _line(name, run):
 def judge_the_candidates():
     names = sorted((p.stem for p in _DATA.glob("*.csv") if p.stem != "starts"), key=_order)
     print("At every turn that the run placed. 1 to 5 are the candidates, `all` is any J at all:")
-    print(f"{'start':>6} {'turns':>5}   " + " ".join(f"{k:>5}" for k in ("1", "2", "3", "4", "5", "all")))
+    print(
+        f"{'start':>6} {'turns':>5}   "
+        + " ".join(f"{k:>5}" for k in ("1", "2", "3", "4", "5", "all"))
+    )
     for name in names:
         print(_line(name, turns(name)))
     print("Only at turns with R >= 8 r, where the third is far from the pair:")
