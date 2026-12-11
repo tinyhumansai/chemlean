@@ -459,17 +459,47 @@ def senseless_cases_are_refused_with_a_reason():
     )
 
 
-# Limits on what the photon is, from the Particle Data Group (2025 update). A limit is not a
-# measurement, so each is written as anything from zero up to it.
-_below = Quantity.bounded(exact(1), (0,) * 7, exact(1))
-photon_mass_limit = quantity("0.5 eV") * exact("1e-18") * _below / _c**2
-photon_charge_limit = exact("0.5e-46") * _below  # in units of e; mixed charge, Altschul 2007
+# Limits on what the photon is, from the Particle Data Group (2025 update), opened at
+# https://pdg.lbl.gov/2025/listings/rpp2025-list-photon.pdf: the mass is below 1e-18 eV (Ryutov
+# 2007, the magnetic field of the solar wind) and the charge below 1e-46 e (Altschul 2007, VLBI
+# and the Aharonov-Bohm effect, for a "mixed" charge; for a "single" charge the limit is 1e-35 e,
+# from the isotropy of the microwave background). A limit is not a measured value. The source
+# gives no uncertainty, so "(0)" says that the number itself is exact, and the true value is
+# anywhere from zero up to it. The `measured` mark stays, as these rest on experiment.
+_PDG = "Particle Data Group 2025, https://pdg.lbl.gov/2025/listings/rpp2025-list-photon.pdf"
+_below = Quantity.bounded(exact("1/2"), (0,) * 7, exact("1/2"))
+photon_mass_limit = measured("1(0)e-18 eV", _PDG) * _below / _c**2
+photon_charge_limit = measured("1(0)e-46", _PDG) * _below  # in units of e
+photon_known_by_limits = _with(photon, mass=photon_mass_limit, charge=photon_charge_limit)
 
 
 @theorem
-def the_photon_is_as_neutral_and_massless_as_measured():
-    """The limits are below 1e-18 eV and 1e-46 e: no sign that the photon leaves the range.
+def the_photon_limits_are_the_published_ones():
+    """The mass is below 1e-18 eV and the charge below 1e-46 e, and each is far from zero.
 
-    A limit is not a zero, so this is no proof that the photon is massless and neutral.
+    The mass limit is below a millionth of a millionth of a millionth of the electron mass.
+    These are the numbers as published, and nothing is derived from them.
     """
-    return photon_mass_limit < quantity("2e-18 eV") / _c**2 and photon_charge_limit < exact("2e-46")
+    return (
+        photon_mass_limit < quantity("1.01e-18 eV") / _c**2
+        and photon_mass_limit.most > quantity("0.99e-18 eV") / _c**2
+        and photon_mass_limit * exact("1e23") < _particles.electron.mass
+        and photon_charge_limit < exact("1.01e-46")
+        and photon_charge_limit.most > exact("0.99e-46")
+    )
+
+
+@theorem
+def a_photon_known_only_by_limits_is_not_shown_to_be_inside_the_range():
+    """A limit is not a zero, so the laws do not apply to a photon known only by its limits.
+
+    The theorem is about particles that are massless, and every experiment says only
+    "below" some mass. The table takes the photon to be exactly massless, as the Standard
+    Model does, and that is an assumption that the limits do not remove.
+    """
+    return (
+        not has_a_covariant_current(photon_known_by_limits)
+        and not charge_needs_helicity_up_to_half.applies(photon_known_by_limits)
+        and not energy_needs_helicity_up_to_one.applies(photon_known_by_limits)
+        and charge_needs_helicity_up_to_half.applies(photon)
+    )
