@@ -88,12 +88,16 @@ def _terms(terms):
     return range(1, terms + 1)
 
 
-@_cache
 def polarizability(terms=2):
     """How easily hydrogen leans in a field, in cubic Bohr radii: the dipole for each unit of it.
 
     It is never too large. Two terms already give the exact value, as more do not change it.
     """
+    return _polarizability(terms)
+
+
+@_cache
+def _polarizability(terms, /):
     size = _terms(terms)
     pull = [_together(m, 1) for m in size]
     shape = _solve([[_cost(m, n) for n in size] for m in size], pull)
@@ -108,7 +112,7 @@ def _times(x, y):
 
 
 @_cache
-def _leaning_together(terms):
+def _leaning_together(terms, /):
     """The best c_mn, in order, for each two powers m and n."""
     both = list(_product(_terms(terms), repeat=2))
     rows = [
@@ -124,7 +128,6 @@ def _leaning_together(terms):
 _WAYS = 6
 
 
-@_cache
 def london_constant(terms=4):
     """The least and the most that C can be for two hydrogen atoms, in hartrees times bohr^6.
 
@@ -137,6 +140,11 @@ def london_constant(terms=4):
     and the ground state does not. So none of it has an atom in its ground state, and the least
     that each atom can do instead is its second level, 3/8 of a hartree higher.
     """
+    return _london_constant(terms)
+
+
+@_cache
+def _london_constant(terms, /):
     both, shape, pull = _leaning_together(terms)
     least = sum(map(_times, shape, pull))
     left = {(1, 1): exact(-1)}
@@ -174,7 +182,7 @@ hartree = 2 * _hydrogen.rydberg_energy
 
 
 @_cache
-def sways(terms):
+def sways(terms, /):
     """Hydrogen as a few charges on springs, which lean as it does in a field of any speed.
 
     Each has an energy and a strength, which is twice the energy times the square of how far z takes
