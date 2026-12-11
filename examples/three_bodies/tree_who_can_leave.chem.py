@@ -387,7 +387,9 @@ def the_triangle_holds_for_the_distances():
 def the_closest_pair_is_the_same_for_ever():
     """If K M > 4 G^2 P^3 at the start, no two of the three distances that are smallest ever tie.
 
-    Take the three distances at any time, in order: m <= mid <= L. Then:
+    E and c are those of the start at every time, by `the_energy_stays_the_same` and
+    `the_spin_stays`, so K is the same. Take the three distances at any time, in order
+    m <= mid <= L. Then:
     - `the_widest_is_more_than_twice_the_narrowest`, with the steps before it, says L > 2 m.
     - The triangle (`the_triangle_holds_for_the_distances`) says L <= m + mid.
     - `the_middle_is_farther_than_the_narrowest` says mid > m.
@@ -546,9 +548,10 @@ def a_pair_with_spin_cannot_bind_below_a_floor():
 def a_circle_reaches_the_floor_and_so_a_pair_binds_as_tightly_as_it_likes():
     """On a circle, E12 = -gamma / (2 r) and c12^2 = mu gamma r: the floor is met at any r.
 
-    For any depth D there is an r with E12 below -D, and its spin goes down with r. So there is no
-    number that E alone puts under the energy of a pair: **energy alone never stops one body from
-    leaving**. The spin of the pair is what says how tight it can be.
+    For any depth D there is an r with E12 below -D, and its spin goes down with r. So no number
+    puts the energy of a pair above a floor, unless its spin is bounded below: **E alone gives no
+    reason that a body cannot leave**. That shows no start where one does leave: the thrown-out
+    starts of `for_ever_after.chem.py` are for E of any size, but that is not used here.
     """
     mu, r, c2, gamma, depth = (unknown(n, above=0) for n in ("mu", "r", "c12^2", "gamma", "D"))
     energy = unknown("E12")
