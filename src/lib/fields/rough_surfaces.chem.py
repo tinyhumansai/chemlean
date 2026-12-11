@@ -8,7 +8,9 @@ to its albedo (Umov): the light that bounces once off a grain keeps its polariza
 wanders between grains first loses it. The Moon, and asteroids, are tested against both.
 """
 
+from fractions import Fraction as _F
 from functools import cache as _cache
+from math import ceil as _ceil
 
 from chemlean import *
 from chemlean.units import middle
@@ -19,19 +21,14 @@ _heat_flow = use("heat_flow")
 
 # ----- Lambert: light out of a hole in a box -----
 
-_HOLE = exact("5/2")  # how wide the hole is, in units of the gaps between photons
+_HOLE = _F(5, 2)  # how wide the hole is, in units of the gaps between photons
 _REACH = 300  # photons that can arrive within this many gaps of travel are counted
-_STAGGER = exact("233/377")  # shifts each row of photons by a golden share, so no row lines up
+_STAGGER = _F(233, 377)  # shifts each row of photons by a golden share, so no row lines up
 
 
 def _in_front(angle):
     """The angle is less than a quarter turn from the normal, so the patch can be seen at all."""
     return abs(angle) < pi / 2
-
-
-def _ceiling(x):
-    """The least whole number not below x."""
-    return -((-x) // 1)
 
 
 def _arriving(slope):
@@ -44,11 +41,11 @@ def _arriving(slope):
     """
     found, row = 0, 0
     while True:
-        height = row + exact("1/2")
+        height = row + _F(1, 2)
         if height**2 * (1 + slope**2) > _REACH**2:
             return found
         shift = (row * _STAGGER) % 1
-        found += _ceiling(_HOLE - slope * height - shift) - _ceiling(-slope * height - shift)
+        found += _ceil(_HOLE - slope * height - shift) - _ceil(-slope * height - shift)
         row += 1
 
 

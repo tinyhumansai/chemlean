@@ -42,7 +42,7 @@ def light_time(stops, indices):
 
 def _small(wavelength, size, *_case):
     """The nearest the light comes to a surface or an edge is over 100 wavelengths."""
-    return 0 < wavelength and size > 100 * wavelength
+    return wavelength > 0 * _m and size > 100 * wavelength
 
 
 @law(when=_small)
@@ -153,7 +153,7 @@ def _add_every_path(wavelength, up, down, over):
 
 def _waves_are_small(wavelength, up, down, over):
     """Light is at least 15 wavelengths from the mirror at both ends, and as far along it."""
-    return wavelength > 0 and min(up, down, over) >= 15 * wavelength
+    return wavelength > 0 * _m and min(up, down, over) >= 15 * wavelength
 
 
 @reduction(
@@ -180,7 +180,6 @@ def one_path_is_enough(wavelength, up, down, over):
 
 
 _air, _glass = exact(1), exact("5/3")  # Glass of index 5/3 is only for exact numbers.
-_flat = [lambda x: (x, quantity("0 m"))]  # A mirror along the x axis, to follow places on it.
 
 
 def _off_a_mirror(x):
@@ -313,10 +312,7 @@ def a_lens_gives_every_ray_the_same_time_to_its_focus():
 
     def by(px, py):
         point = (exact(px) * _m, exact(py) * _m)
-        return (
-            light_time([(wave, point[1]), point, focus], [_air, _glass]) * 0
-            + ((point[0] - wave) + _glass * light_time([point, focus], [_air]) * _c) / _c
-        )
+        return (point[0] - wave) / _c + light_time([point, focus], [_glass])
 
     lens = [
         by(x, y)
