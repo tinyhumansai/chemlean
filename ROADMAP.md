@@ -10,7 +10,8 @@
 - measured numbers, roots, exponentials, and waves, with guaranteed error bounds, to 48 digits or up
   to 3000
 - proofs with steps still missing, and a list of what is left to show
-- proofs for every case, with unknown numbers, such as that three bodies keep their energy
+- proofs for every case, with unknown numbers, such as that three bodies keep their energy, and long proofs whose
+  steps are checked to fit together
 - `src/lib/`: the physical world from particles to the cosmos, as laid out in the
   [map of the world](docs/specs/world.md)
 - equations checked by solving them: Schrodinger, Dirac, Maxwell, Navier-Stokes, and Einstein, with
