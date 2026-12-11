@@ -2180,6 +2180,8 @@ class Shown:
     """What counts down to the goal, and by how much at least."""
     steps: "Steps | None" = None
     links: "tuple[Link, ...]" = ()
+    path: object = None
+    """For "reaches": the steps in which `orbits.py` followed the motion."""
     events: "tuple[Jump, ...]" = ()
     """For `lasts`: the events that the motion may have, between its flights."""
 

@@ -10,10 +10,21 @@ each fact before whatever uses it.
 
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
+from dataclasses import dataclass
 from fractions import Fraction
 from typing import Any
 
-from chemlean.certificates import FORMAT, Atom, _atoms_in, _change, _power, _times
+from chemlean.certificates import (
+    FORMAT,
+    Atom,
+    Tube,
+    _add,
+    _atoms_in,
+    _change,
+    _power,
+    _times,
+    _vanishes,
+)
 from chemlean.errors import ChemError
 from chemlean.prover import (
     ByRoot,
@@ -85,9 +96,12 @@ class _Table:
             if name.square is not None:
                 atom = self._new(Atom("root", of=self.polynomial(name.square)), name)
             else:
+                # The first free name: the display name itself, or one with a number no other has.
                 taken = {one.name for one in self.atoms}
-                again = sum(text.split(" #")[0] == name.text for text in taken)
-                text = f"{name.text} #{again + 1}" if again else name.text
+                text, again = name.text, 1
+                while text in taken:
+                    again += 1
+                    text = f"{name.text} #{again}"
                 atom = self._new(Atom("unknown", text, name.above), name)
             self._names[name.number] = atom
         return self._names[name.number]
@@ -114,6 +128,20 @@ class _Table:
         for key, power in one.below.items():
             total = _times(total, _power(_alone(self.inverse(key.base)), power))
         return total
+
+    def sum(self, one: Unknown) -> Polynomial:
+        """A formula as the sum that it was written as, which has smaller terms than one fraction.
+
+        It falls back on the fraction if the two are not seen to be the same.
+        """
+        total: Polynomial = {}
+        for below, top in one.pieces.items():
+            part = self.polynomial(top)
+            for key, power in below:
+                part = _times(part, _power(_alone(self.inverse(key.base)), power))
+            total = _add(total, part)
+        whole = self.formula(one)
+        return total if _vanishes(self.atoms, _add(total, whole, -1)) else whole
 
     def claim(self, claim: Claim) -> list[Any]:
         """A claim as `json` can write it."""
@@ -593,9 +621,9 @@ def _write_numbers(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
 
 def _motion(table: _Table, shown: Shown) -> tuple[dict[int, Polynomial], dict[str, Any]]:
     """The rates as polynomials in atoms, and as `json` can write them, with what is fixed."""
+    written = table.sum if shown.rule == "reaches" else table.formula
     rates = {
-        table.name(_names[number]): table.formula(rate)
-        for number, rate in (shown.rates or {}).items()
+        table.name(_names[number]): written(rate) for number, rate in (shown.rates or {}).items()
     }
     fixed = sorted(table.name(_names[number]) for number in sorted(shown.fixed))
     return rates, {"rates": [[n, _data(rate)] for n, rate in rates.items()], "fixed": fixed}
@@ -766,10 +794,83 @@ def _write_joined(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
     return {**data, "at_once": shown.at_once, "links": links, "proofs": proofs_of}
 
 
+@dataclass(frozen=True)
+class Stride:
+    """One step of time in which a motion is followed."""
+
+    time: Fraction
+    start: list[Tube]
+    """What holds each atom, if its width were still that of the first moment."""
+    grow: list[int]
+    """How much wider each tube may get during the step."""
+    turned: list[list[int]] | None = None
+    """How to find the errors in these tubes from the end of the step before, if they are new."""
+
+    def tubes(self) -> list[Tube]:
+        """What holds each atom during all of the step."""
+        return [
+            Tube(tube.terms, tube.off + more, tube.one)
+            for tube, more in zip(self.start, self.grow, strict=True)
+        ]
+
+
+@dataclass(frozen=True)
+class Path:
+    """The steps in which a motion was followed, for the atoms that `atoms_to_follow` gives."""
+
+    many: int
+    """How many unknowns start anywhere between two numbers, and how many errors there are."""
+    most: tuple[int, int, int]
+    bits: int
+    steps: list[Stride]
+    when: Tube | None = None
+    """When the equality of the goal comes true in the last step, from 0 to 1."""
+
+
+def atoms_to_follow(
+    shown: Shown, more: Sequence[Unknown] = (), table: _Table | None = None
+) -> tuple[_Table, list[Polynomial]]:
+    """All atoms of a motion that is followed, always in one order, and how fast each changes."""
+    table = table or _Table()
+    rates, _ = _motion(table, shown)
+    for claim in [*shown.given, *shown.start, *shown.goal]:
+        table.formula(claim.of)
+    for formula in more:
+        table.formula(formula)
+    changes: list[Polynomial] = []
+    while len(changes) < len(table.atoms):  # The change of a root needs one over it.
+        changes.append(_rate_of(table, _alone(len(changes)), rates)[0])
+    return table, changes
+
+
+def _write_reaches(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
+    path = shown.path
+    assert isinstance(path, Path)
+    atoms_to_follow(shown, table=table)
+
+    def written(tube: Tube) -> list[Any]:
+        return [[[list(powers), number] for powers, number in tube.terms.items()], tube.off]
+
+    steps = [
+        {
+            "time": str(step.time),
+            "grow": step.grow,
+            "tubes": [written(tube) for tube in step.start],
+            **({} if step.turned is None else {"turned": step.turned}),
+        }
+        for step in path.steps
+    ]
+    size: dict[str, Any] = {"many": path.many, "most": list(path.most), "bits": path.bits}
+    if path.when:
+        size["when"] = written(path.when)
+    return {**_motion(table, shown)[1], **size, "steps": steps}
+
+
 _WRITE: dict[str, Callable[[Book, _Table, Shown], dict[str, Any]]] = {
     "numbers": _write_numbers,
     "lasts": _write_lasts,
     "happens": _write_happens,
     "repeats": _write_repeats,
     "joined": _write_joined,
+    "reaches": _write_reaches,
 }

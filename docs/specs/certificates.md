@@ -80,6 +80,16 @@ number.
 | `happens` | that the count is not below zero, and falls at a fixed rate above zero, until the goal is met |
 | `repeats` | each claim for what the unknowns start at, and for what one step makes of them |
 | `joined` | that each theorem speaks of this motion, and that what it needs is true at that moment |
+| `reaches` | that no motion from the box can leave a tube, step by step, and that the goal is true at the end |
+
+The reason why each is enough is in [proofs for every case](every-case.md), and for the last in
+[following motions](orbits.md).
+
+`reaches` has tubes in place of steps. `many`, `most`, and `bits` say how many places and errors there are, which powers
+are kept, and that all numbers are whole multiples of 1 / 2^`bits`. Each of its `steps` has its `time`, a tube for each
+atom, how much each may `grow`, and how the errors are `turned` from the step before. A tube is a list of terms and a
+width. A term has a power of time, then one for each place and error. `when` is the time in the last step at which an
+equality comes true.
 
 **In proportion to itself.** In `lasts`, the proof of a claim `p > 0` may be
 `{"lasts": [">", p], "share": g, "rest": steps, "value": steps}` instead of a list of steps. Then `rest` has to show
@@ -88,8 +98,6 @@ has to give each atom of `g` a value, from what is true where they are only just
 [what never runs out](every-case.md#what-never-runs-out). Without `value`, `x' = -1` would pass with the share
 `-1 / x`, and `x` reaches 0. The proofs of claims with `>` come in the order in which they were shown, and each may
 take those before it for true at that moment, but not those after it, so that no two lean on each other.
-
-The reason why each is enough is in [proofs for every case](every-case.md).
 
 ## Using another prover
 
@@ -107,7 +115,10 @@ authors.
 - We changed 480,000 of these files at random, in one or two places. It took 102,771 of them. That can be right, as
   a theorem with one more or one less thing given may still follow. So we looked for a case in which such a
   theorem is false, with random numbers, motions in small steps, and repeated steps. There was none. This does not try
-  out theorems that say that something happens in the end.
+  out `happens`.
+- For `reaches`, we changed another 196,000. It took 60,885, of which 6,077 said something else than before. We followed
+  motions from each of those boxes in small steps, and all came to the goal. The same test found false statements among
+  those that were refused.
 - An earlier version was caught in this way. It took `repeats` from a start that has no value, such as the root
   of a number below zero.
 - A review found what these changes did not: a goal that `joined` took over from another theorem was not asked to
@@ -119,7 +130,7 @@ authors.
   that the rate of an energy is 0 is written as `0 == 0`, and all of its work was in the arithmetic. Say it
   with `lasts` instead, and the checker works out the rate itself.
 - Units are not in the file. The prover has checked them.
-- It covers comparisons with an unknown in them, `show`, `lasts`, `happens`, `repeats`, and `joined`, where they are
+- It covers comparisons with an unknown in them, `show`, `lasts`, `happens`, `repeats`, `joined`, and `reaches`, where they are
   used in a theorem. What a theorem does with them in Python is not in the file. Nor are comparisons of numbers, measurements, and
   claims in an `assert`.
 - If what is given can never be true, anything follows. The prover looks for a case, and the checker does not.
