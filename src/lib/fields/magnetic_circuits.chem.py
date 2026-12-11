@@ -464,9 +464,10 @@ def real_ferrite_cores_hold_more_flux_than_the_gapped_ring_law_says_and_fringing
     more). Three have gaps inside the range of the law, at 85, 145 and 80 um, with 17%, 15% and
     13% more. The law holds the last two to 20%, and not to half or twice; the first, with a
     sheet tolerance of 5% on its factor, is too uncertain (17% +-7%) to say. The eight with gaps
-    over 130 um have more than 10% more flux than the law, and multiplying by McLyman's factor
-    leaves under 10% (middle values: 1% to 6%), and no case is more than 5% over-corrected; the two smallest gaps are left with 11% and 6%
-    (+-7%). The sheets give their gaps only as nominal values, taken here as known to 1 um.
+    over 130 um have more than 10% more flux than the law. Multiplying by McLyman's factor leaves
+    them under 10% off (middle values: 1% to 6%), and no case is over-corrected by 5%. The two
+    smallest gaps are left with 11% and 6% (+-7%). The sheets give their gaps only as nominal
+    values, taken here as known to 1 um.
     """
     one, wide = quantity("1 A"), quantity("130 um")
     inside, wide_sets = [], []
