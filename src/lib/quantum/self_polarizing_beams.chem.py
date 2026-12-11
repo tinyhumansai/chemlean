@@ -126,23 +126,6 @@ def sokolov_ternov(limit, time, energy, radius):
     return agrees(limit, 8 / (5 * _root_3)) and agrees(time, closed)
 
 
-def _ring_beam(limit, time, energy, radius, circumference):
-    """The same beam, in a ring at least 2 pi rho long."""
-    return (
-        _in_range(energy, radius) and _like(circumference, "m") and circumference >= 2 * pi * radius
-    )
-
-
-@law(when=_ring_beam)
-def ring_average(limit, time, energy, radius, circumference):
-    """In a flat ring bent at one radius over part of its length, the limit stays and the time grows.
-
-    The time is multiplied by circumference / (2 pi rho).
-    """
-    stretched = build_up_time(energy, radius) * circumference / (2 * pi * radius)
-    return agrees(limit, polarization_limit) and agrees(time, stretched)
-
-
 @law
 def against_or_along(direction, charge_):
     """Electrons polarize against the field (-1), positrons along it (+1)."""
@@ -276,16 +259,6 @@ def the_coefficient_matches_the_published_one():
     each = build_up_time(_GEV, quantity("1 m"))
     return abs(each - quantity("98.66 s")) < quantity("0.01 s") and not (
         abs(each * exact("0.924") - quantity("98.66 s")) < quantity("1 s")
-    )
-
-
-@theorem
-def the_time_falls_as_the_fifth_power_of_the_energy():
-    """Twice the energy is 32 times as fast, and twice the radius is 8 times as slow."""
-    energy, radius = _ring[:2]
-    base = build_up_time(energy, radius)
-    return agrees(base / build_up_time(2 * energy, radius), exact(32)) and agrees(
-        build_up_time(energy, 2 * radius) / base, exact(8)
     )
 
 

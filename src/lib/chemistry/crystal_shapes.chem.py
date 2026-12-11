@@ -446,9 +446,10 @@ def _like_in_size(first, second):
 
 
 def edge_shares(first, second):
-    """How far apart the cell edges of two salts are, as a share of the smaller edge, in each form they share.
+    """How far apart the cell edges of two salts are, in each form they share.
 
-    It is a dictionary from the name of a form to the shares of its edges, in the order of the cell.
+    The result is a dictionary from the name of a form to the shares of its edges, each a share
+    of the smaller edge, in the order of the cell. It is empty if no form is shared.
     """
     for name in (first, second):
         if name not in salts:
@@ -568,12 +569,7 @@ def cells_of_like_salts_differ_by_a_few_percent_in_each_edge():
     The cells come from X-rays, not from the law. The ions of Sr and Pb are 1% apart in
     radius but their cells are 0.8% to 1.8% apart, so cells do not follow radii closely.
     """
-    most = max(
-        max(shares)
-        for form in ("R3c", "Pmcn")
-        for shares in [edge_shares("CaCO3", "PbCO3")[form]]
-        if form in edge_shares("CaCO3", "PbCO3")
-    )
+    most = max(edge_shares("CaCO3", "PbCO3")["Pmcn"])
     least = min(edge_shares("MgCO3", "ZnCO3")["R3c"])
     strontium_lead = edge_shares("SrCO3", "PbCO3")["Pmcn"]
     return (
