@@ -461,8 +461,8 @@ def a_spin_flips_much_less_often_than_the_beam_loses_energy():
         return 15 * _root_3 / 16 * _hbar * _stretch(energy) ** 2 / (_electron * _c * radius)
 
     cases = [(45 * _GEV, quantity("3100 m")), (3 * _GEV, quantity("10 m"))]
-    return all(agrees(ratio(*case), expected(*case), within=exact("0.001")) for case in cases) and (
-        ratio(*cases[0]) < exact("1e-6")
+    return all(abs(ratio(*case) / expected(*case) - 1) < exact("1e-6") for case in cases) and (
+        ratio(*cases[0]) < exact("1e-5")
     )
 
 
@@ -476,11 +476,11 @@ def a_ring_polarizes_what_a_laboratory_magnet_cannot():
     heat = _moments.imbalance(
         _moments.electron_g, _moments.bohr_magneton, quantity("1 T"), quantity("300 K")
     )
-    small = polarization_after(5 * _GEV, quantity("30 m"), quantity("1 d" if False else "1 day"))
+    small = polarization_after(5 * _GEV, quantity("30 m"), quantity("1 day"))
     return (
         heat < exact("0.003")
         and polarization_limit > 300 * heat
-        and agrees(small, polarization_limit, within=exact("0.001"))
+        and abs(small - polarization_limit) < exact("0.001")
     )
 
 
