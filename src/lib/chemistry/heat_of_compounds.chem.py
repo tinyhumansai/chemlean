@@ -13,6 +13,7 @@ to compounds, so a test of them against compounds is not independent.
 """
 
 from chemlean import *
+from chemlean.elements import ELEMENTS
 from chemlean.units import middle
 
 _constants = use("constants")
@@ -37,7 +38,7 @@ _KOPP = {"C": "7.5", "H": "9.6", "B": "11", "Si": "16", "O": "17", "F": "21", "P
 def kopp_atom(symbol):
     """Kopp's own heat capacity for one atom of a solid: C, H, B, Si, O, F, P and S have values,
     and every other atom counts 26 J/mol/K, close to 3R."""
-    if not isinstance(symbol, str) or not symbol.isalpha():
+    if not isinstance(symbol, str) or symbol not in ELEMENTS:
         raise ChemError(f"give the atom as its symbol in text, such as 'Mg': it is {symbol!r}")
     return exact(_KOPP.get(symbol, "26")) * _J
 
@@ -64,7 +65,8 @@ def kopp_sum(atoms):
 
     `atoms` maps a symbol to how many of them the formula has.
     """
-    return sum(kopp_atom(s) * _count(atoms, s) for s in atoms) if _check(atoms) else None
+    _check(atoms)
+    return sum(kopp_atom(s) * n for s, n in atoms.items())
 
 
 def neumann_sum(atoms):
@@ -79,7 +81,7 @@ def neumann_sum(atoms):
     if missing:
         raise ChemError(
             f"no measured heat as a solid at 298 K for {', '.join(missing)}: "
-            f"use kopp_sum, or one of {', '.join(sorted(_ELEMENTS))}"
+            f"use kopp_sum, or only these elements: {', '.join(sorted(_ELEMENTS))}"
         )
     return sum(_ELEMENTS[s] * n for s, n in atoms.items())
 
@@ -88,15 +90,13 @@ def _check(atoms):
     if (
         not isinstance(atoms, dict)
         or not atoms
-        or any(not isinstance(s, str) for s in atoms)
+        or any(not isinstance(s, str) or s not in ELEMENTS for s in atoms)
         or any(type(n) is not int or n < 1 for n in atoms.values())
     ):
-        raise ChemError("give the atoms as symbols with whole numbers above zero: {'Na': 1}")
-    return True
-
-
-def _count(atoms, symbol):
-    return atoms[symbol]
+        raise ChemError(
+            "give the atoms as symbols with whole numbers above zero: {'Na': 1}, "
+            f"not {atoms!r}"
+        )
 
 
 def _warm(heat, parts, temperature, debye_temperature):
