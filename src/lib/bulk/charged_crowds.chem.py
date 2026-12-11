@@ -138,7 +138,7 @@ def langmuir_wave(reach):
     from the time between them, and the damping from how much the slope there fell. The first
     zeros are skipped because solutions that die faster still show in them. It is an estimate
     with no bound: at reach 1/2 it gives 1.41562 and 0.15332, against 1.41566 and 0.15336 of
-    the dispersion relation, and twice the step moves them by under 3e-4 and 4e-4. It refuses a
+    the dispersion relation, and twice and four times the step move each by under 1e-4. It refuses a
     reach above 1/2, where it was not compared with anything, and a ripple with no five zeros in
     40 time units.
     """
@@ -425,7 +425,7 @@ def a_wave_of_half_a_debye_length_loses_15_percent_of_its_size_per_radian_as_lan
     wavenumber of 1/2 over the Debye length (a contour dynamics paper, arXiv 2102.00866, which
     takes it from the linear theory: it is worked out and not measured). The equation here
     (`langmuir_wave`), which does not use that root, gives 1.41562 and 0.15332: within 5e-4 and
-    1e-3. Twice the step moves them by under 3e-4 and 4e-4.
+    1e-3. Twice and four times the step move each by under 1e-4.
 
     The cold plasma has no damping, and Bohm and Gross' formula is 6.6% low in the frequency
     there and out of range: neither says that the wave falls to 1/e in 6.5 time units with no collisions. At
