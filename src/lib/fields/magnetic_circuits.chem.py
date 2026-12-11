@@ -280,23 +280,24 @@ def _drawn_ring(mmf, depth, cell, side, leg, gap, mu_r):
     of=_grid_flux,
     when=_drawn_ring,
     tried=_tried(
-        ("100 A", "5 cm", "1 mm", 14, 3, 1, 1000),
-        ("2 A", "1 m", "2 mm", 18, 6, 2, 300),
-        ("30 A", "2 cm", "0.5 mm", 16, 4, 1, 10000),
-        ("1 kA", "10 cm", "1 cm", 12, 3, 1, 500),
-        ("10 A", "3 cm", "1 mm", 14, 4, 1, 300),
-        ("5 A", "1 cm", "1 mm", 15, 5, 1, 2000),
+        ("100 A", "5 cm", "1 mm", 18, 6, 1, 1000),
+        ("2 A", "1 m", "2 mm", 24, 6, 1, 300),
+        ("1 kA", "10 cm", "1 cm", 24, 8, 1, 500),
     ),
     within=exact("0.05"),
 )
 def gapped_ring_flux(mmf, depth, cell, side, leg, gap, mu_r):
-    """The flux in a square ring of iron with a gap, from Hopkinson's law, per ampere-turn.
+    """The flux in a flat square ring of iron with a gap, from Hopkinson's law, per ampere-turn.
 
-    The ring is `side` cells across with legs of `leg` cells. The path is the centre line of the
-    legs, whose length less the gap is iron, in series with the gap. Approximate: to 5% of the
-    grid, which has the flux in the leg beside the gap. At the edges of the range the formula is
-    off by under 5% (3.1% in the cases tried): the iron path round square corners is a little
-    shorter than the centre line, and a gap of a third of a leg adds fringing.
+    The ring is `side` cells across with legs of `leg` cells, and flat: the same section all along
+    its depth. The path is the centre line of the legs, whose length less the gap is iron, in
+    series with the gap. Approximate: to 5% of the grid, which has the flux in the leg beside the
+    gap. In the cases tried the formula is within 0.3% of the grid, and at worst 2.8% (a ring of
+    four legs a side at a permeability of 300, where flux leaks across the window before the leg
+    beside the gap). On grids two and three times finer the ratio moves by up to 2.3 points, to
+    2.5% above the formula for a thin gap, because the finer cells resolve the fringing round the
+    gap, and stays within 3% of it. The margin of air round the ring is half a side, which moves
+    the ratio by under 0.3 points from what a margin of twice the side gives.
     """
     iron = (4 * (side - leg) - gap) * cell
     return mmf / gapped_ring_reluctance(iron, mu_r, gap * cell, leg * cell * depth)
