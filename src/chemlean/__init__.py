@@ -104,6 +104,7 @@ __all__ = [
     "given",
     "happens",
     "ion",
+    "joined",
     "lasts",
     "law",
     "log",

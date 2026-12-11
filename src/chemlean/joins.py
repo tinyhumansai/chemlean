@@ -22,9 +22,9 @@ from chemlean.prover import (
     Unknown,
     Usable,
     _about_motion,
+    _all_that_fit,
     _as_claims,
     _check_formulas,
-    _first_that_fits,
     _fitted,
     _has_a_case,
     _is_defined,
@@ -105,8 +105,9 @@ def joined(
     is left over. `using` holds claims that help, and `example` names one state in which all that is
     assumed is true.
 
-    **Why that is enough.** Each theorem is about every motion that obeys its rates and meets what it
-    assumes. From any moment on, this motion is one of those, so what the theorem says is true of it.
+    **Why that is enough.** Each theorem is about every motion that obeys its rates and meets what
+    it assumes. From any moment on, this motion is one of those, so what the theorem says is true
+    of it.
 
     As with `happens`, the motion may end before the moment comes. The evidence says what it waits
     for.
@@ -209,7 +210,7 @@ def _follow(told: _Told, placed: Placed) -> list[Claim]:
             f"theorem '{placed.of.name}' keeps nothing to build on; "
             "state what it shows with `show`, `lasts`, or `happens`"
         )
-    _first_that_fits(placed, [lambda shown=shown: one(shown) for shown in about])
+    _all_that_fit(placed, about, one)
     return waited
 
 
@@ -247,7 +248,9 @@ def _about_this_motion(
                 followed.append(value)
                 here = value.change(told.rates)
                 there = _replaced(rates[number], placed.by) if number in rates else here * 0
-                _need(_same(here, there, name), _why_the_rate(name, number in rates), told.helpers)
+                if not _is_one_formula(here, there):
+                    why = _why_the_rate(name, number in rates)
+                    _need(_same(here, there, name), why, told.helpers)
     for claim in shown.given:
         told.need(claim, placed, "it was given")
     for claim in shown.throughout:
@@ -263,6 +266,18 @@ def _about_this_motion(
 
 def _in_place_of(name: _Name, placed: Placed) -> Unknown:
     return placed.by.get(name.number, _itself(name))
+
+
+def _is_one_formula(here: Unknown, there: Unknown) -> bool:
+    """Whether both are written in the same way, so that they are the same wherever they mean it.
+
+    That needs no proof that they have a value. The theorem showed that where it used its rate.
+    """
+    return (
+        here.dimension == there.dimension
+        and dict(here.below) == dict(there.below)
+        and dict(here.top) == dict(there.top)
+    )
 
 
 def _same(here: Unknown, there: Unknown, name: _Name) -> Claim:

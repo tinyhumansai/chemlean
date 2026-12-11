@@ -1539,8 +1539,8 @@ class Shown:
     Without `rates` it is about numbers: whatever they are, if `given` is true of them, so is
     `always`. With `rates` it is about every motion that obeys them, in which the unknowns in
     `fixed` never change, and `given` and `throughout` are true at each moment. If `start` is true
-    at some moment, then `always` is true from then on. If there is a `goal`, there is first a moment
-    at which all of `goal` is true, and `always` is true from that one on.
+    at some moment, then `always` is true from then on. If there is a `goal`, there is first a
+    moment at which all of `goal` is true, and `always` is true from that one on.
     """
 
     given: tuple[Claim, ...]
@@ -1608,16 +1608,18 @@ def _used(what: "Usable | Placed", caller: CodeType) -> list[Claim]:
     numbers = [one for one in about if one.rates is None]
     if not numbers:
         raise ChemError(f"theorem '{placed.of.name}' is about a motion, so use it in `joined`")
-    return _first_that_fits(placed, [lambda one=one: _fitted(placed, one) for one in numbers])
+    return _all_that_fit(placed, numbers, lambda shown: _fitted(placed, shown))
 
 
-def _first_that_fits(placed: Placed, tries: Sequence[Callable[[], list[Claim]]]) -> list[Claim]:
+def _all_that_fit(
+    placed: Placed, about: Iterable[Shown], fit: Callable[[Shown], list[Claim]]
+) -> list[Claim]:
     """All that the fitting ones say. A theorem can show steps that it needed for itself alone."""
     found: list[Claim] = []
     why: ChemError | None = None
-    for one in tries:
+    for shown in about:
         try:
-            found += one()
+            found += fit(shown)
         except ChemError as error:
             why = why or error
     if not found and why is not None:
