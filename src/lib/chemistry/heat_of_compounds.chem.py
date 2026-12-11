@@ -477,9 +477,9 @@ def debye_says_why_magnesia_and_sapphire_fall_short_of_3r_per_atom():
 def debye_curve_lies_below_the_measured_heat_by_3_to_15_percent_for_four_solids():
     """Debye's curve times the atoms is below the measured heat by 3.5% to 14.5%, for four solids.
 
-    The largest is MgO, where one Debye temperature fits the whole curve less well. Part of the gap
-    is that Debye's curve is the heat at constant volume and the table gives it at constant
-    pressure, which is a few percent more for these solids; its size was not measured here.
+    The largest is MgO, where one Debye temperature fits the whole curve less well. Debye's curve
+    is the heat at constant volume and the table gives it at constant pressure, which is higher;
+    how much of the gap that explains was not checked here.
     """
     result = True
     for name in ("NaCl", "CaF2", "Al2O3", "MgO"):
