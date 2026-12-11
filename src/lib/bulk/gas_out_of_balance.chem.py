@@ -799,6 +799,16 @@ def nitrogen_and_crushed_argon_are_outside_the_range_and_crushed_argon_misses_tw
 
 
 @theorem
+def hard_ball_viscosity_is_five_pi_over_32_times_density_speed_and_free_path():
+    """Chapman and Enskog's first step, 5 pi / 32 times density, mean speed and mean free path."""
+    m, t, d = room_argon.molecule_mass, quantity("300 K"), quantity("3.6e-10 m")
+    n = quantity("1e25 m^-3")
+    speed = sqrt(8 * _constants.boltzmann * t / (pi * m))
+    free_path = 1 / (sqrt(2) * pi * d**2 * n)
+    return agrees(hard_sphere_viscosity(m, t, d), 5 * pi / 32 * n * m * speed * free_path)
+
+
+@theorem
 def hard_balls_miss_how_fast_argons_viscosity_grows_with_heat():
     """Balls that fit argon at 300 K give 26.3 uPa s at 400 K. It is given as 28.7 +- 0.43."""
     d = effective_diameter(room_argon)
