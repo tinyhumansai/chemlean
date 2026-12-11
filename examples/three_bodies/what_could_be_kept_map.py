@@ -8,12 +8,14 @@ turn of the far body that it can place. A row has bounds, as exact fractions, on
 - `u`: (E of the pair - E) / W, with W = -E. Leaf B asks for u >= e > 0 at every turn.
 - `v`: s^2 / s*^2 - 1, with s the spin of the pair and s*^2 = n (G m1 m2)^2 / (2 W). Reason 7 of
   `what_staying_rests_on` asks for v > 0 for ever.
-- `R`: how far the far body is from the middle of the pair, and `r`, how far apart the pair is.
+- `R`: how far the far body is from the middle of the pair, at the turn of the window where R is
+  greatest, and `r`, how far apart the pair is at any time of the window.
 
 **What a turn is here, and why its numbers hold.** Call the two nearest bodies the pair, and the
 third the far body, if the bounds say which two are nearest. R R' = (R-vector) . (its rate). A turn
 lies between the end of a step where R R' > 0 surely, and the end of a later one where R R' < 0
-surely, with the same pair all the way. There is at least one turn there (R R' is continuous).
+surely, with the same pair at the end of every step between (the window). There is at least one turn
+there, as R R' is continuous, and the moment where R is greatest in the window is one.
 Between the two ends u and v move by at most what their rates allow:
 
 - |d E_pair / dt| <= n |v12| G m3 (1 / r13^2 + 1 / r23^2), as only the third body changes the pair's
@@ -23,8 +25,11 @@ Between the two ends u and v move by at most what their rates allow:
   every moment of the step, so the pulls are bounded; the energy of motion about the centre is
   T = E + U <= E + sum of G mi mj / (least rij), and n |v12|^2 / 2 <= T; and r12 grows by at most
   |v12| times the length of the step.
+- R at that greatest moment is at least R at both ends. It is at most R at the end of a step plus
+  |R'| times its length, with mu |R'|^2 / 2 <= T for mu = m3 (m1 + m2) / M.
 
-So the bounds in a row hold for **every** turn in its window. Floats are used only to print.
+So the bounds on u and v in a row hold for **every** turn in its window, and those on R and r for
+the turn where R is greatest. Floats are used only to print.
 
 Run it from the root of the repository (each start alone, as it can take long):
 
