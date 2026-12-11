@@ -56,6 +56,12 @@ def _turned(one, other):
     return [a * y - b * x, a * z - c * x, b * z - c * y]
 
 
+def _short_of(one, other, sizes=None):
+    """Factors that make |a| |b| - a.b, which is |(|b| a - |a| b)|^2 over 2 |a| |b|."""
+    a, b = sizes or (_size(one), _size(other))
+    return [(1 / (2 * a * b), (b * x - a * y) ** 2) for x, y in zip(one, other, strict=True)]
+
+
 def _adds_up(formula, *parts):
     """The formula is the sum of these products, and no factor of them is below zero.
 
@@ -284,16 +290,10 @@ def the_pull_on_the_leaver_is_bounded():
         rates = _leaving_motion()
         speed = change(_far, rates)
         push, parts = _strength * _all / _pair, []
-        for mass, other, way, apart in zip(
-            (_m1, _m2), (_m2, _m1), _to_each, _from_each, strict=True
-        ):
-            along = _dot(_d, way)
-            hints = [other * a for a in _turned(_d, _s)]
-            show(_far * apart - along >= 0, using=[*hints, (_far * apart) ** 2 >= along**2])
-            parts += [
-                (push * mass / (_far * apart**3), _far * apart - along),
-                (push * mass / (_nearer**2 * apart**2), apart - _nearer, apart + _nearer),
-            ]
+        for mass, way, apart in zip((_m1, _m2), _to_each, _from_each, strict=True):
+            pull = push * mass / (_far * apart**3)
+            parts += [(pull, *some) for some in _short_of(_d, way, (_far, apart))]
+            parts.append((push * mass / (_nearer**2 * apart**2), apart - _nearer, apart + _nearer))
         across = [(1 / _far**3, a**2) for a in _turned(_d, _dv)]
         gap = _slowing(change(speed, rates), _nearer, _strength * _all)
         return _adds_up(gap, *across, *parts)
@@ -320,18 +320,15 @@ def the_pair_is_bound_by_at_least_this():
 @theorem
 def the_leaver_stays_away_from_both():
     """R is at most r and the distance from either of the pair, so at most r + e."""
-    done = True
-    with given(_far > 0, _near > 0, *(d > 0 for d in _from_each)):
-        size = _size(_s)
+    done, size = True, _size(_s)
+    with given(size > 0, *(d > 0 for d in _from_each)):
         for other, way, apart, sign in zip(
-            (_m2, _m1), _to_each, _from_each, (-1, 1), strict=True
+            (_m2, _m1), _to_each, _from_each, (1, -1), strict=True
         ):
-            along = sign * _dot(way, _s)
-            squares = [*_turned(_d, _s), (apart * size) ** 2 >= along**2]
-            show(apart * size - along >= 0, using=squares)
+            along = [sign * x for x in _s]
             done = done and _adds_up(
                 (apart + _near) ** 2 - _far**2,
-                (2 * other, apart * size - along),
+                *((2 * other, *some) for some in _short_of(way, along, (apart, size))),
                 (2 * (_pair - other), apart, size),
                 (_pair - other, _pair + other, size**2),
             )

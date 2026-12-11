@@ -665,7 +665,7 @@ def the_gap_of_the_tides_is_enough():
             "of a / |a|^5. So |x| <= longest + arrow_gap and |b| <= lost.root(). The matrix "
             "x_i b_j for i <= j, mirrored, is covered by the rest of `gap`. It can be 1.2 times "
             "|x| |b| in a plane. Either find the room for it, or multiply lost.root() in "
-            "`over_gap` by a bound on the root of 2 in the program, and then the theorems here show it"
+            "`over_gap` by a bound on the root of 2 in the program, which the theorems here cover"
         )
     )
 
