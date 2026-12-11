@@ -101,7 +101,9 @@ _rests = use("what_staying_rests_on")
 _left = use("fact_what_is_left")
 _mirrors = use("tree_mirrors")
 _shapes = use("tree_shapes_that_stay")
-_all_shapes = SimpleNamespace(**check_once(_HERE / "tree_shapes_that_stay.chem.py").names)  # With its private names.
+_all_shapes = SimpleNamespace(
+    **check_once(_HERE / "tree_shapes_that_stay.chem.py").names
+)  # With its private names.
 use("the_tree")  # Checked once by `what_staying_rests_on` too, and kept.
 _tree = SimpleNamespace(**check_once(_HERE / "the_tree.chem.py").names)
 
@@ -191,8 +193,10 @@ def the_margin_of_a_size_bound():
     """
     most, far = unknown("S", "m", above=0), unknown("R", "m", above=0)
     big = unknown("B", _pull_unit, above=0)
-    with given(far <= most, example=[far == quantity("1 m"), most == quantity("2 m"),
-                                     big == quantity("1 kg m^3 s^-2")]):
+    with given(
+        far <= most,
+        example=[far == quantity("1 m"), most == quantity("2 m"), big == quantity("1 kg m^3 s^-2")],
+    ):
         return (
             _rests.at_a_turn_the_pair_keeps_back()
             and show(big / (4 * far) >= big / (4 * most))
@@ -445,7 +449,10 @@ def a_pair_over_its_bound_keeps_this_far_apart():
                 2 * n * k * r * _lost >= (1 + share) * (n * k**2 / 2),
                 using=[2 * n * k * r * _lost >= spin2 * _lost],
             )
-            and show(r >= (1 + share) * k / (4 * _lost), using=[n * (4 * _lost * r - (1 + share) * k) * k >= 0 * n * k * _lost * r])
+            and show(
+                r >= (1 + share) * k / (4 * _lost),
+                using=[n * (4 * _lost * r - (1 + share) * k) * k >= 0 * n * k * _lost * r],
+            )
             and show((1 + share) * k / (4 * _lost) > 0 * r)
         )
 
@@ -590,7 +597,9 @@ LEAVES = (
     Leaf("J1 C2b", "E_pair < 0 beyond S1", "P", "beyond_s1_the_pair_has_energy_below_0"),
     Leaf("J1 C2c", "r >= s^2 / (2 n k)", "P", "a_pair_with_spin_does_not_hit"),
     Leaf("J1 C3", "no hit between two turns", "O", "leaf_b2_no_hit_between_the_turns"),
-    Leaf("J2 A", "sign of E_pair - E at x0, run", "P", "the_energy_margin_is_decided_for_each_start"),
+    Leaf(
+        "J2 A", "sign of E_pair - E at x0, run", "P", "the_energy_margin_is_decided_for_each_start"
+    ),
     Leaf("J2 C1", "the margin is the definition of j", "P", "leaf_c_gives_the_margin_for_a_number"),
     Leaf(
         "J2 C1d",
@@ -600,9 +609,18 @@ LEAVES = (
     ),
     Leaf("J2 C2", "no two near at a turn: NOHIT", "O", "leaf_c2_for_an_energy_margin"),
     Leaf("J2 C3", "no hit between two turns", "O", "leaf_b2_no_hit_between_the_turns"),
-    Leaf("J3 A", "spin_holds for each pair, run", "P", "the_spins_are_over_their_bounds_at_the_start"),
-    Leaf("J3 C1", "far body within S; explicit margin", "P", "a_pair_over_its_bound_holds_the_third"),
-    Leaf("J3 C2", "pair >= (1 + share) k / (4 W) apart", "P", "a_pair_over_its_bound_keeps_this_far_apart"),
+    Leaf(
+        "J3 A", "spin_holds for each pair, run", "P", "the_spins_are_over_their_bounds_at_the_start"
+    ),
+    Leaf(
+        "J3 C1", "far body within S; explicit margin", "P", "a_pair_over_its_bound_holds_the_third"
+    ),
+    Leaf(
+        "J3 C2",
+        "pair >= (1 + share) k / (4 W) apart",
+        "P",
+        "a_pair_over_its_bound_keeps_this_far_apart",
+    ),
     Leaf("J3 C3", "no hit between two turns", "O", "leaf_b2_no_hit_between_the_turns"),
     Leaf("F1 A", "held_by_a_mirror, run", "P", "a_named_mirror_start_is_in_its_family"),
     Leaf(
@@ -612,8 +630,18 @@ LEAVES = (
         "a_mirror_below_its_floor_has_the_margin_of_a_quarter_of_its_room",
     ),
     Leaf("F1 C2", "no hit at all times, B2 too", "P", "a_mirror_with_spin_never_hits"),
-    Leaf("F2 A", "the start is inside the curve", "E", "the_window_theorems_exist_and_the_lower_bound_is_the_mirrors"),
-    Leaf("F2 C", "bounds at all times (named), no hit (P)", "E", "the_window_theorems_exist_and_the_lower_bound_is_the_mirrors"),
+    Leaf(
+        "F2 A",
+        "the start is inside the curve",
+        "E",
+        "the_window_theorems_exist_and_the_lower_bound_is_the_mirrors",
+    ),
+    Leaf(
+        "F2 C",
+        "bounds at all times (named), no hit (P)",
+        "E",
+        "the_window_theorems_exist_and_the_lower_bound_is_the_mirrors",
+    ),
     Leaf("F3 A", "what_happens, run", "P", "named_shapes_get_their_answer"),
     Leaf("F3 C1", "margin of the size bound", "P", "a_shape_has_the_margin_of_its_size_bound"),
     Leaf("F3 C2", "size above 0 at all times", "P", "a_shape_never_hits"),
@@ -669,7 +697,9 @@ def energy_margin_sign(start):
     near = min(range(3), key=lambda p: apart(pairs[p]))
     i, j = pairs[near]
     share = start.masses[i] * start.masses[j] / (start.masses[i] + start.masses[j])
-    passing = sum((a - b) ** 2 for a, b in zip(start.velocities[i], start.velocities[j], strict=True))
+    passing = sum(
+        (a - b) ** 2 for a, b in zip(start.velocities[i], start.velocities[j], strict=True)
+    )
     first = share * passing / 2 - moving
     others = {frozenset({q}): 1 for q in range(3) if q != near}
     return _tree._sign({_tree._ONE: first} | others, roots)
@@ -809,6 +839,35 @@ def table():
     return "\n".join(lines)
 
 
+# Prints:
+#
+#     J1 A    P  e = j(x0): the sign of j(x0)
+#     J1 C1   P  E_pair >= E + e from j
+#     J1 C1b  P  T of the far body <= B / (4 R)
+#     J1 C1c  P  R <= S gives the margin B / (4 S)
+#     J1 C2a  P  far body 15 R / 16 from each
+#     J1 C2b  P  E_pair < 0 beyond S1
+#     J1 C2c  P  r >= s^2 / (2 n k)
+#     J1 C3   O  no hit between two turns
+#     J2 A    P  sign of E_pair - E at x0, run
+#     J2 C1   P  the margin is the definition of j
+#     J2 C1d  P  any of the three far: least B margin
+#     J2 C2   O  no two near at a turn: NOHIT
+#     J2 C3   O  no hit between two turns
+#     J3 A    P  spin_holds for each pair, run
+#     J3 C1   P  far body within S; explicit margin
+#     J3 C2   P  pair >= (1 + share) k / (4 W) apart
+#     J3 C3   O  no hit between two turns
+#     F1 A    P  held_by_a_mirror, run
+#     F1 C1   P  margin = room / 4
+#     F1 C2   P  no hit at all times, B2 too
+#     F2 A    E  the start is inside the curve
+#     F2 C    E  bounds at all times (named), no hit (P)
+#     F3 A    P  what_happens, run
+#     F3 C1   P  margin of the size bound
+#     F3 C2   P  size above 0 at all times
+#     25 rows: 19 proved, 2 named in another program, 4 open, in 2 claims
+#     A for J2 at x0, of 195 starts: 195 above 0, 0 at 0, 0 below 0
 @main
 def show_the_leaves():
     """Each leaf of A and C, and A run on the 195 starts."""
