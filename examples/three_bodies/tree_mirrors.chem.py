@@ -5,7 +5,8 @@ bodies of the same mass m mirror each other, and the third, of mass M, is on the
 two kinds of mirror, and `the_mirror_stays` of `for_ever_after.chem.py` says that either is kept:
 
 - *A half turn about an axis.* The second body is the first one turned by half a turn about the z
-  axis, and the third is on that axis. Let u be the place of the first body in the xy plane, L = u x u'
+  axis, and the third is on that axis. Let u be the place of the first body in the xy plane, L = u
+  x u'
   the spin of that, r the distance within the pair, h the height of the third above the pair, and
   d = sqrt(r^2 / 4 + h^2) the distance from the third to each of the pair.
 - *A reflection in a plane.* The second body is the first one reflected, and the third is in the
@@ -17,37 +18,44 @@ Both have the same three laws, which are shown from the gravity of the library:
     h'' = -G (2 m + M) h / d^3     r'' = 16 L^2 / r^3 - 2 G m / r^2 - G M r / d^3     L' = 0
 
 (w for h, with the same law, in the plane). The energy is E = m |u'|^2 + mu h'^2 / 2 - G m^2 / r
-- 2 G m M / d, with mu = 2 m M / (2 m + M). The spin of the pair is c = 2 m L. These are the words of
+- 2 G m M / d, with mu = 2 m M / (2 m + M). The spin of the pair is c = 2 m L. These are the words
+  of
 `for_ever_after`, where the least energy of the pair is -G^2 m^5 / (4 c^2), and
 here e = -G^2 m^3 / (16 L^2) is the same number. Call it the floor.
 
 ```text
 P. Is the mirror a plane, or a half turn with L = 0?      (the pair is head on, r'' < 0)
    yes: E >= 0                                  they part, or they never stay: Q1, Q2   settled
-        E < 0:                                  the two collide in finite time           settled here
+        E < 0:                                  the two collide in finite time           settled
+        here
    no: a half turn with L != 0
 S. Is E below the floor e?                      exact, both answers
-   yes: the third cannot get away; the pair stays between two sizes                      settled here
+   yes: the third cannot get away; the pair stays between two sizes                      settled
+   here
    no
    Is E at least 0?                             yes: Q1, Q2                              settled
    no: e <= E < 0
    Is E exactly e?                              yes: the third has no energy to spare    OPEN
    no: e < E < 0, the window
 W. Is the test (a) true at the start, or at some time later?   (a yes is found by a run)
-   yes: the third gets away, and the pair stays apart for ever                           settled here
+   yes: the third gets away, and the pair stays apart for ever                           settled
+   here
    no
    Is the test (b) true for a height H, at the start of a swing?   exact, both answers
-   yes: that swing turns back before H                                                   settled here
+   yes: that swing turns back before H                                                   settled
+   here
    no: nothing is said
    Does the third turn back at every swing? yes: stays together; no: gets away, or
         swings out farther and farther, and comes back each time                         OPEN
 M. If M is exactly 0 (Sitnikov's problem): the pair is Kepler's, and the third is a test body.
-   Is the pair circular?                        yes: one question, E3 >= 0, settles all  settled here
+   Is the pair circular?                        yes: one question, E3 >= 0, settles all  settled
+   here
    no: an ellipse, with r between f and R: (a) with f, (b) with R, and a gap             OPEN
 ```
 
 **The two tests.** Let a = G (2 m + M), and let f and R be a lower and an upper bound of r that
-hold for ever, which `the_pair_stays_between_these` gives for E < 0, with f = 4 m L^2 / (G m (m + 4 M))
+hold for ever, which `the_pair_stays_between_these` gives for E < 0, with f = 4 m L^2 / (G m (m + 4
+M))
 and R = G m (m + 4 M) / -E. A swing starts at a height h with a speed v > 0 upward.
 
 - (a) v^2 / 2 >= a / sqrt(f^2 / 4 + h^2). The pull on the third is at most that of a ring of
@@ -56,9 +64,11 @@ and R = G m (m + 4 M) / -E. A swing starts at a height h with a speed v > 0 upwa
   ring of width R, so the third cannot get to H with a speed above 0: it turns back below H.
 
 **Which answers a run finds.** If the third gets away with a speed to spare at the end, then (a) is
-true some day, as the energy of the ring never falls while the third goes up. So "does the third ever
+true some day, as the energy of the ring never falls while the third goes up. So "does the third
+ever
 pass a height with more than the speed it needs" is (a) at some time, and a yes is found by a run.
-(b) has two answers, but its yes is about one swing. A run that shows a turn at every swing so far is
+(b) has two answers, but its yes is about one swing. A run that shows a turn at every swing so far
+is
 a "no so far" to the question "does it get away". (b) cannot say that every swing turns back,
 because the sizes f and R are far apart: `no_ring_test_covers_every_swing` shows the best that this
 kind of test can give, and that it is never enough.
@@ -137,7 +147,8 @@ def the_half_turn_start_obeys_the_reduced_laws():
     """With r = |2 u| and d = |third - first|, the pulls are as in the head of this program.
 
     The first body is at u = (ux, uy, 0), the second at -u, the third at (0, 0, h). The pull on the
-    first is -k u in the plane, with k = 2 G m / r^3 + G M / d^3, and the third has no pull sideways.
+    first is -k u in the plane, with k = 2 G m / r^3 + G M / d^3, and the third has no pull
+    sideways.
     The third rises over the middle of the pair as h'' = -G (2 m + M) h / d^3. By the translation
     of the whole, only differences of height count, so the middle of the pair may be at any height.
     """
@@ -164,11 +175,13 @@ def the_half_turn_start_obeys_the_reduced_laws():
 
 @theorem
 def the_plane_mirror_obeys_the_same_laws():
-    """The first body is at (ux, 0, 0), the second at (-ux, 0, 0), the third at (0, y, z) in the plane.
+    """The first body is at (ux, 0, 0), the second at (-ux, 0, 0), the third at (0, y, z) in the
+    plane.
 
     The pair is pulled by -k ux along the line, with the same k, where d is the distance from the
     third. The third, seen from the middle of the pair, has the pull -G (2 m + M) (y, z) / d^3,
-    which is the law of h with (y, z) for h. And the pair has no spin, since both of them are on a line.
+    which is the law of h with (y, z) for h. And the pair has no spin, since both of them are on a
+    line.
     """
     zero = 0 * _ux
     y, z = unknown("y", "m"), unknown("z", "m")
@@ -196,7 +209,8 @@ def the_plane_mirror_obeys_the_same_laws():
 def the_pair_distance_obeys_this_law():
     """r'' = 16 L^2 / r^3 - 2 G m / r^2 - G M r / d^3, for the pull -k u of the two theorems above.
 
-    `d` is any distance above 0 here: it is the third's distance to each of the pair, in either mirror.
+    `d` is any distance above 0 here: it is the third's distance to each of the pair, in either
+    mirror.
     For the plane, uy = vy = 0, so that L = 0.
     """
     r = sqrt(4 * (_ux**2 + _uy**2))
@@ -226,7 +240,8 @@ def the_spin_of_the_pair_stays_the_same():
 def the_energy_of_a_half_turn_start():
     """E = m |u'|^2 + mu h'^2 / 2 - G m^2 / r - 2 G m M / d, from the sum over pairs.
 
-    The heights and their speeds are any: only differences count, as in `energy`. Here vp is how fast
+    The heights and their speeds are any: only differences count, as in `energy`. Here vp is how
+    fast
     the pair rises, and vp + vh how fast the third does.
     """
     r = sqrt(4 * (_ux**2 + _uy**2))
@@ -290,7 +305,8 @@ def the_energy_is_high_up_close():
 def the_pair_stays_between_these():
     """If E < 0, then 4 m L^2 / (G m (m + 4 M)) < r <= G m (m + 4 M) / -E, whatever else is true.
 
-    `twist` is 4 m L^2, and `tug` is G m (m + 4 M). It follows from the theorem before, as the square
+    `twist` is 4 m L^2, and `tug` is G m (m + 4 M). It follows from the theorem before, as the
+    square
     of what is summed is not below 0. These are the f and R of the two tests. They hold at every
     time, as the energy and the spin do not change. So the pair never meets, and never parts.
     """
@@ -388,11 +404,14 @@ def the_motion_goes_on():
 
 @theorem
 def without_spin_the_two_collide_if_the_energy_is_below_zero():
-    """Branch P. For E < 0, r stays below R = G m (m + 4 M) / -E, so r'' <= -k, with k = 2 G m / R^2.
+    """Branch P. For E < 0, r stays below R = G m (m + 4 M) / -E, so r'' <= -k, with k = 2 G m /
+    R^2.
 
-    The names join so: `r` and `d` are those of `the_pair_distance_obeys_this_law`, with L = 0, which
+    The names join so: `r` and `d` are those of `the_pair_distance_obeys_this_law`, with L = 0,
+    which
     is the law of the plane mirror. R comes from `any_mirror_start_has_energy_above_minus_the_pull`,
-    as in `the_pair_stays_between_these` with `twist` = 0. Then `bend` is r'', and `first` is r at the
+    as in `the_pair_stays_between_these` with `twist` = 0. Then `bend` is r'', and `first` is r at
+    the
     start, and the two last theorems say that r goes below 0 at a time t. As r stays above 0 for as
     long as the motion lasts, it does not last for ever: the pair collides (the third can not meet
     either, as d >= r / 2 > 0). That the motion goes on until then is the step that is open.
@@ -437,7 +456,8 @@ def below_the_floor_the_third_stays_within_this():
 
 @theorem
 def the_third_is_no_farther_than_the_distance_to_each():
-    """h <= d, as d^2 = r^2 / 4 + h^2. So the height of the third is bounded by 2 G m M / room too."""
+    """h <= d, as d^2 = r^2 / 4 + h^2. So the height of the third is bounded by 2 G m M / room
+    too."""
     d, h, r = unknown("d", "m", above=0), unknown("h", "m"), unknown("r", "m", above=0)
     with given(d**2 >= r**2 / 4 + h**2, d**2 <= r**2 / 4 + h**2, h >= 0):
         return show(d >= h, using=[(d - h) * (d + h) >= 0])
@@ -449,7 +469,8 @@ def below_the_floor_they_stay_together():
 
     The pair: `the_pair_stays_between_these`, if E < 0, which follows from E < e < 0. The third:
     `below_the_floor_the_third_stays_within_this`, with room above 0, and d >= r / 2 > 0. So no two
-    bodies meet, none goes far, and the motion goes on for ever. This is `stays_together_is_right` in
+    bodies meet, none goes far, and the motion goes on for ever. This is `stays_together_is_right`
+    in
     `for_ever_after`, shown again here in the words of the reduced laws.
     """
     return (
@@ -470,7 +491,8 @@ def below_the_floor_they_stay_together():
 def the_pull_on_the_third_is_at_most_that_of_a_ring():
     """a h / d^3 <= a h / s^3 for h >= 0, if r >= f, where s^2 = f^2 / 4 + h^2: the ring of width f.
 
-    In the form of `a_third_that_beats_the_ring_keeps_going`: the acceleration `gain` of the third is
+    In the form of `a_third_that_beats_the_ring_keeps_going`: the acceleration `gain` of the third
+    is
     h'' = -a h / d^3, and `gain s^3 >= -a h`. d is the distance to each of the pair, which is
     at least s, as the pair is at least f wide.
     """
@@ -507,11 +529,14 @@ def the_pull_on_the_third_is_at_most_that_of_a_ring():
 
 @theorem
 def a_third_that_beats_the_ring_keeps_going():
-    """If v^2 / 2 - a / s >= e >= 0 and v > 0 at the start, with s = sqrt(f^2 / 4 + h^2), it stays so.
+    """If v^2 / 2 - a / s >= e >= 0 and v > 0 at the start, with s = sqrt(f^2 / 4 + h^2), it stays
+    so.
 
-    h is the height of the third, v its speed up, and `gain` its h''. It is `throughout` that the pull
+    h is the height of the third, v its speed up, and `gain` its h''. It is `throughout` that the
+    pull
     is at most that of the ring, from the theorem before. The energy of the ring, v^2 / 2 - a / s,
-    changes by v (gain + a h / s^3), which is not below 0 while v > 0. And if v is only just above 0,
+    changes by v (gain + a h / s^3), which is not below 0 while v > 0. And if v is only just above
+    0,
     the energy says v^2 >= 2 a / s > 0. So v stays above 0 with room to spare. The start has to meet
     h0 >= 0 and the two claims in `never_falls`: that is for the reader to check.
     """
@@ -600,13 +625,17 @@ def a_square_that_is_larger_has_a_larger_root():
 
 @theorem
 def a_third_that_beats_the_ring_gets_away():
-    """Test (a). If v > 0 and v^2 / 2 >= a / sqrt(f^2 / 4 + h^2) at some time, the third passes every height.
+    """Test (a). If v > 0 and v^2 / 2 >= a / sqrt(f^2 / 4 + h^2) at some time, the third passes
+    every height.
 
-    Take f = 4 m L^2 / (G m (m + 4 M)) when E < 0, from `the_pair_stays_between_these`. Then r >= f at
+    Take f = 4 m L^2 / (G m (m + 4 M)) when E < 0, from `the_pair_stays_between_these`. Then r >= f
+    at
     every time, so by `the_pull_on_the_third_is_at_most_that_of_a_ring` the pull on the third is at
     most that of the ring. Let e = 0, which `a_third_that_beats_the_ring_keeps_going` allows. If h
-    stayed below some B, the speed would stay above w by `a_speed_over_the_pull_is_at_least_this`, so
-    h would pass B by the last two theorems before it. So h passes every B. The pair stays at least f
+    stayed below some B, the speed would stay above w by `a_speed_over_the_pull_is_at_least_this`,
+    so
+    h would pass B by the last two theorems before it. So h passes every B. The pair stays at least
+    f
     wide, so nothing meets, and the motion goes on. The pair is also at most R wide, so they are
     thrown out of a pair that stays together.
 
@@ -627,9 +656,11 @@ def a_third_that_beats_the_ring_gets_away():
 
 
 def _least_speed_finds(strength, pair, third, apart, high, speed, total):
-    """What `least_speed` in `three_body_fates` decides, for a pair of equal masses, in exact numbers.
+    """What `least_speed` in `three_body_fates` decides, for a pair of equal masses, in exact
+    numbers.
 
-    The same tests, copied for numbers that are exact: with `near` the distance within the pair, `far`
+    The same tests, copied for numbers that are exact: with `near` the distance within the pair,
+    `far`
     the distance to the third, and `leaving` how fast that grows.
     """
     inner, every = 2 * pair, 2 * pair + third
@@ -653,9 +684,12 @@ def _least_speed_finds(strength, pair, third, apart, high, speed, total):
 def the_ring_test_finds_more_than_least_speed():
     """An exact start of the family, in the window, where (a) holds and `least_speed` finds nothing.
 
-    All three masses are 1 and G = 1. The pair is on a circle of r = 8: u = (4, 0), u' = (0, 1/4), so
-    that L = 1, the floor is e = -1/16, and the pair has exactly that energy. The third is at the height
-    h = 2499/25, so that d = 2501/25, and rises at 1/3 above the pair. Then E is about -0.0455, which
+    All three masses are 1 and G = 1. The pair is on a circle of r = 8: u = (4, 0), u' = (0, 1/4),
+    so
+    that L = 1, the floor is e = -1/16, and the pair has exactly that energy. The third is at the
+    height
+    h = 2499/25, so that d = 2501/25, and rises at 1/3 above the pair. Then E is about -0.0455,
+    which
     is between e and 0. The test (a) holds with f = 4/5, and `least_speed` says no for 8, 4, and 2.
     """
     pair, third, strength = exact("1"), exact("1"), exact("1")
@@ -680,11 +714,14 @@ def the_ring_test_finds_more_than_least_speed():
 
 @theorem
 def the_point_test_holds_wherever_least_speed_finds_something():
-    """If kept = v^2 - 2 a / (h - A) > 0 for some 0 < A < h, then v^2 h > 2 a, so v^2 / 2 > a / h: (a) with f = 0.
+    """If kept = v^2 - 2 a / (h - A) > 0 for some 0 < A < h, then v^2 h > 2 a, so v^2 / 2 > a / h:
+    (a) with f = 0.
 
     `least_speed` looks for one such A as its first step, with a = G (2 m + M) for all three masses
-    and h the distance to the third, which is the distance from the middle of the pair. So whenever it
-    finds a speed in this family, the test (a) holds, for any f, since the ring of width f is farther
+    and h the distance to the third, which is the distance from the middle of the pair. So whenever
+    it
+    finds a speed in this family, the test (a) holds, for any f, since the ring of width f is
+    farther
     than the point. The other way round fails: see the theorem before.
     """
     speed, room, reach = (
@@ -747,9 +784,11 @@ def the_pull_on_the_third_is_at_least_that_of_a_ring():
 
 @theorem
 def a_third_that_is_too_slow_turns_back():
-    """While v >= 0, q - (v^2 / 2 - a / S) stays >= 0, if it is so at the start, with S the ring of R.
+    """While v >= 0, q - (v^2 / 2 - a / S) stays >= 0, if it is so at the start, with S the ring of
+    R.
 
-    The energy of the ring of width R, v^2 / 2 - a / S, changes by v (gain + a h / S^3), which is not
+    The energy of the ring of width R, v^2 / 2 - a / S, changes by v (gain + a h / S^3), which is
+    not
     above 0 while v >= 0. **That v >= 0 is assumed here, and it is the case that is looked at**: the
     third is still going up, and the theorem says what that costs. The same is true of h >= 0.
     `q` is any number that is at least the energy of the ring at the start.
@@ -768,7 +807,8 @@ def a_third_that_is_too_slow_turns_back():
 
 @theorem
 def a_slow_third_is_nearer_than_the_goal():
-    """If q + a / S_H < 0 and q >= v^2 / 2 - a / S, then S < S_H: the ring at h is nearer than at H."""
+    """If q + a / S_H < 0 and q >= v^2 / 2 - a / S, then S < S_H: the ring at h is nearer than at
+    H."""
     top, speed = unknown("q", "m^2 s^-2"), unknown("v", "m/s")
     far, goal = unknown("S", "m", above=0), unknown("S_H", "m", above=0)
     near, then = unknown("u", "m^2 s^-2", above=0), unknown("u_H", "m^2 s^-2", above=0)
@@ -818,10 +858,12 @@ def a_nearer_ring_means_less_height():
 
 @theorem
 def a_third_that_fails_the_ring_test_turns_back_below_the_height():
-    """Test (b). If q = v^2 / 2 - a / S at the start, q + a / S_H < 0, and v > 0, h >= 0, then v hits 0 below H.
+    """Test (b). If q = v^2 / 2 - a / S at the start, q + a / S_H < 0, and v > 0, h >= 0, then v
+    hits 0 below H.
 
     By `a_third_that_is_too_slow_turns_back`, while the third is still going up, q is at least its
-    energy of the ring at every later time, with `top` = q. If it were still going up at the height H,
+    energy of the ring at every later time, with `top` = q. If it were still going up at the height
+    H,
     the energy would be at least -a / S_H > q, by `a_slow_third_is_nearer_than_the_goal`, and
     `a_nearer_ring_means_less_height` says that h < H. So it is not: v reaches 0 at some h < H.
     """
@@ -842,8 +884,10 @@ def no_ring_test_covers_every_swing():
     """The widest that (b) can be for every swing is not narrow enough, as f < R always.
 
     A swing that starts at the plane (h = 0) has v^2 / 2 <= (E - e) / mu + 2 a / r, as `E` is the
-    pair's energy and the third's: E = pair + mu v^2 / 2 - 4 G m M / r there, pair >= e. For (b) to hold
-    at that swing, with r anywhere in f ... R, one needs it for 2 a / f too, which is more than 2 a / R,
+    pair's energy and the third's: E = pair + mu v^2 / 2 - 4 G m M / r there, pair >= e. For (b) to
+    hold
+    at that swing, with r anywhere in f ... R, one needs it for 2 a / f too, which is more than 2 a
+    / R,
     the most that (b) can allow as H grows. Here is the arithmetic, for numbers a, f, R with f < R.
     """
     pull, ring, wide = unknown("a", above=0), unknown("f", above=0), unknown("R", above=0)
@@ -872,7 +916,8 @@ def between_the_two_tests_there_is_a_gap():
 
 @theorem
 def a_faster_third_has_more_energy_and_passes_more_tests():
-    """Same pair, same height, v' > v >= 0: E' - E = mu (v'^2 - v^2) / 2 > 0; (a) is kept, (b) is lost.
+    """Same pair, same height, v' > v >= 0: E' - E = mu (v'^2 - v^2) / 2 > 0; (a) is kept, (b) is
+    lost.
 
     With the same u, u' and h, only h' differs, so E' - E is the difference of mu h'^2 / 2. If (a)
     holds at v it holds at v', as v^2 / 2 only grows. If (b) holds at v' it holds at v. So a start
@@ -892,9 +937,11 @@ def a_faster_third_has_more_energy_and_passes_more_tests():
 
 @theorem
 def the_pull_falls_as_the_third_climbs_far_out():
-    """x (A + y)^3 >= y (A + x)^3 for y >= x >= A / 2. This is the pull h / d^3 falling when h grows.
+    """x (A + y)^3 >= y (A + x)^3 for y >= x >= A / 2. This is the pull h / d^3 falling when h
+    grows.
 
-    A is r^2 / 4, x is h^2, y is h~^2. The two sides differ by (y - x) (3 A x y + x y (x + y) - A^3),
+    A is r^2 / 4, x is h^2, y is h~^2. The two sides differ by (y - x) (3 A x y + x y (x + y) -
+    A^3),
     and the second factor is not below 0 as x, y >= A / 2. So the pull h / d^3 has its largest value
     at h^2 = r^2 / 8, and falls from there. This is what the comparison below needs.
     """
@@ -942,7 +989,8 @@ def a_wider_ring_makes_the_pull_smaller_in_these_squares():
 
 @theorem
 def a_faster_third_is_pulled_back_no_more():
-    """If the pair of the faster third is no narrower (r~ >= r), h~ >= h, and 8 h^2 >= r^2, then a~ >= a.
+    """If the pair of the faster third is no narrower (r~ >= r), h~ >= h, and 8 h^2 >= r^2, then a~
+    >= a.
 
     The tilde marks the faster third. a d^3 = -p h and a~ d~^3 = -p h~, with p = G (2 m + M), and
     d^2 = r^2 / 4 + h^2, d~^2 = r~^2 / 4 + h~^2. With A = r^2 / 4, x = h^2, y = h~^2, the theorem
@@ -976,7 +1024,8 @@ def a_faster_third_is_pulled_back_no_more():
 
 @theorem
 def squares_in_order_give_roots_in_order():
-    """If x D^3 >= y E^3 with x = h^2, y = h~^2, D = d~^2, E = d^2 (all above 0), then h d~^3 >= h~ d^3.
+    """If x D^3 >= y E^3 with x = h^2, y = h~^2, D = d~^2, E = d^2 (all above 0), then h d~^3 >= h~
+    d^3.
 
     This joins the two theorems before: `d~^6 = D^3`, and `(h d~^3)^2 >= (h~ d^3)^2`.
     """
@@ -997,12 +1046,17 @@ def squares_in_order_give_roots_in_order():
 
 @theorem
 def a_faster_third_stays_ahead_if_the_pair_is_no_narrower():
-    """While dh = h~ - h >= 0 and dv = v~ - v > 0 (the third is faster at the start), and the pair of the faster is no narrower, they stay so.
+    """While dh = h~ - h >= 0 and dv = v~ - v > 0 (the third is faster at the start), and the pair
+    of the faster is no narrower, they stay so.
 
-    `gap` is dh, `rate` is dv, and `bend` is a~ - a, which is not below 0 by the theorem before, while
-    h~ >= h, r~ >= r, and 8 h^2 >= r^2. **Two things are assumed**, both of them in `throughout`: that
-    r~ - r >= 0 at every time, and the bend. The second holds as long as h stays above r / sqrt(8), which
-    is so if it starts above R / sqrt(8), where R bounds r for ever, and while v > 0. The first is the
+    `gap` is dh, `rate` is dv, and `bend` is a~ - a, which is not below 0 by the theorem before,
+    while
+    h~ >= h, r~ >= r, and 8 h^2 >= r^2. **Two things are assumed**, both of them in `throughout`:
+    that
+    r~ - r >= 0 at every time, and the bend. The second holds as long as h stays above r / sqrt(8),
+    which
+    is so if it starts above R / sqrt(8), where R bounds r for ever, and while v > 0. The first is
+    the
     open one: see `the_widths_are_not_kept_in_order`. For M = 0 it is shown: see below.
     """
     gap, rate, bend = unknown("dh", "m"), unknown("dv", "m/s"), unknown("da", "m/s^2")
@@ -1019,14 +1073,17 @@ def a_faster_third_stays_ahead_if_the_pair_is_no_narrower():
 
 @theorem
 def the_widths_are_not_kept_in_order():
-    """r'' falls as r grows, at a circular pair: two pairs, one at 8 and one at 9, that differ only in r.
+    """r'' falls as r grows, at a circular pair: two pairs, one at 8 and one at 9, that differ only
+    in r.
 
     G = m = M = 1, 16 L^2 = 16, and the third far out, d >= 100. Then r'' (9) < r'' (8). So the law
     does not keep the order of r~ and r, and the comparison above cannot be shown by the usual
     argument for a system in which each part pulls the other up. With the same pair at the start,
-    r~ = r at first, and the faster third lifts r~ above r; but later the pair swings, and r~ may fall
+    r~ = r at first, and the faster third lifts r~ above r; but later the pair swings, and r~ may
+    fall
     below r. A float run of random starts (not part of this program) saw it in 4 of 300. So the
-    claim "the faster third has the wider pair" is **not shown, and probably false**; no `sorry` says
+    claim "the faster third has the wider pair" is **not shown, and probably false**; no `sorry`
+    says
     it, as it is not a step that is needed to be true.
     """
     near, next_ = unknown("d8", above=0), unknown("d9", above=0)
@@ -1110,14 +1167,18 @@ def one_question_settles_every_start_of_a_third_of_mass_zero_over_a_circular_pai
     """With M = 0 and r = r0 for ever, ring f = R = r0. Ask: is v^4 (r0^2 / 4 + h^2) >= 16 G^2 m^2?
 
     That is E3 >= 0, with a = 2 G m, squared. *Yes:* test (a) with f = r0, so the third passes every
-    height, even at E3 = 0 (the case `a_speed_over_the_pull_is_at_least_this` covers). *No:* test (b)
-    holds for every H with sqrt(r0^2 / 4 + H^2) > a / -E3, as then q + a / S_H < 0 with q = E3. So the
+    height, even at E3 = 0 (the case `a_speed_over_the_pull_is_at_least_this` covers). *No:* test
+    (b)
+    holds for every H with sqrt(r0^2 / 4 + H^2) > a / -E3, as then q + a / S_H < 0 with q = E3. So
+    the
     third turns back below that H, at every swing, since the law is odd in h and E3 does not change
     (`..._keeps_its_energy`). The third passes through the plane, where d = r0 / 2 > 0, so nothing
-    meets. The motion goes on for ever, as it is Kepler's two bodies and a test body in a bounded field.
+    meets. The motion goes on for ever, as it is Kepler's two bodies and a test body in a bounded
+    field.
 
     The test is exact: it asks a comparison of whole numbers. Two cases are checked below: the start
-    with r0 = 6, h = 4, G m = 1 is at the edge for v^2 = 4/5, and turns back below 80 m for v^2 = 3/4.
+    with r0 = 6, h = 4, G m = 1 is at the edge for v^2 = 4/5, and turns back below 80 m for v^2 =
+    3/4.
     """
     pull, ring, high = exact("2"), exact("6"), exact("4")
     edge, below = exact("4/5"), exact("3/4")
@@ -1140,13 +1201,16 @@ def one_question_settles_every_start_of_a_third_of_mass_zero_over_a_circular_pai
 
 @theorem
 def over_an_ellipse_the_third_of_mass_zero_has_oscillating_motions():
-    """The pair on an ellipse with eccentricity e > 0 small: some starts of the third have h unbounded,
+    """The pair on an ellipse with eccentricity e > 0 small: some starts of the third have h
+    unbounded,
     and h comes back near the plane at times that grow without end.
 
-    The tests (a) with f = a (1 - e) and (b) with R = a (1 + e) still hold, from the theorems above, as
+    The tests (a) with f = a (1 - e) and (b) with R = a (1 + e) still hold, from the theorems
+    above, as
     r stays between them, but `between_the_two_tests_there_is_a_gap`. In the gap the energy of the
     third changes by `..._gains_energy_as_the_pair_widens`, each time by a small amount, and nothing
-    is kept. The existence of such motions is a theorem of Sitnikov (1960), who proved that they exist
+    is kept. The existence of such motions is a theorem of Sitnikov (1960), who proved that they
+    exist
     for the restricted problem, and of Alekseev (1968-69) and Moser (1973), who showed that the
     motions can be coded by any sequence of whole numbers. This is a named theorem, not a step here.
     """
@@ -1162,10 +1226,13 @@ def over_an_ellipse_the_third_of_mass_zero_has_oscillating_motions():
 
 @theorem
 def at_the_floor_the_third_has_no_energy_to_spare():
-    """If E = e, the energy of the third alone, mu h'^2 / 2 - 2 G m M / d, is not above 0, at any time.
+    """If E = e, the energy of the third alone, mu h'^2 / 2 - 2 G m M / d, is not above 0, at any
+    time.
 
-    That is E = pair + third, with pair >= e = E. So `third` <= 0 and v^2 <= 4 a M ... / d. A third that
-    gets away would then go with a speed that goes to 0, and the pair would have to go to its floor, a
+    That is E = pair + third, with pair >= e = E. So `third` <= 0 and v^2 <= 4 a M ... / d. A third
+    that
+    gets away would then go with a speed that goes to 0, and the pair would have to go to its
+    floor, a
     circle, at the same time. Whether any start does is open.
     """
     pair, third = unknown("pair", "kg m^2 s^-2"), unknown("third", "kg m^2 s^-2")
@@ -1183,10 +1250,13 @@ def at_the_floor_the_third_has_no_energy_to_spare():
 def in_the_window_the_third_turns_back_at_every_swing_or_it_does_not():
     """Branch W. For e < E < 0, L != 0: does every swing turn back, so that h stays bounded?
 
-    **What is shown.** If a swing passes (a), the third gets away: `a_third_that_beats_the_ring_gets_away`.
+    **What is shown.** If a swing passes (a), the third gets away:
+    `a_third_that_beats_the_ring_gets_away`.
     If a swing starts with (b) for some H, it turns back below H. Both are tests of one state, so
-    both can be asked of a run. What no such test gives, as `no_ring_test_covers_every_swing` shows, is
-    that *every* swing turns back, as the pair can be as narrow as f at one swing and as wide as R at
+    both can be asked of a run. What no such test gives, as `no_ring_test_covers_every_swing`
+    shows, is
+    that *every* swing turns back, as the pair can be as narrow as f at one swing and as wide as R
+    at
     the next.
 
     **What is open.** All of: h bounded for ever (they stay together); h unbounded with
@@ -1219,7 +1289,8 @@ def the_tree_of_mirror_starts():
     - S, E at the floor, and in the window: the two theorems above, which end in a `sorry` each.
     - M = 0: the circular pair is settled, and the ellipse leaves a gap and a theorem of others.
     - The comparison of a faster third: `a_faster_third_has_more_energy_and_passes_more_tests`, and
-      `a_faster_third_stays_ahead_if_the_pair_is_no_narrower`, which assumes r~ >= r, true for M = 0.
+      `a_faster_third_stays_ahead_if_the_pair_is_no_narrower`, which assumes r~ >= r, true for M =
+      0.
     """
     return (
         without_spin_the_two_collide_if_the_energy_is_below_zero()
