@@ -561,7 +561,7 @@ def el_sayed_is_false_for_the_wrong_way_round_and_refused_without_a_contrast():
     slow = crossing(("pi", "pi*"), ("pi", "pi*"), exact("8e6") * _per_s)
     other = crossing(("pi", "pi*"), ("n", "pi*"), exact("1e9") * _per_s)
     backwards = crossing(("n", "pi*"), ("pi", "pi*"), exact("1e6") * _per_s)
-    middling = crossing(("n", "pi*"), ("pi", "pi*"), exact("1e9") * _per_s)
+    middling = crossing(("n", "pi*"), ("pi", "pi*"), exact("5e7") * _per_s)
     forwards = crossing(("pi", "pi*"), ("pi", "pi*"), exact("1e9") * _per_s)
     return (
         el_sayed_rule(fast, slow)
