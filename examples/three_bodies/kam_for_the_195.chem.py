@@ -175,9 +175,9 @@ def _line(row):
 #   nested                   65 (open 46)
 # least mu: 3/880; the least for which a KAM proof gives a number: 1e-85
 # Nested, open, in a plane (3 free numbers), by q (upper bounds):
-#   376  alpha 0.0555  q 0.150  e in 0.736  e out 0.358  mu 0.909  late
-#  1101  alpha 0.0142  q 0.152  e in 0.925  e out 0.820  mu 0.303  late
-#  1098  alpha 0.0230  q 0.157  e in 0.836  e out 0.731  mu 0.291  late
+#     376  alpha 0.0555  q 0.150  e in 0.736  e out 0.358  mu 0.909  late
+#    1101  alpha 0.0142  q 0.152  e in 0.925  e out 0.820  mu 0.303  late
+#    1098  alpha 0.0230  q 0.157  e in 0.836  e out 0.731  mu 0.291  late
 @main
 def where_the_195_sit():
     table = rows()
