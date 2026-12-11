@@ -170,7 +170,7 @@ def a_pendulum_obeys_the_principle_without_its_rod():
 
     Its acceleration is 3/5 g along the arc, and v^2 / L = 4/5 m/s^2 towards the pivot. The work
     along the arc is zero. Along the rod the shift is refused. An acceleration a fifth too
-    large fails.
+    large fails. The part towards the pivot is the rod's work, so the principle does not test it.
     """
     mass_, g = 2 * _KG, _g
     arc, out = (exact("-4/5"), exact("-3/5")), (exact("3/5"), exact("-4/5"))
