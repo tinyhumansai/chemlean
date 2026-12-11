@@ -236,7 +236,11 @@ def _small_in_the_pipe(centre_speed, ball_radius, pipe_radius, offset):
 
 
 def _average_in_a_pipe(centre_speed, ball_radius, pipe_radius, offset):
-    """The speed of a ball that nothing pushes: the flow averaged over its surface in pieces."""
+    """The speed of a ball that nothing pushes: the flow averaged over its surface in pieces.
+
+    This is the law of Faxen in another form: for a creeping flow, the force on the ball is 6 pi mu a
+    times (this average - its speed). The theorem on the reciprocal theorem shows that step.
+    """
     flow, at = poiseuille(centre_speed, pipe_radius), (offset, 0 * offset, 0 * offset)
     return surface_average(flow, at, ball_radius)[2]
 
