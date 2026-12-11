@@ -309,16 +309,20 @@ _rho = _fluids.water_density
 _eta = _fluids.water_viscosity
 
 # No source prints an error for s of haemoglobin. The three tables that were opened give 4.31, 4.4
-# and 4.5 S, so the bound is their spread (4.41 +- 0.10 holds all three). It is a spread of
-# published values, not an error of one measurement. The tetramer also depends on the solution:
+# and 4.5 S, so the bound is their half-range, 0.095 (4.405 +- 0.095 holds all three). `measured`
+# takes three times the bracket as the bound, hence (32). It is a spread of published values,
+# not an error of one measurement. The tetramer also depends on the solution:
 # J. Biol. Chem. 271 (1996) 10130-10136 (https://pdfs.semanticscholar.org/ed5f/6deaf128fab0e3ab3ce08be405fd22e71e16.pdf)
 # gives 4.7 S for it at zero concentration (pH 9, Tris and salt), s falling as (1 - 0.07 c) with
-# c in g/dl, and it splits into dimers when dilute. So 4.41(10) is for the tetramer only, and
+# c in g/dl, and it splits into dimers when dilute. So this s is for the tetramer only, and
 # the conditions of the three tables (and of D and v) are not all printed: see the theorem.
 _haemoglobin_s = measured(
-    "4.41(10)e-13 s",
+    "4.405(32)e-13 s",
     f"spread of {_UBC}: 4.31 S; {_ERICKSON}, Table 4: 4.4 S; {_LIBRE}",
 )
+# Aragon and Hahn print no error for D. The bound of 0.12 (the bracket 4, times three) is about
+# the 0.10 by which D of deoxyhaemoglobin (6.68) differs from that of oxyhaemoglobin in the same
+# table. It is an assumption.
 _haemoglobin_D = measured(
     "6.78(4)e-11 m^2/s",
     f"{_ARAGON}, Table 3: oxyhaemoglobin A 6.78e-7 cm^2/s (deoxy 6.68), water at 20 C",

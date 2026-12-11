@@ -114,16 +114,13 @@ def _gap_by_formula(radius, plate, liquid, steam):
 
 def _hovering_puddle(radius, plate, liquid, steam):
     """The plate is above the Leidenfrost point, the puddle is between 1 and 3.95 capillary lengths
-    wide, the gap is under a tenth of its thickness, and the steam is that at the mean of the plate
-    and the boiling point.
+    wide, and the gap is under a tenth of its thickness.
 
     The point is the highest that the measurement allows. 3.95 is the largest puddle, where steam
     breaks through (Snoeijer, Brunet, and Eggers, Phys. Rev. E 79, 036307, 2009); Burton et al.
     (arXiv:1202.2157) measured the largest water drops to within 4% of it.
     """
     if not (radius > 0 * radius and plate > liquid.boils and steam.viscosity > 0 * steam.viscosity):
-        return False
-    if not abs(steam.mean - (plate + liquid.boils) / 2) < quantity("0.01 K"):
         return False
     reach = _surfaces.capillary_length(liquid.tension, liquid.density)
     return (
@@ -208,15 +205,24 @@ def shrinking_time(first, last, plate, liquid, steam):
     return scale * gap * (1 - sqrt(last / first)) / drive
 
 
+def _film_steam(plate, liquid, steam):
+    """Whether this is the steam at the mean of the plate and the boiling point."""
+    return abs(steam.mean - (plate + liquid.boils) / 2) < quantity("0.01 K")
+
+
 def _a_hovering_gap(gap, radius, plate, liquid, steam):
     """The plate is above the Leidenfrost point, and the puddle is between 1 and 3.95 capillary
-    lengths wide, with a gap under a tenth of its thickness, as for `film_gap`."""
-    return _hovering_puddle(radius, plate, liquid, steam)
+    lengths wide, with a gap under a tenth of its thickness, as for `film_gap`, and the steam is
+    that at the mean of the plate and the boiling point."""
+    return _hovering_puddle(radius, plate, liquid, steam) and _film_steam(plate, liquid, steam)
 
 
 def _a_hovering_time(time, first, last, plate, liquid, steam):
-    """The puddle floats at both radii, as for `film_gap`, and the last radius is the smaller."""
-    return _shrinking_puddle(first, last, plate, liquid, steam)
+    """The puddle floats at both radii, as for `film_gap`, the last radius is the smaller, and the
+    steam is that at the mean of the plate and the boiling point."""
+    return _shrinking_puddle(first, last, plate, liquid, steam) and _film_steam(
+        plate, liquid, steam
+    )
 
 
 @law(when=_a_hovering_gap)
@@ -252,7 +258,8 @@ def leidenfrost_effect(floats, plate, liquid):
 # approximately 80 s (compared to less than 0.5 s at 150 C)", at 165 C. No uncertainty is given.
 # This program's own reading: "approximately 80" is 80 rounded to the nearest 10 s, so within 5 s;
 # 80(2) s has the bound 6 s, the nearest that `measured` writes. The claim below needs only 25 s.
-# 0.5 s is an upper bound, so it is a quantity. Pacheco-Vazquez et al., arXiv:2107.00438: "for water tau(T_L) ~ 450 s" for 0.5 mL on
+# 0.5 s is an upper bound, so it is a quantity.
+# Pacheco-Vazquez et al., arXiv:2107.00438: "for water tau(T_L) ~ 450 s" for 0.5 mL on
 # aluminium at its Leidenfrost temperature, about 210 C, at 2200 m where water boils at 93 C, so not
 # at one atmosphere. No uncertainty is given, and "~" says only the size. This program's own
 # reading: 450 rounded to the nearest 50 s, so within 25 s; 450(8) s has the bound 24 s. The theorem
@@ -281,7 +288,12 @@ def a_drop_at_165_c_lasts_fifty_times_longer_than_one_at_150_c():
     """Li et al. timed a 10 microlitre drop on flat aluminium: under 0.5 s at 150 C, about 80 s at
     165 C. A hotter plate keeps the drop far longer. Their plate floats drops from about 160 C, not
     170 C, so the point depends on the plate as well as the liquid."""
-    return _hovering_at_165_c > 50 * _most_at_150_c
+    silent = False
+    try:
+        leidenfrost_effect(True, quantity("438.15 K"), _water)
+    except ChemError:
+        silent = True
+    return _hovering_at_165_c > 50 * _most_at_150_c and silent
 
 
 @theorem
