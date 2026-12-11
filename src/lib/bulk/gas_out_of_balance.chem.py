@@ -220,7 +220,7 @@ def stream_row(row):
 
 
 def collide_row(row, kick):
-    """Let each place of the row collide for one tick, `kick` being rate times the tick (a number)."""
+    """Let each place collide for one tick. `kick` is the rate times the tick, a plain number."""
     out = []
     for share in row:
         change = collision_change(broadwell, share, kick)
@@ -475,8 +475,8 @@ def _traveling(x, t):
 
 @theorem
 def streaming_and_collisions_both_belong_to_the_equation():
-    """A gas that only collides needs the collision part, and one that only drifts needs streaming."""
-    where, when = quantity("2 m"), quantity("1/3 s")
+    """A gas that only collides needs the collisions, and one that only drifts needs streaming."""
+    where, when = quantity("2 m"), _SECOND / 3
     drift = _slopes(_traveling, where, when)
     collide = _slopes(_lopsided_in_place, where, when)
     both = boltzmann_equation_in_place(_traveling, _PER_SECOND, where, when) and (
@@ -499,7 +499,7 @@ def a_wrong_speed_of_streaming_breaks_the_equation():
     def fast(x, t):
         return traveling_shares(exact("1/2"), quantity("1 m^-1"), 2 * _SPEED, x, t)
 
-    return not boltzmann_equation_in_place(fast, _PER_SECOND, quantity("2 m"), quantity("1/3 s"))
+    return not boltzmann_equation_in_place(fast, _PER_SECOND, quantity("2 m"), _SECOND / 3)
 
 
 @theorem
@@ -529,7 +529,7 @@ def a_row_of_places_keeps_number_momentum_and_energy_and_moves_one_place_a_tick(
         hopped = stream_row(hopped)
     moved = hopped[4][(1, 0)] == 1 and sum(row_totals(hopped)) == sum(row_totals(alone))
     mixed = row[0] != start[0] and row_totals(row)[0] == row_totals(start)[0]
-    return kept and moved and mixed and row_totals(row) != row_totals(stream_row(start))[:0]
+    return kept and moved and mixed
 
 
 @theorem
