@@ -235,7 +235,7 @@ def distance_sunk(s, D, omega, meniscus, bottom, time):
 
     `D` and `bottom` do not change the answer. They only say when it holds. Approximate: the
     cells agree with it to 0.2% of the distance at the edges of its range, and to 0.1% inside
-    it (the cells, with 160 or 640 slices, move the answer by less than 0.1%).
+    it. With twice the slices, the gap of the cases tried stays under 0.1%.
     """
     return meniscus * (exp(_drift(s, omega) * time) - 1)
 
@@ -247,7 +247,7 @@ def _slope_by_cells(s, D, omega, inner, outer):
     and last cell. They are stepped (a quarter of the time that spreading takes to cross a cell
     each) 12,800 times. Every particle stays in the cells. The answer is the amount per volume
     of the last cell over the first. Approximate: the cells are 0.13% off the exact answer at the
-    edge of the range, where the exponent is near 3 (0.03% with twice the cells).
+    edge of the range, where the exponent is near 3 (0.02% with twice the cells).
     """
     _exact_only(s, D, omega, inner, outer)
     width = (outer - inner) / (_SLOPE_CELLS - 1)
