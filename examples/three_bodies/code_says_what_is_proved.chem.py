@@ -249,7 +249,7 @@ def _by_path(name, doc, build, call, means, shown, extras=None, left=(), refused
         def under(items, k, then):
             """Everything of `items` given, one at a time, as each may divide by the ones before."""
             if k < len(items):
-                with given(items[k](), example=case.atoms):
+                with given(items[k], example=case.atoms):
                     return under(items, k + 1, then)
             return then()
 
@@ -267,7 +267,7 @@ def _by_path(name, doc, build, call, means, shown, extras=None, left=(), refused
                 done, answer, asked = under(facts, 0, ask)
                 if done:
                     break
-                facts[:] = [lambda one=one: one for one in asked]
+                facts[:] = asked
 
             def compare():
                 by, texts = {}, {}
