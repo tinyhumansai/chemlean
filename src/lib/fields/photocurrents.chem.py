@@ -187,7 +187,7 @@ def the_current_stays_in_proportion_over_two_decades_of_power():
 
 @theorem
 def a_hundred_times_the_light_is_a_hundred_times_the_current():
-    """Taking the detector's yield at 633 nm, 10 uW and 1 mW follow the law, and ten times too much current does not."""
+    """With the detector's yield, 10 uW and 1 mW follow the law. Ten times too much current does not."""
     eta, wavelength = _yield_of(_at_633, quantity("632.8 nm")), quantity("632.8 nm")
     low, high = quantity("10 uW"), quantity("1 mW")
     frequency = _c / wavelength
