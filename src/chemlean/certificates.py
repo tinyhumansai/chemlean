@@ -254,6 +254,12 @@ class Run:
         """What was taken for true once all in it was shown to have a value."""
         self.bounds: set[int] = set()
         """Unknowns whose bound was used."""
+        self.induction: Statement | None = None
+        """For "repeats": the statement whose proof this is, so that an earlier one can be kept."""
+        self.phase = ""
+        """For "repeats": "start" for a proof about the start, or "step" for one about a step."""
+        self.first_kept: int | None = None
+        """The first fact that an earlier induction keeps. What that one needs comes before it."""
 
     def go(self, steps: Json) -> "Run":
         """Take every step, or refuse."""
