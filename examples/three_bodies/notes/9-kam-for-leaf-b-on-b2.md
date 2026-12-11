@@ -45,7 +45,7 @@ same numbers as before (below 1: 0.00186; the true curve within `1.26 * 10^-20`)
 `the_kam_theorem_of_figueras_haro_luque`, a `sorry` that names the paper and the equations.
 
 **What was checked against the paper, line by line.** `c_A`, `C3`, `C4`, `C5`, `C6`, `C7`, `C8`, `C9`,
-`C10`, `C^2`, `C15`, `C^5`, `beta1`, `beta5`, `sigma*`, and the four terms of `C1` in (108). Three
+`C10`, hat `C2`, `C15`, hat `C5`, `beta1`, `beta5`, `sigma*`, and the four terms of `C1` in (108). Three
 choices are ours, and each is allowed:
 
 - `C1` of the frame (the first of section 5.6) is kept, though Remark 5.4 lets it be 0 for `n = 1`. That
@@ -58,8 +58,8 @@ choices are ours, and each is allowed:
 In our coordinates, the angle in turns and `J`, area is a fixed multiple of `dJ dt`, so the form counts
 1 and its rates 0, and the 1-form `J dt` has a rate of size 1. `N0` is the direction of `J`, so the
 twist is `T(t) = (d angle' / d J) / (K'(t) K'(t + w))`, its average is what `_second_number` bounds,
-and `c_N0 = 1`. P is bounded on a region twice as wide as B, and Cauchy's bound turns that into
-`c_DF` and `c_D2F`.
+and `c_N0 = 1`. B reaches halfway out to the region where P is bounded, and Cauchy's bound on the
+other half turns that into `c_DF` and `c_D2F`.
 
 ## 2. What is exact for B2
 
@@ -112,7 +112,7 @@ numbers, at the named energy, in the named units where the named curve has `J = 
 | P off the plain turn, over the size | 0.18 | 0.47 | 1.03 | no bound | no bound |
 | how much the deviation grows in a turn | 1.18 | 1.45 | 2.0 | over 5.7, then stops | stops at step 1276 of 2000 |
 
-At B2's energy it fails at `J = 4` too. B2's curve is at `J` of about 28 in these units, and the region
+At B2's energy it fails at `J = 4` too. B2's curve is at `J` of about 27 in these units, and the region
 of the theorem goes 20% further for complex angles. So the bound reaches about a tenth of what B2 needs.
 
 **Why.** The nonlinear part of the pull is about `48 y^3 / W`. Its main effect is to slow the turn, as
@@ -137,9 +137,10 @@ For real starts it can be made from the ball of the orbit itself, which is cheap
    `_farthest_miss`.
 
 A first-order version of step 2 (the orbit, its linear part, and a bound on the square of the rest by
-Gronwall) does not do. It needs a disc of radius about 0.001, because the bound on the second
-derivatives of the equations is far above the true `6.2`. Discs that small would need a strip of width
-about 0.001, and then the miss bound needs tens of thousands of points. The polynomial of step 2 is the
+Gronwall) does not do, by my estimate: a bound on the second derivatives of the equations, through
+Cauchy, is far above the true `6.2`, and allows discs of radius about 0.001 only. Discs that small
+would need a strip of width about 0.001, and then the aliasing part of the miss needs about 10,000
+points in place of 301. These are estimates, not runs. The polynomial of step 2 is the
 smallest change that works. It is an integrator of its own: about 500 lines in the style of `_follow`,
 with complex discs, the energy solved for W as a polynomial, and the next nearest moment found as a
 polynomial. In Python, with 150 bits, I estimate a few minutes for each disc, so one to two hours for
