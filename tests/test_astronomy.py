@@ -680,3 +680,82 @@ def test_a_star_refuses_what_is_not_a_number() -> None:
     for ask, given in asks:
         with pytest.raises(ChemError, match="must be"):
             ask(*given)
+
+
+@pytest.mark.parametrize("time", ["1 s", "1e5 yr", "1e7 yr"])
+def test_a_star_can_be_followed_for_a_short_time(time: str) -> None:
+    """Less than a thousandth of its hydrogen burns. No step was tried, and no star was found."""
+    stars = use("ageing_stars")
+    young = stars.new_star(1)
+    after = stars.older(young, quantity(time))
+    assert after.age == middle(quantity(time) / quantity("1e9 yr"))
+    assert after.hydrogen[0] < young.hydrogen[0]
+    share: Any = middle(after.states[-1][3] / young.states[-1][3])
+    assert abs(share - 1) < exact("0.001")
+
+
+def test_numbers_for_a_star_may_be_text() -> None:
+    """Text that is a number was let through, and then compared as text."""
+    stars = use("ageing_stars")
+    assert stars.new_star("1", "0.70") is stars.new_star(1, exact("0.7"))
+    with pytest.raises(ChemError, match=r"0\.6 to 0\.75 hydrogen"):
+        stars.new_star(1, "0.9")
+
+
+def test_a_star_cannot_be_changed_from_outside() -> None:
+    """New stars are kept for the next time, so a change to one would reach every later one."""
+    stars = use("ageing_stars")
+    young = stars.new_star(1)
+    for star in (young, stars.older(young, quantity("1e8 yr"))):
+        for rows in (star.inside, star.hydrogen, star.gas, star.gas[0], star.states):
+            with pytest.raises(TypeError):
+                rows[0] = exact("0.5")
+        for row in (star.gas[0][0], star.states[0]):
+            with pytest.raises(TypeError):
+                row[0] = exact("0.5")
+        for name in ("suns", "boiling", "inside", "gas", "states", "age", "hydrogen"):
+            with pytest.raises(AttributeError):
+                setattr(star, name, None)
+    assert stars.new_star(1).hydrogen[0] == stars.hydrogen_at_birth
+
+
+def test_a_star_followed_for_far_too_long_is_refused_at_once() -> None:
+    """The steps were counted one at a time, and here that would be 10^29 of them."""
+    stars = use("ageing_stars")
+    with pytest.raises(ChemError, match="becomes a giant"):
+        stars.older(stars.new_star(5), quantity("1e36 yr"), "0.1")
+
+
+def test_a_step_is_halved_if_no_star_fits_at_its_end(monkeypatch: pytest.MonkeyPatch) -> None:
+    """No star is known for which that happens, so here a long step starts from a guess far off."""
+    stars = use("ageing_stars")
+    kind = stars.older.__globals__["_Star"]
+    settled, young, tried = kind.settled, stars.new_star(1), []
+
+    def astray(star: Any) -> Any:
+        tried.append(star.age)
+        if star.age > exact("0.3"):
+            states = [(away, push, heat + 1, power) for away, push, heat, power in star.states]
+            star = kind(star.suns, star.boiling, star.inside, star.gas, states, star.age)
+        return settled(star)
+
+    monkeypatch.setattr(kind, "settled", astray)
+    time = quantity("4e8 yr")
+    with pytest.raises(ChemError, match="no star was found that follows the one 0.3"):
+        stars.older(young, time)
+    assert exact("0.4") in tried
+    assert exact("0.2") in tried
+
+
+def test_other_problems_in_a_step_are_not_taken_for_a_long_step(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    stars = use("ageing_stars")
+    young = stars.new_star(1)
+
+    def broken(star: Any) -> Any:
+        raise ChemError("something else is wrong")
+
+    monkeypatch.setattr(type(young), "settled", broken)
+    with pytest.raises(ChemError, match="something else is wrong"):
+        stars.older(young, quantity("4e8 yr"))
