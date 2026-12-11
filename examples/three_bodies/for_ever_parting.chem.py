@@ -484,25 +484,52 @@ def what_a_far_leaver_can_still_do_is_as_small_as_asked():
     That is all that is shown here: a number G m3 A^2 / w, and an L that grows. So p and q come as
     near to c and h as asked, **if A stays below some size as R grows**.
 
-    **Which A.** `never_this_near` does not keep one A. At each check `every_hold` gives it A afresh,
-    and for A = j R / 32 the loss G m3 A^2 / (w L^2) tends to G m3 (j / (32 - j))^2 / w, and not to
-    0. Only A = k r / 8, with k up to 32, stays bounded as R grows, and it is at most 4 r.
-
-    **What is still missing,** by reading. Once one has left two that are bound, they tend to an
-    ellipse with a semi-major axis a, and the greatest distance 2 a (1 + something small). A has to
-    be above that, or r < A would not last. A = 4 r is, only at a moment with 4 r > 2 a. The pair
-    is at r > a / 2 for more than half of each turn, so there are such moments in every turn. But
-    that the check is made at one of them is not shown: checks come every few steps, and nothing
-    here bounds the length of a step by a part of a turn. If it is made, and the test passes
-    (it also asks for K > G m1 m2 / A, which is the same as A > 2 a up to small terms), then c and h
-    tend to numbers, with 2 h d^2 + 2 g d < c^2 for those, which has something to spare, and is
-    found. A change of the code that makes it plain is a trial length that depends on the pair's
-    own energy: A just above g / (-h), as 2 a = g / (-h).
+    **Which A.** `never_this_near` does not keep one A. At each check `every_hold` gives it A afresh.
+    For A = j R / 32 the loss G m3 A^2 / (w L^2) tends to G m3 (j / (32 - j))^2 / w, and not to 0.
+    The lengths A = k r / 8, with k up to 32, stay bounded, but pass only when 4 r is above the
+    greatest distance of the pair. The length that does not depend on where the pair is in its turn
+    is A = 5 I / (4 S), with I = G m1 m2 and S = n R'^2 / 2 - E, which tends to the number
+    5 I / (4 (n V^2 / 2 - E)) as the leaver goes. `the_length_from_the_energy_passes_in_the_end`
+    shows that this A passes the test at every late moment, wherever the pair is. So A stays
+    bounded as R grows, and the loss tends to 0. Then c and h tend to two numbers, and the test of
+    `never_this_near` to 2 h d^2 + 2 g d < c^2 for those. If that is true, it has something to
+    spare, and is found.
     """
     size, margin = unknown("G m3 A^2 / w", above=0), unknown("margin", above=0)
     room = unknown("L", above=0)
     with given(room >= 1, room * margin > size):
         return show(size / room**2 < margin, using=[room**2 * margin >= room * margin])
+
+
+@theorem
+def the_length_from_the_energy_passes_in_the_end():
+    """For A = 5 I / (4 S), the test of `leaves_sooner` holds, and r < A, at every late moment.
+
+    Here I = G m1 m2, and S = n R'^2 / 2 - E, which is above 0 for a leaver that goes out. Two
+    things are late: n G M / (R - A) is at most S / 10, and w^2 = R'^2 - 2 G M / (R - A) is above
+    0. The first holds once R is great, as A tends to a number and S to n V^2 / 2 - E. The second
+    is asked by the test too, and holds there, as R' tends to V > 0 and G M / (R - A) to 0.
+
+    - K = n w^2 / 2 - E is S - n G M / (R - A), which is at least 9 S / 10. That is above
+      I / A = 4 S / 5, which is 6c of `tree_escapes_sooner`.
+    - `for_ever_after.the_pair_is_bound_by_at_least_this` says I / r >= n R'^2 / 2 - o - E = S - o,
+      with o = n G M / e. As e >= R - r, o is at most S / 10 for a late R. Then I / r >= 9 S / 10,
+      so r <= 10 I / (9 S), which is below 5 I / (4 S), as 10 / 9 < 5 / 4. That is 6a.
+
+    Neither holds only at some moments of the turn of the pair. The test of `every_hold` that uses
+    this A is the one that is made at each of them. (That `o` is at most S / 10, and that the code
+    computes these formulas, are joined by reading.)
+    """
+    spare = unknown("n R'^2 / 2 - E", "kg m^2 s^-2", above=0)
+    back = unknown("n G M / (R - A)", "kg m^2 s^-2", above=0)
+    cost = unknown("o", "kg m^2 s^-2", above=0)
+    near = unknown("r (late)", "m", above=0)
+    reach = 5 * _inner / (4 * spare)
+    with given(back <= spare / 10):
+        holds = show(spare - back > _inner / reach)
+    with given(_inner / near >= spare - cost, cost <= spare / 10):
+        inside = show(near < reach, using=[near * (9 * spare / 10) <= _inner])
+    return holds and inside
 
 
 # --- 5. Some starts. ---
@@ -572,3 +599,22 @@ def the_pair_that_is_left_is_judged_by_its_nearest_point():
     total = _fates.energy(bodies, _G)
     ask = lambda size: never_this_near(bodies, _G, 2, exact(size) * _m, total)  # noqa: E731
     return ask("0.33") is not None and ask("0.34") is None
+
+
+@theorem
+def a_pair_at_its_nearest_point_is_judged_by_a_length_from_the_energy():
+    """Two of mass 1 at their nearest point, 1/10 m, the third far away: yes for 0.09999, no for 0.11.
+
+    The pair is at (0, -1/20) and (0, 1/20) with the speeds (-3.12, 0) and (3.12, 0), the third at
+    100000 m with 3 m/s. Of the lengths that `every_hold` once tried, none passed here, as 4 r is
+    below the greatest distance of the pair. A = 5 G m1 m2 / (4 S) does, wherever the pair is. A
+    pair that comes within 0.11 m is not called one that does not.
+    """
+    bodies = _start(
+        (1, (0, "-1/20"), ("-312/100", 0)),
+        (1, (0, "1/20"), ("312/100", 0)),
+        (1, (100000, 0), (3, 0)),
+    )
+    total = _fates.energy(bodies, _G)
+    ask = lambda size: never_this_near(bodies, _G, 2, exact(size) * _m, total)  # noqa: E731
+    return ask("0.09999") is not None and ask("0.11") is None
