@@ -833,10 +833,11 @@ def _crossing(
     when = _moment(guess, value, side)
     if when:
         return when, None
-    end = value.at(1)
-    if nothing.plus(end, -side).least() > 0 or passed == 1:
+    # Stop well before the first one passes, so that the next step has room on both sides.
+    stop = (passed - 1) * 3 // 4
+    if not stop:
         return None, None
-    return None, _step_of(guess, tubes, step.time * Fraction(passed - 1, cells))
+    return None, _step_of(guess, tubes, step.time * Fraction(stop, cells))
 
 
 def _moment(guess: _Guess, value: Tube, side: int) -> Tube | None:
