@@ -12,7 +12,8 @@
 **What rests on known theorems.** The prover has no words for "there is a motion", "some point of a
 box", or "a closed curve". Such facts are `sorry`s that name the theorem and its source:
 `a_motion_goes_on_from_each_state` in `for_ever_after`, `signs_on_opposite_sides_make_a_zero`, and
-`a_closed_fence_is_never_crossed`. Parts 1 and 2 rest on no other `sorry`, and part 3 on none.
+`a_closed_fence_is_never_crossed`. The bounds of the solver rest on one more in `for_ever_rules`,
+about power series. Parts 1 and 2 rest on no others, and part 3 on none.
 
 **What a reader has to check**, as the machine does not: how theorems fit together, which each
 docstring says in words, and that `_Box` works out what `two_motions_of_a_box_stay_this_near` shows.
@@ -241,7 +242,8 @@ def two_crossings_make_three_bodies_stay():
     """After two crossings no distance is new. So the three stay together, and nothing collides.
 
     At a crossing the motion that is run backwards and turned agrees with the true one, in p, q, p',
-    and q'. Both obey gravity, so they are the same for as long as both last. A motion can only end
+    and q'. Seen from the common centre, these give all places and velocities. Both obey gravity, so
+    they are the same for as long as both last. A motion can only end
     in a collision. Say it ended at some time. Until then all distances are those of the first
     stretch, and those are all above some f > 0, as nothing collides there. So it does not end.
 
@@ -832,6 +834,8 @@ def _held_within(bodies, strength):
     chain, and the two ends are at most the two largest of the three D apart.
     """
     spin, total = _all_spin(bodies), _fates.energy(bodies, strength)
+    if _twist(spin) == 0 * _twist(spin):
+        return None
     kept, reaches = _twist(spin) ** 2 / _dot(spin, spin), []
     for k in range(3):
         one, two = (x.mass for i, x in enumerate(bodies) if i != k)

@@ -98,10 +98,11 @@ def coming_in_e_stays_close():
     near = unknown("R1", "m", above=0)
     nearv = unknown("v1", "m/s")
     one = _energy(near, nearv)
+    low = unknown("R low", "m", above=0)
     with given(_far > 0):
         return lasts(
             [(_far, _speed), (_speed, _gain)],
-            always=[_far > 0],
+            always=[],
             never_falls=[
                 near >= _far,
                 _energy(_far, _speed) + _kick / (2 * _far**2) - one - _kick / (2 * near**2) >= 0,
@@ -109,6 +110,7 @@ def coming_in_e_stays_close():
             ],
             throughout=[
                 _speed < 0,
+                _far - low >= 0,
                 _kick / _far**3 - _gain - _gm / _far**2 >= 0,
                 _gain + _gm / _far**2 + _kick / _far**3 >= 0,
             ],
