@@ -52,8 +52,8 @@ faster solver, `three_body_ellipsoid`, and it has `b` bits to work with.
 7. `every_start_is_settled`: all of it together.
 
 **What waits for a textbook.** Facts that the prover has no words for, as it has no limits. None is
-research. Two are under `a_motion_goes_on_while_it_stays_apart`, in
-`fact_the_motion_goes_on`. One more is in the example
+research. One is under `a_motion_goes_on_while_it_stays_apart`, in
+`fact_one_step_exists`. One more is in the example
 of `c_says_nothing_after_T`, and the theorem does not need it. Run `chemlean --sorries` on this file
 to see them.
 
