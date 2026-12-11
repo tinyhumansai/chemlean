@@ -135,11 +135,16 @@ def star_of(made, mass_):
     if not wanted > 0 * wanted:
         raise ChemError(f"a star has a mass above zero, not {mass_}")
     top, least = heaviest(made), build(made, exact(1))
-    if not _middle(top.mass) > wanted:
+    near = exact("0.0001")
+    under, over = (_middle(star.mass / wanted) - 1 for star in (least, top))
+    for star, gap in ((least, under), (top, over)):
+        if abs(gap) <= near:
+            return star
+    if over < 0:
         raise ChemError(
             f"no star of this matter is that heavy: the heaviest has {top.mass / _solar} suns"
         )
-    if not _middle(least.mass) < wanted:
+    if under > 0:
         raise ChemError(
             f"no star of this matter is that light with a middle as dense as a nucleus, where it "
             f"has {least.mass / _solar} suns"
@@ -147,13 +152,12 @@ def star_of(made, mass_):
     # A straight line between the two ends says where to look next. If one end stays twice in a row,
     # its gap counts for half, so that it moves as well.
     low, high = exact(1), top.crowd
-    under, over = (_middle(star.mass / wanted) - 1 for star in (least, top))
     stayed = 0
     for _ in range(60):
         crowd = _middle(low - under * (high - low) / (over - under)).value
         found = build(made, crowd)
         gap = _middle(found.mass / wanted) - 1
-        if abs(gap) <= exact("0.0001"):
+        if abs(gap) <= near:
             return found
         if gap > 0:
             high, over = crowd, gap

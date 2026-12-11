@@ -676,3 +676,18 @@ def test_the_heaviest_star_is_found_between_two_whole_densities() -> None:
             crowd = top.crowd * exact(part)
             if nuclear.sound_is_slower_than_light(made, crowd):
                 assert middle(stars.build(made, crowd).mass / top.mass) < 1
+
+
+def test_the_lightest_and_the_heaviest_star_can_be_asked_for_by_their_own_mass() -> None:
+    """Both were refused, and the message named the very mass that was asked for."""
+    nuclear, stars = use("nuclear_matter"), use("neutron_stars")
+    for end in (stars.build(nuclear.usual, exact(1)), stars.heaviest(nuclear.usual)):
+        assert stars.star_of(nuclear.usual, end.mass).crowd == end.crowd
+        for part in ("0.99995", "1.00005"):
+            assert stars.star_of(nuclear.usual, end.mass * exact(part)).crowd == end.crowd
+    for end, message in (
+        (stars.build(nuclear.usual, exact(1)).mass * exact("0.999"), "that light"),
+        (stars.heaviest(nuclear.usual).mass * exact("1.001"), "that heavy"),
+    ):
+        with pytest.raises(ChemError, match=message):
+            stars.star_of(nuclear.usual, end)
