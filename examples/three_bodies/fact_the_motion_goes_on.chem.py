@@ -316,24 +316,21 @@ def the_span_h_is_short_enough():
         *(_INV * _SIZE >= 4 * _FAST, _INV >= 4 * _ACC),
         *(_INV * _SIZE >= 4, _SPAN * _INV == 1),
     ):
-        if True:  # noqa
-            return (
-                show(_SPAN * (1 + _LIP) <= _HALF)
-                and show(
-                    _SPAN * _FAST <= _SIZE / 4, using=[_SPAN * _INV * _SIZE >= 4 * _SPAN * _FAST]
-                )
-                and show(_SPAN * _ACC <= _QUARTER, using=[_SPAN * _INV >= 4 * _SPAN * _ACC])
-                and show(_SPAN <= _SIZE / 4, using=[_SPAN * _INV * _SIZE >= 4 * _SPAN])
-                and show(
-                    _SPAN * (_FAST + _SPAN * _ACC) <= _SIZE / 2,
-                    using=[
-                        _SPAN * _FAST <= _SIZE / 4,
-                        _SPAN * _ACC <= _QUARTER,
-                        _SPAN <= _SIZE / 4,
-                        _SPAN * (_SPAN * _ACC) <= _SPAN * _QUARTER,
-                    ],
-                )
+        return (
+            show(_SPAN * (1 + _LIP) <= _HALF)
+            and show(_SPAN * _FAST <= _SIZE / 4, using=[_SPAN * _INV * _SIZE >= 4 * _SPAN * _FAST])
+            and show(_SPAN * _ACC <= _QUARTER, using=[_SPAN * _INV >= 4 * _SPAN * _ACC])
+            and show(_SPAN <= _SIZE / 4, using=[_SPAN * _INV * _SIZE >= 4 * _SPAN])
+            and show(
+                _SPAN * (_FAST + _SPAN * _ACC) <= _SIZE / 2,
+                using=[
+                    _SPAN * _FAST <= _SIZE / 4,
+                    _SPAN * _ACC <= _QUARTER,
+                    _SPAN <= _SIZE / 4,
+                    _SPAN * (_SPAN * _ACC) <= _SPAN * _QUARTER,
+                ],
             )
+        )
 
 
 @theorem
