@@ -251,3 +251,29 @@ def mean_field_speed_change(first, others, particles, stiffness, mass_, step):
     """The average speed of a particle in a crowd that starts independent changes by the pull of
     the single-particle distributions (Vlasov's closure), times the time."""
     return step * _mean_field_pull(first, others, particles, stiffness, mass_)
+
+
+_C0 = {0: exact("1/2"), 1: exact("1/4"), 2: exact("1/4")}
+_C1 = {0: exact("1/3"), 1: exact("1/3"), 2: exact("1/3")}
+_K, _KG = quantity("1 N/m^3"), quantity("1 kg")
+_PULL = stiffening_spring(_K)
+_TICK = quantity("50 ms")
+
+
+def _probe():
+    e = crowd((_C0, _C1), 4, 4)
+    after = follow_crowd(e, _PULL, _KG, _TICK)
+    d = mean_speed(after, 0) - mean_speed(e, 0)
+    print("first", d, pull_from_pairs(e, _PULL, _KG), pull_from_pairs(after, _PULL, _KG))
+    print("closed", pull_with_correlations_dropped(e, _PULL, _KG), pull_with_correlations_dropped(after, _PULL, _KG))
+    for n in (3, 4, 5, 6, 7):
+        e = crowd((_C0, _C1), n, n)
+        a, b = pull_from_pairs(e, _PULL, _KG), pull_with_correlations_dropped(e, _PULL, _KG)
+        print(n, len(e), (b - a) / a, n * (b - a) / a)
+    S = ((0 * _M, _V), (1 * _M, 0 * _V), (3 * _M, -_V))
+    A = independent_crowd(S, S, 3)
+    B = [(c / 3, st) for c, st in A if False]
+    print("ok")
+
+
+_probe()

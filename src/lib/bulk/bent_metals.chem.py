@@ -76,17 +76,12 @@ def hollomon(stress, strength, exponent, strain):
     return agrees(stress, strength * _power(strain, exponent))
 
 
-def _slope_ludwik(first, strength, exponent, strain):
-    """How fast a Ludwik curve rises: K n strain^(n - 1)."""
-    return strength * exponent * _power(strain, exponent - 1)
-
-
 def _plastic_ludwik(stress, first, strength, exponent, strain):
-    """The strength, exponent, and strain are above zero, and the curve still rises faster than it is high."""
-    return (
-        _positive(strength, exponent, strain)
-        and _slope_ludwik(first, strength, exponent, strain) >= stress
-    )
+    """The strength, exponent, and strain are above zero, and the curve rises at least as fast as it is high."""
+    if not _positive(strength, exponent, strain):
+        return False
+    rise = strength * exponent * _power(strain, exponent - 1)
+    return rise >= first + strength * _power(strain, exponent)
 
 
 @law(when=_plastic_ludwik)
@@ -95,13 +90,12 @@ def ludwik(stress, first, strength, exponent, strain):
 
     A fit, and not a law of nature. `first` is the stress at which flow starts. It holds from there
     to the start of the neck, where the curve rises no faster than it is high (see `considere`).
-    The given stress must be the one the curve has, so the range here is read at that stress.
     """
     return agrees(stress, first + strength * _power(strain, exponent))
 
 
 def _plastic_swift(stress, strength, offset, exponent, strain):
-    """The strength and exponent are above zero, and the strain is above zero and the offset plus strain not past n."""
+    """The strength and exponent are above zero, the offset is not, and the offset plus the strain is not past n."""
     return (
         _positive(strength, exponent, strain)
         and offset >= 0 * offset
