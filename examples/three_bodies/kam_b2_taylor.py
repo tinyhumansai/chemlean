@@ -833,8 +833,8 @@ class Disc:
     about: a' - e^(2 pi i w) a = u - i v with a = x - i Y, b' - e^(-2 pi i w) b = u + i v with
     b = x + i Y, and growth = x'^2 + Y'^2 - x^2 - Y^2 = 2 unit (J' - J). All are folded: their
     rest bounds them less their polynomial in xi. `turn` and `size` bound |u| + |v| and |growth|
-    over the whole polydisc. `first` and `second` bound DP and D2P, entry by entry, on the polydisc of a
-    quarter of the radius.
+    over the whole polydisc. `first` and `second` bound DP and D2P, entry by entry, on the polydisc
+    of a quarter of the radius.
     """
 
     centre: tuple[Fraction, Fraction]
