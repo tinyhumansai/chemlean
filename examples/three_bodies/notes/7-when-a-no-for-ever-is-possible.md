@@ -40,14 +40,12 @@ things are known, and none is "escaping starts are dense".
   says that a box in U that is bigger than about mu^(1/20) holds a start that hits. In this
   project's tree a hit is a yes (leaf A), so it does not break the tree. It shows that the
   size of a box has to be chosen with care.
-- What is known about the classes of final motion at negative energy, as the same paper tabulates
-  them (section 1.1, read; the table text is garbled by the PDF, so I give my reading): bounded
-  motions have positive measure (Arnold 1963); starts where one body leaves for good while the
-  other two stay bound (partial dispersal, and exchange) have positive measure in both time
-  directions (Birkhoff 1927; Bekker 1920 and Alekseev 1956 for exchange); capture and the oscillatory
-  class of Chazy are listed with measure zero, except that the measure of the oscillatory class
-  is **open** ("Kolmogorov's conjecture": zero). So both "stays" and "leaves" have positive
-  measure. Nothing there says that either is open and dense.
+- Final motions at negative energy, as the same paper tabulates them (section 1.1; the table is
+  garbled, so this is my reading): bounded motions have positive measure (Arnold); starts where one
+  body leaves and two stay bound (partial dispersal, exchange) have positive measure (Birkhoff,
+  Bekker, Alekseev); capture has measure zero; the measure of the oscillatory class is **open**
+  (Kolmogorov's conjecture: zero). So "stays" and "leaves" both have positive measure; nothing
+  says either is open and dense.
 
 **1.2 Arnold diffusion shows instability of the orbit elements, not escape.**
 
@@ -166,10 +164,9 @@ energy E with e < E < 0 (everything is **mine**, a plan and not a result):
    that the disc fixes. That is a NO for ever on an open set of the level. It is not a NO for all starts of the level: every
    start outside the swept region needs its own wall, and in the chaotic sea there may be none.
 
-Cost: not done for this problem, to my knowledge. The only scale I have is Celletti-Chierchia
-(12000 lines, one parameter set). It fails near resonances, so only part of the level is covered.
-So for the mirror branch: **a NO for ever on open sets in the window is possible in principle,
-not proved for any parameters, and covers invariant regions, never a random box.**
+Cost: not done for this problem, to my knowledge (Celletti-Chierchia: 12000 lines, one case).
+So: **possible in principle in the window, proved for no parameters, and only for invariant
+regions, never a random box.**
 
 **2.3 The other cases with two degrees of freedom or fewer.**
 
@@ -219,14 +216,11 @@ Leaf C keeps the tree honest about that.
    masses): close approaches are forbidden for ever, so the ordering of the planets is kept and
    the inner body is never expelled; the outer one may still leave. It is stated, with the
    caveat "if the inequality fails, Hill stability is unknown", by Barnes and Greenberg
-   ([arXiv:astro-ph/0607210](https://arxiv.org/abs/astro-ph/0607210), read). My reading of
-   the Marchal-Bozis paper and of Marchal-Saari: **not read** (the Springer pages did not
-   open). This is `tree_who_can_leave.chem.py`, which proves its own version from Sundman's
-   inequality. The set is open, since the inequality is strict. It keeps two bodies. For
-   the third, nothing. Numerical: the true boundary for Lagrange stability (all bodies bound,
-   order kept) lies close to the Hill boundary in planetary systems (Barnes and Greenberg, 1000
-   runs; they suggest, not prove, that it is at least about 21% beyond in semi-major axis ratio
-   as the search tool reported it).
+   ([arXiv:astro-ph/0607210](https://arxiv.org/abs/astro-ph/0607210), read). Marchal-Bozis and
+   Marchal-Saari: **not read**. This is `tree_who_can_leave.chem.py`, which proves its own version
+   from Sundman's inequality. The set is open (strict inequality). It keeps two bodies, not the
+   third. Numerical: the Lagrange stability boundary lies close to the Hill one (Barnes and
+   Greenberg, 1000 runs).
 2. **Too little energy to part** (`for_ever_after.chem.py`, note 4, Theorem A). If a pair is forced
    to keep a spin and E is below its floor, then no body leaves. **Proved here**, for the
    mirror family and for a whole open set in four directions of space. Not a result about the
