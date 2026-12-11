@@ -315,7 +315,9 @@ def the_span_h_is_short_enough():
         with given(_INV * _SIZE >= 4, _SPAN * _INV == 1):
             return (
                 show(_SPAN * (1 + _LIP) <= _HALF)
-                and show(_SPAN * _FAST <= _SIZE / 4, using=[_SPAN * _INV * _SIZE >= 4 * _SPAN * _FAST])
+                and show(
+                    _SPAN * _FAST <= _SIZE / 4, using=[_SPAN * _INV * _SIZE >= 4 * _SPAN * _FAST]
+                )
                 and show(_SPAN * _ACC <= _QUARTER, using=[_SPAN * _INV >= 4 * _SPAN * _ACC])
                 and show(_SPAN <= _SIZE / 4, using=[_SPAN * _INV * _SIZE >= 4 * _SPAN])
                 and show(
