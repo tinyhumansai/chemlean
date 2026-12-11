@@ -151,10 +151,15 @@ def london_constant(terms=4):
 
 
 def pull(distance, terms=4):
-    """The energy of two hydrogen atoms at a distance, from the first term alone."""
+    """The energy of two hydrogen atoms at a distance, from the first term alone.
+
+    Its error covers how far apart the two bounds on the constant are, so fewer terms give a wider
+    one. It does not cover the terms that are left out, which fall faster with distance.
+    """
     low, high = london_constant(terms)
-    middle = (low + high) / 2
-    return -middle * hartree * (_hydrogen.bohr_radius / distance) ** 6
+    anywhere = Quantity.bounded(exact(0), (0,) * 7, exact(1))  # From -1 to 1.
+    constant = (low + high) / 2 + (high - low) / 2 * anywhere
+    return -constant * hartree * (_hydrogen.bohr_radius / distance) ** 6
 
 
 hartree = 2 * _hydrogen.rydberg_energy
