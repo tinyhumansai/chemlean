@@ -645,7 +645,58 @@ def every_leaf_names_a_theorem_that_exists():
 
 # Prints:
 #
-#     (set below)
+#       1. Is E above 0?
+#            yes: parts or collides [for_ever_cases.with_energy_to_spare_they_part]
+#       2. Is E exactly 0?
+#            yes: no size holds them [for_ever_cases.with_no_energy_they_do_not_stay_together]
+#       3. Do all places and speeds lie on one line?
+#            yes: collide on a line [for_ever_cases.on_a_line_with_energy_below_zero_they_collide]
+#       4. Do two equal ones mirror each other, with spin, and too little energy to part?
+#            yes: stay together [for_ever_after.stays_together_is_right]
+#       5. Do two of them ever collide?
+#            yes: collision
+#       6. Does one ever leave with speed to spare?
+#            yes: thrown out [for_ever_after.thrown_out_is_right]
+#       7. Is there a size that they never get past?
+#            yes: stay together, open
+#       8. Does one get farther than any size, and stay away for good?
+#            yes: leaves with no speed to spare
+#
+#     too fast: parts or collides
+#       1. yes: E is above 0
+#
+#     E = 0: no size holds them
+#       1. no: E is not above 0
+#       2. yes: E = 0
+#
+#     at rest on a line: collide on a line
+#       1. no: E is not above 0
+#       2. no: E is below 0
+#       3. yes: all lie on one line
+#
+#     turning line: stay together
+#       1. no: E is not above 0
+#       2. no: E is below 0
+#       3. no: they span more than a line
+#       4. yes: bodies 0 and 2 mirror each other, with spin, and E is under the floor
+#
+#     visitor: thrown out
+#       1. no: E is not above 0
+#       2. no: E is below 0
+#       3. no: they span more than a line
+#       4. no: no pair of equal masses mirrors with enough spin and too little energy
+#       5. not found: no exact way to find a collision is known here
+#       6. yes: body 2 leaves, after 44 steps
+#
+#     calm orbit: open
+#       1. no: E is not above 0
+#       2. no: E is below 0
+#       3. no: they span more than a line
+#       4. no: no pair of equal masses mirrors with enough spin and too little energy
+#       5. not found: no exact way to find a collision is known here
+#       6. not found: undecided after 16 steps: the steps ran out
+#       7. not found: only each size can be tried, and a no never shows up
+#       8. not found: a run shows neither yes nor no
 @main
 def send_starts_down_the_tree():
     print(draw())
