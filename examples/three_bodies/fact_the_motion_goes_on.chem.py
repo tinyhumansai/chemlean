@@ -149,8 +149,7 @@ def a_pull_is_at_most_4_over_d_squared():
     """
     way = _arrow("p")
     with given(_size(way) >= _SIZE / 2):
-        exact_size = show(sum(x**2 for x in _toward(way)) == 1 / _size(way) ** 4)
-    near, far = unknown("r", above=0), unknown("1 / r^4")
-    with given(near >= _SIZE / 2, far * near**4 == 1):
-        bound = show(far <= 16 / _SIZE**4, using=[near**4 >= _SIZE**4 / 16])
-    return exact_size and bound
+        return show(
+            sum(x**2 for x in _toward(way)) <= 16 / _SIZE**4,
+            using=[_size(way) ** 4 >= _SIZE**4 / 16],
+        )
