@@ -215,7 +215,7 @@ def _has_a_state(claims: Sequence[Claim], changing: Mapping[int, Unknown]) -> bo
             rough.add(name.number)
         case[name.number] = -value.value / says.of.top[((name.number, 1),)]
         waiting.remove(name)
-        claims.remove(says)
+        claims = [claim for claim in claims if claim is not says]
     if any(_mentions(claim.of, rough) for claim in claims):
         return False  # It is only nearly that number, so nothing can be told from it.
     return _is_met(claims, case)
@@ -318,7 +318,7 @@ def _follow(
     for _ in range(_MOST_STEPS):
         if time >= motion.within:
             break
-        long = _short(min(long, motion.within - time))
+        long = min(_short(long), motion.within - time)
         step = _step(guess, tubes, long)
         if step is None:
             raise ChemError(
