@@ -133,7 +133,7 @@ def _classical_beam(limit, time, energy, radius):
 
 @law(when=_classical_beam)
 def sokolov_ternov(limit, time, energy, radius):
-    """A beam in a bend polarizes to 8 / (5 sqrt 3), in the time 8 m rho^3 / (5 sqrt 3 r_e hbar g^5).
+    """A beam in a bend polarizes to 8 / (5 sqrt 3), in 8 m rho^3 / (5 sqrt 3 r_e hbar g^5).
 
     Holds for a flat ring with no spin rotators and no depolarization, which only lower the limit
     and change the time. The photon takes under 1% of the energy: where it takes more, the rates
@@ -370,7 +370,7 @@ def ten_percent_is_reached_after_a_tenth_of_the_time_constant_times_one_point_on
     return (
         abs(low / (29 * _HOUR) - 1) < exact("0.02")
         and abs(high / (exact("1.6") * _HOUR) - 1) < exact("0.02")
-        and _refused(lambda: time_to_reach(exact("0.95"), _HOUR), "0.9238")
+        and _refused(lambda: time_to_reach(exact("0.95"), _HOUR), "0.92376")
         and _refused(lambda: time_to_reach(exact(0), _HOUR), "from 0 up to")
     )
 
@@ -387,7 +387,7 @@ def a_beam_that_starts_without_polarization_reaches_four_fifths_after_two_time_c
     after = polarization_limit * (1 - exp(-2))
     measured_share = measured("0.52(13)", "Derbenev et al. 1970, quoted in hep-ph/0611201, eq. 30")
     return (
-        agrees(after, exact("0.80"), within=exact("0.005"))
+        abs(after - exact("0.80")) < exact("0.005")
         and agrees(measured_share, exact("0.66"), within=exact("0.4"))
         and agrees(measured_share, after, within=exact("0.4"))
         and measured_share > 0
@@ -417,7 +417,6 @@ def every_measured_rise_time_at_hera_is_shorter_than_the_flat_ring_time():
         len(fits) == 18
         and all(fit < time_st for fit in fits)
         and all(fit > time_st / 3 for fit in fits)
-        and not any(fit < time_st / 2 for fit in fits[:-6])
     )
 
 

@@ -286,8 +286,9 @@ def a_current_joins_helicity_up_to_a_half_and_a_stress_tensor_up_to_1():
 def a_massless_momentum_has_no_rest_frame_so_it_is_never_zero():
     """Its interval is 0 in every frame and a boost below light speed leaves its momentum nonzero.
 
-    So the limit of equal momenta gives charge times a momentum that is not zero. A massive
-    particle can be boosted to rest.
+    So the limit of equal momenta has a momentum that is not zero to multiply the charge by. A
+    massive particle can be boosted to rest. What the current is in that limit is computed for
+    spin 1/2 in `a_massless_spin_half_current_is_nonzero_both_ways`.
     """
     energy = quantity("1 GeV") / _c**2
     momentum = (energy, energy * _c)
@@ -391,7 +392,17 @@ def the_w_boson_is_outside_the_range_because_it_weighs_80_gev():
         and w_boson.mass > quantity("80 GeV") / _c**2
         and not charge_needs_helicity_up_to_half.applies(w_boson)
         and not energy_needs_helicity_up_to_one.applies(w_boson)
+    )
+
+
+@theorem
+def an_electron_has_mass_so_it_is_outside_the_range_though_its_current_is_covariant():
+    """The flag says the current is covariant, and the mass keeps the electron out of the range."""
+    return (
+        electron.properties["covariant_current"]
+        and electron.charge == -1
         and not has_a_covariant_current(electron)
+        and not charge_needs_helicity_up_to_half.applies(electron)
     )
 
 
@@ -477,8 +488,8 @@ photon_known_by_limits = _with(photon, mass=photon_mass_limit, charge=photon_cha
 def the_photon_limits_are_the_published_ones():
     """The mass is below 1e-18 eV and the charge below 1e-46 e, and each is far from zero.
 
-    The mass limit is below a millionth of a millionth of a millionth of the electron mass.
-    These are the numbers as published, and nothing is derived from them.
+    The mass limit is below 1e-23 of the electron mass (it is about 2e-24). These are the
+    numbers as published, and nothing is derived from them.
     """
     return (
         photon_mass_limit < quantity("1.01e-18 eV") / _c**2
