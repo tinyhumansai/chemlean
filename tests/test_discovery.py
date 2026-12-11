@@ -6,7 +6,7 @@ from textwrap import dedent
 
 import pytest
 
-from chemlean import ChemError, change, kept, reasons, rising, sqrt, unknown
+from chemlean import ChemError, change, kept, quantity, reasons, rising, sqrt, unknown
 from chemlean.checker import Result, check
 from chemlean.prover import Unknown, _is_plain_zero, _value, _written_out
 
@@ -177,7 +177,7 @@ def test_a_reason_can_be_the_bound_on_an_energy() -> None:
 
 
 def test_refuses_what_it_cannot_search() -> None:
-    with pytest.raises(ChemError, match="name fewer parts with made_of"):
+    with pytest.raises(ChemError, match="more than 3000 products of 80 parts"):
         kept([(unknown(f"x{n}"), x) for n in range(40)])
     with pytest.raises(ChemError, match="takes formulas that are not 0, and not 'x'"):
         kept(SPRING, made_of=["x"])
@@ -193,3 +193,48 @@ def test_reasons_need_to_know_the_start() -> None:
         reasons(SPRING, always=[x < 1], start=[(x, x0), (v, v)])
     with pytest.raises(ChemError, match="takes the claims with > or <"):
         reasons(SPRING, always=[x <= 1], start=[(x, x0), (v, v0)])
+
+
+def test_keeps_a_reason_that_another_one_needs() -> None:
+    """That x >= x0 says nothing of y > 0 by itself. But without it, nobody knows that y rises."""
+    result = check(
+        dedent("""
+        from chemlean import *
+        x, y, x0, y0 = (unknown(name) for name in ("x", "y", "x0", "y0"))
+        MOTION, START = [(x, 1), (y, x)], [(x, x0), (y, y0)]
+
+        @theorem
+        def it_stays_above():
+            with given(x0 > 0, y0 > 0):
+                why = reasons(MOTION, always=[y > 0], start=START)
+                return lasts(MOTION, always=[y > 0], never_falls=why)
+        """),
+        "both.chem.py",
+    )
+    assert result.ok, result.problems
+
+
+def test_a_part_that_is_a_number_rises_nowhere() -> None:
+    assert rising([(x, 1)], made_of=[1]) == []
+
+
+def test_the_start_has_the_unit_of_what_it_is_the_start_of() -> None:
+    place = unknown("x", "m")
+    motion = [(place, quantity("1 m/s"))]
+    with pytest.raises(ChemError, match="the start of x has another unit"):
+        reasons(motion, always=[place > 0 * place], start=[(place, quantity("1 s"))])
+
+
+def test_stops_counting_once_there_are_too_many() -> None:
+    with pytest.raises(ChemError, match="more than 3000 products"):
+        kept(SPRING, factors=10**9)
+
+
+def test_goes_on_without_what_may_have_no_rate() -> None:
+    """Later on, x may be 0. Then the root has no rate, and nor has what divides by x."""
+    above, y, z = unknown("x", above=0), unknown("y"), unknown("z")
+    assert texts(rising([(above, 1), (y, 1)], made_of=[sqrt(above), y], factors=1)) == ["y"]
+    found = rising([(z, 1 / above), (y, 1), (above, 1)], made_of=[z, y], factors=1)
+    assert texts(found) == ["y"]
+    roots = rising([(above, 1)], during=[above > 0], made_of=[sqrt(above)], factors=1)
+    assert texts(roots) == ["sqrt(x)"]
