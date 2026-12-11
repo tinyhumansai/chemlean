@@ -157,8 +157,8 @@ def _at(moles, area, molar_mass, size, temperature):
 def molecules_escaping(density, area, mass, size, temperature, time):
     """How many molecules pass through the hole in this time: the rate of Hertz and Knudsen.
 
-    The throw has 200,000 molecules, so chance alone moves it by 0.7%. Over 25 other seeds, and with
-    half and double the molecules, it stayed within 1.7% of this formula, with no bias.
+    The throw has 200,000 molecules, so chance alone moves it by 0.7%. Over 25 other seeds the worst
+    was 1.7% off this formula (2.3% with half the molecules, 1.1% with double), with no bias.
     """
     return effusion_rate(density, area, mass, temperature) * time
 
