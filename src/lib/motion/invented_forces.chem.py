@@ -244,24 +244,6 @@ def neutral_order(one, u, w):
     return next((order for order, term in enumerate(terms, start=1) if term[1] != 0), None)
 
 
-# --- Forces that the search found ---------------------------------------------------------------
-
-three_beats = force({"1": 1, "w": -5, "uu": 2, "uw": -2}, {"1": -3, "u": 1, "uu": 2, "uw": 2})
-"""In its rhythm, u and w go round a circle, and the pair is back where it was after three beats."""
-
-turning_drag = force({"u": -1, "w": -2, "uw": exact("0.6")})
-"""A push along the line only. Its drag becomes a push once w is above 5/3 per second."""
-
-one_twist = force({"1": -3, "u": -4, "uu": -1, "ww": 2}, {"w": -2, "uu": 1, "uw": 3})
-"""Only `sideways uu` tells left from right. Two rhythms wait at u = -2 and w = 1 to be freed."""
-
-three_rhythms = force(
-    {"1": exact("-2.999"), "u": exact("-3.9995"), "uu": -1, "ww": 2},
-    {"w": exact("-2.004"), "uu": 1, "uw": exact("2.998")},
-)
-"""A close neighbour of `one_twist`, with both of them free and a third further out."""
-
-
 def follow(one, u, w, time, steps):
     """The values of (u, w, ln r, angle) on the way, from a pair with distance 1 and angle 0."""
 
@@ -417,6 +399,30 @@ def rhythm_between(one, centre, inner, outer):
         and centre[0] < near[0] < far[0]
         and (changes(one, *near)[1] > 0) == (changes(one, *far)[1] > 0)
     )
+
+
+def rhythms_shown(one, centre, starts, count=100):
+    """How many rhythms fences through these starts show around a steady pair. There may be more."""
+    fences = [fence(one, centre, start, count) for start in starts]
+    return sum(rhythm_between(one, centre, inner, outer) for inner, outer in pairwise(fences))
+
+
+# --- Forces that the search found ---------------------------------------------------------------
+
+three_beats = force({"1": 1, "w": -5, "uu": 2, "uw": -2}, {"1": -3, "u": 1, "uu": 2, "uw": 2})
+"""In its rhythm, u and w go round a circle, and the pair is back where it was after three beats."""
+
+turning_drag = force({"u": -1, "w": -2, "uw": exact("0.6")})
+"""A push along the line only. Its drag becomes a push once w is above 5/3 per second."""
+
+one_twist = force({"1": -3, "u": -4, "uu": -1, "ww": 2}, {"w": -2, "uu": 1, "uw": 3})
+"""Only `sideways uu` tells left from right. Two rhythms wait at u = -2 and w = 1 to be freed."""
+
+three_rhythms = force(
+    {"1": exact("-2.999"), "u": exact("-3.9995"), "uu": -1, "ww": 2},
+    {"w": exact("-2.004"), "uu": 1, "uw": exact("2.998")},
+)
+"""A close neighbour of `one_twist`, with both of them free and a third further out."""
 
 
 # --- What holds for every such force ------------------------------------------------------------
