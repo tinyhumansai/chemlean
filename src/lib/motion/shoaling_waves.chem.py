@@ -244,13 +244,22 @@ _HAYASHI = (
     "Eq. (6) and (7): Hc = alpha Ho (ho / hc)^(1/4)"
 )
 # alpha is 1.065 from 26 pairs of initial heights, and 1.170 from 53 pairs of largest amplitudes of
-# tide gauges and offshore gauges, 1993-2007. The paper gives the scatter: the standard deviation of
-# the log10 of the residuals is 0.135 and 0.169. Here the number in brackets is the standard error
-# of the mean, which is that scatter over the root of the count: 0.135 / sqrt(26) in log10 is a
-# factor of 1.063, and 0.169 / sqrt(53) is 1.055, as a share of alpha. It assumes that the pairs
-# are independent of each other, which they are not quite, as one earthquake gave many.
-_alpha_height = measured("1.065(67)", _HAYASHI + ", 26 pairs")
-_alpha_amplitude = measured("1.170(64)", _HAYASHI + ", 53 pairs")
+# tide gauges and offshore gauges, 1993-2007. The paper fits a straight line in log-log axes (its
+# Fig. 3) and gives the scatter of the LOG: the standard deviation of the log10 of the residuals
+# is 0.135 and 0.169 (a factor of 1.36 and 1.48 in height). The paper gives no uncertainty of
+# alpha. The number in brackets here is the WRITER'S, not the paper's. It is the standard error of
+# the mean of the log, which is that scatter over the root of the count: 0.135 / sqrt(26) =
+# 0.0265 in log10, a factor of 1.0629, which on alpha = 1.065 is 0.067; and 0.169 / sqrt(53) =
+# 0.0232, a factor of 1.0549, which on 1.170 is 0.064. (Lower side: slightly less. The larger is
+# used.) It assumes that alpha is the mean of the log residuals, as for a line of slope one fitted
+# in log-log axes, and that the pairs are independent of each other, which they are not quite, as
+# one earthquake gave many. The language takes three times a bracketed number as the bound.
+_NOT_THE_PAPERS = (
+    "; the bracketed uncertainty is the writer's, not the paper's: the paper's scatter of log10 "
+    "of the residuals over the root of the number of pairs, taken to be the standard error"
+)
+_alpha_height = measured("1.065(67)", _HAYASHI + ", 26 pairs" + _NOT_THE_PAPERS)
+_alpha_amplitude = measured("1.170(64)", _HAYASHI + ", 53 pairs" + _NOT_THE_PAPERS)
 
 
 def _a_case(depth2, width2, length):
@@ -341,6 +350,8 @@ def the_law_is_refused_beyond_its_range_on_each_side():
         and not green.applies(height, height, period, depth1, depth2, width1, width1 / 5, length)
         and green.applies(height, height, period, depth1, depth2, width1, width1 / 4, 2 * length)
         and not green.applies(height, height, period, depth1, depth1, width1, width1 / 4, length)
+        and green.applies(height, height, period, depth1, depth2, width1, width2, 5 * length)
+        and not green.applies(height, height, period, depth1, depth2, width1, width2, 10 * length)
         and green.applies(height, height, period, depth1, depth1, width1, width1 / 4, 2 * length)
         and not green.applies(height, height, period, depth1, -depth2, width1, width2, length)
         and not green.applies(height, height, period, depth1, 0 * depth2, width1, width2, length)
@@ -402,11 +413,21 @@ def a_tsunami_gauge_pair_in_japan_agrees_with_green_up_to_a_constant_below_two()
 
     Hayashi fitted one constant alpha in Hc = alpha Ho (ho / hc)^(1/4), with the depths read from
     charts (Table 1: 53.0 m off Ofunato and 7.2 m at its tide gauge, and 50.7 m and 3.8 m at
-    Tomakomai). The exponent is not fitted, and the scatter is a factor of 1.36 (0.135 in log10).
-    The constant is consistent with 1, which is Green's law as it stands, and well under 2, which
-    is what a wall at the coast would add by doubling each height. Not tested: the exponent, and
-    the range, since the paper gives no periods and the gauges are 2 to 20 km from the coast,
-    where a tsunami of tens of kilometres cannot be called a slow change.
+    Tomakomai). The exponent is not fitted. The scatter is of the logarithm, and is a factor of 1.36
+    for heights (0.135 in log10) and 1.48 for amplitudes (0.169). The uncertainties of alpha are
+    the writer's: that scatter over the root of the count (see above), not the paper's.
+
+    The height constant is 1 within one such uncertainty. The amplitude constant is 0.17 above 1,
+    which is 2.7 of them, and is not 1 by that count: it is inside the three times that the
+    language allows, and the paper expects it above 1 (alpha = 2 / (1 + k), with partial
+    reflection at the coast), so Green's factor alone is not the whole of it. It is under 2, which
+    is what a wall at the coast would add by doubling each height.
+
+    The gauges are not in the range of `green`. The pair off Tomakomai is 4.0 km from its tide
+    gauge (Fig. 2 caption), over a drop from 50.7 m to 3.8 m, and for any tsunami period of ten
+    minutes or more that is far too steep a change for Green's law, and the check says so. The
+    other pairs are up to 20 km apart, and the paper gives no periods. So this tests the constant
+    and not the law: not the exponent, and not the range.
     """
     ofunato = sqrt(sqrt(quantity("53.0 m") / quantity("7.2 m")))
     return (
@@ -415,6 +436,9 @@ def a_tsunami_gauge_pair_in_japan_agrees_with_green_up_to_a_constant_below_two()
         and _alpha_height < 2
         and _alpha_amplitude < 2
         and abs(ofunato - exact("1.647")) < exact("0.001")
+        and not green.applies(
+            *_case("0.1 m", "0.1 m", "600 s", "50.7 m", "3.8 m", "1 km", "1 km", "4 km")
+        )
     )
 
 
