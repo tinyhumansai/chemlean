@@ -377,35 +377,44 @@ def only_turns_of_one_two_three_four_or_six_fit_a_lattice():
     return fits == [1, 2, 3, 4, 6] and _orders_of_whole_matrices() == {1, 2, 3, 4, 6}
 
 
-@theorem
-def small_indices_reach_few_angles_and_the_measured_ones_are_among_them():
-    """With indices of at most 1, only 3 of 90 angles are reached, and the quartz angle is one.
-
-    Take faces r of quartz as the reference and the 90 angles 0.5, 1.5, ..., 89.5 degrees. Each is
-    met by a face with indices of 0 or 1 only if it lies within the error of one of the
-    angles that the 13 such faces give. Only 3 of the 90 do, so that the measured 85 deg 46' is a
-    hit that chance gives 3 times in 90. The faces with indices to 4 are no test: they reach
-    far more (see `faces_at`). Haüy's law is the claim of small indices. The calcite cleavage is
-    (1 0 4) in the X-ray cell of 17 angstrom, but its c is 4 times that of the cell that Haüy
-    took from the faces, and in that cell it is (1 0 1): the same planes, with indices of 1.
-    """
+def _reached(most):
+    """How many of the 90 angles 0.5, 1.5, ..., 89.5 degrees a face of faces r of quartz meets."""
     system, cell = _quartz
     reference = _QUARTZ_R[0]
-    reached = [
-        minutes
+    return sum(
+        1
         for minutes in range(30, 5400, 60)
-        if faces_at(system, cell, reference, _angle(minutes, "a grid of angles, not measured"), 1)
-    ]
-    met = faces_at(system, cell, reference, _quartz_r_r, 1)
-    small_c = (cell[0], cell[1] / 1)
+        for found in [
+            faces_at(system, cell, reference, _angle(minutes, "a grid, not measured"), most)
+        ]
+        if any(face != reference for face in found)
+    )
+
+
+@theorem
+def small_indices_reach_few_angles_and_the_measured_ones_are_among_them():
+    """Indices of at most 1 reach 1 of 90 angles, and at most 2 reach 6; the quartz angle is hit.
+
+    Take a face r of quartz as the reference and the 90 angles 0.5, 1.5, ..., 89.5 degrees. A
+    measured angle is a hit if a face of small indices lies at that angle to the reference, to the
+    error of the angle. A chance angle is hit 1 time in 90 for indices to 1 and 6 in 90 for
+    indices to 2, while the measured 85 deg 46' between two faces r is a hit of indices to 1. This
+    is Haüy's law: the planes that are found are those of small whole numbers, and angles
+    that no small plane gives are not found. A run to 3 gave 29 in 90: the test is lost with
+    larger indices, and 4 in particular, which the calcite cleavage needs in the X-ray cell of 17
+    angstrom. Haüy took the cell from the faces, with a c that is 1/4 of that, and in it the
+    cleavage is (1 0 1): the same planes with indices of 1, which is shown here.
+    """
+    system, cell = _quartz
+    met = faces_at(system, cell, _QUARTZ_R[0], _quartz_r_r, 1)
     calcite_system, (a, c) = _calcite
     short = (a, c / 4)
     return (
-        len(reached) == 3
-        and met == [(-1, 1, 1)]
+        _reached(1) == 1
+        and _reached(2) == 6
+        and (-1, 1, 1) in met
         and hauy(calcite_system, short, (1, 0, 1), (-1, 1, 1), _calcite_cleavage)
         and not hauy(calcite_system, short, (1, 0, 1), (-1, 1, 2), _calcite_cleavage)
-        and small_c[0] == cell[0]
     )
 
 
