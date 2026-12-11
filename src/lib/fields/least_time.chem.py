@@ -416,7 +416,7 @@ def a_ray_that_never_turns_is_refused():
 
 @theorem
 def waves_add_up_near_the_stationary_path_and_cancel_far_from_it():
-    """A piece of mirror at 16 cm, where the paths are stationary, gives over 6 times one at 36 cm.
+    """A piece of mirror at 16 cm, where the paths are stationary, gives over 60 times one at 36 cm.
 
     The light goes from 20 cm up to 30 cm up over 40 cm, in 1 cm waves. Each piece takes 49 waves,
     so that the same number are added. 16 cm is 40 * 20 / 50, the point of equal angles.
@@ -424,22 +424,56 @@ def waves_add_up_near_the_stationary_path_and_cancel_far_from_it():
     cm = quantity("1 cm")
     near = wave_sum(cm, 20 * cm, 30 * cm, 40 * cm, 14 * cm, 18 * cm, cm / 12)
     far = wave_sum(cm, 20 * cm, 30 * cm, 40 * cm, 34 * cm, 38 * cm, cm / 12)
-    return near > 6 * far
+    return near > 60 * far
 
 
 @theorem
 def the_sum_of_every_path_holds_in_its_range_and_the_rule_is_silent_outside_its_own():
     """Light 25 cm up to 35 cm up, 50 cm along, in 1 cm waves: within 5% of the raw sum.
 
-    Light 1 cm above a mirror 2 cm long is off by 9% and refused. The two laws are silent for
-    waves of 1 m in 1 mm, and speak for 1 mm in 1 m.
+    Light 1 cm above a mirror 2 cm long is off by 9% and refused. So is light 15 cm up and 100 cm
+    up over 30 cm, where the ends add too much: it is off by 5.7%. The corner 16 cm up, 20 cm up,
+    30 cm along is inside, off by 3.7%. The two laws are silent for waves of 1 m in 1 mm, and speak
+    for 1 mm in 1 m.
     """
     cm = quantity("1 cm")
     return (
         abs(one_path_is_enough.gap(cm, 25 * cm, 35 * cm, 50 * cm)) < exact("0.05")
         and not one_path_is_enough.applies(cm, cm, cm, 2 * cm)
         and abs(one_path_is_enough.gap(cm, cm, cm, 2 * cm)) > exact("0.05")
+        and not one_path_is_enough.applies(cm, 15 * cm, 100 * cm, 30 * cm)
+        and abs(one_path_is_enough.gap(cm, 15 * cm, 100 * cm, 30 * cm)) > exact("0.05")
+        and one_path_is_enough.applies(cm, 16 * cm, 20 * cm, 30 * cm)
+        and abs(one_path_is_enough.gap(cm, 16 * cm, 20 * cm, 30 * cm)) < exact("0.05")
         and not fermat.applies(_big, _tiny, _off_a_mirror, [_big])
         and not equal_times.applies(_big, _tiny, [_tiny, _tiny])
         and fermat.applies(_tiny, _big, _off_a_mirror, [_big])
     )
+
+
+@theorem
+def a_path_that_is_not_stationary_is_false_at_every_scale_and_a_wide_error_is_refused():
+    """A mirror point 1 part in 1000 off the stationary one fails, from 1 mm to 1 km of room.
+
+    The slope of the time is that of a path of one scale or another, so the test is the same for
+    each. A place known only to 1 part in 1000 gives a slope too uncertain to call zero, and
+    `fermat` refuses it with an error instead of passing it.
+    """
+    for unit in ("1 mm", "1 m", "1 km"):
+        room = quantity(unit)
+
+        def time(x, room=room):
+            stops = [(room * 0, 3 * room), (x, room * 0), (8 * room, 5 * room)]
+            return light_time(stops, [_air, _air])
+
+        stop = 3 * room
+        if not fermat(room / 1000, room, time, [stop]):
+            return False
+        if fermat(room / 1000, room, time, [stop + room / 1000]):
+            return False
+        try:
+            fermat(room / 1000, room, time, [measured(f"3.000({1}) {unit}", "a rule")])
+        except ChemError:
+            continue
+        return False
+    return True
