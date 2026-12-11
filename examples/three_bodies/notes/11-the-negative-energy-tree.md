@@ -146,8 +146,7 @@ Leaves 1.2, 2.1, 4.2, and 5.6 are called. The others are checked to exist, as th
   keeps on a region round x0, or a surface of motions that x0 is exactly on. Neither is known for
   any of the 89 starts that are left. For 9 of them, a separate run (`who_leaves_nearby`, on the
   branch `three-body-leafb-fable`, not merged here) found starts within 1/10^9 that are proved to
-  leave or hit. So a J for those 9 would have to be thinner than that box: a surface, and not a
-  region.
+  leave or hit. So no J for those 9 holds the box of half-width 1/10^9 round the start.
 - **5.5.** The proof is in parts. The step that joins them into one path is in words, as the prover
   has no word for a path.
 - **6.3, PE and OS.** A PE body slows to 0 and an OS body comes back, so the escape test, which
