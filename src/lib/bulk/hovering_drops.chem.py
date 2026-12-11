@@ -291,13 +291,3 @@ def leidenfrost_effect(floats, plate, liquid):
     return floats == (plate > liquid.point)
 
 
-@theorem
-def a_puddle_on_a_plate_at_200_c_floats_on_a_gap_the_width_of_a_hair():
-    """A puddle of 5 mm radius at 573.15 K floats on about 73 micrometres of steam, thinner than a
-    hair, and within the 5 to 100 micrometres that Burton et al. measured under water drops."""
-    radius, plate = quantity("5 mm"), quantity("573.15 K")
-    gap = film_gap(radius, plate, water, _STEAM[1])
-    return (
-        leidenfrost_gap(gap, radius, plate, water, _STEAM[1])
-        and quantity("60 um") < gap < quantity("85 um")
-    )

@@ -417,7 +417,7 @@ def a_ball_spinning_in_still_water_is_slowed_by_a_torque_of_8_pi_mu_a_cubed():
     """The torque on a ball that turns in still fluid is 8 pi mu a^3 times its spin, against it.
 
     This is Kirchhoff's old result for a turning ball, which the law gives when the flow is at rest.
-    A ball held still in a shear flow of g feels the same torque, with g / 2 as the spin of the flow.
+    A ball held still in a flow that spins at that rate, which is half its curl, feels the same.
     """
     spin = quantity("0.0002 s^-1")
     turn = (_zero_turn, _zero_turn, spin)
@@ -436,7 +436,7 @@ def a_ball_spinning_in_still_water_is_slowed_by_a_torque_of_8_pi_mu_a_cubed():
 
 @theorem
 def a_fast_ball_is_outside_the_laws_and_a_slow_one_inside():
-    """A ball 0.5 mm wide in water creeps below a speed of about 0.09 mm/s, and a spin of 0.0004 / s."""
+    """A ball 0.5 mm wide in water creeps below 0.09 mm/s, and turns slowly below 0.37 per second."""
     ball = quantity("0.5 mm")
     nothing = (quantity("0 N"),) * 3
 
@@ -450,8 +450,8 @@ def a_fast_ball_is_outside_the_laws_and_a_slow_one_inside():
         faxen_force.applies(*force_case(quantity("90 um/s")))
         and not faxen_force.applies(*force_case(quantity("100 um/s")))
         and not faxen_force.applies(*force_case(quantity("1 m/s")))
-        and faxen_torque.applies(*torque_case(quantity("0.0003 s^-1")), (_zero_turn,) * 3)
-        and not faxen_torque.applies(*torque_case(quantity("0.00045 s^-1")), (_zero_turn,) * 3)
+        and faxen_torque.applies(*torque_case(quantity("0.3 s^-1")), (_zero_turn,) * 3)
+        and not faxen_torque.applies(*torque_case(quantity("0.5 s^-1")), (_zero_turn,) * 3)
     )
 
 
