@@ -22,8 +22,8 @@ _SHARE = exact("3/4")
 
 
 def _like(value, unit):
-    """Whether `value` is a quantity in this unit, such as "1 m", and not a bare number."""
-    return isinstance(value, Quantity) and value.dimension == quantity(unit).dimension
+    """Whether `value` is a quantity (or an unknown) in this unit, such as "1 m", not a bare number."""
+    return isinstance(value, Quantity | Unknown) and value.dimension == quantity(unit).dimension
 
 
 def _need(name, value, unit):
