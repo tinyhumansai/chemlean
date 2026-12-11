@@ -353,8 +353,8 @@ and proposes an order for filling the gaps:
   errors of the gates and measurements that do the mending. How large a code must grow for a given
   machine is missing, and so are programs sent to real hardware.
 - **Matter in bulk.** Bands in three dimensions, transistors, glasses, and polymers are missing. A
-  plasma is followed charge by charge only as sheets that move along one line. Order is worked out for spins on a line and a flat sheet only,
-  and not in three dimensions.
+  plasma is followed charge by charge only as sheets that move along one line. Order is worked out
+  for spins on a line and a flat sheet only, and not in three dimensions.
 - **Fluids with depth.** Fluid is followed as a flat sheet, so there is no turbulence, and nothing
   that floats pushes back on it.
 - **Slow noise.** Flicker noise, which grows towards low frequencies (1/f), has no program, and a
