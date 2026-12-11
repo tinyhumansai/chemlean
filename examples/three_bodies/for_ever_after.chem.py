@@ -488,13 +488,187 @@ def least_speed_works_out_these_formulas():
         ("2", ("1/3", 0, 0), (0, "1/2", 0)),
         ("1/2", (18, 24, 0), ("6/5", "8/5", 0)),
     )
-    far, speed, pull = quantity("30 m"), quantity("2 m/s"), _sun * quantity("7/2 kg")
-    inner, outer = _sun * quantity("2 kg^2"), _sun * quantity("3/2 kg^2")
-    share, room = quantity("3/7 kg"), far - far / 8
+    far, speed, pull = quantity("30 m"), quantity("2 m/s"), _sun * quantity("3.5 kg")
+    inner, outer = _sun * quantity("2 kg^2"), _sun * quantity("1.5 kg^2")
+    share, room = quantity("3 kg") / 7, far - far / 8
     kept = _kept(speed, pull, room)
     bound = _bound(kept, _fates.energy(start, _sun), outer, share, room)
     return (
         bound > 0 * bound
         and inner / bound < far / 8
         and agrees(_fates.least_speed(start, _sun, 2), sqrt(kept))
+    )
+
+
+# --- What starts at 0 and grows no faster than in proportion to itself stays at 0. ---
+#
+# S measures how far a motion is from being alike, or from a mirror. It is a sum of squares. Its
+# change is at most K S, where K may change, but is some number at each moment while no two meet.
+
+_odds, _odds_rate = unknown("S", "m^2 s^-2"), unknown("S'", "m^2 s^-3")
+_factor, _factor_rate = unknown("K", "s^-1"), unknown("K'", "s^-2")
+_beat = unknown("k", "s^-1", above=0)  # Any rate will do. It makes a length into a speed.
+
+
+@theorem
+def what_starts_at_zero_stays_at_zero():
+    """If S starts at 0, S >= 0, and S' <= K S, then S stays 0 (Gronwall).
+
+    z and y are helpers that start at 1, with z' = -K z and y' = K y. They are e^-(sum of K dt) and
+    its inverse. S z never grows, so S z <= 0, and z > 0. At the start, S z is 0.
+    """
+    fading, rising = unknown("z"), unknown("y")
+    return lasts(
+        [
+            *[(_odds, _odds_rate), (_factor, _factor_rate)],
+            *[(fading, -_factor * fading), (rising, _factor * rising)],
+        ],
+        always=[fading > 0, rising > 0],
+        never_falls=[fading * rising >= 1, -_odds * fading >= 0],
+        throughout=[_odds >= 0, _factor * _odds - _odds_rate >= 0],
+        using=[fading * (_factor * _odds - _odds_rate) >= 0],
+        example=[
+            *[_odds == quantity("0 m^2 s^-2"), _odds_rate == quantity("0 m^2 s^-3")],
+            *[_factor == quantity("1 s^-1"), _factor_rate == quantity("0 s^-2")],
+            *[fading == 1, rising == 1],
+        ],
+    )
+
+
+def _toward(way):
+    """The arrow of the pull along `way`, with no masses: way / |way|^3."""
+    size = _size(way)
+    return [x / size**3 for x in way]
+
+
+def _most_change(one, other):
+    """How much a pull can change for each unit of length: (a + b) / (a^2 b^2) for lengths a, b."""
+    a, b = _size(one), _size(other)
+    return (a + b) / (a**2 * b**2)
+
+
+def _pulls_differ(one, other):
+    """Parts that make L^2 |one - other|^2 - |pull of one - pull of other|^2, L as above."""
+    a, b = _size(one), _size(other)
+    share = 2 * (a**2 + a * b + b**2) / (a**4 * b**4)
+    return [(share, *some) for some in _short_of(one, other, (a, b))]
+
+
+def _mixed(rate, gap, pace, pull):
+    """Parts that make L (k g^2 + p^2 / k) + 2 p.q, but for the square of L |g| less that of |q|.
+
+    g is a gap between two places, p how fast it changes, q a difference of pulls, and L `rate`.
+    """
+    return [(rate / _beat, [p + _beat * q / rate]) for p, q in zip(pace, pull, strict=True)]
+
+
+# --- A start has one motion. ---
+#
+# Two motions obey the same law. p and q are the arrows from one body to another in each of them.
+
+
+@theorem
+def two_pulls_differ_by_at_most_this():
+    """For one pair: L (k |g|^2 + |g'|^2 / k) + 2 g'.(pull of p - pull of q) >= 0, with g = p - q."""
+    one, other, pace = _arrow("p", "m"), _arrow("q", "m"), _arrow("g'", "m/s")
+    with given(_size(one) > 0, _size(other) > 0):
+        gap, pull = _less(one, other), _less(_toward(one), _toward(other))
+        rate = _most_change(one, other)
+        return _adds_up(
+            _pair_odds(rate, gap, pace, pull),
+            *_mixed(rate, gap, pace, pull),
+            *((_beat / rate, *some) for some in _pulls_differ(one, other)),
+        )
+
+
+def _pair_odds(rate, gap, pace, pull):
+    return rate * (_beat * _dot(gap, gap) + _dot(pace, pace) / _beat) + 2 * _dot(pace, pull)
+
+
+@theorem
+def the_gap_between_two_motions_obeys_this():
+    """m times the change of the gap between two velocities is the sum of G m1 m2 (p - q).
+
+    The sum is over the two others, and p and q are the pulls in the two motions. This is for the
+    first body. The rest differ only in their names.
+    """
+    again = [_raw.body(m, _arrow(f"y{i}", "m"), _arrow(f"w{i}", "m/s")) for i, m in _numbered()]
+    ways = [[_less(x.place, three[0].place) for x in three[1:]] for three in (_three, again)]
+    with given(*(_size(way) > 0 for two in ways for way in two), *_others_apart(again)):
+        gains = [_pulled(three)[0] for three in (_three, again)]
+        pulls = [_less(_toward(p), _toward(q)) for p, q in zip(*ways, strict=True)]
+        return all(
+            show(_m1 * (a - b) == _strength * _m1 * (_m2 * p + _m3 * q))
+            for a, b, p, q in zip(*gains, *pulls, strict=True)
+        )
+
+
+def _numbered():
+    return list(enumerate(_masses, start=1))
+
+
+def _others_apart(again):
+    """The second body and the third are apart too, in both motions."""
+    return (
+        _size(_less(three[2].place, three[1].place)) > 0 for three in (_three, again)
+    )
+
+
+@theorem
+def two_motions_part_no_faster_than_this():
+    """S' <= K S, where S is the sum of m (k^2 |gap of places|^2 + |gap of velocities|^2).
+
+    K = k + 2 G M (L12 + L13 + L23) / k. Each L is that of `two_pulls_differ_by_at_most_this`, and
+    so is what is said of each pair. `the_gap_between_two_motions_obeys_this` gives the rates.
+    """
+    gaps = [_arrow(f"g{i}", "m") for i in (1, 2, 3)]
+    paces = [_arrow(f"h{i}", "m/s") for i in (1, 2, 3)]
+    pulls = [_arrow(f"p{i}{j}", "m^-2") for i, j in _PAIRS]
+    changes = [unknown(f"L{i}{j}", "m^-3", above=0) for i, j in _PAIRS]
+    forces = [[0, 0, 0] for _ in _masses]
+    for (i, j), pull in zip(_PAIRS, pulls, strict=True):
+        both = _strength * _masses[i] * _masses[j]
+        forces[i] = [f + both * p for f, p in zip(forces[i], pull, strict=True)]
+        forces[j] = [f - both * p for f, p in zip(forces[j], pull, strict=True)]
+    rates = []
+    for mass, gap, pace, force in zip(_masses, gaps, paces, forces, strict=True):
+        rates += [*zip(gap, pace, strict=True)]
+        rates += [(h, f / mass) for h, f in zip(pace, force, strict=True)]
+    odds = sum(
+        m * (_beat**2 * _dot(g, g) + _dot(h, h))
+        for m, g, h in zip(_masses, gaps, paces, strict=True)
+    )
+    factor = _beat + 2 * _strength * _all * sum(changes) / _beat
+    left = factor * odds - change(odds, rates)
+    parts = [
+        (_beat * m, [_beat * a - b])
+        for m, g, h in zip(_masses, gaps, paces, strict=True)
+        for a, b in zip(g, h, strict=True)
+    ]
+    for (i, j), rate, pull in zip(_PAIRS, changes, pulls, strict=True):
+        both, third = _strength * _masses[i] * _masses[j], _masses[3 - i - j]
+        left = left - both * _pair_odds(
+            rate, _less(gaps[j], gaps[i]), _less(paces[j], paces[i]), pull
+        )
+        for arrows, times in ((gaps, _beat), (paces, 1 / _beat)):
+            a, b, c = arrows[i], arrows[j], arrows[3 - i - j]
+            parts += [(both * rate * times, [x + y]) for x, y in zip(a, b, strict=True)]
+            parts += [(2 * _strength * rate * times * _masses[i] * (_masses[i] + third), [x]) for x in a]
+            parts += [(2 * _strength * rate * times * _masses[j] * (_masses[j] + third), [x]) for x in b]
+            parts += [(2 * _strength * rate * times * _all * third, [x]) for x in c]
+    return _adds_up(left, *parts)
+
+
+@theorem
+def a_start_has_one_motion():
+    """Two motions that obey Newton's law and start alike are alike for as long as both last.
+
+    S starts at 0, S' <= K S, and so S stays 0. Then all gaps are 0, as S is a sum of squares with
+    factors above 0. K is some number at each moment, as no two meet.
+    """
+    return (
+        two_pulls_differ_by_at_most_this()
+        and the_gap_between_two_motions_obeys_this()
+        and two_motions_part_no_faster_than_this()
+        and what_starts_at_zero_stays_at_zero()
     )
