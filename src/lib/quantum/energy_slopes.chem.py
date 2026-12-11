@@ -23,15 +23,17 @@ _hbar, _h = _constants.reduced_planck, _constants.planck
 _PLUS_MINUS = _Quantity.bounded(exact(0), (0,) * 7, exact(1))
 
 
-def slope_between(below, above, step, bending=0):
+def slope_between(below, above, step, bending=0, rounding=0):
     """The slope of a level from its values a step to each side: (above - below) / (2 step).
 
     The error of that is at most bending * step^2 / 6, where `bending` bounds the third slope of
-    the level in between. For a level that is a square or a line, give no bending: it is exact.
-    The bound is an assumption about the level, and only its size depends on it.
+    the level in between, and rounding / step, where `rounding` bounds the error of each value. For
+    a level that is a square or a line, give no bending: it is exact. The bound on the bending is
+    an assumption about the level, and only the size of the error depends on it.
     """
     value = (above - below) / (2 * step)
-    return value if not bending else value + bending * step**2 / 6 * _PLUS_MINUS
+    error = bending * step**2 / 6 + rounding / step
+    return value if not error else value + error * _PLUS_MINUS
 
 
 def _surely_above_zero(x):
@@ -276,3 +278,162 @@ def radial_average(n_r, l, z, power):
         )
 
     return total(power) / total(0)
+
+
+def hydrogen_gap(n_r, l, z):
+    """How far the next level of the same l lies above that state."""
+    return hydrogen_level(n_r + 1, l, z) - hydrogen_level(n_r, l, z)
+
+
+def hydrogen_slope_in_charge(n_r, l, z):
+    """The slope of a level with the charge of the nucleus, from the levels at z to each side.
+
+    A level is a square in z, so the step leaves no error.
+    """
+    step = exact("1/1000")
+    return slope_between(hydrogen_level(n_r, l, z - step), hydrogen_level(n_r, l, z + step), step)
+
+
+def hydrogen_slope_in_l(n_r, l, z):
+    """The slope of a level with l, as if l could take any value, from levels to each side.
+
+    The third slope of -z^2 / (2 (n_r + l + 1)^2) is 12 z^2 / (n_r + l + 1)^5, below 12 z^2.
+    """
+    step = exact("1/1000")
+    below, above = (hydrogen_level(n_r, l + s, z) for s in (-step, step))
+    return slope_between(below, above, step, bending=12 * z**2)
+
+
+def hydrogen_slope_of_h_in_charge(n_r, l, z):
+    """The average of the slope of H with z, which is -1/r."""
+    return -radial_average(n_r, l, z, -1)
+
+
+def hydrogen_slope_of_h_in_l(n_r, l, z):
+    """The average of the slope of H with l, which is (2 l + 1) / (2 r^2)."""
+    return (2 * l + 1) / 2 * radial_average(n_r, l, z, -2)
+
+
+# --- A trial state that is only the best of its family -------------------------------------
+
+
+def gaussian_energy(a, z):
+    """The energy of the trial state e^(-a r^2) in a charge z: 3 a / 2 - 2 z sqrt(2 a / pi)."""
+    return 3 * a / 2 - 2 * z * sqrt(2 * a / pi)
+
+
+def gaussian_best(z):
+    """The width a = 8 z^2 / (9 pi) that has the least energy, where the slope in a is zero."""
+    return 8 * z**2 / (9 * pi)
+
+
+def gaussian_inverse_radius(a):
+    """The average of 1/r in e^(-a r^2): 2 sqrt(2 a / pi)."""
+    return 2 * sqrt(2 * a / pi)
+
+
+# --- The swing and the box -------------------------------------------------------------------
+
+
+def swing_slope(level, frequency):
+    """The slope of a level of a swing with its angular frequency, from levels to each side."""
+    step = frequency / 1000
+    below, above = (
+        _wells.harmonic_energy(level, (frequency + s) / (2 * pi)) for s in (-step, step)
+    )
+    return slope_between(below, above, step)
+
+
+def swing_average(level, mass_, frequency):
+    """The average of the slope of H = p^2 / 2m + m w^2 x^2 / 2 with w, which is m w x^2.
+
+    The average of x^2 comes from the raising and lowering of the ladder, in units of
+    hbar / (m w), and is exact.
+    """
+    state = {level: exact(1)}
+    shape = _perturbation.overlap(state, _perturbation.position_squared(state)) / (
+        _perturbation.overlap(state, state)
+    )
+    return mass_ * frequency * shape * _hbar / (mass_ * frequency)
+
+
+def wall_force(level, mass_, width):
+    """The push of a particle on a wall: hbar^2 |u'|^2 / 2m at the wall, with u = sqrt(2 / L) sin(n pi x / L).
+
+    There |u'|^2 = 2 (n pi / L)^2 / L, as the cosine there is plus or minus 1.
+    """
+    return _hbar**2 / (2 * mass_) * 2 * (level * pi / width) ** 2 / width
+
+
+def box_slope(level, mass_, width):
+    """The slope of a level with the width, from the levels a thousandth of it to each side.
+
+    The level is 1 / L^2, with third slope -24 E / L^3, which is largest at the narrow end.
+    """
+    step = width / 1000
+    below, above = (_wells.box_energy(level, mass_, width + s) for s in (-step, step))
+    return slope_between(below, above, step, bending=24 * below / (width - step) ** 3)
+
+
+def box_gap(level, mass_, width):
+    """How far the next level lies above."""
+    return _wells.box_energy(level + 1, mass_, width) - _wells.box_energy(level, mass_, width)
+
+
+# --- Two protons and an electron: the force on a nucleus -------------------------------------
+
+_REACH = exact("2/5")  # How fast each Gaussian falls off; it is not tuned, and any would do.
+_STEP = exact("1/1000")
+_ROUNDING = 100 * 33741 / _variation.ONE  # The tables are within 33741 steps of 2^-128.
+_found = {}
+
+
+def _table(centre, nucleus):
+    """H and the overlaps for Gaussians at 0 and `centre`, with protons at 0 and `nucleus`."""
+    if (centre, nucleus) not in _found:
+        shells = [_gaussians.Shell((0, 0, z), [_REACH], [1]) for z in (0, centre)]
+        both = _gaussians.Integrals(shells, [(1, (0, 0, 0)), (1, (0, 0, nucleus))])
+        _found[centre, nucleus] = [
+            [[exact(x) / _variation.ONE for x in row] for row in table]
+            for table in (both.energies, both.overlaps)
+        ]
+    return _found[centre, nucleus]
+
+
+def _even_energy(centre, nucleus):
+    """The energy of the state that adds the two functions, with the protons pushing apart."""
+    (h, s) = _table(centre, nucleus)
+    return (h[0][0] + h[1][1] + 2 * h[0][1]) / (s[0][0] + s[1][1] + 2 * s[0][1]) + 1 / nucleus
+
+
+def _levels_of_two(centre, nucleus):
+    """The two levels from the two functions, from det(H - E S) = 0, with the protons' push."""
+    (h, s) = _table(centre, nucleus)
+    a = s[0][0] * s[1][1] - s[0][1] ** 2
+    b = -(h[0][0] * s[1][1] + h[1][1] * s[0][0] - 2 * h[0][1] * s[0][1])
+    c = h[0][0] * h[1][1] - h[0][1] ** 2
+    root = sqrt(b * b - 4 * a * c)
+    return tuple((-b + sign * root) / (2 * a) + 1 / nucleus for sign in (-1, 1))
+
+
+def nucleus_slopes(distance):
+    """Slopes of the energy of H2+ with the place of one proton, four ways, and the next gap.
+
+    `moving`: both the proton and its Gaussian go. `frozen`: only the proton goes, and the
+    state stays as it was, so this is the average of the slope of H. `basis`: only the Gaussian
+    goes. `fixed`: only the proton goes, but the best state of those two functions is found again.
+    The third slope of each is taken to be below 6 hartrees per Bohr radius cubed.
+    """
+    d = distance
+    cases = {
+        "moving": lambda e: _even_energy(d + e, d + e),
+        "frozen": lambda e: _even_energy(d, d + e),
+        "basis": lambda e: _even_energy(d + e, d) - 1 / d,
+        "fixed": lambda e: _levels_of_two(d, d + e)[0],
+    }
+    found = {
+        name: slope_between(f(-_STEP), f(_STEP), _STEP, bending=6, rounding=_ROUNDING)
+        for name, f in cases.items()
+    }
+    low, high = _levels_of_two(d, d)
+    return found, high - low
