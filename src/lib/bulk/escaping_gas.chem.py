@@ -73,7 +73,7 @@ def _free_rate(rate, density, area, mass, size, temperature):
 
 
 def _free_pair(rate1, gas1, rate2, gas2, density, area, temperature):
-    """The mean free path of each gas is over 10 times as wide as the hole: Knudsen number over 10."""
+    """Each gas has a mean free path over 10 times the width of the hole (Knudsen number over 10)."""
     return _is_free(density, area, gas1.size) and _is_free(density, area, gas2.size)
 
 

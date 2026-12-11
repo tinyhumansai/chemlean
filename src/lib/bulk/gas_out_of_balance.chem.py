@@ -188,8 +188,8 @@ def _early_enough(rate, time):
 def lopsidedness_in_time(rate, time):
     """A gas of four velocities loses its lopsidedness as exp(-2 rate time).
 
-    Approximate: the dice of 20000 molecules differ from it by by 4 in 100 at worst over eight seeds. Later than the range,
-    what is left is smaller than the dice's noise.
+    Approximate: the dice of 20000 molecules differ from it by 4 in 100 at worst over eight seeds.
+    Later than the range, what is left is as small as the dice's noise.
     """
     return lopsidedness(rate, time)
 
@@ -394,9 +394,9 @@ def argon_has_the_heat_to_viscosity_ratio_that_boltzmanns_equation_gives():
 @theorem
 def nitrogen_and_crushed_argon_are_outside_the_range_and_miss_two_thirds():
     gases = (room_nitrogen, crushed_argon)
-    return not any(prandtl_two_thirds.applies(g) for g in gases) and not any(
-        agrees(g.prandtl, exact("2/3")) for g in gases
-    )
+    far_apart = thin(room_argon) and thin(room_nitrogen) and not thin(crushed_argon)
+    outside = not any(prandtl_two_thirds.applies(g) for g in gases)
+    return far_apart and outside and not any(agrees(g.prandtl, exact("2/3")) for g in gases)
 
 
 @theorem
