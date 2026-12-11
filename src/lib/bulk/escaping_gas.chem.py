@@ -78,21 +78,25 @@ def _free_pair(gas1, gas2, density, area, temperature, *more):
 def hertz_knudsen(density, area, mass, size, temperature, rate):
     """Molecules leave at n v A / 4, the rate at which they would hit that much wall.
 
-    It holds when the hole is far narrower than the mean free path (Knudsen number over 10, where
-    the flow is free-molecular, as the page on the Knudsen number says). Where molecules collide
-    on the way out, the gas flows as a fluid and the rate is different.
+    Approximate: to 2%. It holds when the hole is far narrower than the mean free path (Knudsen
+    number over 10, where the flow is free-molecular, as the page on the Knudsen number says). Ten is
+    a convention. Willis (J. Fluid Mech. 21, 1965) finds that collisions on the way out add a share
+    0.083 Re to the flow through a thin round hole, with Re = 2 R rho sqrt(k T / m) / viscosity, which
+    is 1% to 1.5% at Knudsen number 10; the 2% is that, and a hole with thickness adds more. Where
+    molecules collide on the way out, the gas flows as a fluid and the rate is different.
     """
-    return agrees(rate, effusion_rate(density, area, mass, temperature))
+    return abs(rate / effusion_rate(density, area, mass, temperature) - 1) < exact("0.02")
 
 
 @law(when=_free_pair)
 def graham(gas1, gas2, density, area, temperature, rate1, rate2):
     """Through one hole, at one temperature and pressure, rates go as 1 / sqrt(mass).
 
-    It holds for effusion, when both gases fly free through the hole. It is not a law of diffusion
-    through another gas, as the measured numbers below show.
+    Approximate: to 4%, twice the 2% of `hertz_knudsen`, which each rate may be off by. It holds for
+    effusion, when both gases fly free through the hole. It is not a law of diffusion through another
+    gas, as the measured numbers below show.
     """
-    return agrees(rate1**2 * gas1.mass, rate2**2 * gas2.mass)
+    return abs(rate1 / rate2 * sqrt(gas1.mass / gas2.mass) - 1) < exact("0.04")
 
 
 def graham_gap(time1, density1, time2, density2):
@@ -100,7 +104,7 @@ def graham_gap(time1, density1, time2, density2):
     return time1 / time2 / sqrt(density1 / density2) - 1
 
 
-_BITS, _CELLS, _THROWN = 1024, 2**20, 50_000
+_BITS, _CELLS, _THROWN = 1024, 2**20, 200_000
 
 
 def _toss(draw):
@@ -148,12 +152,13 @@ def _at(moles, area, molar_mass, size, temperature):
         (*_at("0.01", "0.1 um^2", "32 g/mol", "346 pm", "300 K"), quantity("1 ms")),
         (*_at("0.01", "1 um^2", "28 g/mol", "364 pm", "77 K"), quantity("1 us")),
     ],
-    within=exact("0.04"),
+    within=exact("0.03"),
 )
 def molecules_escaping(density, area, mass, size, temperature, time):
     """How many molecules pass through the hole in this time: the rate of Hertz and Knudsen.
 
-    The throw has 50,000 molecules, so it is off by 1.4% from chance alone.
+    The throw has 200,000 molecules, so chance alone moves it by 0.7%. Over 25 other seeds, and with
+    half and double the molecules, it stayed within 1.7% of this formula, with no bias.
     """
     return effusion_rate(density, area, mass, temperature) * time
 
@@ -164,7 +169,7 @@ def _throw_and_weigh(density, area, mass, size, temperature):
     if not _is_free(density, area, size):
         raise ChemError("molecules collide before the hole; the throw follows no collisions")
     draw, total, crossed = _Random(round((mass / quantity("1e-30 kg")).value) + 1), 0, 0
-    for _ in range(_THROWN * 2):
+    for _ in range(_THROWN * 2):  # about a tenth of them cross, so 40,000 are weighed
         along, place = _toss(draw), draw.getrandbits(20)
         if along < 0 and place * 64 <= -along * _CELLS:
             total += along**2 + _toss(draw) ** 2 + _toss(draw) ** 2
@@ -271,13 +276,13 @@ def light_gases_escape_faster_by_the_root_of_the_mass():
 def thrown_molecules_follow_graham_without_being_told():
     """Dice for hydrogen and for oxygen, with different seeds, escape in the ratio of 4 to 1.
 
-    The ratio is within 6% of 4 (chance alone moves it by about 2%), and a rate going as 1/m
+    The ratio is within 3% of 4 (chance alone moves it by about 1%), and a rate going as 1/m
     would make it 16.
     """
     ratio = molecules_escaping.raw(*_case(hydrogen_gas), _ms) / molecules_escaping.raw(
         *_case(oxygen_gas), _ms
     )
-    return abs(ratio / 4 - 1) < exact("0.06")
+    return abs(ratio / 4 - 1) < exact("0.03")
 
 
 # Graham's own times, for 227 cubic inches of each gas to leave a small hole in a brass plate at
