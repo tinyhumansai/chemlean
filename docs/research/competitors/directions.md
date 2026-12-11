@@ -44,6 +44,9 @@ version in which it must find nothing.
 
 ## 1. Invent forces and rules
 
+**This was done once,** for two bodies whose push grows with their distance: see [a search for rhythms under invented forces](../invented-forces/README.md).
+It asked how many rhythms a force can give, and did not look at three bodies. What follows is the plan from before.
+
 - **Space.** `pushes(force)` takes any force between two bodies. Change how it falls with distance, let it fade
   out, let some bodies repel, add drag. Change where the bodies start.
 - **Interesting.** The bodies return to where they began, stay near that path when nudged, and pass between each

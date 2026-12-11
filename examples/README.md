@@ -23,6 +23,7 @@ program and fails if that comment is out of date.
 | [`counting_levels.chem.py`](counting_levels.chem.py) | A search for laws about how many levels a flat molecule can have: which were proved, which are open, and which needed a large molecule to break. It keeps a [record](counting_levels.jsonl). |
 | [`every_case.chem.py`](every_case.chem.py) | Proofs about motion for every mass, distance, and speed: energy lasts, and escape is for ever. |
 | [`heating_water.chem.py`](heating_water.chem.py) | Building on the library: how much methane does it take to heat a bath? |
+| [`inventing_forces.chem.py`](inventing_forces.chem.py) | A search for forces that make two bodies keep a rhythm: which guesses broke, on which force, and which are left. It keeps a [record](inventing_forces.jsonl). |
 | [`proton_thief.chem.py`](proton_thief.chem.py) | Predicting which molecule takes a proton from which, from their electrons alone. Takes about half a minute. |
 | [`redox.chem.py`](redox.chem.py) | Ions, half-reactions, and isomers. |
 | [`searching_graphs.chem.py`](searching_graphs.chem.py) | A small search for laws about flat carbon molecules, which keeps each guess and what broke it in a [record](searching_graphs.jsonl). |
