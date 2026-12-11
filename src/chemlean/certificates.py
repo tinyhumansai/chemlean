@@ -519,6 +519,12 @@ class Statement:
     """For "repeats": the unknowns that are other numbers at each step."""
 
 
+def _ask_unknowns(atoms: Sequence[Atom], numbers: Iterable[Json]) -> None:
+    for atom in numbers:
+        _ask(type(atom) is int and 0 <= atom < len(atoms), "there is no such unknown")
+        _ask(atoms[atom].kind == "unknown", "only an unknown changes or is fixed by itself")
+
+
 def _read_statement(data: Json) -> Statement:
     atoms = _read_atoms(data["atoms"])
     n = len(atoms)
@@ -530,9 +536,7 @@ def _read_statement(data: Json) -> Statement:
 
     rates = {atom: _polynomial(of, n) for atom, of in data.get("rates", [])}
     fixed = set(data.get("fixed", []))
-    for atom in {*rates, *fixed}:
-        _ask(type(atom) is int and 0 <= atom < n, "there is no such unknown")
-        _ask(atoms[atom].kind == "unknown", "only an unknown moves or is fixed by itself")
+    _ask_unknowns(atoms, {*rates, *fixed})
     _ask(not fixed & rates.keys(), "an unknown cannot be fixed and have a rate")
     return Statement(
         data["rule"],
@@ -663,6 +667,7 @@ def _check_repeats(s: Statement, data: Json, before: Sequence[Statement]) -> Non
     after = {atom: _polynomial(of, n) for atom, of in data["after"]}
     new = set(data["new"])
     _ask(first.keys() == after.keys() and not new & after.keys(), "each needs a start and a step")
+    _ask_unknowns(s.atoms, {*new, *after})
     changing = new | after.keys()
     fixed = [*first.values(), *(of for _, of in s.given)]
     _ask(not _unknowns(s.atoms, *fixed) & changing, "what is fixed depends on what changes")
@@ -680,7 +685,8 @@ def _check_repeats(s: Statement, data: Json, before: Sequence[Statement]) -> Non
         placed, values = Placed(run, s, proof["into"]), first if begins else after
         for atom in _unknowns(s.atoms, goal):
             _ask(placed.by[atom] == values.get(atom, _atom(atom)), "a step is another one")
-        _shows(run, kind, placed.put(goal))
+        # All of them need a value, and not only those that this claim is about.
+        _shows(run, kind, placed.put(goal), {a for one in values.values() for a in _atoms_in(one)})
     _ask(not s.bounds & after.keys(), "a bound is used of what changes")
 
 
@@ -752,7 +758,7 @@ def _formula_in_words(atoms: Sequence[Atom], a: Polynomial) -> str:
 
     def name(atom: int, power: int) -> str:
         one = atoms[atom]
-        inside = _formula_in_words(atoms, one.of) if one.of else ""
+        inside = _formula_in_words(atoms, one.of)
         word = {"unknown": one.name, "root": f"sqrt({inside})", "inverse": f"(1 / ({inside}))"}
         return word[one.kind] + (f"**{power}" if power > 1 else "")
 
@@ -846,8 +852,9 @@ def check(data: Json) -> Checked:
             if not problems:
                 shown = [in_words(statements[n]) for n in one["shows"]]
                 checked.theorems.append((one["name"], shown))
-    except (Refused, KeyError, TypeError, ValueError) as error:
-        problems.append(f"the file cannot be read: {error!r}")
+    except Exception as error:
+        why = error if isinstance(error, Refused) else f"the file cannot be read: {error!r}"
+        problems.append(str(why))
     return checked
 
 

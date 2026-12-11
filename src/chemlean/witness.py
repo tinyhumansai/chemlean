@@ -633,7 +633,8 @@ def _write_repeats(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
         writer = _Writer(book, table, begins if n < half else whole, frozenset(steps.after))
         claim = shown.always[n % half]
         into = writer.into(table, [table.formula(claim.of)], by, proof.given)
-        proofs.append({"into": into, "steps": writer.end(proof)})
+        needed = {atom for one in by.values() for atom in _atoms_in(table.formula(one))}
+        proofs.append({"into": into, "steps": writer.end(proof, needed)})
     for one in proofs:  # What was found later has more atoms in it.
         one["into"] += [None] * (len(table.atoms) - len(one["into"]))
 
