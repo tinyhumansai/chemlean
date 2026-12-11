@@ -390,9 +390,17 @@ def the_moon_is_far_from_matte_at_the_quarter():
 
 @theorem
 def the_moon_is_not_matte_in_its_albedos():
-    """Its geometric albedo is 0.12 and its Bond albedo 0.11. A matte ball has 2/3 as much."""
-    return not lambert_ball(moon_geometric, moon_bond) and lambert_ball(
-        exact("0.08"), exact("0.12")
+    """The Moon's geometric albedo is 0.12 and its Bond albedo 0.11, but a matte ball has 2/3.
+
+    For a matte ball the phase integral q, which is twice the area under the brightness times
+    sin(angle) from full to new, is 3/2. The Bond albedo is q times the geometric one (Cellino 2015,
+    introduction), so the geometric albedo is 2/3 of the Bond albedo.
+    """
+    q = 2 * _calculus.integral(lambda a: ball_phase(a) * sin(a), exact(0), pi)
+    return (
+        agrees(q, exact("3/2"))
+        and lambert_ball(exact("0.08"), exact("0.12"))
+        and not lambert_ball(moon_geometric, moon_bond)
     )
 
 
