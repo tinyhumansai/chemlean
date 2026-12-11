@@ -200,17 +200,17 @@ def gapped_ring(mmf, flux, iron_length, relative_permeability, gap, area, window
     """The flux through a ring of iron with a gap is the mmf over iron plus fringed gap.
 
     The reluctance of the gap is divided by McLyman's factor (`fringing_factor`), the gap's area
-    made larger by the flux that bulges out of it. Approximate: to 10%. The ferrite pot cores
+    made larger by the flux that bulges out of it. Approximate: to 12%. The ferrite pot cores
     P22/13/I and P18/11 with gaps from 1/59 to 1/16 of the root of the area are 2% to 7% off
     (middle values), with the sheets' own tolerances of 3% to 5%, and a nominal gap that may be
-    a few micrometres out, so the tolerance is what those allow. At smaller gaps it fails:
+    a few micrometres out: 7% in the middle and 4% to 5% of bound make 12%. At smaller gaps it fails:
     at 1/82 (80 um) the law is 7% off, and at 1/100 (85 um) 12% off, so the range stops at
     1/70. What may cause this is the nominal gap (1 um is 1% of 85 um, and ground faces that
     do not touch in full add a gap), but nothing here tells it apart. A wrong factor of two,
     or a missing gap, fails.
     """
     ideal = mmf / fringed_ring_reluctance(iron_length, relative_permeability, gap, area, window)
-    return abs(flux - ideal) * 100 <= 10 * abs(ideal)
+    return abs(flux - ideal) * 100 <= 12 * abs(ideal)
 
 
 @law
@@ -537,7 +537,7 @@ def real_ferrite_cores_never_hold_less_flux_than_the_plain_law_and_fringing_fits
     ampere-turn) and a total air gap on its data sheet. All ten have more flux than the plain
     formula (iron plus gap, no fringing) gives from the sheet's length, area and permeability,
     which is the lower bound `gapped_ring_floor`. The law with McLyman's factor holds the eight
-    with gaps from 1/59 to 1/16 of the root of the area, to 10%, and not to half or twice. The two
+    with gaps from 1/59 to 1/16 of the root of the area, to 12%, and not to half or twice. The two
     with smaller gaps are outside its range, and the factor leaves them 7% (80 um) and 12% (85 um)
     off (middle values; the bounds, from the sheets' tolerances, are +-7%): `gapped_ring` stops
     there because the data do not hold it, and not because a cause was found. The sheets give
