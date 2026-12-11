@@ -19,6 +19,9 @@ from typing import Any, TypeVar, overload
 
 from chemlean.bonding import Fragment
 from chemlean.chemistry import Mixture, Reaction, Species, Structure, differences
+from chemlean.discovery import kept as kept
+from chemlean.discovery import reasons as reasons
+from chemlean.discovery import rising as rising
 from chemlean.errors import ChemError, TheoremError
 from chemlean.evidence import Evidence, body_of, gather, leave_out, shown_here, use_theorem
 from chemlean.graphs import match, without_marks

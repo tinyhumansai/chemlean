@@ -15,7 +15,6 @@ from chemlean.amplitudes import Amplitude, amplitude, phase
 from chemlean.atoms import *
 from chemlean.bonding import anticlockwise, bond, clockwise, double, ring, single, triple
 from chemlean.chemistry import Mixture, Reaction, Species, Structure, electron
-from chemlean.discovery import kept, reasons, rising
 from chemlean.errors import ChemError, TheoremError
 from chemlean.functions import cos, exp, log, pi, sin, sqrt
 from chemlean.inchi import read_inchi
@@ -35,11 +34,14 @@ from chemlean.language import (
     exact,
     formula,
     ion,
+    kept,
     law,
     main,
     mass,
     molecule,
     reaction,
+    reasons,
+    rising,
     same_bonds,
     sample,
     simulate,
