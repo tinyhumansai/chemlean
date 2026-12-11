@@ -19,6 +19,7 @@ _VISCOSITY = measured("1.3077(5) mPa s", _WATER_10C)
 _DENSITY = measured("0.9997026(5) g/cm^3", _WATER_10C)
 _DAY = quantity("1 day")
 _QUANTITY = type(quantity("1 m"))
+_FRACTION = type(exact("0.5"))
 _NO_UNIT = (quantity("1 m") / quantity("1 m")).dimension
 
 
@@ -32,7 +33,7 @@ def _need(x, unit, what):
 
 def _share(x):
     """Refuse a porosity that is not a plain number between 0 and 1."""
-    plain = isinstance(x, int | Fraction) or (isinstance(x, _QUANTITY) and x.dimension == _NO_UNIT)
+    plain = isinstance(x, int | _FRACTION) or (isinstance(x, _QUANTITY) and x.dimension == _NO_UNIT)
     if isinstance(x, bool) or not plain:
         raise ChemError("a porosity is a plain number between 0 and 1, such as exact(\"0.38\")")
     if not 0 < x < 1:

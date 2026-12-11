@@ -373,7 +373,9 @@ def the_puddle_phase_of_half_a_millilitre_lasts_about_as_long_as_the_measured_dr
     plate = quantity("473.15 K")
     steam = steam_in_the_gap(plate, floating_water)
     radius = sqrt(quantity("0.5 mL") / (pi * puddle_thickness(floating_water)))
-    last = exact("1.001") * _surfaces.capillary_length(floating_water.tension, floating_water.density)
+    last = exact("1.001") * _surfaces.capillary_length(
+        floating_water.tension, floating_water.density
+    )
     time = shrinking_time(radius, last, plate, floating_water, steam)
     return (
         leidenfrost_lifetime(time, radius, last, plate, floating_water, steam)
@@ -439,7 +441,7 @@ def the_weight_of_a_puddle_is_held_by_the_pressure_of_its_steam_over_its_area():
 def conduction_through_the_gap_and_the_heat_of_boiling_come_from_the_library():
     """Fourier's law holds in a gap of 85 micrometres but not of half a micrometre, where heat
     flies across. The boiling point and the heat of boiling that the table of `phases` gives for
-    floating_water
+    water
     are those used here: 373.15 K, and 2256.8 kJ/kg, which is 0.02% from the 2256.4 kJ/kg of
     NIST."""
     plate = quantity("473.15 K")
@@ -469,11 +471,21 @@ def the_ranges_are_tried_on_each_side_and_the_gap_stays_small_just_inside():
     tolerance = exact("1/1000000")
     inside = (
         [
-            (quantity("5 mm"), quantity("459.15 K") + step * quantity("12 K"), floating_water, steam)
+            (
+                quantity("5 mm"),
+                quantity("459.15 K") + step * quantity("12 K"),
+                floating_water,
+                steam,
+            )
             for step in range(6)
         ]
         + [
-            (reach * (1 + exact(step) / 100 + exact("1/1000")), quantity("573.15 K"), floating_water, steam)
+            (
+                reach * (1 + exact(step) / 100 + exact("1/1000")),
+                quantity("573.15 K"),
+                floating_water,
+                steam,
+            )
             for step in range(6)
         ]
         + [
@@ -537,7 +549,9 @@ def nonsense_is_refused_with_a_message_and_not_a_bare_error():
             refused += 1
     return (
         refused == 5
-        and not leidenfrost_gap.applies(quantity("1 um"), quantity("0 mm"), plate, floating_water, steam)
+        and not leidenfrost_gap.applies(
+            quantity("1 um"), quantity("0 mm"), plate, floating_water, steam
+        )
         and not leidenfrost_gap.applies(
             quantity("1 um"), quantity("5 mm"), quantity("300 K"), floating_water, steam
         )

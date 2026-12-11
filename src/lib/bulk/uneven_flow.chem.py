@@ -39,8 +39,9 @@ def _directions(bands, /):
     the middles and edges of steps are Simpson's rule: the error falls by 16 when steps halve.
     """
     rings = [(exact(f"{2 * k + 1}/{2 * bands}"), exact("2/3")) for k in range(bands)]
-    edge = exact("1/3")
-    rings += [(exact(f"{j}/{bands}"), edge / (1 + (j == bands))) for j in range(1, bands + 1)]
+    rings += [
+        (exact(f"{j}/{bands}"), exact(f"1/{3 + 3 * (j == bands)}")) for j in range(1, bands + 1)
+    ]
     points = []
     for t, count in rings:
         wide = 1 + t * t
