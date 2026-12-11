@@ -294,7 +294,7 @@ def gapped_ring_flux(mmf, depth, cell, side, leg, gap, mu_r):
     a gap of a third of a leg adds fringing.
     """
     iron = (4 * (side - leg) - gap) * cell
-    return mmf / gapped_ring_reluctance(iron, mu_r, gap * cell, leg * cell * depth)
+    return 2 * mmf / gapped_ring_reluctance(iron, mu_r, gap * cell, leg * cell * depth)
 
 
 # Theorems
@@ -513,7 +513,7 @@ def a_gap_pulls_with_the_energy_of_its_field_and_a_ring_stores_its_flux_squared_
     energy of its gap grows by 159 N times the length, which is the pull. The reluctance holds that
     energy and spends none, unlike a resistor that turns its current into heat: a ring of
     40 cm of iron (1000) and a 1 mm gap stores flux^2 times reluctance over two, which is the
-    energy of the field in the iron and the gap together. Twice the pull, or the energy, is refused.
+    energy of the field in the iron and the gap together. Twice the pull, or the energy, is refused, and so is a gap of 1 mm, which is wide for this area.
     """
     area, gap = quantity("4 cm^2"), quantity("1 mm")
     flux = quantity("0.4 mWb")
@@ -526,6 +526,8 @@ def a_gap_pulls_with_the_energy_of_its_field_and_a_ring_stores_its_flux_squared_
     return (
         electromagnet_pull(grown, flux, area, step)
         and not electromagnet_pull(2 * grown, flux, area, step)
+        and not electromagnet_pull.applies(grown, flux, area, gap)
+        and not electromagnet_pull.applies(grown, flux, area, -step)
         and agrees(stored, counted)
         and not agrees(2 * stored, counted)
         and quantity("158 N") < pull(flux, area) < quantity("160 N")
