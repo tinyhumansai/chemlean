@@ -30,7 +30,7 @@ _KINETIC = "Wikipedia, Kinetic diameter (Breck 1974; Ismail et al.), table of ki
 
 
 def make_gas(name, species, diameter):
-    """A gas with the mass of one molecule and its width, which tells how far it flies unhindered."""
+    """A gas, by the mass of one molecule and its width, which sets how far it flies unhindered."""
     return thing(name, mass=_matter.molar_mass(species) / _constants.avogadro, size=diameter)
 
 
@@ -47,14 +47,14 @@ def _positive(*numbers):
 
 
 def mean_free_path(density, size):
-    """How far a molecule of this width flies between collisions, among molecules of its own kind."""
+    """How far a molecule of this width flies between collisions with its own kind."""
     if not _positive(density, size):
         raise ChemError("the density and the width of a molecule must be above zero")
     return 1 / (sqrt(exact(2)) * pi * size**2 * density)
 
 
 def effusion_rate(density, area, mass, temperature):
-    """Molecules that leave through a hole in each unit of time: n v A / 4, with v the mean speed."""
+    """Molecules that leave through a hole each unit of time: n v A / 4, v being the mean speed."""
     if not _positive(density, area, mass, temperature):
         raise ChemError("density, area, mass and temperature must all be above zero")
     return density * area * _statistical.mean_speed(mass, temperature) / 4
@@ -73,7 +73,7 @@ def _free_rate(rate, density, area, mass, size, temperature):
 
 
 def _free_pair(rate1, gas1, rate2, gas2, density, area, temperature):
-    """The mean free path of each gas is over 10 times as wide as the hole: a Knudsen number over 10."""
+    """The mean free path of each gas is over 10 times as wide as the hole (Knudsen number over 10)."""
     return _is_free(density, area, gas1.size) and _is_free(density, area, gas2.size)
 
 
@@ -109,7 +109,7 @@ def graham(rate1, gas1, rate2, gas2, density, area, temperature):
 
 
 def graham_gap(time1, density1, time2, density2):
-    """How far timed runs are from Graham's rule, as a share: times of equal volumes go as sqrt(density)."""
+    """How far timed runs are from Graham's rule, as a share. Times go as sqrt(density)."""
     return time1 / time2 / sqrt(density1 / density2) - 1
 
 
@@ -257,7 +257,7 @@ def hertz_knudsen_is_the_pressure_over_root_2_pi_m_k_t():
 
 @theorem
 def a_dense_gas_does_not_effuse():
-    """Air at 1 atm has a mean free path of tens of nanometres, so a 1 micrometre hole is already wider."""
+    """Air at 1 atm has a mean free path of tens of nanometres, less than a 1 micrometre hole."""
     density = quantity("1 atm") / (_k * _room)
     dense = mean_free_path(density, nitrogen_gas.size)
     thin = quantity("1 Pa") / (_k * _room)
@@ -315,7 +315,7 @@ def _rate_of(gas, density=_thin):
 
 @theorem
 def light_gases_escape_faster_by_the_root_of_the_mass():
-    """Hydrogen leaves 3.98 times faster than oxygen: sqrt(31.998 / 2.016), within 1% of 4. A rate in proportion to 1/m would give 16."""
+    """Hydrogen leaves 3.98 times faster than oxygen: sqrt(31.998 / 2.016). A rate going as 1/m gives 16."""
     fast, slow = _rate_of(hydrogen_gas), _rate_of(oxygen_gas)
     return (
         graham(fast, hydrogen_gas, slow, oxygen_gas, _thin, _hole, _room)
@@ -346,7 +346,10 @@ def thrown_helium_and_argon_escape_in_the_ratio_of_their_masses_square_roots():
 # 68 F, and the density of each gas to that of air. From Thomas Graham, On the Motion of Gases,
 # Phil. Trans. R. Soc. 136, 573-631 (1846), as tabled at web.lemoyne.edu/GIUNTA/classicalcs/
 # grahameff.html. The last digit is taken to be uncertain by 1.
-_GRAHAM = "Graham, Phil. Trans. R. Soc. 136, 573 (1846), table at web.lemoyne.edu/GIUNTA/classicalcs/grahameff.html"
+_GRAHAM = (
+    "Graham, Phil. Trans. R. Soc. 136, 573 (1846), "
+    "table at web.lemoyne.edu/GIUNTA/classicalcs/grahameff.html"
+)
 _air = (measured("865.5(1) s", _GRAHAM), measured("1.00000(1)", _GRAHAM))
 _runs = {
     "oxygen": (measured("909(1) s", _GRAHAM), measured("1.10563(1)", _GRAHAM)),
@@ -470,7 +473,7 @@ _atoms = {"helium": He, "neon": Ne, "argon": Ar, "krypton": Kr}
 
 
 def _graham_ratio(fast, slow):
-    """What Graham's rule gives for how much faster `fast` goes than `slow`: sqrt(M slow / M fast)."""
+    """What Graham's rule gives for how much faster `fast` goes than `slow`."""
     return sqrt(_matter.molar_mass(_atoms[slow]) / _matter.molar_mass(_atoms[fast]))
 
 
