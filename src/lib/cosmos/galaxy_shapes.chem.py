@@ -350,3 +350,65 @@ def the_gamma_form_agrees_with_the_integral_of_the_light():
     return agrees(share(4, exact(1)), light_inside(4, exact(1))) and agrees(
         share(1, exact(3)), light_inside(1, exact(3))
     )
+
+
+@theorem
+def the_total_light_is_twice_the_light_inside_the_half_light_radius():
+    """The total light of the fit is twice the light inside Re, for n = 1, 2 and 4.
+
+    The total is the closed form with (2n - 1)!. The light inside Re is the same factors times the
+    integral of t^(2n-1) exp(-t) from 0 to b, done by `calculus`, which has a bound of its own and
+    uses no factorial. The two agree to the error of b, which is 4e-6 of it at most. The total is
+    refused for a zero light or radius, or for a 2n that is not whole.
+    """
+    edge, half = quantity("3 W m^-2"), quantity("5 m")
+    results = []
+    for n in (1, 2, 4):
+        b = half_light_constant(exact(n))
+        area = _calculus.integral_from_zero(lambda t: _calculus.exponential(-t), 2 * n, b)
+        inside = 2 * pi * n * exp(b) * edge * half**2 * area / b ** (2 * n)
+        results.append(abs(2 * inside / total_light(exact(n), edge, half) - 1) < exact("1e-5"))
+    return (
+        all(results)
+        and _refused(lambda: total_light(exact("7/5"), edge, half), "2n to be a whole number")
+        and _refused(lambda: total_light(exact(4), 0 * edge, half), "above zero")
+        and _refused(lambda: total_light(exact(4), edge, -half), "above zero")
+    )
+
+
+@theorem
+def n_equal_one_is_an_exponential_disc():
+    """With n = 1 the law is a disc: light I0 exp(-R / h), with I0 = Ie e^b and h = Re / b.
+
+    The total light is then 2 pi I0 h^2. The model is the same algebra written two ways, so this
+    checks the closed form of the total and the profile, and not nature. A disc of 4 W m^-2 at
+    Re = 2 m, seen at 5 m.
+    """
+    edge, half = quantity("4 W m^-2"), quantity("2 m")
+    b = half_light_constant(exact(1))
+    centre, scale = edge * exp(b), half / b
+    at_five = centre * exp(-quantity("5 m") / scale)
+    return agrees(profile_light(exact(1), exact(5), exact(2), edge), at_five) and agrees(
+        total_light(exact(1), edge, half), 2 * pi * centre * scale**2
+    )
+
+
+@theorem
+def magnitudes_per_area_follow_the_light_and_add_like_logarithms():
+    """Five magnitudes are a factor of 100, and the two forms of Sersic's law give one brightness.
+
+    Brightness in magnitudes is a logarithm, so a second equal source takes 0.7526 off (2.5 log10 2)
+    and not half. For n = 4 at 3 Re, the magnitude from `profile_magnitude` and the light from
+    `profile_light` agree through `brightness_ratio`. A magnitude per area does not depend on the
+    distance, so no distance enters.
+    """
+    ratio = brightness_ratio(exact("20.5"), exact("20.5") - exact("2.5") * log(2) / log(10))
+    faint = profile_magnitude(exact(4), exact(3), exact(1), exact("22"))
+    bright = profile_light(exact(4), exact(3), exact(1), exact(1))
+    return (
+        agrees(brightness_ratio(exact(20), exact(15)), 100)
+        and agrees(ratio, 2)
+        and agrees(brightness_ratio(faint, exact("22")), bright)
+        and faint > exact("22")
+        and abs(exact("2.5") * log(2) / log(10) - exact("0.7526")) < exact("1e-4")
+    )
