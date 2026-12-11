@@ -738,6 +738,8 @@ class Path:
     most: tuple[int, int, int]
     bits: int
     steps: list[Stride]
+    when: Tube | None = None
+    """When the equality of the goal comes true in the last step, from 0 to 1."""
 
 
 def atoms_to_follow(
@@ -760,16 +762,22 @@ def _write_reaches(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
     path = shown.path
     assert isinstance(path, Path)
     atoms_to_follow(shown, table=table)
+
+    def written(tube: Tube) -> list[Any]:
+        return [[[list(powers), number] for powers, number in tube.terms.items()], tube.off]
+
     steps = [
         {
             "time": str(step.time),
             "grow": step.grow,
-            "tubes": [[[[list(p), n] for p, n in t.terms.items()], t.off] for t in step.start],
+            "tubes": [written(tube) for tube in step.start],
             **({} if step.turned is None else {"turned": step.turned}),
         }
         for step in path.steps
     ]
-    size = {"many": path.many, "most": list(path.most), "bits": path.bits}
+    size: dict[str, Any] = {"many": path.many, "most": list(path.most), "bits": path.bits}
+    if path.when:
+        size["when"] = written(path.when)
     return {**_motion(table, shown)[1], **size, "steps": steps}
 
 

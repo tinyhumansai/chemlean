@@ -842,6 +842,16 @@ class Tube:
                 total[rest] = total.get(rest, 0) + number
         return Tube(total, self.off, self.one)
 
+    def when(self, time: "Tube", most: Sequence[int]) -> "Tube":
+        """The same at a time that depends on s1, s2, ..., and is from 0 to 1 for all of them."""
+        powers_of: dict[int, dict[tuple[int, ...], int]] = {}
+        for powers, number in self.terms.items():
+            powers_of.setdefault(powers[0], {})[(0, *powers[1:])] = number
+        total = Tube({(0,) * len(_any(time)): 0}, 0, self.one)
+        for power in range(max(powers_of), -1, -1):
+            total = total.times(time, most).plus(Tube(powers_of.get(power, {}), 0, self.one))
+        return Tube(total.terms, total.off + self.off, self.one)
+
     def slope(self) -> "Tube":
         """How fast the polynomial changes with time, without `off`."""
         terms = {(p[0] - 1, *p[1:]): p[0] * number for p, number in self.terms.items() if p[0]}
@@ -945,16 +955,26 @@ def _check_reaches(s: Statement, data: Json, before: Sequence[Statement]) -> Non
     assert ready is not None
     crossed = [of for kind, of in s.goal if kind == "=="]
     _ask(len(crossed) <= 1, "only one equality can be waited for")
-    for of in crossed:
-        # It is below 0 at the start of the last step and above at its end, or the other way round.
-        first, last = (_value(of, [t.at(end) for t in tubes], most) for end in (0, 1))
-        minus = [Tube({}, 0, one).plus(side, -1) for side in (first, last)]
-        up = minus[0].least() > 0 and last.least() > 0
-        _ask(up or (first.least() > 0 and minus[1].least() > 0), "it may not be crossed")
+    _ask(bool(crossed) == ("when" in data), "an equality needs a time at which it comes true")
+    if crossed:
+        # In the last step, for each motion by itself: at `when` - off it is below 0, and at `when` +
+        # off it is above, or the other way round. So it is 0 in between, as it does not jump.
+        [when] = _read_tubes([data["when"]], one, many, 1)
+        nothing = (0,) * (many + 1)
+        _ask(not any(powers[0] for powers in when.terms), "a time depends on itself")
+        until = Tube({nothing: one}, 0, one).plus(when, -1)
+        _ask(when.least() >= 0 and until.least() >= 0, "a time is not in the last step")
+        sides = []
+        for more in (-when.off, when.off):
+            time = Tube({nothing: more}, 0, one).plus(Tube(when.terms, 0, one))
+            value = _value(crossed[0], [tube.when(time, most) for tube in tubes], most)
+            sides.append((value.least() > 0, Tube({}, 0, one).plus(value, -1).least() > 0))
+        [(high, low), (higher, lower)] = sides
+        _ask((low and higher) or (high and lower), "it may not be crossed")
+        ready = [tube.when(when, most) for tube in tubes]
     for kind, of in s.goal:
         if kind != "==":
-            # With an equality, the moment can be any in the last step.
-            least = _value(of, tubes if crossed else ready, most).least()
+            least = _value(of, ready, most).least()
             _ask(kind != "!=" and (least > 0 or (kind == ">=" and least == 0)), "it may miss")
 
 

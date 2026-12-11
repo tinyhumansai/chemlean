@@ -9,8 +9,8 @@ number itself. The polynomials come from the law of motion, one power of time af
 Taylor did it. As they keep where in the box a motion began, a box that is stretched and turned does
 not have to grow for that, and only what is bent too much for the polynomials is an error.
 
-Errors are stretched and turned too. If each number had its own bound, the box around them would have
-to grow with each turn. So there is a second box for the errors, which turns with them. After each
+Errors are stretched and turned too. If each number had its own bound, the box around them would
+have to grow with each turn. So there is a second box for the errors, which turns with them. After each
 step `_turn` lays it along the directions in which they grew most, as Lohner did it.
 
 **Nothing here is trusted.** It guesses polynomials, steps, and widths. `_check_reaches` in
@@ -19,7 +19,7 @@ step `_turn` lays it along the directions in which they grew most, as Lohner did
 """
 
 import sys
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from fractions import Fraction
 from math import isqrt
@@ -350,12 +350,12 @@ def _follow(
                 path.steps.append(step)
                 return path, _bounds(guess, formulas, ready)
         else:
-            last, sooner = _crossing(guess, tubes, step, crossed)
-            if last:
-                whole = last[-1].tubes()
-                if all(_is_shown(kind, _value(of, whole, guess.most)) for kind, of in others):
-                    path.steps.extend([replace(last[0], turned=back), *last[1:]])
-                    return path, _bounds(guess, formulas, whole)
+            when, sooner = _crossing(guess, tubes, step, crossed)
+            if when:
+                there = [tube.when(when, guess.most) for tube in step.tubes()]
+                if all(_is_shown(kind, _value(of, there, guess.most)) for kind, of in others):
+                    path.steps.append(step)
+                    return replace(path, when=when), _bounds(guess, formulas, there)
                 missed = " The equality came true, but not all of the rest was shown there."
             if sooner:
                 path.steps.append(replace(sooner, turned=back))
@@ -699,8 +699,8 @@ def _turn(
 ) -> tuple[list[Tube], list[list[int]]]:
     """New tubes that hold the old ones, with all errors in a box that lies along them.
 
-    See `_turned` in `certificates.py` for why that is enough. `scale` has a usual size of each atom,
-    so that metres and kilograms can be compared.
+    See `_turned` in `certificates.py` for why that is enough. `scale` has a usual size of each
+    atom, so that metres and kilograms can be compared.
     """
     one, first = guess.one, 1 + guess.many
     moving = sorted(guess.moving)
@@ -795,56 +795,86 @@ def _of_length_one(column: Sequence[int]) -> list[int]:
 
 def _crossing(
     guess: _Guess, tubes: Sequence[Tube], step: Stride, of: Polynomial
-) -> tuple[list[Stride], Stride | None]:
-    """The same step cut short, and a small one in which a formula surely passes through zero.
+) -> tuple[Tube | None, Stride | None]:
+    """When a formula passes through zero in a step, from 0 to 1, for each place in the box.
 
-    If only some of the motions have passed by its end, this gives a shorter step to go on with.
+    If only some of the motions have passed by its end, this gives a shorter step to go on with, so
+    that all of them pass in the next.
     """
-    value = _value(of, step.tubes(), guess.most)
-    nothing = Tube({}, 0, guess.one)
+    one, most = guess.one, guess.most
+    value = _value(of, step.tubes(), most)
+    nothing = Tube({}, 0, one)
     side = 1 if value.at(0).least() > 0 else -1
-    if side < 0 and nothing.plus(value.at(0), -1).least() <= 0:
-        return [], None  # It begins there, so wait until it has left.
-    parts = 64 << 3 * guess.motion.digits
-
-    def on(time: int, which: int) -> bool:
-        """Whether it is surely on one side by then, with room for what another step rounds."""
-        here = _at(value, Fraction(time, parts))
-        return nothing.plus(here, which).least() > here.off
-
-    every = range(0, parts + 1, parts // 64)
-    leaves = next((n for n in every if not on(n, side)), None)
-    if leaves is None:
-        return [], None
-    before = max(0, leaves - parts // 64)
-    arrives = next((n for n in every if n >= leaves and on(n, -side)), None)
-    if arrives is None:
-        # Not all of them have passed by the end of the step, so end it before the first one does.
-        return [], _step_of(guess, tubes, step.time * Fraction(before, parts)) if before else None
-    first = _halved(before, leaves, lambda n: on(n, side)) if leaves else 0
-    last = _halved(arrives, first, lambda n: on(n, -side))
-    steps = []
-    if first > 0:
-        until = _step_of(guess, tubes, step.time * Fraction(first, parts))
-        if until is None:
-            return [], None
-        steps.append(until)
-        tubes = [tube.at(1) for tube in until.tubes()]
-    across = _step_of(guess, tubes, step.time * Fraction(last - first, parts))
-    if across is None:
-        return [], None
-    ends = [_value(of, [t.at(end) for t in across.tubes()], guess.most) for end in (0, 1)]
-    if any(nothing.plus(v, s).least() <= 0 for v, s in zip(ends, (side, -side), strict=True)):
-        return [], None
-    return [*steps, across], None
+    if nothing.plus(value.at(0), side).least() <= 0:
+        return None, None  # It begins there, so wait until it has left.
+    cells = 64
+    passed = next(
+        (
+            n
+            for n in range(1, cells + 1)
+            if nothing.plus(_at(value, Fraction(n, cells)), side).least() <= 0
+        ),
+        None,
+    )
+    if passed is None:
+        return None, None
+    when = _moment(guess, value, side)
+    if when:
+        return when, None
+    end = value.at(1)
+    if nothing.plus(end, -side).least() > 0 or passed == 1:
+        return None, None
+    return None, _step_of(guess, tubes, step.time * Fraction(passed - 1, cells))
 
 
-def _halved(good: int, bad: int, fits: Callable[[int], bool]) -> int:
-    """The last number that fits, on the way from one that does to one that does not."""
-    while abs(good - bad) > 1:
-        middle = (good + bad) // 2
-        good, bad = (middle, bad) if fits(middle) else (good, middle)
-    return good
+def _moment(guess: _Guess, value: Tube, side: int) -> Tube | None:
+    """The time at which something passes through zero, as a polynomial in the places."""
+    one, most = guess.one, guess.most
+    middle = [0] * (max(powers[0] for powers in value.terms) + 1)
+    for powers, number in value.terms.items():
+        if not any(powers[1:]):
+            middle[powers[0]] = number
+
+    def at_middle(time: int, slope: bool = False) -> int:
+        total = 0
+        for power in range(len(middle) - 1, int(slope) - 1, -1):
+            total = total * time // one + middle[power] * (power if slope else 1)
+        return total
+
+    cells = [one * n // 64 for n in range(65)]
+    late = next((time for time in cells if at_middle(time) * side <= 0), None)
+    if not late:
+        return None
+    early = late - one // 64
+    while late - early > 1:
+        half = (early + late) // 2
+        early, late = (half, late) if at_middle(half) * side > 0 else (early, half)
+    slope = at_middle(late, slope=True)
+    if slope * side >= 0:
+        return None
+    time = Tube({guess.nothing: late}, 0, one)
+    for _ in range(2 * guess.motion.bends + 2):  # Each time, one more power of a place is right.
+        gap = value.when(time, most)
+        time = time.plus(Tube({p: -n * one // slope for p, n in gap.terms.items()}, 0, one))
+    gap = value.when(time, most)
+    off = 2 * (gap.size() + gap.off) * one // abs(slope) + 2
+    for _ in range(8):
+        when = Tube(time.terms, off, one)
+        if min(when.least(), Tube({guess.nothing: one}, 0, one).plus(when, -1).least()) < 0:
+            return None
+        if all(
+            Tube({}, 0, one).plus(value.when(_later(time, more), most), which).least()
+            > value.off // 8
+            for more, which in ((-off, side), (off, -side))
+        ):
+            return when
+        off *= 2
+    return None
+
+
+def _later(time: Tube, by: int) -> Tube:
+    nothing = (0,) * len(next(iter(time.terms)))
+    return time.plus(Tube({nothing: by}, 0, time.one))
 
 
 def _step_of(guess: _Guess, tubes: Sequence[Tube], long: Fraction) -> Stride | None:
