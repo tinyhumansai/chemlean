@@ -92,10 +92,9 @@ def hauy(system, cell, first, second, angle):
     """The angle between two faces is what whole-number planes of the cell give.
 
     Faces are planes of a lattice, each named by three whole numbers (Miller indices). The cell
-    comes from X-rays and the angle from a goniometer. Approximate: they agree to the error of
-    the angle,
-    which is taken as one minute of arc (read to a minute) and counted three times. An angle
-    that is not near one that the lattice gives is false.
+    comes from X-rays and the angle from a goniometer. Approximate: they agree to the
+    error of the angle, which is taken as one minute of arc (read to a minute) and counted three
+    times. An angle that is not near one that the lattice gives is false.
     """
     return agrees(cos(angle), face_cosine(system, cell, first, second), within=exact("0.005"))
 
