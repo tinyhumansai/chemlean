@@ -3,7 +3,6 @@
 from chemlean import *
 
 _raw = use("interacting_bodies")
-_fates = use("three_body_fates")
 
 _strength = unknown("G", "m^3 kg^-1 s^-2", above=0)
 _m1, _m2, _m3 = (unknown(f"m{i}", "kg", above=0) for i in (1, 2, 3))
