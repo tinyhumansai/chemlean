@@ -406,10 +406,18 @@ _turn = (exact(2), exact(-1), exact(1))
 _out = [n for n, _ in _directions(2)][::7]  # some directions out of a sphere, as whole-number ratios
 
 
-def _stokes_flow_obeys_the_equations(flow, point):
-    """Navier and Stokes at a point, for a flow that gives pressure over density, then speed."""
-    found = _viscous.Flow(lambda t, x, y, z: flow(x, y, z), _grip, (0, *point))
-    return _viscous.nothing_piles_up(found) and _viscous.navier_stokes(found)
+def _obeys_stokes(flow, point):
+    """The creeping-flow equations at a point: no fluid piles up, and the pressure slope is mu times
+    the curving of the speed. The flow gives pressure (over the density 1), then the speed."""
+    pressure, *speed = flow(*_calculus.variables(*point, order=2))
+    zero = 0 * pressure
+    d = _calculus.derivative
+    spreading = _plus(d(zero + speed[i], i).value for i in range(3))
+    left = [
+        d(zero + pressure, i).value - _grip * _plus(d(zero + speed[i], j, j).value for j in range(3))
+        for i in range(3)
+    ]
+    return agrees(spreading, 0) and all(agrees(x, 0) for x in left)
 
 
 @theorem
@@ -445,8 +453,8 @@ def the_flow_around_a_moving_ball_obeys_stokes_and_pulls_evenly_on_its_surface()
         for at, n in zip(on_surface, _out, strict=True)
     )
     return (
-        all(_stokes_flow_obeys_the_equations(flow, e) for e in outside)
+        all(_obeys_stokes(flow, e) for e in outside)
         and stuck
         and even
-        and not _stokes_flow_obeys_the_equations(without_the_cube, outside[0])
+        and not _obeys_stokes(without_the_cube, outside[0])
     )
