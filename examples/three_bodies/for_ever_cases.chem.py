@@ -132,7 +132,8 @@ def with_energy_to_spare_they_part():
     return _after.flies_apart_is_right()
 
 
-# --- Question 3: all on one line, with E < 0. Their order stays until a collision. ---
+# --- Question 3: all on one line, with E < 0. ---
+# Their order stays until a collision.
 
 _g = unknown("G", "m^3 kg^-1 s^-2", above=0)
 _m1, _m2, _m3 = (unknown(f"m{i}", "kg", above=0) for i in (1, 2, 3))
