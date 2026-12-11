@@ -74,63 +74,198 @@ It answers for T rounded down by less than 2^-64 of itself, and says so in `time
 
 from chemlean import *
 
+_sooner = use("tree_escapes_sooner")
+
 _NEAR = exact("101/100")  # A: within d (1 + 1/100).
 _FAR = exact("201/200")  # What is left of that after twice an error of at most d / 400.
 _SLACK = exact("1/400")  # An error, and the most that a step may move a distance, in units of d.
 
+# --- What the parts speak of. Every unknown has its unit, so a join that mixes them is refused. ---
+
+_G = unknown("G", "m^3 kg^-1 s^-2", above=0)
+_m1, _m2, _m3 = (unknown(f"m{i}", "kg", above=0) for i in (1, 2, 3))
+_M = _m1 + _m2 + _m3
+_E = unknown("E", "kg m^2 s^-2")  # The energy without that of the centre. It never changes.
+_kin = unknown("T", "kg m^2 s^-2")  # The energy of motion about the centre.
+_S = [unknown(f"|v{i}|^2", "m^2 s^-2") for i in ("12", "13", "23")]  # Squares of relative speeds.
+_p = [unknown(f"r{i}'", "m/s") for i in ("12", "13", "23")]  # How fast each distance changes.
+_q = [unknown(f"1/r{i}", "m^-1") for i in ("12", "13", "23")]
+_r = [unknown(f"r{i}", "m") for i in ("12", "13", "23")]
+_k = [_G * _m1 * _m2, _G * _m1 * _m3, _G * _m2 * _m3]  # What G m_i m_j is for each pair.
+_d, _V, _h = unknown("d", "m", above=0), unknown("V", "m/s", above=0), unknown("h", "s", above=0)
+_t = unknown("t", "s")
+_r0 = [unknown(f"r{i} at the sample", "m", above=0) for i in ("12", "13", "23")]
+
+
+def _pull(q):
+    """The sum of G m_i m_j / r_j, for q the values of 1 / r."""
+    return sum(k * x for k, x in zip(_k, q, strict=True))
+
+
+def _gram(x, y, z, sxy, sxz, syz):
+    """m_x (m_x + m_y) S_xz + m_y (m_x + m_y) S_yz - m_x m_y S_xy: |m_x (v_x - v_z) + ...|^2."""
+    return x * (x + y) * sxz + y * (x + y) * syz - x * y * sxy
+
+
 # --- 1. Speeds. ---
+
+
+@theorem
+def a_distance_changes_no_faster_than_the_speed():
+    """(x.v)^2 <= |x|^2 |v|^2 for arrows with three parts: the gap is a sum of three squares.
+
+    For the arrow x from one body to another and v the difference of their velocities. Then
+    `a_rate_is_at_most_the_speed` takes it from there. Which arrows these are is joined by hand: x
+    and v are the parts of the two, in the three directions that `for_ever_after` allows.
+    """
+    x = [unknown(f"x{c}", "m") for c in "xyz"]
+    v = [unknown(f"v{c}", "m/s") for c in "xyz"]
+    along = sum(a * b for a, b in zip(x, v, strict=True))
+    flat = sum(a * a for a in x)
+    speed = sum(a * a for a in v)
+    cross = [x[i] * v[j] - x[j] * v[i] for i, j in ((0, 1), (0, 2), (1, 2))]
+    return show(flat * speed - along**2 == sum(c**2 for c in cross), using=cross) and show(
+        along**2 <= flat * speed, using=cross
+    )
+
+
+@theorem
+def a_rate_is_at_most_the_speed():
+    """If the distance r has r' |x| ... as the chain rule says, then r'^2 <= |v|^2.
+
+    The chain rule for r = |x| gives r'^2 |x|^2 = (x.v)^2. With the lemma before, r'^2 |x|^2 is at
+    most |x|^2 |v|^2, and |x|^2 is above 0. Here `along` is x.v, `flat` is |x|^2, and `speed` is
+    |v|^2 of the lemma before: joined by hand, with the same formulas.
+    """
+    along, flat, speed = (
+        unknown("x.v", "m^2/s"),
+        unknown("|x|^2", "m^2", above=0),
+        unknown("|v|^2", "m^2 s^-2"),
+    )
+    rate = unknown("r'", "m/s")
+    with given(along**2 <= flat * speed, rate**2 * flat == along**2):
+        return show(rate**2 <= speed, using=[flat * rate**2 <= flat * speed])
+
+
+@theorem
+def the_kinetic_energy_about_the_centre_is_a_sum_over_pairs():
+    """2 M T = sum of m_i m_j |v_i - v_j|^2, for T = sum m_i |v_i|^2 / 2 - |sum m_i v_i|^2 / (2 M).
+
+    This is what `for_ever_time.energy_bounds_the_speeds` uses ("T is the sum over pairs of
+    m_i m_j |v_ij|^2 / (2 M)"), here for the three directions together.
+    """
+    m = [unknown(f"m{i}", "kg", above=0) for i in (1, 2, 3)]
+    w = [[unknown(f"v{i}{c}", "m/s") for c in "xyz"] for i in (1, 2, 3)]
+    big = sum(m)
+    mom = [sum(m[i] * w[i][c] for i in range(3)) for c in range(3)]
+    kin = sum(m[i] * sum(x * x for x in w[i]) for i in range(3)) / 2
+    kin = kin - sum(x * x for x in mom) / (2 * big)
+
+    def sq(a, b):
+        return sum((x - y) ** 2 for x, y in zip(a, b, strict=True))
+
+    return show(
+        2 * big * kin
+        == m[0] * m[1] * sq(w[0], w[1])
+        + m[0] * m[2] * sq(w[0], w[2])
+        + m[1] * m[2] * sq(w[1], w[2])
+    )
+
+
+@theorem
+def a_squared_length_is_not_below_zero():
+    """m1 (m1 + m2) S13 + m2 (m1 + m2) S23 - m1 m2 S12 is |m1 (v1 - v3) + m2 (v2 - v3)|^2.
+
+    This is `_gram` for the pair 1, 2 and the third body 3. The other two pairs are the same with
+    the bodies renamed, as `a_short_step_cannot_reach_a_near_distance` does by `.where`.
+    """
+    m1, m2 = unknown("m1", "kg", above=0), unknown("m2", "kg", above=0)
+    w = [[unknown(f"v{i}{c}", "m/s") for c in "xyz"] for i in (1, 2, 3)]
+
+    def sq(a, b):
+        return sum((x - y) ** 2 for x, y in zip(a, b, strict=True))
+
+    arrow = [m1 * (a - c) + m2 * (b - c) for a, b, c in zip(w[0], w[1], w[2], strict=True)]
+    gram = _gram(m1, m2, None, sq(w[0], w[1]), sq(w[0], w[2]), sq(w[1], w[2]))
+    return show(gram == sum(a**2 for a in arrow)) and show(gram >= 0, using=arrow)
+
+
+@theorem
+def the_pair_12_cannot_part_faster_than_this():
+    """r12'^2 <= 2 (m1 + m2) (E + sum of G m_i m_j / r_ij) / (m1 m2), whatever the distances are.
+
+    Given at each moment, and joined to the lemmas before by the same formulas (by hand):
+
+    - `T = E + sum of k / r`: the energy stays, as `for_ever_after.the_energy_stays_the_same`,
+    - `2 M T = sum of m_i m_j S_ij` and the `_gram` fact: the two lemmas before, with S_ij the
+      square of the difference of the velocities,
+    - `r'^2 <= S`: `a_rate_is_at_most_the_speed`.
+
+    Then (m1 + m2) 2 M T minus m1 m2 M S12 is m3 times the `_gram` fact, so m1 m2 S12 is at most
+    2 (m1 + m2) T. Pairs 13 and 23 are this with the names changed, in `.where`.
+    """
+    pair = _m1 + _m2
+    with given(
+        _kin == _E + _pull(_q),
+        2 * _M * _kin == _m1 * _m2 * _S[0] + _m1 * _m3 * _S[1] + _m2 * _m3 * _S[2],
+        _gram(_m1, _m2, _m3, _S[0], _S[1], _S[2]) >= 0,
+        _p[0] ** 2 <= _S[0],
+    ):
+        return show(
+            _p[0] ** 2 <= 2 * pair / (_m1 * _m2) * (_E + _pull(_q)),
+            using=[
+                _m1 * _m2 * _S[0] <= 2 * pair * _kin,
+                _m1 * _m2 * _p[0] ** 2 <= _m1 * _m2 * _S[0],
+            ],
+        )
+
+
+# The same theorem for the pairs 1, 3 and 2, 3: the bodies are renamed, and nothing else.
+_AS_13 = [
+    (_m2, _m3), (_m3, _m2), (_S[0], _S[1]), (_S[1], _S[0]),
+    (_p[0], _p[1]), (_q[0], _q[1]), (_q[1], _q[0]),
+]  # fmt: skip
+_AS_23 = [
+    (_m1, _m2), (_m2, _m3), (_m3, _m1), (_S[0], _S[2]), (_S[1], _S[0]), (_S[2], _S[1]),
+    (_p[0], _p[2]), (_q[0], _q[2]), (_q[1], _q[0]), (_q[2], _q[1]),
+]  # fmt: skip
 
 
 @theorem
 def speeds_are_bounded_while_the_bodies_are_apart():
     """If all distances are at least d / 2, no pair has a speed above V, from the energy alone.
 
-    Joins to `for_ever_time.energy_bounds_the_speeds`, which has the same steps with d for d / 2.
-    The kinetic energy T, about the centre, is E plus the sum of k / r, for k = G m_i m_j. Each
-    k / r is at most 2 k / d. And 2 M T is the sum of m_i m_j |v_ij|^2, from which
-    m1 m2 |v12|^2 <= 2 (m1 + m2) T. So |v12|^2 <= V^2,
-    for V^2 = 2 (m1 + m2) (E + 2 (sum of k) / d) / (m1 m2).
-    The other pairs are the same, with the bodies renamed. The speed with which a distance changes
-    is at most the speed of its pair, as (x.v)^2 <= |x|^2 |v|^2.
+    V is any number with V^2 at least 2 (m1 + m2) (E + 2 (sum of k) / d) / (m1 m2), for each pair,
+    which is its meaning. Each k / r is at most 2 k / d, as 1 / r is at most 2 / d. This is for
+    the pair 1, 2: `a_short_step_cannot_reach_a_near_distance` has the other two, and puts it to
+    use. The speed with which a distance changes is at most the speed of its pair.
+
+    Joins to `for_ever_time.energy_bounds_the_speeds`, which has d for d / 2 and the same steps.
     """
-    pull, far = unknown("k", above=0), unknown("r")
-    least = unknown("d", above=0)
-    with given(far >= least / 2):
-        near = show(pull / far <= 2 * pull / least)
-    motion, total = unknown("T"), unknown("E")
-    now = [unknown(f"k{i} / r{i}") for i in (12, 13, 23)]
-    most = [unknown(f"2 k{i} / d") for i in (12, 13, 23)]
-    with given(*(x <= y for x, y in zip(now, most, strict=True)), motion == total + sum(now)):
-        stored = show(motion <= total + sum(most))
-    m1, m2, m3 = (unknown(f"m{i}", above=0) for i in (1, 2, 3))
-    u, w = unknown("v12"), unknown("v13")
-    double = m1 * m2 * u**2 + m1 * m3 * w**2 + m2 * m3 * (w - u) ** 2  # This is 2 M T.
-    side = unknown("(m1 + m2) v13 - m2 v12")
-    room = (m1 + m2) * double - m1 * m2 * (m1 + m2 + m3) * u**2
-    fast = show(room == m3 * ((m1 + m2) * w - m2 * u) ** 2) and show(m3 * side**2 >= 0)
-    big, kin, bound = unknown("M", above=0), unknown("T"), unknown("Tmax")
-    sq, cap = unknown("|v12|^2"), unknown("V^2")
-    with given(m1 * m2 * big * sq <= (m1 + m2) * 2 * big * kin):
-        one = show(
-            m1 * m2 * sq <= 2 * (m1 + m2) * kin,
-            using=[big * (m1 * m2 * sq) <= big * (2 * (m1 + m2) * kin)],
-        )
+    pair = _m1 + _m2
     with given(
-        m1 * m2 * sq <= 2 * (m1 + m2) * kin, kin <= bound, cap * m1 * m2 >= 2 * (m1 + m2) * bound
+        *(x >= _d / 2 for x in _r),
+        *(x > 0 for x in _q),
+        *(qi * ri == 1 for qi, ri in zip(_q, _r, strict=True)),
+        _kin == _E + _pull(_q),
+        2 * _M * _kin == _m1 * _m2 * _S[0] + _m1 * _m3 * _S[1] + _m2 * _m3 * _S[2],
+        _gram(_m1, _m2, _m3, _S[0], _S[1], _S[2]) >= 0,
+        _p[0] ** 2 <= _S[0],
+        _V**2 >= 2 * pair / (_m1 * _m2) * (_E + 2 * sum(_k) / _d),
     ):
-        lid = show(sq * (m1 * m2) <= cap * (m1 * m2), using=[(m1 + m2) * kin <= (m1 + m2) * bound])
-    with given(sq * (m1 * m2) <= cap * (m1 * m2)):
-        under = show(sq <= cap)
-    along, flat, speed = unknown("x.v"), unknown("|x|^2", above=0), unknown("|v|^2")
-    rate = unknown("r'")
-    with given(along**2 <= flat * speed, rate**2 * flat == along**2):
-        turn = show(rate**2 <= speed, using=[flat * rate**2 <= flat * speed])
-    return near and stored and fast and one and lid and under and turn
+        return show(
+            _p[0] ** 2 <= _V**2,
+            using=[
+                the_pair_12_cannot_part_faster_than_this,
+                *(k * qi <= 2 * k / _d for k, qi in zip(_k, _q, strict=True)),
+            ],
+        )
 
 
 # --- 2. The margin, and the tie that it prevents. ---
 
-_x, _e, _d = unknown("x"), unknown("e", above=0), unknown("d", above=0)
+_x, _e = unknown("x", "m"), unknown("e", "m", above=0)
+_xa, _ea, _ra = unknown("x", "m"), unknown("e", "m", above=0), unknown("r", "m")
 
 
 @theorem
@@ -140,13 +275,28 @@ def one_of_the_two_answers_is_always_found():
     `x` is the number that the solver has for a distance, and `e` its bound: the true distance r is
     in x - e <= r <= x + e. The test of A is x + e <= d (1 + 1/100). If it is no, then
     x + e > 1.01 d, so x - e > 1.01 d - 2 e >= 1.005 d. So *some* test has said yes at each sample,
-    and the calculation never waits. The rest of the proof uses the second, "far", as it is.
+    and the calculation never waits. The rest of the proof uses the second, "far", as it is: by
+    `a_sample_that_says_no_has_every_distance_far`, which uses it by `.where`.
     """
     with given(_e <= _SLACK * _d, _x + _e > _NEAR * _d):
         far = show(_x - _e > _FAR * _d)
     with given(_e <= _SLACK * _d, _x - _e <= _FAR * _d):
         near = show(_x + _e <= _NEAR * _d)
     return far and near
+
+
+@theorem
+def a_sample_that_says_no_has_every_distance_far():
+    """If A is not said at a sample, the true distance there is above d (1 + 1/200).
+
+    The true distance r is at least x - e, and `one_of_the_two_answers_is_always_found` gives
+    x - e > 1.005 d. Here it is used with the x and e of this distance, which is checked.
+    """
+    with given(_ea <= _SLACK * _d, _xa + _ea > _NEAR * _d, _ra >= _xa - _ea):
+        return show(
+            _ra > _FAR * _d,
+            using=[one_of_the_two_answers_is_always_found.where([(_x, _xa), (_e, _ea)])],
+        )
 
 
 @theorem
@@ -189,43 +339,176 @@ def a_short_step_is_always_told_apart():
 
 # --- 3. A short step does not reach d. ---
 
+_cc = [unknown(f"c{i}", "kg^-1", above=0) for i in range(3)]  # 2 (m_i + m_j) / (m_i m_j).
+_aa = [unknown(f"k{i}", "kg m^3 s^-2", above=0) for i in range(3)]  # G m_i m_j.
+_u = [unknown(f"(1/r{i})'", "m^-1 s^-1") for i in ("12", "13", "23")]
+_kd = unknown("T'", "kg m^2 s^-3")
+_sd = [unknown(f"|v{i}|^2'", "m^2 s^-3") for i in ("12", "13", "23")]
+_xs = [unknown(f"x{i}", "m") for i in ("12", "13", "23")]
+_es = [unknown(f"e{i}", "m", above=0) for i in ("12", "13", "23")]
+_start = [
+    _d == quantity("1 m"),
+    _V == quantity("10 m/s"),
+    _h == exact("1/4000") * quantity("1 s"),
+    _E == quantity("0 kg m^2 s^-2"),
+    _t == quantity("0 s"),
+    *(x == quantity("1 kg m^3 s^-2") for x in _aa),
+    *(x == quantity("1 kg^-1") for x in _cc),
+    *(x == quantity("2 m") for x in _r0),
+    *(x == quantity("2 m") for x in _r),
+    *(x == quantity("0 m/s") for x in _p),
+    *(x == exact("1/2") * quantity("1 m^-1") for x in _q),
+    *(x == quantity("0 m^-1 s^-1") for x in _u),
+]
+
+
+@theorem
+def no_distance_reaches_d_in_a_short_step():
+    """While a step is short, all three distances stay above d, if they were above 1.005 d.
+
+    The three distances r, with the rates p. `q` is 1 / r, and t the time in the step, up to h.
+    For each pair, p^2 is at most c (E + sum of k q), with c = 2 (m_i + m_j) / (m_i m_j) and k the
+    G m_i m_j of each pair. That holds at every moment, for every distance, whatever they are:
+    `the_pair_12_cannot_part_faster_than_this`. It is what `throughout` says here, and
+    `a_short_step_cannot_reach_a_near_distance` shows it from there.
+
+    *Why the three at once.* The speed V that bounds p is for distances of at least d / 2. It is
+    not so at every moment of every motion. Here `always` says that all three are above d. While
+    they are, each q is at most 1 / d, so p^2 is at most V^2, so p >= -V, and no distance falls by
+    more than V t. At the moment that one of them would only just be above d, all are above d / 2,
+    so there is no first moment at which one fails. A rule for one distance alone, "p >= -V at
+    every moment", would take for true what holds only while the others stay away.
+
+    At the start r = r at the sample and t = 0. V is a number with V^2 >= c (E + 2 (sum of k) / d),
+    for each pair, and the step is short: h V <= d / 400.
+    """
+    with given(
+        *(x > _FAR * _d for x in _r0),
+        _h * _V <= _SLACK * _d,
+        *(_V**2 >= cc * (_E + 2 * sum(_aa) / _d) for cc in _cc),
+        example=_start,
+    ):
+        return lasts(
+            [*zip(_r, _p, strict=True), *zip(_q, _u, strict=True), (_t, exact(1))],
+            always=[*(x > _d for x in _r)],
+            never_falls=[
+                _t >= 0,
+                *(ri - r0 + _V * _t >= 0 for ri, r0 in zip(_r, _r0, strict=True)),
+            ],
+            throughout=[
+                _t <= _h,
+                *(x > 0 for x in _r),
+                *(x > 0 for x in _q),
+                *(qi * ri == 1 for qi, ri in zip(_q, _r, strict=True)),
+                *(
+                    pi**2 <= cc * (_E + sum(a * x for a, x in zip(_aa, _q, strict=True)))
+                    for cc, pi in zip(_cc, _p, strict=True)
+                ),
+            ],
+            using=[
+                _V * _t <= _V * _h,
+                *(_V**2 >= pi**2 for pi in _p),
+                *(pi + _V >= 0 for pi in _p),
+                *(qi * _d <= 1 for qi in _q),
+            ],
+            example=_start,
+        )
+
+
+_BOTH = [
+    (_cc[i], 2 * (a + b) / (a * b)) for i, (a, b) in enumerate(((_m1, _m2), (_m1, _m3), (_m2, _m3)))
+]
+_BOTH += [(_aa[i], _k[i]) for i in range(3)]
+_EXAMPLE = [
+    _G == quantity("1 m^3 kg^-1 s^-2"),
+    *(m == quantity("1 kg") for m in (_m1, _m2, _m3)),
+    _E == quantity("0 kg m^2 s^-2"),
+    _kin == exact("3/2") * quantity("1 kg m^2 s^-2"),
+    *(x == quantity("3 m^2 s^-2") for x in _S),
+    *(x == quantity("0 m/s") for x in _p),
+    *(x == exact("1/2") * quantity("1 m^-1") for x in _q),
+    *(x == quantity("2 m") for x in _r),
+    *(x == quantity("0 m^-1 s^-1") for x in _u),
+    _t == quantity("0 s"),
+    _d == quantity("1 m"),
+    _V == quantity("10 m/s"),
+    _h == exact("1/4000") * quantity("1 s"),
+    *(x == quantity("2 m") for x in _r0),
+    *(x == quantity("2 m") for x in _xs),
+    *(x == exact("1/1000") * quantity("1 m") for x in _es),
+    _kd == quantity("0 kg m^2 s^-3"),
+    *(x == quantity("0 m^2 s^-3") for x in _sd),
+]
+
 
 @theorem
 def a_short_step_cannot_reach_a_near_distance():
     """If A is not said at a sample, no distance gets to d before the next one, in a short step.
 
-    Let r0 be the true distance at the sample and r its true value a time s later, up to h.
-    All three distances are above 1.005 d at the sample, by `one_of_the_two...`, and V h is at most
-    d / 400. So the distance is at least r0 - V s > 1.0025 d, and above d.
+    Let r be a true distance a time t after the sample, up to h. At the sample all three are above
+    1.005 d, by `a_sample_that_says_no_has_every_distance_far`, and V h is at most d / 400. So each
+    is at least r0 - V t > 1.0025 d, and above d.
 
-    The last is shown by `lasts`, for all three at once: while every distance is above d, each
-    changes by at most V a time, by part 1, so each stays above d up to the end of the step.
+    **The join is checked.** `joined` goes through, in order:
+
+    1. the lemma for the pair 1, 2, and the same with the bodies renamed for 1, 3 and 2, 3. What
+       they say, r'^2 <= c (E + sum of k q), is what `no_distance_reaches_d_in_a_short_step` takes
+       for every moment, with c and k put in as formulas of the masses. A mistake in a name, a
+       sign, or the renaming is refused.
+    2. the same for what a sample gives: r at the sample above 1.005 d, from x, e, and r >= x - e.
+    3. `no_distance_reaches_d_in_a_short_step`, whose answer is that all three stay above d.
+
+    **What is assumed, and listed by `--evidence`:** at the start, that r is r at the sample and
+    t = 0. At every moment of the step: `t <= h`, the distances are above 0 and `q r = 1`, the
+    energy law `T = E + sum of k q`, the kinetic one `2 M T = sum of m_i m_j S_ij`, that each
+    `_gram` is not below 0, and that `r'^2 <= S` (the four lemmas of part 1, which prove the last
+    three for arrows with three parts, and for the energy `for_ever_after.the_energy_stays_the_same`).
+    About numbers that do not change: what the sample says (x, e, and A not said), `V^2 >= c (E +
+    2 (sum of k) / d)` for each pair, which is what V means, and `h V <= d / 400`, the cap.
     """
-    tru, hat, err = unknown("r0"), unknown("x"), unknown("e", above=0)
-    gap, speed, step, now = unknown("d", above=0), unknown("V", above=0), unknown("h"), unknown("s")
-    moved, later = unknown("r0 - V s"), unknown("r")
-    with given(err <= _SLACK * gap, hat + err > _NEAR * gap, tru >= hat - err):
-        far = show(tru > _FAR * gap)
-    with given(
-        tru > _FAR * gap,
-        moved == tru - speed * now,
-        now <= step,
-        now >= 0,
-        step * speed <= _SLACK * gap,
-        later >= moved,
-    ):
-        clear = show(later > gap, using=[speed * now <= speed * step])
-    start, clock = unknown("r at the sample"), unknown("t")
-    window, pace = unknown("h", above=0), unknown("r'")
-    with given(start > _FAR * gap, window * speed <= _SLACK * gap):
-        never = lasts(
-            [(clock, 1), (later, pace)],
-            always=[later > gap],
-            never_falls=[clock >= 0, later - start + speed * clock >= 0],
-            throughout=[pace >= -speed, clock <= window],
-            using=[speed * clock <= speed * window],
-        )
-    return far and clear and never
+    return joined(
+        [
+            the_pair_12_cannot_part_faster_than_this,
+            the_pair_12_cannot_part_faster_than_this.where(_AS_13),
+            the_pair_12_cannot_part_faster_than_this.where(_AS_23),
+            *(
+                a_sample_that_says_no_has_every_distance_far.where([(_ra, r0), (_xa, x), (_ea, e)])
+                for r0, x, e in zip(_r0, _xs, _es, strict=True)
+            ),
+            no_distance_reaches_d_in_a_short_step.where(_BOTH),
+        ],
+        [
+            *zip(_r, _p, strict=True),
+            *zip(_q, _u, strict=True),
+            (_t, exact(1)),
+            (_kin, _kd),
+            *zip(_S, _sd, strict=True),
+        ],
+        always=[x > _d for x in _r],
+        start=[
+            *(x > _d for x in _r),
+            _t >= 0,
+            *(ri - r0 + _V * _t >= 0 for ri, r0 in zip(_r, _r0, strict=True)),
+        ],
+        throughout=[
+            _t <= _h,
+            *(x > 0 for x in _r),
+            *(x > 0 for x in _q),
+            *(qi * ri == 1 for qi, ri in zip(_q, _r, strict=True)),
+            _kin == _E + _pull(_q),
+            2 * _M * _kin == _m1 * _m2 * _S[0] + _m1 * _m3 * _S[1] + _m2 * _m3 * _S[2],
+            _gram(_m1, _m2, _m3, _S[0], _S[1], _S[2]) >= 0,
+            _gram(_m1, _m3, _m2, _S[1], _S[0], _S[2]) >= 0,
+            _gram(_m2, _m3, _m1, _S[2], _S[0], _S[1]) >= 0,
+            *(pi**2 <= si for pi, si in zip(_p, _S, strict=True)),
+            *(e <= _SLACK * _d for e in _es),
+            *(x + e > _NEAR * _d for x, e in zip(_xs, _es, strict=True)),
+            *(r0 >= x - e for r0, x, e in zip(_r0, _xs, _es, strict=True)),
+            _h * _V <= _SLACK * _d,
+            *(_V**2 >= x[1] * (_E + 2 * sum(_k) / _d) for x in _BOTH[:3]),
+        ],
+        example=_EXAMPLE,
+    )
 
 
 # --- 4. Few steps. ---
@@ -242,6 +525,11 @@ def few_steps_pass_any_time():
     is below s / 4 unless it is the first guess, which is a number of the start, or the last,
     which stops at T. A cap of c0 = d / (400 V) can only make a step of c0. So `h0` is the least of
     s / 4, the first guess, and c0. Each is above 0, as d, V, and M are.
+
+    **In words.** `covered` is `repeats`, and `joined` does not take it: that the steps of one
+    sum are the steps of the next. Its `each=[h >= least]` is the lower bound of a step, which is
+    what the sentence about `no_step_is_shorter_than_a_floor` says, and `late` takes the result of
+    `covered` as given. Both are the joins of the table at the top.
     """
     safe, cap, first = unknown("s", above=0), unknown("c0", above=0), unknown("first", above=0)
     least = unknown("h0", above=0)
@@ -268,6 +556,58 @@ def few_steps_pass_any_time():
 
 # --- 5. Enough bits. ---
 
+_c, _part = unknown("c", above=0), unknown("p", above=0)
+_size, _run, _margin, _scale = (unknown(n, above=0) for n in ("C", "G", "m", "L"))
+_error, _off = unknown("error"), unknown("how far a distance is off")
+
+
+@theorem
+def the_error_is_small_for_c_times_p():
+    """C G c p <= p^2, if p >= c^2, C G <= c, and c >= 1."""
+    with given(_part >= _c**2, _size * _run <= _c, _c >= 1):
+        return show(
+            _size * _run * _c * _part <= _part**2,
+            using=[_size * _run * _c <= _c**2, _size * _run * _c <= _part],
+        )
+
+
+@theorem
+def the_error_is_at_most_one_over_p_to_the_sixth():
+    """C c p / p^8 G <= 1 / p^6, with the same givens, which `the_error_is_small...` needs."""
+    with given(_part >= _c**2, _size * _run <= _c, _c >= 1):
+        return show(
+            _size * _c * _part / _part**8 * _run <= 1 / _part**6,
+            using=[the_error_is_small_for_c_times_p, _part >= 1],
+        )
+
+
+@theorem
+def the_distance_is_off_by_at_most_m():
+    """If the error is at most C c p G / p^8 and a distance is off by at most L times it, then m.
+
+    From c >= C G the error is at most 1 / p^6 (the theorem before, used here). Then
+    L / p^6 <= L / c <= m for c >= L / m.
+    """
+    with given(
+        _part >= _c**2,
+        _size * _run <= _c,
+        _c >= 1,
+        _c * _margin >= _scale,
+        _error <= _size * _c * _part / _part**8 * _run,
+        _off <= _scale * _error,
+    ):
+        return show(
+            _off <= _margin,
+            using=[
+                the_error_is_at_most_one_over_p_to_the_sixth,
+                _scale * _error <= _scale / _part**6,
+                _scale / _part**6 <= _margin,
+                _part**6 >= _part,
+                _margin * _part >= _margin * _c,
+                _part >= _c,
+            ],
+        )
+
 
 @theorem
 def enough_bits_keep_every_error_below_any_margin():
@@ -281,7 +621,13 @@ def enough_bits_keep_every_error_below_any_margin():
     on the bits. The distance is off by at most L times the error, with L from the masses alone
     (`for_ever_step.the_plain_length_is_close_to_the_mass_norm`).
 
-    From c >= C G, the error is at most 1 / p^6. Then e <= L / p^6 <= L / c <= m for c >= L / m.
+    **Checked:** from c >= C G, with p >= c^2, the error is at most 1 / p^6, and a distance is off
+    by at most m for c >= L / m: `the_distance_is_off_by_at_most_m` uses the theorems before it, so
+    its givens are what the first one needs, and no more.
+
+    **In words:** that `grows` and `outgrows`, which are `repeats`, give the givens of those. The
+    first gives error <= A G, which is the given about `_error` there. The second gives p >= c^2.
+    That the A of `grows` is at most C c p / p^8 is a fact of `for_ever_time` and `for_ever_rules`.
     """
     error, growth, more = unknown("error"), unknown("(2 B)^n"), unknown("error next")
     factor, added = unknown("B"), unknown("A", above=0)
@@ -305,20 +651,7 @@ def enough_bits_keep_every_error_below_any_margin():
         keeps=[b >= 4, power >= b**2],
         using=[b**2 >= 4 * b],
     )
-    c, part = unknown("c", above=0), unknown("p", above=0)
-    size, run, margin, scale = (unknown(n, above=0) for n in ("C", "G", "m", "L"))
-    with given(part >= c**2, size * run <= c, c >= 1):
-        small = show(
-            size * run * c * part <= part**2,
-            using=[size * run * c <= c**2, size * run * c <= part],
-        )
-    with given(part >= 1, size * run * c * part <= part**2):
-        error_bound = show(size * c * part / part**8 * run <= 1 / part**6)
-    with given(part >= c, c >= 1, c * margin >= scale):
-        distance = show(
-            margin * part**6 >= scale, using=[part**6 >= part, margin * part >= margin * c]
-        )
-    return grows and outgrows and small and error_bound and distance
+    return grows and outgrows and the_distance_is_off_by_at_most_m()
 
 
 # --- 6. Each answer is true. ---
@@ -329,7 +662,9 @@ def a_motion_goes_on_while_it_stays_apart():
     """The true motion exists as long as no two bodies meet, so each time below is one of a motion.
 
     Joins to `for_ever_after.a_motion_goes_on_from_each_state` and
-    `only_a_collision_can_end_the_motion`, which are the same fact.
+    `only_a_collision_can_end_the_motion`, which are the same fact. It is also the sorry of
+    `settled_by.the_motion_goes_on_until_two_bodies_meet` and the first of
+    `for_ever_time.a_motion_ends_only_in_a_collision`. Four copies, one fact.
     """
     return sorry(
         "textbook, the extension theorem for equations x' = f(x) with f smooth on an open set: a "
@@ -365,6 +700,9 @@ def a_found_c_is_true():
     `a_short_step_cannot_reach_a_near_distance`. The least up to its end is the smaller of the
     two, which is one of them: so the two cases of `kept` are all that there are. The second part
     is `x - e <= r <= x + e` at T, as the last step ends at T. It says nothing at any time after T.
+
+    **In words:** `each` of `kept` takes `least in the step > d` for every step, which is the
+    answer of the theorem named above. `repeats` cannot be joined to a `joined` one.
     """
     cases = (
         [_LOW_NEXT == _LOW, _LOW_STEP > _SIZE],
@@ -391,128 +729,28 @@ def a_found_c_is_true():
     )
 
 
-# What `tree_escapes_sooner.the_sooner_tests_last` says, for B. The names are the ones there.
-
-_strength = unknown("G", "m^3 kg^-1 s^-2", above=0)
-_pull = unknown("G M", "m^3 s^-2", above=0)
-_inner = unknown("G m1 m2", "kg m^3 s^-2", above=0)
-_share = unknown("n", "kg", above=0)
-_energy = unknown("E", "kg m^2 s^-2")
-_speed, _gain = unknown("v", "m/s"), unknown("a", "m/s^2")
-_gain_rate = unknown("a'", "m/s^3")
-_within, _within_rate = unknown("r", "m"), unknown("r'", "m/s")
-_gap, _gap_rate = unknown("e", "m"), unknown("e'", "m/s")
-_reach = unknown("A", "m", above=0)
-_room, _room_first = unknown("R - A", "m"), unknown("R - A at the start", "m", above=0)
-_out = _reach + _room
-_outer = _share * _pull  # What the pair can give back, at most, over e.
-_least = unknown("w", "m/s", above=0)
-
-
-def _triangle(far, near, nearer):
-    """e >= R - r. Shown in `for_ever_after.the_nearer_one_is_at_least_so_far`."""
-    return nearer + near - far
-
-
-def _slowing(gain, nearer, pull):
-    """R'' >= -G M / e^2. Shown in `for_ever_after.the_pull_on_the_leaver_is_bounded`."""
-    return gain + pull / nearer**2
-
-
-def _binding(near, speed, nearer, total, inner, outer, share):
-    """G m1 m2 / r >= n R'^2 / 2 - G m3 (m1 + m2) / e - E.
-
-    Shown in `for_ever_after.the_pair_is_bound_by_at_least_this`.
-    """
-    return inner / near + outer / nearer + total - share * speed**2 / 2
-
-
-_case = [
-    _pull == quantity("1 m^3 s^-2"),
-    _inner == quantity("20 kg m^3 s^-2"),
-    _share == quantity("1 kg"),
-    _energy == quantity("-15 kg m^2 s^-2"),
-    _room == quantity("18 m"),
-    _speed == quantity("3 m/s"),
-    _gain == quantity("0 m/s^2"),
-    _gain_rate == quantity("0 m/s^3"),
-    _within == quantity("1 m"),
-    _within_rate == quantity("0 m/s"),
-    _gap == quantity("19 m"),
-    _gap_rate == quantity("0 m/s"),
-    _reach == quantity("2 m"),
-    _room_first == quantity("18 m"),
-    _least == quantity("1 m/s"),
-]
-
-
-@theorem
-def the_test_on_the_bounds_is_the_test_on_the_truth():
-    """`leaves_sooner` asks each test for the worst ends of the bounds, so it holds for the truth.
-
-    Joins to `tree_escapes_sooner.the_code_asks_what_the_last_theorem_is_given`. The true R' is at
-    least `low` and the true R - A at least `near`, and each test is for the worst case of these.
-    """
-    fast, low, pull = unknown("R'", above=0), unknown("low", above=0), unknown("G M", above=0)
-    room, near = unknown("R - A", above=0), unknown("R - A, least", above=0)
-    with given(fast >= low, room >= near):
-        kept = show(
-            fast**2 - 2 * pull / room >= low**2 - 2 * pull / near,
-            using=[fast**2 >= low**2, pull / room <= pull / near],
-        )
-    spare, bound, top = unknown("K"), unknown("K, least"), unknown("G m1 m2 / A, most")
-    with given(spare >= bound, bound > top):
-        return kept and show(spare > top)
-    return kept
-
-
 @theorem
 def a_found_b_is_true():
     """If the calculation reports B for a body, then it leaves for good, until the other two hit.
 
-    Joins to `tree_escapes_sooner.the_sooner_tests_last` (restated, with its steps) and to
-    `for_ever_after.thrown_out_lasts`, which is the older test. At the moment of the sample the
-    state satisfies 6a, 6b, 6c of that file, by `the_test_on_the_bounds_is_the_test_on_the_truth`.
-    Then r < A < R and R' > 0 at every later moment, and R'^2 - 2 G M / (R - A) stays at least w^2.
-    So R' > w > 0 for ever, and the other two stay inside A, while they do not collide. The three
-    facts under `throughout` hold at every moment of every motion of three bodies. For
-    `leaves_sooner`, which needs a speed of the leaver, B has to mean: it leaves faster than w.
+    This is `tree_escapes_sooner.the_sooner_tests_last`, which is called here and not copied, so
+    the same R', R - A, w, A, n, and E are meant in both. At the moment of the sample the state
+    satisfies 6a, 6b, 6c of that file, by
+    `tree_escapes_sooner.the_bounds_give_what_the_last_theorem_starts_from`, which is stated in the
+    unknowns of the first. Then r < A < R and R' > 0 at every later moment, and
+    R'^2 - 2 G M / (R - A) stays at least w^2. So R' > w > 0 for ever, and the other two stay
+    inside A, while they do not collide.
+
+    **In words** (see the table at the top): that the three facts under `throughout` of that
+    theorem hold at every moment, which `for_ever_after` shows for three bodies in space, and
+    that `leaves_sooner`, as it is called, gets bounds that hold the true state, which is
+    `for_ever_step.follow`. For `leaves_sooner`, which needs a speed of the leaver, B has to mean:
+    it leaves faster than w.
     """
-    with given(
-        _room > 0,
-        _gap > 0,
-        _within > 0,
-        _share * _least**2 / 2 - _energy > _inner / _reach,
-        example=_case,
-    ):
-        sooner = lasts(
-            [
-                *[(_room, _speed), (_speed, _gain), (_gain, _gain_rate)],
-                *[(_within, _within_rate), (_gap, _gap_rate)],
-            ],
-            always=[_room > 0, _speed > 0, _within < _reach],
-            never_falls=[
-                _room >= _room_first,
-                _speed**2 - 2 * _pull / _room >= _least**2,
-            ],
-            throughout=[
-                _within > 0,
-                _triangle(_out, _within, _gap) >= 0,
-                _slowing(_gain, _gap, _pull) >= 0,
-                _binding(_within, _speed, _gap, _energy, _inner, _outer, _share) >= 0,
-            ],
-            using=[
-                _gap >= _room,
-                _pull / _room**2 >= _pull / _gap**2,
-                _gain + _pull / _room**2 >= 0,
-                _speed**2 >= _least**2,
-                _share * _speed**2 >= _share * _least**2,
-                _outer / _room >= _outer / _gap,
-                _inner / _within > _inner / _reach,
-            ],
-            example=_case,
-        )
-    return sooner and the_test_on_the_bounds_is_the_test_on_the_truth()
+    return (
+        _sooner.the_bounds_give_what_the_last_theorem_starts_from()
+        and _sooner.the_sooner_tests_last()
+    )
 
 
 # --- 7. All of it. ---
@@ -541,6 +779,11 @@ def every_start_is_settled():
 
     All the parts, in the order of the calculation. What is not shown is in the `sorry` of
     `a_motion_goes_on_while_it_stays_apart`, and of those that it names.
+
+    **This is `and`, and it joins nothing by itself.** Each part is checked to be true, and the
+    parts are checked to fit where the table at the top says that they are. What it leaves in
+    words is there as well: above all that the calculation of `settled_by` does what the steps 1
+    to 7 say, and that A, B, and C are reported for the T, d, and start that the parts speak of.
     """
     return (
         speeds_are_bounded_while_the_bodies_are_apart()
