@@ -15,8 +15,11 @@ time that it was asked about. All of these were argued by hand, at the end of a 
   least zero and falls at least at that rate. So the goal cannot stay unmet for longer than a
   known time. It may be met only just after it, if it is a strict one such as `y < 0`.
 - The rate has to be fixed. A formula that only falls may come near to zero for ever.
-- The claim is about a motion that goes on. If it can end first, that is the other way out, and the docstring and
-  the spec say so. This is also how to show that a motion ends.
+- There are two other ways out: the motion ends first, or something that was assumed for every moment stops being
+  true. The docstring and the spec say so. This is also how to show that a motion ends.
+- An unknown without a rate is taken as fixed, as in `lasts`. That is easy to miss: a bound on a speed that has no
+  rate is a bound on a speed that never changes. It was missed in an example of this rule and in two proofs. So
+  `--evidence` now names all that a claim takes as fixed, for both rules.
 - The goal is one claim. What is assumed at every moment until then is listed by `--evidence`.
 
 ## Consequences

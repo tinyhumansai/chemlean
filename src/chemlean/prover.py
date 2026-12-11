@@ -1257,6 +1257,15 @@ def _rates(rates: object) -> dict[int, Unknown]:
     return found
 
 
+def _taken_as_fixed(changing: Mapping[int, Unknown], *others: Unknown) -> list[str]:
+    """What a claim about motion says of the unknowns that it was given no rate for."""
+    formulas = [*changing.values(), *others]
+    names = _all_names_in(*(p for one in formulas for p in (one.top, *(k.base for k in one.below))))
+    plain = [one for one in names if one.square is None and one.inverse is None]
+    still = sorted({one.text for one in plain if one.number not in changing})
+    return ["taken as fixed, having no rate: " + ", ".join(still)] if still else []
+
+
 def change(formula: object, rates: object) -> Unknown:
     """How fast a formula changes, if each unknown changes at the rate that is given for it.
 
@@ -1315,6 +1324,7 @@ def lasts(
     nature, helpers = _as_claims(throughout, "throughout"), _as_claims(using, "using")
     starts = [f"at the start: '{claim}'" for claim in [*strict, *weak]]
     starts += [f"at every moment: '{claim}'" for claim in nature]
+    starts += _taken_as_fixed(changing, *(claim.of for claim in [*strict, *weak, *nature]))
     assume(starts, sys._getframe(1).f_code)
     was_moving = _now.moving
     before = _now.given[:]
@@ -1388,8 +1398,13 @@ def happens(
     `throughout` holds what is true at every moment until then. It is assumed, and not shown. It can
     be what `lasts` showed, or a fact of nature. The evidence of the theorem lists it.
 
-    It says nothing of a motion that ends first, as at a collision. So with a goal that no motion
-    can meet, it says that the motion ends. Nor does it say that the goal stays true: that is for
+    **An unknown without a rate is taken to be fixed**, and the evidence names each of them. One
+    that moves in a way nobody knows needs a rate too, such as `(speed, unknown("speed'", "m/s^2"))`.
+    Without it, this is only about motions in which it stays the same.
+
+    There are two other ways out. The motion may end first, as at a collision. Or something in
+    `throughout` stops being true first. So with a goal that no motion can meet, this says that one
+    of these two comes. Nor does it say that the goal stays true: that is for
     `lasts`. What is given about an unknown that changes is not used, nor what such an unknown is
     `above`, as both may be true only at the start. `using` holds claims that help, and `example`
     names one state in which all of `throughout` is true and `goal` is not.
@@ -1403,7 +1418,9 @@ def happens(
     if _mentions(rate, changing):
         raise ChemError(f"'{rate}' changes with time, and `by` has to be a fixed rate")
     nature, helpers = _as_claims(throughout, "throughout"), _as_claims(using, "using")
-    assume([f"at every moment until then: '{claim}'" for claim in nature], sys._getframe(1).f_code)
+    assumed = [f"at every moment until then: '{claim}'" for claim in nature]
+    assumed += _taken_as_fixed(changing, count, rate, goal.of, *(claim.of for claim in nature))
+    assume(assumed, sys._getframe(1).f_code)
     before, was_moving = _now.given[:], _now.moving
     _now.given[:] = [claim for claim in before if not _mentions(claim.of, changing)]
     _now.moving = was_moving | changing.keys()
@@ -1417,11 +1434,18 @@ def happens(
         if not _has_a_case(_as_claims(example, "example")):
             raise ChemError(
                 "no state was found that meets all claims of `throughout` before the goal is met. "
-                "If there is one, name it with example=[x == 2, ...]"
+                "If there is one, name it with example=[x == 2, ...]. If the goal is always true, "
+                "`show` it"
             )
+        falls = count.change(changing) if _is_defined(count) else None
+        if falls is not None and not _is_plain_zero(falls) and not _is_plain_zero(rate):
+            if falls.dimension != rate.dimension:
+                raise ChemError(
+                    f"`by` has the wrong unit: it is how much '{count}' falls in each unit of "
+                    f"time, so it has the unit of its change, which is '{falls}'"
+                )
         if not _is_defined(rate) or not _holds_with(Claim(rate, ">"), helpers):
             raise ChemError(f"cannot show that '{rate}' is above zero, and `by` has to be")
-        falls = count.change(changing) if _is_defined(count) else None
         if falls is None or not _is_defined(falls):
             raise ChemError(f"'{count}' or its change may have no value before the goal is met")
         if not _holds_with(Claim(count, ">="), helpers):
