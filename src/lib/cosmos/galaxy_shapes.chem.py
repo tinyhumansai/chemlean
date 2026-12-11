@@ -211,21 +211,41 @@ def total_light(n, edge_light, half_radius):
     return 2 * pi * n * exp(b) * edge_light * half_radius**2 * _factorial(int(2 * n) - 1) / b ** int(2 * n)
 
 
-# M 87 (NGC 4486), V band, major axis. Kormendy et al. 2009 table 3 gives the composite profile; the
-# fit of table 1 is n = 11.84 (+1.79 -1.19), mu_e = 25.71 (+0.54 -0.32), Re = 703.91 arcsec. The
-# profile is accurate to <~ 0.1 mag arcsec^-2 at large radii (section 6, "accuracy of the final
-# profiles"), so a spread of 0.033, whose bound is three times it, is 0.099. This is not independent:
-# the fit was made to these very points, and the parameters are taken at their middles.
-_M87_N, _M87_EDGE, _M87_RE = exact("11.84"), exact("25.71"), exact("703.91")
-_M87_POINTS = [
-    ("19.971", "19.143"), ("38.371", "20.161"), ("67.531", "21.097"), ("104.954", "21.912"),
-    ("154.170", "22.714"), ("222.587", "23.420"), ("321.366", "24.096"), ("462.914", "24.820"),
-    ("653.131", "25.486"), ("878.348", "26.100"), ("1145.513", "26.848"), ("1621.810", "27.535"),
-]  # fmt: skip
+# M 87 (NGC 4486), V band, major axis: Kormendy et al. 2009, table 3 (composite profile) gives the
+# radii in arcseconds and mu_V in mag arcsec^-2 below, and table 1 the fit n = 11.84 (+1.79 -1.19),
+# mu_e = 25.71 (+0.54 -0.32), Re = 703.91 arcsec. Section 6 says that the profiles are accurate to
+# <~ 0.1 mag arcsec^-2 at large radii, so each point is a spread of 0.033 (the bound is three times
+# it, 0.099). This is not independent: the fit was made to these very points, and its parameters
+# are taken here at their middles, as exact numbers, because they are the hypothesis to try.
+_M87_FIT = (exact("11.84"), exact("703.91"), exact("25.71"))
+_M87_TABLE = """
+    19.971 19.143  21.945 19.284  23.961 19.415  26.318 19.560
+    29.040 19.716  31.750 19.860  35.015 20.016  38.371 20.161
+    42.073 20.318  45.779 20.455  50.855 20.631  56.040 20.794
+    61.094 20.936  67.531 21.097  72.277 21.217  77.179 21.331
+    84.918 21.499  93.972 21.693  104.954 21.912  116.011 22.116
+    127.938 22.317  139.798 22.515  154.170 22.714  166.341 22.870
+    180.926 23.019  200.909 23.220  222.587 23.420  242.103 23.573
+    265.053 23.742  293.990 23.934  321.366 24.096  346.737 24.257
+    381.651 24.441  419.276 24.658  462.914 24.820  502.343 25.011
+    541.377 25.090  593.608 25.288  653.131 25.486  719.449 25.697
+    794.328 25.917  878.348 26.100  946.237 26.328  1046.325 26.620
+    1145.513 26.848  1230.269 26.995  1336.595 27.180  1479.109 27.305
+    1621.810 27.535  1778.279 27.715
+"""
+_M87_OUTSIDE = """
+    2.196 17.346  5.413 17.715  10.304 18.277  1995.262 27.755  2443.700 28.045
+"""
 
 
-def _m87(radius, magnitude, parameters=None):
-    """Whether the profile of M 87 at one point agrees with the fit; a bound of 0.099 on each."""
-    n, edge, half = parameters or (_M87_N, _M87_EDGE, _M87_RE)
-    spread = measured(f"{magnitude}(33)" if False else f"{magnitude}", _KORMENDY)
-    return sersic_law(n, exact(radius), half, edge, spread)
+def _m87_points(text):
+    """Read (radius, magnitude) pairs from text, as digits kept for `exact` and `measured`."""
+    words = text.split()
+    return list(zip(words[::2], words[1::2]))
+
+
+def _m87_agrees(radius, magnitude, fit=_M87_FIT):
+    """Whether Sersic's law with these parameters reaches the measured point of M 87."""
+    n, half, edge = fit
+    point = measured(f"{magnitude}(33)", _KORMENDY + ", table 3")
+    return sersic_law(n, exact(radius), half, edge, point)
