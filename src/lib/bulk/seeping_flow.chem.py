@@ -133,7 +133,7 @@ def bundle_flux(radii, area, length, drop, viscosity):
     """Darcy's law, with the permeability that Kozeny's guess gives, replaces the sum over pipes.
 
     Approximate: the guess is lower than the sum, because wide pipes carry more than their share of
-    wall suggests. For pipes at most a fifth wider than the narrowest it is under 3% lower (2.4% at worst).
+    wall suggests. For pipes at most a fifth wider than the narrowest it is under 3% lower.
     """
     _bundle(radii, area, length, drop, viscosity)
     return darcy_flux(bundle_permeability(radii, area), viscosity, drop / length)
