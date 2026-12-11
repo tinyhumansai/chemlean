@@ -392,6 +392,8 @@ def _holding_box(masses, state, j):
     The box B is `state` as balls, each wider by 2 g. If 2^-j |f| <= 2 g on B for each number,
     then X + t f(B) lies in B for |t| <= 2^-j, and (2) of `a_motion_follows_its_start` says that
     the motions from `state` stay in B for that long. g starts at 2^-j |f| on the state itself.
+    A motion that stays in B is at X + t f(B) at the time t, so it stays in the smaller box that
+    is `state` made wider by 2^-j |f| on B. That one is returned.
     """
     here = [_ball(v) for v in state]
     grow = [(_top(r) >> j) + 1 for r in _rates(masses, here)]
@@ -399,7 +401,7 @@ def _holding_box(masses, state, j):
         box = [(v[0], (), v[2] + 2 * g) for v, g in zip(here, grow, strict=True)]
         need = [(_top(r) >> j) + 1 for r in _rates(masses, box)]
         if all(n <= 2 * g for n, g in zip(need, grow, strict=True)):
-            return box
+            return [(v[0], (), v[2] + n) for v, n in zip(here, need, strict=True)]
         grow = [max(n, g) for n, g in zip(need, grow, strict=True)]
     return None
 
