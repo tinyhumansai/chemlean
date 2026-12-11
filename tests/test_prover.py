@@ -631,3 +631,19 @@ def test_a_motion_with_nothing_to_show_is_refused() -> None:
     x = unknown("x")
     with pytest.raises(ChemError, match="say what lasts"):
         lasts([(x, 1)], always=[])
+
+
+def test_a_step_that_may_have_no_value_is_refused() -> None:
+    """From x = 3 the fourth step would divide by zero, so there is no number of steps past it."""
+    x, y = unknown("x", above=0), unknown("y")
+    with pytest.raises(ChemError, match="y may have no value after a step"):
+        repeats([(x, x - 1), (y, 1 / x)], [(x, 3), (y, 0)], keeps=[x <= 3])
+    with pytest.raises(ChemError, match="y may have no value after a step"):
+        repeats([(x, x - 1), (y, sqrt(x))], [(x, 3), (y, 0)], keeps=[x <= 3])
+    assert repeats([(x, x + 1), (y, 1 / x)], [(x, 3), (y, 0)], keeps=[x >= 3, y <= 1])
+
+
+def test_what_is_so_at_each_step_can_come_one_at_a_time() -> None:
+    x, part = unknown("x"), unknown("part")
+    one_at_a_time: Any = (part >= k for k in [0])
+    assert repeats([(x, x + part)], [(x, 0)], keeps=[x >= 0], new=[part], each=one_at_a_time)
