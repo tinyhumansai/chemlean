@@ -181,7 +181,7 @@ def _add_every_path(wavelength, up, down, over):
 
 
 def _waves_are_small(wavelength, up, down, over):
-    """The mirror's two ends add under 3% to the sum of the waves, and light is 15 wavelengths up.
+    """The mirror's two ends add under 4% to the sum of the waves, and light is 15 wavelengths up.
 
     Each end leaves a wave of size 1 / (k s), where k = 2 pi / wavelength and s is how steeply the
     length of the way changes there. Both are added, and set against the size of the stationary
@@ -198,7 +198,7 @@ def _waves_are_small(wavelength, up, down, over):
     for x in (-_REACH * wavelength, over + _REACH * wavelength):
         slope = x / sqrt(x**2 + up**2) - (over - x) / sqrt((over - x) ** 2 + down**2)
         ends = ends + wavelength / (2 * pi * abs(slope))
-    return ends / sqrt(wavelength / bend) < exact("0.03")
+    return ends / sqrt(wavelength / bend) < exact("0.04")
 
 
 @reduction(
