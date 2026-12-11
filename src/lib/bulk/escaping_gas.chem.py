@@ -86,6 +86,15 @@ def effusion_rate(density, area, mass, temperature):
     return density * area * _statistical.mean_speed(mass, temperature) / 4
 
 
+def _need_case(density, area, mass, size, temperature):
+    """Refuse a gas, hole and temperature that are not all quantities above zero."""
+    _need("density", density, "m^-3")
+    _need("area of the hole", area, "m^2")
+    _need("mass of a molecule", mass, "kg")
+    _need("width of a molecule", size, "m")
+    _need("temperature", temperature, "K")
+
+
 def _is_free(density, area, size):
     """The mean free path is over 10 times as wide as the hole: a Knudsen number over 10."""
     if not (_is(density, "m^-3") and _is(area, "m^2") and _is(size, "m")):
@@ -167,6 +176,7 @@ def _throw_at_the_wall(density, area, mass, size, temperature, time):
     wall in time passes through. The molecules fly straight and never collide, so a gas that
     is too dense is refused.
     """
+    _need_case(density, area, mass, size, temperature)
     if not _is_free(density, area, size):
         raise ChemError("molecules collide before the hole; the throw follows no collisions")
     draw, crossed = _Random(round((mass / quantity("1e-30 kg")).value)), 0
@@ -204,6 +214,7 @@ def molecules_escaping(density, area, mass, size, temperature, time):
     The throw has 200,000 molecules, so chance alone moves it by 0.7%. Over 25 other seeds the worst
     was 1.7% off this formula (2.3% with half the molecules, 1.1% with double), with no bias.
     """
+    _need_case(density, area, mass, size, temperature)
     _need("time", time, "s")
     return effusion_rate(density, area, mass, temperature) * time
 
@@ -211,6 +222,7 @@ def molecules_escaping(density, area, mass, size, temperature, time):
 def _throw_and_weigh(density, area, mass, size, temperature):
     """Throw molecules as above, with a velocity in three directions, and average the energy
     of motion of those that reach the hole."""
+    _need_case(density, area, mass, size, temperature)
     if not _is_free(density, area, size):
         raise ChemError("molecules collide before the hole; the throw follows no collisions")
     draw, total, crossed = _Random(round((mass / quantity("1e-30 kg")).value) + 1), 0, 0
@@ -237,9 +249,7 @@ def energy_per_escaper(density, area, mass, size, temperature):
 
     Faster molecules reach the hole more often, and so those that go are hotter than the gas.
     """
-    _is_free(density, area, size) or _need("density", density, "m^-3")
-    _need("mass of a molecule", mass, "kg")
-    _need("temperature", temperature, "K")
+    _need_case(density, area, mass, size, temperature)
     return 2 * _k * temperature
 
 

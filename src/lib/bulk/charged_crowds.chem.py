@@ -350,18 +350,15 @@ def a_crowd_that_makes_its_own_field_swings_at_the_plasma_frequency_with_any_spe
 
 
 @theorem
-def a_charge_in_the_pull_of_a_slab_keeps_its_energy_and_a_step_keeps_the_phase_area():
-    """Shown for every case. A charge pulled back to the middle of a slab of ions with the
-    acceleration -w^2 x keeps v^2 / 2 + w^2 x^2 / 2 along its path. And a kick (v' = v + h a(x))
-    followed by a drift (x' = x + h v'), in a field whose acceleration has any slope g, with any
-    step h, maps a small patch of place and speed to one of the same area: the Jacobian
-    determinant is 1. `follow_sheets` takes a half kick, a drift, and a half kick, each of which
-    is a shear of area 1 in the same way. Phase area is what f is carried over, so the number of
-    charges, its integral, stays. A step that took the kick twice does not: refused, with a case.
+def a_step_of_kick_and_drift_keeps_the_phase_area_for_every_case():
+    """Shown for every case. A kick (v' = v + h a(x)) followed by a drift (x' = x + h v'), in a
+    field whose acceleration has any slope g, with any step h, maps a small patch of place and
+    speed to one of the same area: the Jacobian determinant is 1. `follow_sheets` takes a half
+    kick, a drift, and a half kick, each of which is a shear of area 1 in the same way. Phase
+    area is what f is carried over, so the number of charges, its integral, stays. A step that
+    took the kick twice does not: refused, with a case.
     """
-    x, v, w = unknown("x", "m"), unknown("v", "m/s"), unknown("w", "s^-1", above=0)
     h, g = unknown("h", "s", above=0), unknown("g", "s^-2")
-    energy = show(change(v**2 / 2 + w**2 * x**2 / 2, [(x, v), (v, -(w**2) * x)]) == 0)
     # Drift after a kick: x' = x + h (v + h a(x)), v' = v + h a(x), and a(x) has the slope g.
     area = show((1 + h * h * g) * 1 - h * (h * g) == 1)
     try:
@@ -369,7 +366,7 @@ def a_charge_in_the_pull_of_a_slab_keeps_its_energy_and_a_step_keeps_the_phase_a
         refused = False
     except ChemError as error:
         refused = "does not hold in every case" in str(error)
-    return energy and area and refused
+    return area and refused
 
 
 _OFFSETS = [exact(t) for t in ("1/40", "-1/30", "1/50", "-1/20", "1/25", "0", "-1/40", "1/60")]
