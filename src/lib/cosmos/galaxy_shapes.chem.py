@@ -547,6 +547,12 @@ def sersic_law_is_refused_outside_its_range_and_false_for_wrong_shapes():
         and not sersic_law.applies(n, r, exact(0), edge, point)
         and _refused(lambda: profile_magnitude(n, exact(0), half, edge), "above zero")
         and _refused(lambda: profile_light(0, r, half, 1), "above zero")
+        and _refused(lambda: profile_magnitude(n, "text", half, edge), "must be a number")
+        and _refused(lambda: profile_light(n, r, None, 1), "must be a number")
+        and _refused(lambda: profile_light(n, r, half, True), "must be a number")
+        and _refused(lambda: brightness_ratio("20", exact(15)), "must be a number")
+        and not sersic_law.applies(n, "text", half, edge, point)
+        and not sersic_law.applies(True, r, half, edge, point)
     )
 
 
