@@ -532,12 +532,11 @@ def the_boundary_sinks_as_exp_s_w_squared_t_to_the_edges_of_its_range():
 
 @theorem
 def the_boundary_law_stops_when_the_boundary_reaches_the_bottom():
-    """After 2000 s the boundary and its spread would cross the bottom, and the pile at the bottom takes over."""
+    """After 2000 s the formula puts the boundary below the bottom of the cell, past 6.8 cm of 7."""
     late = _bounded("3 ps", "2e-10 m^2/s", "5000 s^-1", "2000 s")
-    return (
-        not distance_sunk.applies(*late)
-        and exact(0) < late[3] * (exp(_drift(late[0], late[2]) * late[5]) - 1)
-        and late[3] * exp(_drift(late[0], late[2]) * late[5]) > exact("0.068") * quantity("1 m")
+    s, _, omega, meniscus, _, time = late
+    return not distance_sunk.applies(*late) and meniscus * exp(_drift(s, omega) * time) > quantity(
+        "6.8 cm"
     )
 
 
