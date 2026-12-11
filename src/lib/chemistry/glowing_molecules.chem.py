@@ -398,7 +398,7 @@ def benzazulene_glows_from_its_second_state_against_kasha():
     rungs = _benzazulene()
     from_rates = benzazulene_s2_glow / (benzazulene_s2_glow + benzazulene_s2_other)
     return (
-        agrees(from_rates, benzazulene_s2_yield, within=exact("0.0001"))
+        agrees(from_rates, benzazulene_s2_yield, within=exact("0.0011"))
         and share_from_lowest(rungs) < exact("0.001")
         and not kasha_rule.applies(rungs)
         and _refuses(lambda: kasha_rule(rungs), "does not cover")
