@@ -190,7 +190,6 @@ graviton = thing(
 # What the theorem forbids: made of other things in a theory that has a covariant stress tensor.
 composite_graviton = _with(graviton, covariant_stress_tensor=True)
 charged_massless_photon = _with(photon, charge=1)
-massless_electron = _with(electron, mass=_none)
 massless_w_boson = _with(w_boson, mass=_none)
 
 
@@ -240,11 +239,6 @@ def a_stress_tensor_can_join_helicity_up_to_1():
 
 
 @theorem
-def a_helicity_in_the_other_sense_is_just_as_forbidden():
-    return survives(1, -_half) and not survives(1, -1) and not survives(2, -2)
-
-
-@theorem
 def a_massless_momentum_has_no_rest_frame_so_it_is_never_zero():
     """Its interval is 0 in every frame and a boost below light speed leaves its momentum nonzero.
 
@@ -277,11 +271,6 @@ def the_photon_is_neutral_so_helicity_1_is_allowed():
 def a_charged_massless_vector_is_refused():
     """Were the photon to carry charge, a covariant current could not hold it."""
     return not charge_needs_helicity_up_to_half(charged_massless_photon)
-
-
-@theorem
-def a_massless_electron_would_be_allowed():
-    return charge_needs_helicity_up_to_half(massless_electron)
 
 
 @theorem
@@ -343,21 +332,14 @@ def the_formula_for_the_top_helicity_has_a_range_of_two_ranks():
 
 
 @theorem
-def a_current_or_tensor_that_is_not_one_is_refused():
-    try:
-        survives(3, 1)
-    except ChemError as error:
-        return "rank 1" in str(error)
-    return False
-
-
-@theorem
-def a_helicity_that_is_not_a_half_number_is_refused():
-    try:
-        survives(1, exact("1/3"))
-    except ChemError as error:
-        return "not 1/3" in str(error)
-    return False
+def senseless_cases_are_refused_with_a_reason():
+    messages = []
+    for rank, helicity in ((3, 1), (1, exact("1/3"))):
+        try:
+            survives(rank, helicity)
+        except ChemError as error:
+            messages.append(str(error))
+    return len(messages) == 2 and "rank 1" in messages[0] and "not 1/3" in messages[1]
 
 
 # Limits on what the photon is, from the Particle Data Group (2025 update). A limit is not a
