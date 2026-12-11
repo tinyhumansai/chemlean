@@ -314,7 +314,7 @@ def the_range_ends_at_a_knudsen_number_of_10():
     return (
         hertz_knudsen.applies(*_case(gas, density(11)), rate)
         and not hertz_knudsen.applies(*_case(gas, density(9)), rate)
-        and abs(mean_free_path(density(11), gas.size) / width - 11) < exact("1e-9")
+        and agrees(mean_free_path(density(11), gas.size) / width, exact(11))
     )
 
 
