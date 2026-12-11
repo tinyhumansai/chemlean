@@ -191,35 +191,66 @@ def _fate(kind, time, then, run=None, final=True, **parts):
     )
 
 
+def _walk(run, horizon, close, near, count, sample):
+    """The steps, and the samples, of `settled_by`: the loop that `settled_by_proof` is about.
+
+    It takes `_advance` steps (of `settled_by.chem.py`, the same function) until `horizon`, or
+    for ever if that is `None`. It stops at a hit, which `_advance` reports. After every 4th step,
+    and at `horizon`, it calls `sample(run)`, the same moments as `settled_by._settle`. The one
+    thing that `sample` can do is end the walk, by returning an answer. It cannot change a step, a
+    sample moment, or what is called a hit. It gives `(run, hit, answer)`: at most one of the two
+    last is not `None`. With neither, the walk reached `horizon`.
+    """
+    while horizon is None or run.passed < horizon:
+        run, hit = _settled._advance(run, horizon, close, near, count)
+        if hit is not None:
+            return run, hit, None
+        if run.steps % 4 == 0 or run.passed == horizon:
+            answer = sample(run)
+            if answer is not None:
+                return run, None, answer
+    return run, None, None
+
+
 def _search(start, until, near, first, bits, count):
-    """One try with this many bits. It raises `_Lost` if more are needed."""
+    """One try with this many bits. It raises `_Lost` if more are needed.
+
+    `ask` is what is asked at a sample besides what `settled_by` asks. It ends the walk only with
+    `part`, which is true for ever, with `leaves` and `within`, which is too (both by
+    `general_theorem.what_is_final_is_true`), or, for `first` alone, with who leaves and `final`
+    off, which says only what `leaves_sooner` shows, until two hit. It asks nothing else.
+    """
     strength = start.strength
     with _ell._keep(bits):
         total = _settled._fates.energy(start.bodies, strength)
         run = _settled._Watched(start.bodies, strength, bits)
         horizon = None if until is None else _settled._horizon(run, until)
-        close, gone = (near / run.length).value, None
-        while horizon is None or run.passed < horizon:
-            run, hit = _settled._advance(run, horizon, close, near, count)
-            if hit is not None:
-                return _fate("hit", run.clock(), _THEN["hit"], run, pair=hit[0], distance=hit[1])
-            if run.steps % 4 and run.passed != horizon:
-                continue
+        close, gone = (near / run.length).value, []
+
+        def ask(run):
             now = run.now()
             _settled._distances(now)  # It asks for more bits if two cannot be told apart.
             speeds = _parting.all_part(now, strength)
             if speeds is not None:
                 return _fate("part", run.clock(), _THEN["part"], run, speeds=speeds)
-            gone = gone or _one_that_leaves(run, now, strength, total)
-            if gone is None:
-                continue
+            if not gone:
+                gone.extend(filter(None, [_one_that_leaves(run, now, strength, total)]))
+            if not gone:
+                return None
             if first:
-                break
-            within = _parting.never_this_near(now, strength, gone["leaver"], near, total)
-            if within is not None:
-                return _fate("leaves", run.clock(), _THEN["clear"], run, within=within, **gone)
-        if gone is not None:
-            return _fate("leaves", run.clock(), _THEN["leaves"], run, False, **gone)
+                return _fate("leaves", run.clock(), _THEN["leaves"], run, False, **gone[0])
+            within = _parting.never_this_near(now, strength, gone[0]["leaver"], near, total)
+            if within is None:
+                return None
+            return _fate("leaves", run.clock(), _THEN["clear"], run, within=within, **gone[0])
+
+        run, hit, answer = _walk(run, horizon, close, near, count, ask)
+        if hit is not None:
+            return _fate("hit", run.clock(), _THEN["hit"], run, pair=hit[0], distance=hit[1])
+        if answer is not None:
+            return answer
+        if gone:
+            return _fate("leaves", run.clock(), _THEN["leaves"], run, False, **gone[0])
         ends = tuple(_settled._distances(run.now()))
         return _fate("together", run.clock(), _for_ever(start), run, False, distances=ends)
 
