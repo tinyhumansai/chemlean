@@ -384,7 +384,7 @@ def crossing(one, centre, edges):
     if len(signs) != 1 or rounds != 1:
         return 0
     fence_turns, path_turns, across = signs.pop()
-    return across * fence_turns if fence_turns == path_turns else 0
+    return across * fence_turns if path_turns else 0
 
 
 def rhythm_between(one, centre, inner, outer):

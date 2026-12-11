@@ -78,7 +78,7 @@ def test_a_fence_works_whichever_way_it_is_listed() -> None:
     forces = use("invented_forces")
     edges = forces.fence(forces.one_twist, (-2, 1), 1, 100)
     backwards = [edge[::-1] for edge in edges[::-1]]
-    assert forces.crossing(forces.one_twist, (-2, 1), backwards) in (0, 1)
+    assert forces.crossing(forces.one_twist, (-2, 1), backwards) == 1
 
 
 def test_a_dented_fence_shows_nothing() -> None:
