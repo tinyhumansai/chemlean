@@ -1,11 +1,11 @@
 """A small ball in slow flow that is not the same everywhere: the laws of Faxen.
 
 Stokes gave the drag on a ball in flow that is the same everywhere. Where the flow bends, the ball
-feels different speeds on different sides, and Faxen showed that the drag follows the average
-of the flow over the ball's surface: the speed at its centre, plus a^2/6 times how much the flow
-curves there. The flow's spin turns the ball. A ball that nothing pushes then lags the fluid at its
-centre, which is why a ball in the middle of a pipe is slower than the water there. This is not the
-wall correction that Faxen also found, for a ball moving beside a wall. No wall is in the model.
+feels different speeds on different sides, and Faxen showed that the drag follows the average of
+the flow over the ball's surface: the speed at its centre, plus a^2/6 times how much the flow
+curves there. The flow's spin turns the ball. So a ball in the middle of a pipe is slower than the
+water there. This is not the wall correction that Faxen also found, for a ball moving beside a
+wall. No wall is in the model.
 """
 
 from functools import cache as _cache
@@ -18,13 +18,11 @@ _calculus = use("calculus")
 
 
 def _plus(terms):
-    """Add quantities, starting from the first."""
     terms = list(terms)
     return sum(terms[1:], terms[0])
 
 
 def _size(v):
-    """The length of a vector of quantities."""
     return sqrt(_plus(x * x for x in v))
 
 
@@ -56,7 +54,6 @@ def _directions(bands, /):
 
 
 def _seen(flow, centre, radius, bands):
-    """The direction, share, and flow at each piece of the surface of a ball."""
     return [
         (n, share, flow(*(c + radius * k for c, k in zip(centre, n, strict=True))))
         for n, share in _directions(bands)
@@ -341,7 +338,8 @@ def the_formulas_hold_at_the_corners_and_with_more_pieces():
 def balls_that_are_too_fast_too_wide_or_too_near_the_wall_are_outside_the_laws():
     """A ball 0.5 mm wide in water creeps below 0.09 mm/s, and turns slowly below 0.37 / s.
 
-    A ball in a pipe is covered up to a fifth of its width, and while it lies inside."""
+    A ball in a pipe is covered up to a fifth of its width, and while it lies inside.
+    """
     ball, pipe = quantity("0.5 mm"), quantity("1 cm")
 
     def pushed(speed):
