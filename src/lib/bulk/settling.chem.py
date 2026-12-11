@@ -183,7 +183,7 @@ def _distance_by_cells(s, D, omega, meniscus, bottom, time):
     """
     _exact_only(s, D, omega, meniscus, bottom, time)
     width = (bottom - meniscus) / _CELLS
-    sigma = (_drift(s, omega) * width**2 / D).value
+    sigma = (s * omega**2 * width**2 / D).value
     first = (meniscus / width).value
     steps = int((time * D / width**2).value * 4)
     walls, volume, amount = _stepped(first, _CELLS, sigma, steps, _evenly(first, _CELLS))
@@ -252,7 +252,7 @@ def _slope_by_cells(s, D, omega, inner, outer):
     """
     _exact_only(s, D, omega, inner, outer)
     width = (outer - inner) / (_SLOPE_CELLS - 1)
-    sigma = (_drift(s, omega) * width**2 / D).value
+    sigma = (s * omega**2 * width**2 / D).value
     first = (inner / width).value - exact("1/2")
     steps = 8 * _SLOPE_CELLS**2
     _, volume, amount = _stepped(first, _SLOPE_CELLS, sigma, steps, _evenly(first, _SLOPE_CELLS))
