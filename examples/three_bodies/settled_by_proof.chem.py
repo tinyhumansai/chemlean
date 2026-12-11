@@ -79,7 +79,8 @@ def speeds_are_bounded_while_the_bodies_are_apart():
     Joins to `for_ever_time.energy_bounds_the_speeds`, which has the same steps with d for d / 2.
     The kinetic energy T, about the centre, is E plus the sum of k / r, for k = G m_i m_j. Each
     k / r is at most 2 k / d. And 2 M T is the sum of m_i m_j |v_ij|^2, from which
-    m1 m2 |v12|^2 <= 2 (m1 + m2) T. So |v12|^2 <= V^2, for V^2 = 2 (m1 + m2) (E + 2 (sum of k) / d) / (m1 m2).
+    m1 m2 |v12|^2 <= 2 (m1 + m2) T. So |v12|^2 <= V^2,
+    for V^2 = 2 (m1 + m2) (E + 2 (sum of k) / d) / (m1 m2).
     The other pairs are the same, with the bodies renamed. The speed with which a distance changes
     is at most the speed of its pair, as (x.v)^2 <= |x|^2 |v|^2.
     """
