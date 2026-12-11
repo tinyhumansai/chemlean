@@ -34,6 +34,7 @@ export const SECTIONS: { title: string; items: NavItem[] }[] = [
       page("Kinds of reactions", "/mechanisms/"),
       page("Records of a search", "/records/"),
       page("Unfinished proofs", "/unfinished/"),
+      page("Proofs for every case", "/every-case/"),
       page("Library", "/library/"),
       page("Experiments", "/experiments/"),
     ],

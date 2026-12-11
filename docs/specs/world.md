@@ -103,6 +103,7 @@ Names are unique across the library.
 | --- | --- | --- | --- | --- | --- |
 | `isotopes` | nuclei, as protons, neutrons, and atomic mass | mass number; average atomic weight from abundance | always | `nuclides` | defined |
 | `binding` | the energy that holds a nucleus together | mass defect; the semi-empirical mass formula; energy of fission and fusion | the formula suits nuclei of 40 nucleons and more, to 2% | `isotopes` | defined |
+| `nuclear_matter` | protons and neutrons with the same density everywhere, from soft to stiff | energy and pressure from five numbers measured on nuclei; neutrons alone never hold together; the share of protons; sound is slower than light | slow nucleons; measured near the density of nuclei, and a guess far above it | `binding`, `identical_particles` | defined |
 | `fission` | heavy nuclei that a neutron splits | the parts, and the energy at once and later; how many neutrons come out, and when; how likely nuclei of a reactor are to catch, split, or bounce one; the chance that a chain dies out | slow neutrons for the chances to hit; a few common ways to split | `binding` | defined |
 | `nuclides` | all 3340 known kinds of nuclei, with mass, half-life, spin, and decays | spins of paired nuclei; which elements have a stable form | as measured up to 2020 | - | defined |
 | `shell_model` | protons and neutrons on levels of their own | the magic numbers; spin and parity of a nucleus | one nucleon outside a closed or nearly closed shell | `wells` | defined |
@@ -232,6 +233,7 @@ Names are unique across the library.
 | `stars` | mass, radius, brightness, and temperature | Stefan-Boltzmann; Wien; energy from fusion; the white-dwarf limit | a star acts as a blackbody | `star_interiors`, `statistical_mechanics` | defined |
 | `star_interiors` | the inside of a star, shell by shell | each layer holds up what lies above it; pressure, density, and heat in the middle; the energy that binds a star; how much light holds up | round stars that do not turn, with one rule between pressure and density throughout | `gases` | defined |
 | `compact_stars` | dead stars, as cold fermions under their own weight | white dwarfs shrink as they gain mass, up to a limit; neutron stars with Einstein's gravity; the smallest star that can stand | no heat and no electric forces; neutrons that do not repel each other, so real neutron stars are heavier | `identical_particles`, `curved_spacetime` | defined |
+| `neutron_stars` | neutrons that pull and push each other, under their own weight | none of its own: stars built shell by shell with Einstein's gravity, from 1.5 to 2.1 suns at most; pulsars that were weighed and measured | neutrons only, without crust or protons; sound slower than light; matter up to ten times denser than nuclei, where the force is a guess | `nuclear_matter`, `compact_stars` | defined |
 | `solar_system` | the Sun, eight planets, and large moons, with their places at any time | planets on ellipses; how planets turn each other's orbits; moons that keep in step | pulls of other planets are left out of `place`, and added up step by step in a `sky` | `orbits`, `moving_bodies` | defined |
 | `tides` | a body that is pulled harder on its near side | stretching; how close a comet or moon can come; places where a third body balances, and when it stays there; days that grow as long as months | bodies of one density, far apart or at rest towards each other; no friction, and so no times | `solar_system`, `orbits` | defined |
 | `star_fusion` | nuclei in the hot gas of a star | how often they fuse; the chain of protons and the cycle of carbon; the power of a star; its neutrinos | gas that has burned for a while, and is not so dense that electrons change much | `nuclear_reactions`, `star_interiors` | defined |
@@ -252,8 +254,10 @@ Names are unique across the library.
 | `black_hole_paths` | light and bodies close to a black hole, still or turning | a steering rule that matches the curvature exactly; the shadow, the last orbit, falling in, and the way light winds round | the path stays over the equator, and the thing is far lighter than the hole | `einstein_equations` | defined |
 | `gravitational_waves` | two masses that circle each other | power from a changing shape; the chirp; shrinking orbits | slow masses in weak gravity, so not the last moment of a merger | `einstein_equations` | defined |
 | `expansion` | the universe on average, with its density and expansion rate | Hubble's law; the Friedmann equation; redshift | the same everywhere on the largest scales | `curved_spacetime` | defined |
-| `first_minutes` | neutrons and protons cooling with light, electron pairs, and neutrinos, from 5 MeV to 50 keV | the Boltzmann balance of neutrons and protons; the weak rate against the expansion; neutron decay; why deuterium waits for fewer photons; helium as 2n/(n+p); more neutrino families give more helium | the weak rate is 20 times the expansion for the balance; steps in time give 5% too much helium; lithium is not explained | `expansion` | defined |
+| `first_minutes` | neutrons and protons cooling with light, electron pairs, and neutrinos, from 5 MeV to 50 keV | the Boltzmann balance of neutrons and protons; the weak rate against the expansion; neutron decay; why deuterium waits for fewer photons; helium as 2n/(n+p); more neutrino families give more helium | the weak rate is 20 times the expansion for the balance; a simple rule for when helium starts gives 6% too much of it; lithium is not explained | `expansion` | defined |
+| `light_nuclei` | neutrons, protons, and the nuclei up to beryllium-7, from 200 keV to 10 keV | none of its own: eleven measured reactions run both ways while space cools; helium and deuterium come out as seen, and lithium three times too high | nuclei up to mass 7; weak rates without small corrections, which would add 1.84% to helium | `first_minutes`, `nuclear_reactions` | defined |
 | `oldest_light` | the glow of the sky, hydrogen atoms forming, sound in the early gas | the Saha balance; photon counting; the blackbody spectrum; three measures of the dipole; the sound horizon and the angle of the spots; the first peak; flatness | the gas is in equilibrium; the sky is blackbody; small angles | `statistical_mechanics` | defined |
+| `first_atoms` | electrons, protons, and hydrogen atoms in their first two levels, from redshift 1800 to 200 | none of its own: electrons are caught, torn loose, and stuck until light loses its pitch or two photons leave at once; when the light got out | the higher levels are in balance with the second; helium has its electrons; gas as warm as the light | `oldest_light`, `hydrogen` | defined |
 | `galaxies` | rotation speeds of stars and gas, clusters, gas clouds, lumps, lenses | circular speed from enclosed mass; visible matter against measured speed; mass inside grows in a flat curve; cluster mass from galaxy speeds; Tully-Fisher; Einstein ring; Jeans collapse; free fall; growth of lumps | round mass; Tully-Fisher above 50 km/s; Jeans ripples are linear and 1.1 Jeans lengths or more; growth is in the matter era; rings are small angles | `curved_spacetime` | defined |
 
 ## Experiments
@@ -316,7 +320,8 @@ and proposes an order for filling the gaps:
   electrons hardly notice each other, and both are missing. So are the weak attraction between
   molecules in density functionals, coupled clusters with unpaired electrons, and molecules with
   atoms heavier than oxygen. Heavy atoms would also need relativity.
-- **Nuclear forces.** The shell model and the mass formula stand in for them.
+- **Nuclear forces.** The shell model, the mass formula, and a formula for even matter that was fitted
+  to nuclei stand in for them.
 - **Magnets.** Magnets that remember, domains, and neighbours that point in opposite ways are missing.
   Moving charges push each other only by Coulomb's law, as a magnetic force between two of them needs
   a field that carries momentum, and no field is followed in time.
@@ -340,17 +345,18 @@ and proposes an order for filling the gaps:
 - **Slow noise.** Flicker noise, which grows towards low frequencies (1/f), has no program, and a
   world follows no random kicks. Nor can a `Quantity` know that two errors have the same cause;
   `errors` takes that from the program.
-- **The early universe.** Helium comes out 5% too high, as nuclear reactions are not followed one by
-  one, and the other light nuclei are missing. So are inflation and the heights of the peaks in the
-  oldest light. Atoms are taken to form in balance, which puts the oldest light 18% too early.
+- **The early universe.** Inflation and the heights of the peaks in the oldest light are missing. Light
+  nuclei are followed up to beryllium-7, and atoms with two levels. The small corrections
+  to the decay of neutrons, which add 1.84% to helium, are quoted and not worked out.
 - **Giants, and how stars die.** Stars age until the hydrogen in their middle runs out. What comes
   after, a giant that burns helium, is missing. So are stars lighter than 0.9 suns, how fast gas
   boils near a surface, and helium that sinks. The opacity of gas is read from tables. Dust between
   the stars and the shape of the dark matter around a galaxy are missing too.
 - **How planets form and change.** They are given as they are today. Friction in moons, rings, and
   seas is missing, so tides say where things end and not how long it takes. So are air and weather.
-- **Matter of neutron stars.** Their neutrons repel each other, which takes nuclear forces. Without
-  them the heaviest comes out at 0.71 suns, and real ones reach 2.
+- **Matter of neutron stars.** The force between neutrons is taken from nuclei and carried on to matter
+  ten times denser, so the heaviest star is only known to lie between 1.5 and 2.1 suns. The crust,
+  muons, and particles with strange quarks that may appear in the middle are missing.
 - **Strong gravity in motion.** Merging black holes and the collapse of a star need a supercomputer.
   So do the jets of black holes, which need magnetic fields in moving gas.
 

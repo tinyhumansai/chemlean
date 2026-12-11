@@ -122,6 +122,10 @@ class OwnArithmetic:
         """Whether two exact numbers are equal, or `None` if only their bounds can be compared."""
         raise NotImplementedError
 
+    def square_root(self) -> "OwnArithmetic | None":
+        """The root as a number of the same kind, or `None` if that of `as_quantity` will do."""
+        return None
+
 
 class Quantity:
     """A number of SI base units. `dimension` holds the power of each base unit.

@@ -144,4 +144,6 @@ def _rests_on(result: Result) -> str:
     counts += [f"{reduced} on reductions"] * bool(reduced)
     counts += [f"{steps} on steps in time"] * bool(steps)
     counts += [f"{missing} on sorry"] * bool(missing)
+    assumed = sum(bool(evidence.assumed) for evidence in result.evidence)
+    counts += [f"{assumed} on assumptions"] * bool(assumed)
     return f"; resting {', '.join(counts)}" if counts else ""

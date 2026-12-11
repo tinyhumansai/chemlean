@@ -118,7 +118,7 @@ def settled(centre, neighbours, charge=0, start=None):
 
 
 @_cache
-def _rested(centre, neighbours, charge, start):
+def _rested(centre, neighbours, charge, start, /):
     """The same, for a case that is complete, so that it can be remembered."""
     kinds = [k for row in start for k in range(len(row))]
     now = [exact(x) for row in start for x in row]

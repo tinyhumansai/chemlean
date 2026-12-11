@@ -109,7 +109,7 @@ def _ordered(table, old, new):
 
 
 @_cache
-def _everywhere(bit, width):
+def _everywhere(bit, width, /):
     """This bit in every slot."""
     return int.from_bytes((1 << bit).to_bytes(_SLOT // 8, "little") * width, "little")
 

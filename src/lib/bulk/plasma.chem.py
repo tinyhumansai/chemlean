@@ -184,8 +184,7 @@ def radio_reflection(reflected, frequency, peak_density):
 def thermal_density(temperature):
     """The density at which one electron fits in the room that heat gives it (de Broglie)."""
     _need("K", temperature=temperature)
-    base = 2 * pi * _m_e * _k * temperature / _h**2
-    return base * sqrt(base)
+    return _statistical.places(_m_e, temperature)
 
 
 ionization_energy = -_hydrogen.energy(1, _isotopes.isotope(H, 1))
@@ -202,8 +201,7 @@ def saha_share(density, temperature, weight=_WEIGHT):
     _need("m^-3", density=density)
     _need("K", temperature=temperature)
     _need(None, weight=weight)
-    ratio = weight * thermal_density(temperature) * exp(-ionization_energy / (_k * temperature))
-    ratio /= density
+    ratio = _statistical.parted(_m_e, ionization_energy, temperature, weight) / density
     return 2 / (sqrt(1 + 4 / ratio) + 1)
 
 
@@ -221,9 +219,7 @@ def saha_equation(share, density, temperature):
     Approximate: it holds in equilibrium, which a gas that cools quickly does not reach.
     """
     ratio = share * share * density / (1 - share)
-    return agrees(
-        ratio, thermal_density(temperature) * exp(-ionization_energy / (_k * temperature))
-    )
+    return agrees(ratio, _statistical.parted(_m_e, ionization_energy, temperature))
 
 
 _SUN_IONIZED = measured("3(1)e-2", "Wikipedia, Sun: the extent of ionisation is about 3%")
@@ -515,7 +511,7 @@ def saha_is_half_ionized_at_3700_kelvin_but_last_scattering_is_not_that_moment()
     Light last scattered at a redshift of 1089.92 +- 0.25 (Planck), or 2973 K. That is when the
     chance for a photon to scatter again falls to one, which is not when the gas is half ionized,
     so the two temperatures are not set against each other. At 2973 K Saha leaves 0.4% ionized.
-    What the true share is there takes Peebles's rate equations, which are not here; the
+    The true share there is 13%, which `first_atoms` works out from how fast atoms can form: the
     gas stays ionized longer than Saha says because it cannot keep up as it cools.
     """
     middle_, spread = _BARYONS.value, _BARYONS.error

@@ -47,6 +47,7 @@ function documentPath(file: string): string {
     "docs/specs/mechanisms.md": "/mechanisms/",
     "docs/specs/records.md": "/records/",
     "docs/specs/sorry.md": "/unfinished/",
+    "docs/specs/every-case.md": "/every-case/",
     "ROADMAP.md": "/roadmap/",
     "CONTRIBUTING.md": "/contributing/",
   }
@@ -80,6 +81,7 @@ function documents() {
     "docs/specs/mechanisms.md",
     "docs/specs/records.md",
     "docs/specs/sorry.md",
+    "docs/specs/every-case.md",
     "ROADMAP.md",
     "CONTRIBUTING.md",
     ...files("docs/research", ".md"),
@@ -177,6 +179,7 @@ function llms(): string {
     read("docs/specs/mechanisms.md"),
     read("docs/specs/records.md"),
     read("docs/specs/sorry.md"),
+    read("docs/specs/every-case.md"),
     "## Examples\n",
     ...files("examples", SUFFIX).map(
       (file) =>

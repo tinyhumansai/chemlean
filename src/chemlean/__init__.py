@@ -48,6 +48,7 @@ from chemlean.language import (
 from chemlean.library import use
 from chemlean.mechanisms import Mechanism, arrow, mechanism, site
 from chemlean.molecules import *
+from chemlean.prover import Unknown, change, given, lasts, show, unknown
 from chemlean.questions import Question, Verdict, question
 from chemlean.records import Record, record
 from chemlean.reductions import Reduction, reduction
@@ -75,6 +76,7 @@ __all__ = [
     "Theorem",
     "TheoremError",
     "Thing",
+    "Unknown",
     "Verdict",
     "World",
     "agrees",
@@ -85,6 +87,7 @@ __all__ = [
     "balance",
     "balanced",
     "bond",
+    "change",
     "charge",
     "clockwise",
     "conserved",
@@ -97,7 +100,9 @@ __all__ = [
     "exact",
     "exp",
     "formula",
+    "given",
     "ion",
+    "lasts",
     "law",
     "log",
     "main",
@@ -118,6 +123,7 @@ __all__ = [
     "rule",
     "same_bonds",
     "sample",
+    "show",
     "simulate",
     "sin",
     "single",
@@ -128,6 +134,7 @@ __all__ = [
     "thing",
     "triple",
     "turn",
+    "unknown",
     "use",
     "world",
     "write_smiles",

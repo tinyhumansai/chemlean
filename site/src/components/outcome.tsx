@@ -10,6 +10,7 @@ const RESTS = {
   reduction: "a formula compared with a simulation",
   steps: "steps in time",
   sorry: "a step that is still to be shown",
+  assumed: "what it assumes",
 }
 
 function count(n: number, thing: string) {

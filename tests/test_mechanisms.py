@@ -462,3 +462,22 @@ def test_where_the_sites_are_is_checked_apart_from_the_search() -> None:
     other = replace(start, orders={**start.orders, frozenset((middle, bromine)): 2})
     with pytest.raises(AssertionError, match="where its sites do not fit"):
         _check_placed(swap, start, other, where)
+
+
+def test_a_molecule_that_no_site_is_on_is_noticed_apart_from_the_search() -> None:
+    """The ion closes into a ring by itself, so the water beside it takes no part."""
+    coming, carbon, leaving = site(O, charge=-1), site(C, joined=4), site(Br)
+    close = mechanism(
+        (coming, carbon - leaving),
+        arrow(coming, coming - carbon),
+        arrow(carbon - leaving, leaving),
+    )
+    ion_, water_ = read_smiles("[O-]CCCBr"), read_smiles("O")
+    assert len(close(ion_)) == 1
+    assert close(ion_, water_) == ()
+    alone, _ = _together([_graph(ion_)])
+    both, _ = _together([_graph(ion_), _graph(water_)])
+    (where,) = (w for w, _ in close._ways(both, ()))
+    _check_placed(close, alone, alone, where)
+    with pytest.raises(AssertionError, match="where its sites do not fit"):
+        _check_placed(close, both, both, where)
