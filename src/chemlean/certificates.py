@@ -689,9 +689,7 @@ def _check_joined(s: Statement, data: Json, before: Sequence[Statement]) -> None
         for atom in {*other.rates, *other.fixed}:
             value = placed.put(_atom(atom))
             followed.append(value)
-            gap = _add(
-                _change(s.atoms, value, s.rates), placed.put(other.rates.get(atom, {})), -1
-            )
+            gap = _add(_change(s.atoms, value, s.rates), placed.put(other.rates.get(atom, {})), -1)
             _ask(_atoms_in(gap) <= run.exist, "a rate may have no value")
             if not _vanishes(s.atoms, gap):
                 kind, shown = run.fact(changes.get(atom, -1))
@@ -709,7 +707,8 @@ def _check_joined(s: Statement, data: Json, before: Sequence[Statement]) -> None
         if other.goal:
             begun, now, waits = [], says["goal"], True
         ever += says["always"]
-    _ask(waits or not s.goal, "nothing here comes true in the end")
+    # Without a goal, the statement would be read as true from the first moment on.
+    _ask(waits == bool(s.goal), "it has to say what it waits for, and to wait for what it says")
     proofs = data["proofs"]
     _ask(len(proofs) >= len(s.always), "each claim needs a proof")
     for (kind, goal), steps in zip(s.always, proofs, strict=False):

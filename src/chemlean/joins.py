@@ -279,6 +279,7 @@ def _about_this_motion(
             start=tuple(start),
             always=tuple(always),
             goal=tuple(goal),
+            known=tuple(told.ever),
         )
     )
     return goal, always

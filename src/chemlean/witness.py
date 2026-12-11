@@ -1,0 +1,713 @@
+"""Writing down the proofs that the prover found, for `certificates.py` to check.
+
+Nothing here is trusted. If it writes something wrong, the checker refuses it. It can only lose a
+proof, and then says so.
+
+The prover has formulas of one polynomial over a product of others, and the checker has polynomials
+in atoms. `_Table` turns one into the other. `_Writer` goes through a proof from its end, and writes
+each fact before whatever uses it.
+"""
+
+from collections.abc import Callable, Iterator, Mapping, Sequence
+from contextlib import contextmanager
+from fractions import Fraction
+from typing import Any
+
+from chemlean.certificates import FORMAT, Atom, _add, _atoms_in, _change, _power, _times
+from chemlean.errors import ChemError
+from chemlean.prover import (
+    ByRoot,
+    Claim,
+    FromClaim,
+    FromName,
+    NotZero,
+    PolynomialProof,
+    Proof,
+    Shown,
+    Sum,
+    Unknown,
+    Usable,
+    Use,
+    _Fact,
+    _itself,
+    _key,
+    _Name,
+    _names,
+    _not_zero,
+    _now,
+    _one_put_in,
+    _Part,
+    _put_in,
+    _shown,
+    _unknowns_in,
+)
+
+Polynomial = dict[tuple[tuple[int, int], ...], Fraction]
+Step = list[Any]
+_ONE: Polynomial = {(): Fraction(1)}
+_PLAIN_ZERO: Polynomial = {}
+
+
+class NotWritten(ChemError):
+    """A proof that could not be written down. It may still be right."""
+
+
+def _data(a: Polynomial) -> list[Any]:
+    """A polynomial as `json` can write it."""
+    return [[str(number), [list(pair) for pair in m]] for m, number in sorted(a.items())]
+
+
+def _alone(atom: int) -> Polynomial:
+    return {((atom, 1),): Fraction(1)}
+
+
+class _Table:
+    """The atoms of one statement, and how the formulas of the prover are written in them."""
+
+    def __init__(self) -> None:
+        self.atoms: list[Atom] = []
+        self.made_of: list[Any] = []
+        """What the prover has for each: a name, or the polynomial that it is one over."""
+        self._names: dict[int, int] = {}
+        self._inverses: dict[Any, int] = {}
+
+    def _new(self, atom: Atom, made_of: Any) -> int:
+        self.atoms.append(atom)
+        self.made_of.append(made_of)
+        return len(self.atoms) - 1
+
+    def name(self, name: _Name) -> int:
+        """The atom for a name, which can be an unknown, a root, or one over something."""
+        if name.inverse is not None:
+            return self.inverse(name.inverse, name.squared)
+        if name.number not in self._names:
+            if name.square is not None:
+                atom = self._new(Atom("root", of=self.polynomial(name.square)), name)
+            else:
+                taken = {one.name for one in self.atoms}
+                again = sum(text.split(" #")[0] == name.text for text in taken)
+                text = f"{name.text} #{again + 1}" if again else name.text
+                atom = self._new(Atom("unknown", text, name.above), name)
+            self._names[name.number] = atom
+        return self._names[name.number]
+
+    def inverse(self, base: Mapping[Any, Fraction], squared: Any = None) -> int:
+        """The atom for one over a polynomial of the prover."""
+        key = _key(base)
+        if key not in self._inverses:
+            of = self.polynomial(base)
+            self._inverses[key] = self._new(Atom("inverse", of=of), (dict(base), squared))
+        return self._inverses[key]
+
+    def polynomial(self, a: Mapping[Any, Fraction]) -> Polynomial:
+        """A polynomial in names, as one in atoms."""
+        total: Polynomial = {}
+        for monomial, number in a.items():
+            pairs = sorted((self.name(_names[x]), n) for x, n in monomial)
+            total[tuple(pairs)] = total.get(tuple(pairs), Fraction(0)) + number
+        return total
+
+    def formula(self, one: Unknown) -> Polynomial:
+        """A formula as a polynomial: what it is divided by becomes a product of atoms."""
+        total = self.polynomial(one.top)
+        for key, power in one.below.items():
+            total = _times(total, _power(_alone(self.inverse(key.base)), power))
+        return total
+
+    def claim(self, claim: Claim) -> list[Any]:
+        """A claim as `json` can write it."""
+        return [claim.kind, _data(self.formula(claim.of))]
+
+    def data(self) -> list[Any]:
+        """All atoms as `json` can write them."""
+        found: list[Any] = []
+        for atom in self.atoms:
+            if atom.kind == "unknown":
+                above = {} if atom.above is None else {"above": str(atom.above)}
+                found.append({"name": atom.name, **above})
+            else:
+                found.append({atom.kind: _data(atom.of)})
+        return found
+
+
+class _Writer:
+    """The steps of one proof, at one moment. `whole` says which claims may be taken as they are."""
+
+    def __init__(
+        self,
+        book: "Book",
+        table: _Table,
+        whole: Callable[[Claim], bool],
+        moving: frozenset[int] = frozenset(),
+        moves: set[int] | None = None,
+    ) -> None:
+        self.book, self.table, self.whole, self.moving = book, table, whole, moving
+        self.moves = moves or set()
+        self.steps: list[Step] = []
+        self.count = 0
+        self.exist: set[int] = set()
+        self.claims: dict[int, int] = {}
+        self.proofs: dict[int, int] = {}
+        self.signs: dict[tuple[int, str], int] = {}
+        self.keep: list[object] = []
+        """What the numbers in the tables above are the `id` of, so that none is used again."""
+
+    def add(self, *step: Any) -> int:
+        """Write a step that adds one fact, and give the number of that fact."""
+        self.steps.append(list(step))
+        self.count += 1
+        return self.count - 1
+
+    @contextmanager
+    def within(self, given: Sequence[Claim]) -> Iterator[None]:
+        """Ask the prover with this much given."""
+        before, moving = _now.given[:], _now.moving
+        _now.given[:], _now.moving = given, self.moving
+        try:
+            yield
+        finally:
+            _now.given[:], _now.moving = before, moving
+
+    # --- What has a value. ---
+
+    def let_exist(self, a: Polynomial, given: Sequence[Claim]) -> None:
+        """Show that every atom in a formula has a value."""
+        for atom in sorted(_atoms_in(a)):
+            if not self.make_exist(atom, given):
+                raise NotWritten("no proof was found that a part of a formula has a value")
+
+    def make_exist(self, atom: int, given: Sequence[Claim]) -> bool:
+        """Show that one atom has a value, if that can be done."""
+        one = self.table.atoms[atom]
+        if one.kind == "unknown" or atom in self.exist:
+            return True
+        if not all(self.make_exist(part, given) for part in sorted(_atoms_in(one.of))):
+            return False
+        why = self.why_it_exists(atom, given)
+        if why is None and atom in self._closed(self.moves):
+            self.steps.append(["moving"])
+            self.exist |= self._closed(self.moves)
+            return True
+        if why is None:
+            return False
+        fact = self.add("exists", atom, why)
+        self.exist.add(atom)
+        if one.kind == "root":
+            self.signs[atom, "root"] = fact
+        return True
+
+    def _closed(self, atoms: set[int]) -> set[int]:
+        found, waiting = set(), list(atoms)
+        while waiting:
+            atom = waiting.pop()
+            if atom not in found:
+                found.add(atom)
+                waiting += _atoms_in(self.table.atoms[atom].of)
+        return found
+
+    def why_it_exists(self, atom: int, given: Sequence[Claim]) -> int | None:
+        """A fact that gives an atom its value: what is under a root, or is divided by."""
+        made_of = self.table.made_of[atom]
+        if self.table.atoms[atom].kind == "root":
+            with self.within(given):
+                found = _shown(made_of.square, False, made_of.squares)
+            return self.polynomial_proof(found, given) if found else None
+        base, squared = made_of
+        if squared is not None:
+            return self.positive(atom, given)
+        with self.within(given):
+            why = _not_zero(base)
+        return self.not_zero(why, given) if why else None
+
+    def positive(self, atom: int, given: Sequence[Claim]) -> int | None:
+        """That what an atom is one over is above zero."""
+        if (atom, "base") not in self.signs:
+            base, squared = self.table.made_of[atom]
+            with self.within(given):
+                found = _shown(base, True)
+                why = _not_zero(squared) if not found and squared is not None else None
+            if found:
+                fact = self.polynomial_proof(found, given)
+            elif why:
+                fact = self.add("square", self.not_zero(why, given))
+            else:
+                return None
+            self.signs[atom, "base"] = fact
+        return self.signs[atom, "base"]
+
+    def above_zero(self, atom: int, power: int, given: Sequence[Claim]) -> list[int]:
+        """Facts whose product is a power of one over something, and that are all above zero."""
+        self.let_exist(_alone(atom), given)
+        base = self.positive(atom, given)
+        if base is not None:
+            if (atom, "inverse") not in self.signs:
+                parts = [["1", [-1, base], []], ["1", [], []]]
+                self.signs[atom, "inverse"] = self.add("absurd", ">", _data(_alone(atom)), parts)
+            return [self.signs[atom, "inverse"]] * power
+        if power % 2:
+            raise NotWritten("no proof was found of the sign of what a formula is divided by")
+        if (atom, "inverse square") not in self.signs:
+            self.signs[atom, "inverse square"] = self.add("square", self.inverse_not_zero(atom))
+        return [self.signs[atom, "inverse square"]] * (power // 2)
+
+    def inverse_not_zero(self, atom: int) -> int:
+        """That one over something is not zero, as the product of the two is 1."""
+        one = self.add("sum", ">", _data(_ONE), [["1", [], []]])
+        return self.add("nonzero", _data(_alone(atom)), _data(self.table.atoms[atom].of), one)
+
+    def base_above_zero(self, atom: int, power: int, given: Sequence[Claim]) -> list[int]:
+        """Facts whose product is a power of what an atom is one over, all above zero."""
+        base = self.positive(atom, given)
+        if base is not None:
+            return [base] * power
+        if power % 2:
+            raise NotWritten("no proof was found of the sign of what a formula is divided by")
+        if (atom, "base square") not in self.signs:
+            with self.within(given):
+                why = _not_zero(self.table.made_of[atom][0])
+            if why is None:
+                raise NotWritten("no proof was found that a formula does not divide by zero")
+            self.signs[atom, "base square"] = self.add("square", self.not_zero(why, given))
+        return [self.signs[atom, "base square"]] * (power // 2)
+
+    # --- Claims. ---
+
+    def claim(self, claim: Claim, given: Sequence[Claim]) -> int:
+        """The fact that a claim among those given is true."""
+        if id(claim) in self.claims:
+            return self.claims[id(claim)]
+        if isinstance(claim.shown_by, Proof):
+            fact = self.proof(claim.shown_by)
+        elif isinstance(claim.shown_by, Use):
+            fact = self.use(claim.shown_by, self._before(claim, given))
+        else:
+            fact = self._taken(claim, self._before(claim, given))
+        self.claims[id(claim)] = fact
+        self.keep.append(claim)
+        return fact
+
+    def _before(self, claim: Claim, given: Sequence[Claim]) -> list[Claim]:
+        """What was given before a claim. Only that may show that the claim has a value."""
+        for n, one in enumerate(given):
+            if one is claim:
+                return list(given[:n])
+        raise NotWritten(f"'{claim}' is used and was never given")
+
+    def _taken(self, claim: Claim, before: Sequence[Claim]) -> int:
+        formula = self.table.formula(claim.of)
+        whole = not all(self.make_exist(atom, before) for atom in sorted(_atoms_in(formula)))
+        if whole and not self.whole(claim):
+            raise NotWritten(f"no proof was found that '{claim}' has a value")
+        fact = self.add("given", claim.kind, _data(formula), whole)
+        if whole:
+            self.exist |= self._closed(_atoms_in(formula))
+        return fact
+
+    def fact(self, fact: _Fact, given: Sequence[Claim]) -> int:
+        """One of the facts that a sum is made of."""
+        if id(fact) in self.proofs:
+            return self.proofs[id(fact)]
+        why = fact.why
+        if isinstance(why, Sum):
+            found = self.polynomial_proof(why, given)
+        elif isinstance(why, FromClaim):
+            found = self._from_claim(fact, why, given)
+        elif isinstance(why, FromName):
+            found = self._from_name(fact, why, given)
+        else:
+            raise NotWritten("a fact does not say where it is from")
+        self.proofs[id(fact)] = found
+        self.keep.append(fact)
+        return found
+
+    def _from_claim(self, fact: _Fact, why: FromClaim, given: Sequence[Claim]) -> int:
+        known = self.claim(why.claim, given)
+        facts = [known]
+        if not why.split:
+            for key, power in why.claim.of.below.items():
+                facts += self.base_above_zero(self.table.inverse(key.base), power, given)
+        formula = self.table.polynomial(fact.of)
+        self.let_exist(formula, given)
+        kind = ">" if fact.strict else ">="
+        return self.add("sum", kind, _data(formula), [["-1" if why.turned else "1", facts, []]])
+
+    def _from_name(self, fact: _Fact, why: FromName, given: Sequence[Claim]) -> int:
+        atom = self.table.name(why.name)
+        formula = self.table.polynomial(fact.of)
+        self.let_exist(formula, given)
+        if why.says in ("one", "one turned"):
+            return self.add("sum", ">=", _data(formula), [])
+        if why.name.inverse is not None:
+            [found] = self.above_zero(atom, 1, given)
+            return found
+        if why.name.square is not None:
+            if (atom, "root") not in self.signs:
+                # It was taken to have a value. Then what it is the root of is its square.
+                of = self.table.atoms[atom].of
+                square = self.add("sum", ">=", _data(of), [["1", [], [_data(_alone(atom))]]])
+                self.signs[atom, "root"] = self.add("exists", atom, square)
+            return self.signs[atom, "root"]
+        bound = self.add("above", atom)
+        if why.says == "bound":
+            return bound
+        parts = [["1", [bound], []], [str(why.name.above), [], []]]
+        return self.add("sum", ">", _data(formula), parts)
+
+    # --- Proofs. ---
+
+    def polynomial_proof(self, proof: PolynomialProof, given: Sequence[Claim]) -> int:
+        """That a polynomial is above zero, or not below it."""
+        if id(proof) in self.proofs:
+            return self.proofs[id(proof)]
+        goal, kind = self.table.polynomial(proof.goal), ">" if proof.strict else ">="
+        self.let_exist(goal, given)
+        if isinstance(proof, ByRoot):
+            larger = self.polynomial_proof(proof.larger, given)
+            gap = self.polynomial_proof(proof.gap, given)
+            # With goal = a + b, t = -goal, and a the larger: t^2 + 2 t a + (a^2 - b^2) is 0.
+            parts = [["1", [-1, -1], []], ["2", [-1, larger], []], ["1", [gap], []]]
+            found = self.add("absurd", kind, _data(goal), parts)
+        else:
+            written = [self._part(part, proof.against, given) for part in proof.parts]
+            word = "sum" if proof.against is None else "absurd"
+            found = self.add(word, kind, _data(goal), written)
+        self.proofs[id(proof)] = found
+        self.keep.append(proof)
+        return found
+
+    def _part(self, part: _Part, against: _Fact | None, given: Sequence[Claim]) -> list[Any]:
+        number, facts, squares = part
+        roots = [self.table.polynomial(one) for one in squares]
+        for one in roots:
+            self.let_exist(one, given)
+        known = [-1 if one is against else self.fact(one, given) for one in facts]
+        return [str(number), known, [_data(one) for one in roots]]
+
+    def not_zero(self, why: NotZero, given: Sequence[Claim]) -> int:
+        """That a polynomial is not zero."""
+        goal = self.table.polynomial(why.of)
+        self.let_exist(goal, given)
+        if why.by:
+            shown = self.polynomial_proof(why.by, given)
+            return self.add("nonzero", _data(goal), _data({(): Fraction(why.sign)}), shown)
+        if why.claim:
+            known = self.claim(why.claim, given)
+            monomial = next(iter(goal))
+            # The claim is a multiple of it, over what the claim is divided by.
+            times = self.table.polynomial(_written(why.claim))
+            part = {(): times[monomial] / goal[monomial]}
+            for key, power in why.claim.of.below.items():
+                part = _times(part, _power(_alone(self.table.inverse(key.base)), power))
+            return self.add("nonzero", _data(goal), _data(part), known)
+        if why.root_of:
+            inside = self.not_zero(why.root_of, given)
+            return self.add("nonzero", _data(goal), _data(goal), inside)
+        [(monomial, number)] = why.of.items()
+        one = self.add("sum", ">", _data(_ONE), [["1", [], []]])
+        known_numbers = [self.add("nonzero", _data({(): number}), _data({(): 1 / number}), one)]
+        for factor, (_, power) in zip(why.factors, monomial, strict=True):
+            known_numbers += [self.not_zero(factor, given)] * power
+        return self.add("factors", _data(goal), known_numbers)
+
+    def proof(self, proof: Proof) -> int:
+        """A whole proof of a claim, whose formula is its top times one over what is below."""
+        if id(proof) in self.proofs:
+            return self.proofs[id(proof)]
+        given, claim = proof.given, proof.claim
+        formula = self.table.formula(claim.of)
+        self.let_exist(formula, given)
+        below = [(self.table.inverse(key.base), power) for key, power in claim.of.below.items()]
+        if isinstance(proof.by, NotZero):
+            factors = [self.not_zero(proof.by, given)]
+            for atom, power in below:
+                factors += [self.inverse_not_zero(atom)] * power
+            found = self.add("factors", _data(formula), factors)
+        elif not proof.by:
+            found = self.add("sum", "==", _data(formula), [])
+        else:
+            facts = [self.polynomial_proof(one, given) for one in proof.by]
+            if claim.kind == "==":
+                goal = self.table.polynomial(proof.by[0].goal)
+                facts = [self.add("equal", _data(goal), *facts)]
+            if not proof.split:
+                for atom, power in below:
+                    facts += self.above_zero(atom, power, given)
+            found = self.add("sum", claim.kind, _data(formula), [["1", facts, []]])
+        self.proofs[id(proof)] = found
+        self.keep.append(proof)
+        return found
+
+    def end(self, proof: Proof, *values: Polynomial) -> list[Step]:
+        """All steps of a proof that ends with its claim, in which these too have a value."""
+        for one in values:
+            self.let_exist(one, proof.given)
+        fact = self.proof(proof)
+        if fact != self.count - 1:
+            formula = _data(self.table.formula(proof.claim.of))
+            if proof.claim.kind == "!=":
+                self.add("nonzero", formula, _data(_ONE), fact)
+            else:
+                self.add("sum", proof.claim.kind, formula, [["1", [fact], []]])
+        return self.steps
+
+    # --- Other statements. ---
+
+    def use(self, use: Use, given: Sequence[Claim]) -> int:
+        """What a theorem about numbers says here."""
+        number = self.book.number(use.shown)
+        table = self.book.tables[number]
+        needs = [self.proof(one) for one in use.needs]
+        needed = [
+            table.formula(claim.of) for claim in (*use.shown.given, use.shown.always[use.which])
+        ]
+        into = self.into(table, needed, use.by, given)
+        return self.add("use", number, use.which, into, needs, self.bounds(table, use.bounds))
+
+    def bounds(self, table: _Table, shown: Mapping[int, Proof]) -> list[list[int]]:
+        """That each unknown with a bound there is above it here, where it has one."""
+        found = []
+        for atom, made_of in enumerate(table.made_of):
+            if table.atoms[atom].kind == "unknown" and table.atoms[atom].above is not None:
+                if made_of.number in shown:
+                    found.append([atom, self.proof(shown[made_of.number])])
+                elif made_of.number not in self.moving:
+                    found.append([atom, self.add("above", self.table.name(made_of))])
+        return found
+
+    def into(
+        self,
+        table: _Table,
+        needed: Sequence[Polynomial],
+        by: Mapping[int, Unknown],
+        given: Sequence[Claim],
+    ) -> list[Any]:
+        """For each atom there, what stands for it here."""
+        wanted, waiting = set(), [atom for one in needed for atom in _atoms_in(one)]
+        wanted |= {n for n, atom in enumerate(table.atoms) if atom.above is not None}
+        while waiting:
+            atom = waiting.pop()
+            if atom not in wanted or table.atoms[atom].of:
+                wanted.add(atom)
+                waiting += _atoms_in(table.atoms[atom].of)
+        found: list[Any] = []
+        for atom, made_of in enumerate(table.made_of):
+            if atom not in wanted:
+                found.append(None)
+                continue
+            kind = table.atoms[atom].kind
+            with self.within(given):
+                if kind == "inverse":
+                    value = 1 / _put_in(made_of[0], by)
+                else:
+                    value = _one_put_in(made_of, by)
+            formula = self.table.formula(value)
+            self.let_exist(formula, given)
+            if kind == "root":
+                with self.within(given):
+                    sign = Claim(value, ">=").proof()
+                if sign is None:
+                    raise NotWritten("no proof was found of the sign of a root")
+                found.append([_data(formula), self.proof(sign)])
+            else:
+                found.append(_data(formula))
+        return found
+
+
+def _written(claim: Claim) -> Mapping[Any, Fraction]:
+    from chemlean.prover import _written_out
+
+    return _written_out(claim.of.top)
+
+
+class Book:
+    """Statements with their proofs, each after those that it builds on."""
+
+    def __init__(self) -> None:
+        """Begin with none."""
+        self.statements: list[dict[str, Any]] = []
+        self.theorems: list[dict[str, Any]] = []
+        self.tables: list[_Table] = []
+        self._numbers: dict[int, int] = {}
+        self._keep: list[Shown] = []
+
+    def data(self) -> dict[str, Any]:
+        """All of it, as `json` can write it."""
+        return {"format": FORMAT, "theorems": self.theorems, "statements": self.statements}
+
+    def add(self, theorem: Usable, place: str = "") -> bool:
+        """Write down what a theorem showed. Gives whether it showed anything for every case."""
+        shown = [one for one in theorem.shown if isinstance(one, Shown)]
+        if shown:
+            numbers = [self.number(one) for one in shown]
+            self.theorems.append({"name": theorem.name, "file": place, "shows": numbers})
+        return bool(shown)
+
+    def number(self, shown: Shown) -> int:
+        """The number of a statement, which is written down if it was not."""
+        if id(shown) not in self._numbers:
+            table = _Table()
+            statement = {"rule": shown.rule, **_WRITE[shown.rule](self, table, shown)}
+            for word in ("given", "always", "start", "throughout", "goal"):
+                statement[word] = [table.claim(claim) for claim in getattr(shown, word)]
+            statement["says"] = _in_words(shown)
+            statement["atoms"] = table.data()
+            self.statements.append(statement)
+            self.tables.append(table)
+            self._numbers[id(shown)] = len(self.statements) - 1
+            self._keep.append(shown)
+        return self._numbers[id(shown)]
+
+
+def _in_words(shown: Shown) -> dict[str, list[str]]:
+    """The claims as the prover prints them. They are for people, and the checker skips them."""
+    words = ("given", "start", "throughout", "goal", "always")
+    return {
+        word: [str(claim) for claim in found] for word in words if (found := getattr(shown, word))
+    }
+
+
+def _one_of(claims: Sequence[Claim]) -> Callable[[Claim], bool]:
+    return lambda claim: any(claim is one for one in claims)
+
+
+def _write_numbers(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
+    whole = _one_of(shown.given)
+    return {"proofs": [_Writer(book, table, whole).end(proof) for proof in shown.proofs]}
+
+
+def _motion(table: _Table, shown: Shown) -> tuple[dict[int, Polynomial], dict[str, Any]]:
+    """The rates as polynomials in atoms, and as `json` can write them, with what is fixed."""
+    rates = {
+        table.name(_names[number]): table.formula(rate)
+        for number, rate in (shown.rates or {}).items()
+    }
+    fixed = sorted(table.name(_names[number]) for number in shown.fixed)
+    return rates, {"rates": [[n, _data(rate)] for n, rate in rates.items()], "fixed": fixed}
+
+
+def _rate_of(table: _Table, formula: Polynomial, rates: dict[int, Polynomial]) -> Polynomial:
+    """How fast a formula changes, as the checker works it out. It needs one over each root."""
+    waiting, seen = list(_atoms_in(formula)), set()
+    while waiting:
+        atom = waiting.pop()
+        if atom not in seen:
+            seen.add(atom)
+            waiting += _atoms_in(table.atoms[atom].of)
+            if table.atoms[atom].kind == "root":
+                table.inverse({((table.made_of[atom].number, 1),): Fraction(1)})
+    return _change(table.atoms, formula, rates)
+
+
+def _write_lasts(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
+    rates, data = _motion(table, shown)
+    moving = frozenset(shown.rates or {})
+    weak = [claim for claim in shown.always if claim.kind == ">="]
+    proofs = []
+    for n, proof in enumerate(shown.proofs):
+        if n < len(weak):
+            goal = table.formula(weak[n].of)
+            whole = _one_of([*shown.given, *shown.throughout, *shown.always])
+            writer = _Writer(book, table, whole, moving)
+            proofs.append(writer.end(proof, goal, _rate_of(table, goal, rates)))
+        else:
+            whole = _one_of([*shown.given, *shown.throughout])
+            proofs.append(_Writer(book, table, whole, moving).end(proof))
+    return {**data, "proofs": proofs}
+
+
+def _write_happens(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
+    rates, data = _motion(table, shown)
+    assert shown.counts is not None
+    count, rate = (table.formula(one) for one in shown.counts)
+    falls = _add(_add(_PLAIN_ZERO, _rate_of(table, count, rates), -1), rate, -1)
+    whole, moving = _one_of([*shown.given, *shown.throughout]), frozenset(shown.rates or {})
+    proofs = [
+        _Writer(book, table, whole, moving).end(proof, count, *more)
+        for proof, more in zip(shown.proofs, ((), (), (falls,)), strict=True)
+    ]
+    return {**data, "counts": [_data(count), _data(rate)], "proofs": proofs}
+
+
+def _write_repeats(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
+    steps = shown.steps
+    assert steps is not None
+    begins, half = _one_of(shown.given), len(shown.always)
+    whole = _one_of([*shown.given, *shown.always, *shown.throughout])
+    proofs = []
+    for n, proof in enumerate(shown.proofs):
+        by, moving = (
+            (steps.first, frozenset[int]()) if n < half else (steps.after, frozenset(steps.after))
+        )
+        writer = _Writer(book, table, begins if n < half else whole, frozenset(steps.after))
+        claim = shown.always[n % half]
+        into = writer.into(table, [table.formula(claim.of)], by, proof.given)
+        proofs.append({"into": into, "steps": writer.end(proof)})
+    for one in proofs:  # What was found later has more atoms in it.
+        one["into"] += [None] * (len(table.atoms) - len(one["into"]))
+
+    def pairs(values: Mapping[int, Unknown]) -> list[Any]:
+        return [[table.name(_names[n]), _data(table.formula(one))] for n, one in values.items()]
+
+    first, after = pairs(steps.first), pairs(steps.after)
+    new = [table.name(_names[number]) for number in steps.fresh]
+    for one in proofs:
+        one["into"] += [None] * (len(table.atoms) - len(one["into"]))
+    return {"first": first, "after": after, "new": new, "proofs": proofs}
+
+
+def _write_joined(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
+    rates, data = _motion(table, shown)
+    moving = frozenset(shown.rates or {})
+    moves = {atom for rate in rates.values() for atom in _atoms_in(rate)}
+
+    def writer(moment: bool) -> _Writer:
+        whole = [*shown.given, *shown.throughout, *(shown.start if moment else ())]
+        return _Writer(book, table, _one_of(whole), moving, moves)
+
+    links = []
+    for link in shown.links:
+        number = book.number(link.shown)
+        there, other, fits = book.tables[number], link.shown, writer(False)
+        # All these proofs have the same given, up to what was shown on the way.
+        proofs = [*link.given, *link.throughout, *link.rates.values(), *link.bounds.values()]
+        given = max((proof.given for proof in proofs), key=len, default=link.known)
+        claims = (*other.given, *other.throughout, *other.start, *other.always, *other.goal)
+        followed = [_names[n] for n in (*(other.rates or {}), *sorted(other.fixed))]
+        needed = [
+            *(there.formula(claim.of) for claim in claims),
+            *(there.formula(rate) for rate in (other.rates or {}).values()),
+            *(_alone(there.name(name)) for name in followed),
+        ]
+        for name in followed:
+            value = table.formula(link.by.get(name.number, _itself(name)))
+            fits.let_exist(_rate_of(table, value, rates), given)
+        begins = writer(True)
+        links.append(
+            {
+                "statement": number,
+                "into": fits.into(there, needed, link.by, given),
+                "given": [fits.proof(one) for one in link.given],
+                "throughout": [fits.proof(one) for one in link.throughout],
+                "changes": [
+                    [there.name(_names[n]), fits.proof(one)] for n, one in link.rates.items()
+                ],
+                "bounds": fits.bounds(there, link.bounds),
+                "fits": fits.steps,
+                "start": [begins.proof(one) for one in link.start],
+                "begins": begins.steps,
+                "goal": [table.claim(claim) for claim in link.goal],
+                "always": [table.claim(claim) for claim in link.always],
+            }
+        )
+    many = len(shown.always)
+    proofs_of = [writer(n >= many).end(proof) for n, proof in enumerate(shown.proofs)]
+    return {**data, "links": links, "proofs": proofs_of}
+
+
+_WRITE: dict[str, Callable[[Book, _Table, Shown], dict[str, Any]]] = {
+    "numbers": _write_numbers,
+    "lasts": _write_lasts,
+    "happens": _write_happens,
+    "repeats": _write_repeats,
+    "joined": _write_joined,
+}

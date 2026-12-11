@@ -55,8 +55,12 @@ class _Name:
     square: Polynomial | None = None
     sure: bool = False
     """For a root: that its square is a sum of squares, so that it is there in every case."""
+    squares: tuple[Polynomial, ...] = ()
+    """For a root: what was squared to make what it is the root of, as far as that is known."""
     inverse: Polynomial | None = None
     """For one over a polynomial that is above zero. Only a search uses these, and no formula."""
+    squared: Polynomial | None = None
+    """What that polynomial is the square of, if it is only above zero for being one."""
 
 
 _names: list[_Name] = []
@@ -668,7 +672,7 @@ def _in_parts(formula: Unknown) -> Polynomial:
             base, many = key.base, power
             if not key.signed:  # What is not zero has a square that is above zero.
                 base, many = _written_out(_multiply(base, base)), power // 2
-            one_over = _one_over(base)
+            one_over = _one_over(base, None if key.signed else key.base)
             parts: Polynomial = {}
             for left in range(many, 0, -1):
                 total, rest = divided(total, base)
@@ -678,13 +682,14 @@ def _in_parts(formula: Unknown) -> Polynomial:
     return whole
 
 
-def _one_over(base: Polynomial) -> int:
+def _one_over(base: Polynomial, squared: Polynomial | None) -> int:
     """The name for one over something that is above zero."""
     name = _inverses.get(_key(base))
     if name is None:
         unit = tuple(-d for d in _dimension(base))
         name = _named(f"1/({_text(base)})", unit, inverse=base)
         _inverses[_key(base)] = name
+    name.squared = name.squared or squared
     return name.number
 
 
@@ -1768,6 +1773,8 @@ class Link:
     start: tuple[Proof, ...]
     always: tuple[Claim, ...]
     goal: tuple[Claim, ...]
+    known: tuple[Claim, ...] = ()
+    """What was true at every moment when it was reached."""
 
 
 def _about_motion(
