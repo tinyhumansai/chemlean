@@ -10,8 +10,8 @@ to some v above 0. With no limits in the prover, the last two are said with numb
 and any e above 0, there is a time T from which on R >= far and v - e <= R' <= v + e.
 
 **The claim.** Then `fate`, with no limit on steps and bits, stops after finitely many steps. If the
-energy is at most 0, it says "thrown out". If the energy is above 0, it says "flies apart" before
-the first step, which is true as well. There is one exception. `fate` works out the energy and its
+energy is at most 0, it says "thrown out". If the energy is above 0, it can say "flies apart", which
+is true as well: it looks at the energy before each run. There is one exception. `fate` works out the energy and its
 test with at most 3000 digits, and there are escapes that need more
 (`three_thousand_digits_can_be_too_few` in `proof_stopping`). So the claim is for starts for which
 3000 digits are enough, and `the_test_passes_on_tight_bounds` says what is enough.
@@ -319,9 +319,7 @@ def the_room_in_the_test_is_this():
         fast = show(_leaving >= _v / 2) and show(
             kept >= _v**2 / 8, using=[_leaving**2 >= _v**2 / 4]
         )
-        least = show(
-            kept >= _v**2 - 2 * _v * _e - slowed, using=[_leaving**2 >= (_v - _e) ** 2]
-        )
+        least = show(kept >= _v**2 - 2 * _v * _e - slowed, using=[_leaving**2 >= (_v - _e) ** 2])
     binds = _n * _v**2 / 2 - _total
     with given(
         *[binds >= _p / (4 * _most), kept >= _v**2 - 2 * _v * _e - slowed],
@@ -593,9 +591,7 @@ def a_step_has_a_greatest_length():
     with given(_h >= 0, both * _h**2 <= both * most**2):
         squares = squares and show(_h**2 <= most**2)
     with given(_h >= 0, _h**2 <= most**2):
-        return (
-            _rules.no_step_is_too_long() and squares and show(_h <= most, using=[_h + most > 0])
-        )
+        return _rules.no_step_is_too_long() and squares and show(_h <= most, using=[_h + most > 0])
 
 
 @theorem
@@ -629,16 +625,15 @@ def a_step_moves_bodies_by_a_sixteenth():
 
 @theorem
 def a_distance_has_a_floor():
-    """After k steps no distance is below (7/8)^k of the least at the start, or above (9/8)^k of the
-
-    greatest, and no speed above w + k (A + D + 1). This does not ask for a motion without collision.
+    """After k steps each distance is from (7/8)^k to (9/8)^k of what it was at the start, and each
+    speed at most w + k (A + D + 1). This does not ask for a motion without a collision.
 
     What is rounded after a step has to be at most d / 16, which holds for enough bits. A is a
     ceiling on the pulls, from the floor of the distances, and D on a h^2, as that is at most d.
     What is rounded adds at most 1 to a speed. `w` is the greatest speed at the start.
     """
     now, after, low, high = unknown("d"), unknown("d after"), unknown("low"), unknown("high")
-    first, last = unknown("least", above=0), unknown("greatest", above=0)
+    first, quick = unknown("d at the start", above=0), unknown("w", above=0)
     far = repeats(
         [(now, after), (low, 7 * low / 8), (high, 9 * high / 8)],
         start=[(now, first), (low, first), (high, first)],
@@ -650,8 +645,8 @@ def a_distance_has_a_floor():
     length, most, wide = unknown("h"), unknown("A", above=0), unknown("D", above=0)
     fast = repeats(
         [(speed, faster), (count, count + 1)],
-        start=[(speed, last), (count, 0)],
-        keeps=[speed <= last + count * (most + wide + 1)],
+        start=[(speed, quick), (count, 0)],
+        keeps=[speed <= quick + count * (most + wide + 1)],
         new=[faster, pull, length],
         each=[
             *[pull >= 0, pull <= most, length >= 0, pull * length**2 <= wide],
@@ -801,8 +796,9 @@ def every_run_of_an_escape_ends():
 
     `off` never gets smaller in `_grow`, as `even` is at least 1, and `_together` is at least 1 each
     time. Each of `lightness` is at least 1, as no strength in `pulls` is above 1, so `gap` is at
-    least `off`. The check at the end of `_grow` stops the run once 256 `gap` > `near`. And `near`
-    is at most 256/255 L, as the true distance of the pair is at most L.
+    least `off`. The check at the end of `_grow` stops the run once 256 `gap` > `near`. While it
+    does not, the pair is off by at most `near` / 256. Its true distance is at most L, and so `near`
+    is at most 256/255 L.
     """
     off, count, after = unknown("off"), unknown("k"), unknown("off after")
     grows = repeats(
@@ -815,7 +811,7 @@ def every_run_of_an_escape_ends():
     gap, near, light = unknown("gap"), unknown("near"), unknown("l1 + l2")
     with given(off >= count + 1, count >= 0, light >= 1, gap >= off * light, 256 * count >= near):
         stops = show(256 * gap > near, using=[off * light >= off])
-    with given(255 * near <= 256 * _most):
+    with given(near <= _most + near / 256):
         return grows and stops and show(near <= exact("256/255") * _most)
 
 
@@ -829,6 +825,7 @@ def bits_pass_any_number():
         keeps=[bits >= 192 + count, count >= 0],
         new=[after],
         each=[after >= 3 * bits / 2 - exact("1/2")],
+        example=[bits == 192, count == 0, after == 288],
     )
 
 
@@ -903,7 +900,9 @@ def a_pair_gets_stiffer_by_at_most_this():
     least, next_one = unknown("least", above=0), unknown("after", above=0)
     with given(next_one >= least):
         cubes = [next_one**2 >= least**2, next_one**3 >= least * next_one**2]
-        return far and show(next_one**3 >= least**3, using=[*cubes, least * next_one**2 >= least**3])
+        return far and show(
+            next_one**3 >= least**3, using=[*cubes, least * next_one**2 >= least**3]
+        )
 
 
 def _stiffer(x):
@@ -937,8 +936,20 @@ def equal_shares_are_the_worst():
 def less_stiff_is_worse():
     """The growth over x falls as x grows, for x up to 1/5. So of two bodies, take the less stiff."""
     x, y = unknown("x"), unknown("y")
+    rest = x / 2 + x * (x + y) / 6 + x * (x**2 + x * y + y**2) / 23
+    rest += x * (x + y) * (x**2 + y**2) / 117
+    split = show(x * _growth(y) - y * _growth(x) == (x - y) * (1 - y * rest))
     with given(y >= 0, x >= y, 5 * x <= 1):
-        return show(y * _growth(x) <= x * _growth(y))
+        steps = [x + y <= 1, x * (x + y) <= 1, x**2 + y**2 <= 1, x**2 + x * y + y**2 <= 1]
+        parts = [x * (x**2 + x * y + y**2) <= 1, (x + y) * (x**2 + y**2) <= 1]
+        parts += [x * (x + y) * (x**2 + y**2) <= 1]
+        small = show(rest <= 1, using=[*steps, *parts])
+    left = unknown("left")
+    with given(y >= 0, 5 * y <= 1, left <= 1):
+        small = small and show(1 - y * left >= 0, using=[y * left <= y])
+    slack = unknown("slack")
+    with given(x >= y, slack >= 0):
+        return split and small and show((x - y) * slack >= 0)
 
 
 @theorem
