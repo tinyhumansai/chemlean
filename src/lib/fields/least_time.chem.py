@@ -18,6 +18,32 @@ _calculus = use("calculus")
 _optics = use("optics")
 _c = use("constants").speed_of_light
 _m = quantity("1 m")
+_s = quantity("1 s")
+
+
+def _number(x, what):
+    """Refuse what is not an exact number or a quantity, and truth values."""
+    if not isinstance(x, Quantity | Fraction) or isinstance(x, bool):
+        raise ChemError(f"{what} must be a number or a quantity, not {x!r}")
+    return x
+
+
+def _positive(x, what, unit=None):
+    """Refuse a number that is not above zero, or that has a unit other than `unit`."""
+    _number(x, what)
+    dimension = () if unit is None else unit.dimension
+    if tuple(getattr(x, "dimension", (0,) * 7)) != (dimension or (0,) * 7):
+        raise ChemError(f"{what} has the wrong unit: {x!r}")
+    if not x > 0 * (unit if unit is not None else 1):
+        raise ChemError(f"{what} must be above zero, not {x!r}")
+    return x
+
+
+def _list(x, what):
+    """Refuse what is not a non-empty list or tuple."""
+    if not isinstance(x, list | tuple) or not x:
+        raise ChemError(f"{what} must be a non-empty list, not {x!r}")
+    return x
 
 # Refractive index of water at 20 C at the hydrogen C and F lines and the sodium D line. From the
 # table "Refractive indices of water at 20 C" of physics.ru, R.3.30 (1.3311, 1.3330, 1.3371). It
@@ -34,8 +60,16 @@ def light_time(stops, indices):
     `indices` has one entry less than `stops`. Stops may be series from `calculus`, whose
     derivatives are then those of the time.
     """
+    _list(stops, "the stops")
+    _list(indices, "the indices")
     if len(indices) + 1 != len(stops):
         raise ChemError("there is one material for each piece between two stops")
+    for stop in stops:
+        if not isinstance(stop, list | tuple) or len(stop) != 2:
+            raise ChemError(f"a stop is a place (x, y), not {stop!r}")
+    for n in indices:
+        if not isinstance(n, Series):
+            _positive(n, "an index")
     total = 0
     for (xa, ya), (xb, yb), n in zip(stops, stops[1:], indices, strict=False):
         total = total + n * _calculus.root((xb - xa) ** 2 + (yb - ya) ** 2)

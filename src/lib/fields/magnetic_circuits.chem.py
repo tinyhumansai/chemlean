@@ -308,11 +308,17 @@ def gapped_ring_flux(mmf, depth, cell, side, leg, gap, mu_r):
 # Theorems
 
 _LIB = "LibreTexts, Permeability of Some Common Materials (phys.libretexts.org, Messina)"
-_EM = "Wikipedia, Electromagnet (maximum field of high-permeability core steels)"
+_NASA = "NASA TM X-2542 (Behrendt and Hegland, 1972): iron sphere, 217.5(4) emu/g at 298.9 K"
+_GOOD = "Goodfellow, iron data sheet: density 7.87 g/cm^3 at 20 C; saturation 2.16 T at 20 C"
 _EPCOS = "EPCOS SIFERRIT materials data book (08/01), material properties of N 27"
-_F18 = "Ferroxcube data sheet E18/4/10/R, planar E cores (2008 Sep 01), core halves with PLT/S"
-_F36 = "Philips Components data sheet TN36/23/15 ring cores (1997 Nov 21)"
-_iron_saturation = measured("1.8(1) T", _EM)
+_P22 = "Ferroxcube data sheet P22/13/I, core sets for general purpose transformers (2008 Sep 01)"
+_P18 = "Ferroxcube data sheet P18/11, core sets for filter applications (2008 Sep 01)"
+# Saturation polarisation of pure iron at 298.9 K: 4 pi times the moment per gram of the NASA
+# sphere, 217.5 emu/g, times the density, 7.87 g/cm^3: 4 pi * 1711.7 G = 2.151 T. The density
+# is given to three digits, so one unit in the last digit of the result is taken as its bound.
+# Goodfellow's 2.16 T at 20 C is the same within it. (It is the iron of a laboratory sphere, not
+# a core steel, whose saturation is lower.)
+_iron_saturation = measured("2.15(1) T", _NASA + "; " + _GOOD)
 _BIG = quantity("1 T")
 
 
@@ -377,11 +383,12 @@ def hopkinson_is_refused_near_saturation_and_ferrite_n27_shows_why():
 
     The data book gives 2000 +-25% and 500 mT near saturation (at 25 C, 10 kHz). With a constant
     permeability the law gives 3 T at that field, about six times what the ferrite holds (the test
-    asks for four). So the law is refused at 500 mT, and at iron's 1.8 T, but holds at a tenth of
-    them.
+    asks for four, which the data book's 25% bound on the permeability allows). So the law is
+    refused at 500 mT, and at 1.8 T for iron (saturation 2.15 T, measured), but holds at a tenth
+    of the first and at 1 T for the second.
     """
-    mu_i = measured("2000(167)", _EPCOS)
-    held = measured("500(5) mT", _EPCOS)
+    mu_i = measured("2000(500)", _EPCOS)  # the data book gives +-25%
+    held = measured("500(1) mT", _EPCOS)  # no bound given: one unit in the last digit
     field = quantity("1200 A/m")
     wanted = mu_i * _mu0 * field
     area, length = quantity("1 cm^2"), quantity("10 cm")
@@ -401,64 +408,79 @@ def hopkinson_is_refused_near_saturation_and_ferrite_n27_shows_why():
     )
 
 
-@theorem
-def a_ring_of_ferrite_has_the_inductance_that_its_size_and_permeability_give():
-    """The ring TN36/23/15 of grade 3F3, 36.9 mm across, 21.9 mm inside and 15.7 mm high.
+# Gapped pot cores: (name, area, length, relative permeability of the ungapped set, window height,
+# then the inductance factor and the total gap of each core set). The sheets give no bound on
+# the sizes and the gaps, so one unit in the last digit is taken; the factors carry the sheets' own
+# percentages (3%, 5%). The permeability is the sheet's mu_e of the ungapped set, which is derived
+# from its inductance factor, and is a whole number as the law asks.
+_CORES = [
+    (
+        _P22 + ", grade 3F3",
+        "73.4(1) mm^2",
+        "33.3(1) mm",
+        1470,
+        "9.2(1) mm",
+        [("1000(50) nH", "85(1) um"), ("630(19) nH", "145(1) um"), ("400(12) nH", "250(1) um")]
+        + [("315(10) nH", "320(1) um"), ("250(8) nH", "420(1) um")],
+    ),
+    (
+        _P18 + ", grade 3H3",
+        "43.3(1) mm^2",
+        "25.8(1) mm",
+        1470,
+        "7.2(1) mm",
+        [("630(32) nH", "80(1) um"), ("400(12) nH", "140(1) um"), ("315(10) nH", "180(1) um")]
+        + [("250(8) nH", "240(1) um"), ("160(5) nH", "400(1) um")],
+    ),
+]
 
-    The sheet gives a relative permeability of about 1800 and an inductance of 2420 nH per turn
-    squared, with 25% either way. Hopkinson's law for a ring, with the flux integrated over its
-    section (mu h ln(ro / ri) / 2 pi), gives 2.95 uH, 22% above, so inside the 25% the sheet
-    gives and not closer: the corners of the ring are rounded and its coat is not iron. The
-    permeability of the grade is nominal and was surely found with the same rings, so this is
-    not independent of them. A factor of two in the law is refused.
+
+def _fringing(gap, area, window):
+    """McLyman's factor for the extra flux round a gap: 1 + gap / sqrt(area) * ln(2 window / gap).
+
+    From R. Kasikowski, Arch. Elect. Eng. 72 (2023) 677, equation 6, who credits McLyman; it is
+    a fit for single-gap cores, and `window` is the height of the winding window.
     """
-    outer, inner, height = quantity("36.9 mm"), quantity("21.9 mm"), quantity("15.7 mm")
-    mu_r = 1800  # nominal for the grade, as are the sizes
-    per_turn_squared = measured("2420(200) nH", _F36)
-    ring = mu_r * _mu0 * height * log(outer / inner) / (2 * pi)
-    near = quantity("0.8 uH")
+    return 1 + gap / sqrt(area) * log(2 * window / gap)
+
+
+@theorem
+def real_ferrite_cores_hold_more_flux_than_the_gapped_ring_law_says_and_fringing_explains_most():
+    """Pot cores P22/13/I and P18/11 with gaps of 80 to 420 um: a tenth to a quarter more flux.
+
+    Each core set has an inductance factor A_L (henries per turn squared, which is flux per
+    ampere-turn) and a total air gap on its data sheet. The three sets with gaps inside the range
+    of the law (85, 145 and 80 um) have 17%, 15% and 13% more flux than Hopkinson's law gives from
+    the sheet's length, area and permeability, so the law holds them to 20%, and not to half or
+    twice. The seven with wider gaps are outside the range, with up to 23% more. Multiplying by
+    McLyman's factor takes all ten to within 11% of the sheets, and nine to within 6%. The
+    sheets give their gaps only as nominal values, which at 85 um is 11% of the gap.
+    """
+    one = quantity("1 A")
+    inside, resid = [], []
+    for name, area_text, length_text, mu_r, window_text, sets in _CORES:
+        area, length = measured(area_text, name), measured(length_text, name)
+        window = measured(window_text, name)
+        for factor_text, gap_text in sets:
+            henries, gap = measured(factor_text, name), measured(gap_text, name)
+            flux = henries * one
+            ideal = 1 / gapped_ring_reluctance(length, mu_r, gap, area)
+            raised = _fringing(gap, area, window) * ideal
+            if not (henries > ideal and abs(henries - raised) < abs(henries - ideal)):
+                return False
+            resid.append(abs(henries / raised - 1))
+            if gapped_ring.applies(one, flux, length, mu_r, gap, area):
+                inside.append(
+                    gapped_ring(one, flux, length, mu_r, gap, area)
+                    and not gapped_ring(one, 2 * flux, length, mu_r, gap, area)
+                    and not gapped_ring(one, flux / 2, length, mu_r, gap, area)
+                )
     return (
-        agrees(ring, per_turn_squared, within=near)
-        and not agrees(2 * ring, per_turn_squared, within=near)
-        and not agrees(ring / 2, per_turn_squared, within=near)
+        len(inside) == 3
+        and all(inside)
+        and all(r < exact("0.11") for r in resid)
+        and sum(1 for r in resid if r < exact("0.06")) >= 9
     )
-
-
-_GAPS = [("100(1) nH", "870 um"), ("160(2) nH", "470 um"), ("250(4) nH", "240 um")]
-_GAPS += [("315(8) nH", "170 um")]
-
-
-def _core_inductance(gap, area, length, mu_r):
-    """What Hopkinson's law gives for turns squared over reluctance, per turn squared."""
-    return 1 / gapped_ring_reluctance(length, mu_r, gap, area)
-
-
-@theorem
-def real_cores_hold_more_flux_than_the_gapped_ring_law_says_and_its_range_refuses_them():
-    """The E18/4/10/R cores of 3C90, with a slotted plate, have a quoted gap and an inductance.
-
-    Effective length 20.3 mm, area 39.5 mm^2, and an effective permeability of 1500 for the
-    ungapped pair. With the quoted gaps of 870, 470, 240, and 170 um the law gives 56, 103, 196, and
-    272 nH, against 100, 160, 250, and 315 nH: low by 44%, 36%, 22%, and 14%, and so are the
-    inductances even if each gap were 5% smaller. Fringing and leakage add paths for flux, and
-    the sheet says nothing of the gap's tolerance. All four are out of the range (a fiftieth of
-    the root of the area is 126 um), so the law is not tested against them, and nothing that
-    this program has says it holds within that range for a real core.
-    """
-    area, length = quantity("39.5 mm^2"), quantity("20.3 mm")
-    shares = []
-    for text, gap_text in _GAPS:
-        measured_henries = measured(text, _F18)
-        gap = quantity(gap_text)
-        ideal = _core_inductance(gap, area, length, 1500)
-        smaller = _core_inductance(gap * exact("0.95"), area, length, 1500)
-        shares.append(ideal / measured_henries)
-        refused = not gapped_ring.applies(
-            quantity("1 A"), measured_henries * quantity("1 A"), length, 1500, gap, area
-        )
-        if not (refused and smaller < measured_henries and ideal < measured_henries):
-            return False
-    return shares[0] < exact("0.6") and shares[0] < shares[-1] and shares[-1] > exact("0.75")
 
 
 @theorem
