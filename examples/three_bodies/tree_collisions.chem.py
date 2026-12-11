@@ -383,3 +383,60 @@ def a_mirror_with_spin_never_has_a_collision_whatever_the_energy():
     return a_small_enough_floor_is_given_by_a_formula() and (
         the_third_on_the_axis_is_never_nearer_than_half_the_gap()
     )
+
+
+@theorem
+def from_rest_at_the_corners_of_an_equilateral_triangle_all_three_meet():
+    """Question 5a, yes. Three bodies of any masses, at rest, at the corners of an equilateral triangle.
+
+    Take x(i)(t) = c + L(t) (x(i)(0) - c), with c the centre of mass, L(0) = 1, and L'(0) = 0.
+    `an_equilateral_triangle_is_pulled_straight_at_its_centre` is the pull at L = 1. A pull is
+    G m / d^2 over a distance d, so at the scale L it is 1 / L^2 times as much: that, and that this
+    is Newton's law whenever L'' = -kappa / L^2 with kappa = G M / D^3, is by hand. By
+    `a_start_has_one_motion` (`for_ever_after`) this is the motion. Then, with D as s above:
+
+    1. `a_scale_below_one_is_pulled_in...`: L'' <= -kappa for L <= 1. By
+       `a_gap_that_bends_in_reaches_zero` with s0 = 1, s0' = 0, k = kappa: L <= 1 - kappa t^2 / 2,
+       and L <= 1 holds as long as that does, as t^2 is not below 0.
+    2. `that_bound_goes_below_zero`: it is below 0 at any t above 1 with kappa t / 2 > 1.
+
+    So L reaches 0 before then, and all three meet at c. No spin: L = 0 here, as Sundman says it
+    has to be. The exact time is (pi / 2) sqrt(D^3 / (2 G M)), not shown.
+    """
+    return (
+        an_equilateral_triangle_is_pulled_straight_at_its_centre()
+        and a_scale_below_one_is_pulled_in_at_least_as_hard_as_at_one()
+        and a_gap_that_bends_in_reaches_zero()
+        and that_bound_goes_below_zero()
+    )
+
+
+# --- A pair far from the third. ---
+
+
+@theorem
+def the_spin_of_a_pair_is_at_most_its_distance_times_its_speed():
+    """With q = (a, b) and q' = (p, w): |a w - b p| <= r V if p^2 + w^2 <= V^2, as r = |q|.
+
+    So a spin l that is not 0 keeps r above |l| / V: the two cannot meet while it lasts.
+    """
+    a, b, p, w = (unknown(n) for n in "abpw")
+    reach, top = unknown("r", above=0), unknown("V", above=0)
+    with given(reach**2 == a**2 + b**2, p**2 + w**2 <= top**2):
+        spin = a * w - b * p
+        return (
+            show((a * w - b * p) ** 2 + (a * p + b * w) ** 2 == (a**2 + b**2) * (p**2 + w**2))
+            and show(spin**2 <= (reach * top) ** 2, using=[(a * p + b * w) ** 2 >= 0])
+            and show(abs(spin) <= reach * top, using=[abs(spin) ** 2 == spin**2])
+        )
+
+
+@theorem
+def the_pull_of_the_pair_does_not_turn_its_spin():
+    """For q'' = -k q / r^3 + f, the spin l = a w - b p changes by l' = a f_y - b f_x only."""
+    a, b, p, w = (unknown(n) for n in "abpw")
+    k, fx, fy = unknown("k", above=0), unknown("fx"), unknown("fy")
+    r = sqrt(a**2 + b**2)
+    rates = [(a, p), (b, w), (p, -k * a / r**3 + fx), (w, -k * b / r**3 + fy)]
+    with given(r > 0):
+        return show(change(a * w - b * p, rates) == a * fy - b * fx)

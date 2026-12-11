@@ -603,3 +603,228 @@ def _visitor(out, across):
     return _row((1, (-1, 0), (0, "-1/2")), (1, (1, 0), (0, "1/2")), (1, (100, 0), (out, across)))
 
 
+
+
+@theorem
+def the_margins_shrink_as_the_square_of_the_distance():
+    """Both margins are over R^2, so at twice the distance they are a quarter, exactly."""
+    pull, reach, far = quantity("3 m^3 s^-2"), quantity("5 m"), quantity("100 m")
+    spin = quantity("7 m^4 s^-2")
+    leave, turn = energy_margin_to_leave, energy_margin_to_turn
+    return (
+        leave(pull, reach, 2 * far) == leave(pull, reach, far) / 4
+        and turn(pull, reach, 2 * far, spin) == turn(pull, reach, far, spin) / 4
+        and leave(pull, reach, far) == quantity("3/500 m^2 s^-2")
+    )
+
+
+@theorem
+def the_tests_sort_these_exact_starts():
+    """Two bodies circle 2 m apart, 1 kg each, with G = 1. A third of 1 kg is 100 m out, A = 5 m.
+
+    G M = 3, so the leaver's e is v^2 / 2 - 3 / 100 for an outward speed v and no spin. The leave
+    margin is 3 / 500, so v = 1/2 (e = 0.095) leaves, with a speed it keeps for ever. v = 1/10
+    (e = -0.025) is below the band: the leaver does not pass D = 37500000 / 237491 m, about 158 m,
+    in the next 10 s, on its way out. v = 1/4 (e = 0.00125) is in the band, which is 0.006 wide on
+    each side: nothing is decided. One that moves in, or is within 2 A, is out of range.
+    """
+    sort = lambda bodies: band(bodies, _g, 2, _five, _ten_s)  # noqa: E731
+    leaves, leaving = sort(_visitor(exact("1/2"), 0))
+    below, most = sort(_visitor(exact("1/10"), 0))
+    middle, nothing = sort(_visitor(exact("1/4"), 0))
+    inward, _ = sort(_visitor(exact("-1/2"), 0))
+    near = _row((1, (-1, 0), (0, "-1/2")), (1, (1, 0), (0, "1/2")), (1, (8, 0), ("1/2", 0)))
+    close, _ = sort(near)
+    return (
+        leaves == "leaves"
+        and leaving.least > 0 * leaving.least
+        and below == "stays below D"
+        and agrees(most, exact(37500000) / 237491 * quantity("1 m"))
+        and middle == "in between"
+        and nothing is None
+        and inward == "out of range"
+        and close == "out of range"
+    )
+
+
+@theorem
+def the_radial_energy_alone_is_not_enough():
+    """With R' = 1/10 and a sideways speed of 1, e is -0.025: below the band without the spin term.
+
+    But the leaver goes 1.005 m/s, over its escape speed 0.24 m/s, so it leaves. So "e below
+    the band turns it back" is false when e is made of R' alone, and `stays_below` bounds the spin:
+    here h^2 = 10^4 makes the band 0.5 wide, and the test refuses. (The leaves test is no help: e is
+    below 0.)
+    """
+    start = _visitor(exact("1/10"), 1)
+    now = _leaver_numbers(start, _g, 2)
+    without_spin = energy_margin_to_turn(now.pull, _five, now.far, 0 * now.spin_squared)
+    full = (exact("1/100") + 1) / 2 * quantity("1 m^2 s^-2") - now.pull / now.far
+    return (
+        now.e.most < -without_spin.most
+        and full.least > 0 * full.least
+        and stays_below(start, _g, 2, _five, _ten_s) is None
+        and leaves_by_energy(start, _g, 2, _five) is None
+    )
+
+
+@theorem
+def at_a_top_e_is_minus_GM_over_R():
+    """At a standstill, R' = 0, so e = R'^2 / 2 - G M / R = -G M / R, which is below 0."""
+    far, pull, speed = unknown("R", above=0), unknown("GM", above=0), unknown("v")
+    with given(speed == 0):
+        return show(speed**2 / 2 - pull / far == -pull / far) and show(-pull / far < 0)
+
+
+# --- What is open. ---
+
+
+@theorem
+def the_tide_on_the_leaver_is_small():
+    """For r < R: D'' = -G M D / R^3 + T with |T| <= G M r / (R - r)^3, and R'' = h^2 / R^3 + D.D'' / R.
+
+    D is the arrow from the centre of the pair to the third, h = |D x D'|, r the distance within the
+    pair, M the mass of all three. So R'' + G M / R^2 <= h^2 / R^3 + G M r / (R - r)^3, and
+    h' <= R |T|. Not shown here.
+    """
+    return sorry(
+        "show, for any masses and places with 0 < r < R: D'' = -G M D / R^3 + T with "
+        "|T| <= G M r / (R - r)^3, and R'' = h^2 / R^3 + D.D'' / R. The second is the identity "
+        "R R' = D.D' differentiated twice. The first: D'' = -G (M / (m1 + m2)) sum m_i f(u_i), "
+        "u_i the arrow from body i to the third, f(x) = x / |x|^3; the internal pull of the pair "
+        "drops out. f has a derivative of norm 2 / |x|^3, and u_i differs from D by the offset of "
+        "body i from the centre, with sum of m_i |offset_i| = 2 m1 m2 r / (m1 + m2) <= (m1 + m2) r / 2. "
+        "The mean value theorem on the segment from D to u_i, which is at least R - r from 0, "
+        "gives the bound"
+    )
+
+
+@theorem
+def the_spin_stays_bounded_on_a_whole_swing():
+    """`the_spin_of_the_leaver_grows_slowly` gives H for a horizon. Without one it is open.
+
+    On a leg with R' >= w > 0 the time spent at distance R is at most dR / w, so the sum of
+    8 G M A / R^2 dt is at most 8 G M A / (w R0): bounded. On a leg where R' goes to 0, which is the
+    borderline, the time is not bounded by that.
+    """
+    return sorry(
+        "show that h stays below a number H that depends on the start, along a whole outward leg "
+        "with R' > 0, not only for a horizon. Known: for R' >= w > 0 it follows from h' <= 8 G M A / R^2. "
+        "Open for a leg on which R' goes to 0, such as e at the end = 0"
+    )
+
+
+@theorem
+def which_starts_have_e_at_the_end_exactly_zero():
+    """These are the starts that a run never decides. Whether any exist, and how to tell, is open.
+
+    A start with a limit of 0 and R growing without end leaves with no speed to spare. That is all
+    that question 8 leaves of the leavers, as `a_run_decides_every_start_but_the_borderline` decides
+    the rest at a finite R.
+    """
+    return sorry(
+        "open: for an exact start of three bodies, decide whether the limit of e along the motion "
+        "is exactly 0, as a calculation on the start. No method is known. For two bodies the "
+        "parabola, with E = 0, is such a start, and it is decided by the energy alone"
+    )
+
+
+@theorem
+def a_start_with_infinitely_many_tops_that_go_to_infinity():
+    """Each such top is shown to be below the band, and e there goes to 0 from below. Do any exist?
+
+    Both are lemmas above. That a swing goes out farther than the one before, for ever, is what is
+    open. It is not ruled out by the energy: E < 0 only says that the three do not all leave.
+    """
+    return sorry(
+        "open: whether some exact start has tops R_1 < R_2 < ... of R, the distance of the leaver "
+        "from the centre of the other two, with R_k going to infinity, E < 0, and no collision. "
+        "If it exists, the tops come back below c / G M between them, as shown above"
+    )
+
+
+# --- The branches, put together by hand. ---
+
+
+@theorem
+def above_the_band_it_leaves():
+    """8a. e above 4 G M A / R^2, with r < A <= R / 2 and R' > 0: question 6 is yes.
+
+    The pull of `far_out_the_pull_is_gravity_with_a_small_error` has c = 8 G M A. Its fact is
+    R'' >= -G M / (R - A)^2 from `for_ever_after.the_pull_on_the_leaver_is_bounded`. Then
+    `going_out_e_cannot_fall_far` keeps R' above w = sqrt(2 q), q = e0 - c / (2 R0^2), and
+    `above_the_band_the_old_test_passes` says that `least_speed` would then also see it, with
+    the same A. For r < A to last, `thrown_out_lasts` in `for_ever_after` is used, as
+    `leaves_by_energy` tests. It is the answer yes of question 6, and it needs only a start.
+    """
+    return (
+        far_out_the_pull_is_gravity_with_a_small_error()
+        and going_out_e_cannot_fall_far()
+        and above_the_band_the_old_test_passes()
+    )
+
+
+@theorem
+def below_the_band_it_does_not_pass_D():
+    """8b. e below -(H^2 + 8 G M A) / (2 R^2), r < A <= R / 2, R' > 0: it does not pass D.
+
+    `going_out_e_cannot_rise_far` with c = H^2 + 8 G M A, which `far_out_the_tide_adds_a_small_error`
+    gets from the tide. H^2 is for the `horizon` of `the_spin_of_the_leaver_grows_slowly`. The pair
+    stays within A by `below_the_band_the_pair_stays_within_reach`. R < G M / (-q) is what
+    the first says for q = e0 + c / (2 R0^2) < 0 while R' > 0: the swing stays below D and the
+    horizon is as long as asked. `stays_below` tests this. It does not say that R' reaches 0.
+    """
+    return (
+        the_tide_on_the_leaver_is_small()
+        and far_out_the_tide_adds_a_small_error()
+        and going_out_e_cannot_rise_far()
+        and below_the_band_the_pair_stays_within_reach()
+        and the_spin_of_the_leaver_grows_slowly()
+        and the_spin_stays_bounded_on_a_whole_swing()
+    )
+
+
+@theorem
+def the_band_gives_nested_tests():
+    """8c. The band is an interval that shrinks, and the tests agree from one R to the next."""
+    return (
+        the_band_is_an_interval_that_shrinks()
+        and a_later_test_agrees_with_an_earlier_one()
+        and a_run_decides_every_start_but_the_borderline()
+        and which_starts_have_e_at_the_end_exactly_zero()
+    )
+
+
+@theorem
+def a_swing_that_goes_farther_and_farther_comes_to_zero_from_below():
+    """8e. Tops far out are below the band, e half way is near -G M / R_top, and goes to 0.
+
+    A standstill beyond c / G M is a top, so a swing out farther comes in below that first. With tops
+    R_top going to infinity, e at each is -G M / R_top < 0, and at half of R_top it is within
+    3 c / (2 R_top^2) of that. So e comes to 0 from below along the tops. That there are
+    such tops is open.
+    """
+    return (
+        at_a_top_e_is_minus_GM_over_R()
+        and beyond_c_over_GM_every_standstill_is_a_top()
+        and a_top_far_out_is_below_the_band()
+        and a_start_in_the_band_goes_out_at_least_this_far_or_for_ever()
+        and half_way_up_a_swing_e_is_near_minus_GM_over_the_top()
+        and coming_in_e_cannot_fall_far()
+        and coming_in_e_cannot_rise_far()
+        and a_start_with_infinitely_many_tops_that_go_to_infinity()
+    )
+
+
+@theorem
+def question_8_is_split_into_these():
+    """Leaves, does not pass D, nested, and swings: with what is open in each, by `--sorries`."""
+    return (
+        above_the_band_it_leaves()
+        and below_the_band_it_does_not_pass_D()
+        and the_band_gives_nested_tests()
+        and a_swing_that_goes_farther_and_farther_comes_to_zero_from_below()
+        and the_margins_shrink_as_the_square_of_the_distance()
+        and the_tests_sort_these_exact_starts()
+        and the_radial_energy_alone_is_not_enough()
+    )
