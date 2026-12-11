@@ -229,8 +229,27 @@ def _against_fluid(flow, curving, velocity, radius):
     return tuple(f + radius**2 * c / 6 - v for f, c, v in zip(flow, curving, velocity, strict=True))
 
 
+def _need_ball(density, viscosity, radius):
+    _need("kg/m^3", "density", density, positive=True)
+    _need("Pa s", "viscosity", viscosity, positive=True)
+    _need("m", "radius of the ball", radius, positive=True)
+
+
+def _need_push(force, density, viscosity, radius, velocity, flow, curving):
+    _need_ball(density, viscosity, radius)
+    for unit, name, v in (
+        ("N", "force", force),
+        ("m/s", "speed of the ball", velocity),
+        ("m/s", "speed of the flow", flow),
+        ("m^-1 s^-1", "curving of the flow", curving),
+    ):
+        _need_three(unit, name, v)
+
+
 def _creeping(force, density, viscosity, radius, velocity, flow, curving):
     """The ball creeps: the Reynolds number of its speed against the fluid is below 0.1."""
+    if not _holds(_need_push, force, density, viscosity, radius, velocity, flow, curving):
+        return False
     seen = _size(_against_fluid(flow, curving, velocity, radius))
     return _fluids.reynolds(density, seen, 2 * radius, viscosity) < exact("0.1")
 
@@ -241,11 +260,14 @@ def faxen_force(force, density, viscosity, radius, velocity, flow, curving):
 
     It is 6 pi mu a times (the flow at the centre + a^2/6 times its curving there - the ball's
     speed). `flow` and `curving` are the speed and its Laplacian at the centre, as if the ball
-    were not there. Exact if the flow around is itself a creeping one, as its curving then does
-    not change from place to place and the average over the surface has no more terms. Otherwise
+    were not there. Exact if the flow around is itself a creeping one, as its Laplacian is then
+    harmonic and the average over the surface has no more terms. Otherwise
     off by terms of order a^4. The walls are far away, and the ball creeps: the Reynolds number
-    of its speed against the fluid is below 0.1.
+    of its speed against the fluid is below 0.1. The range cannot test that the flow around the
+    ball creeps too (the Reynolds number of its own shear, density x shear x a^2 / mu, is small),
+    as the law is not given the shear: a fast flow past a ball that goes with it is not covered.
     """
+    _need_push(force, density, viscosity, radius, velocity, flow, curving)
     seen = _against_fluid(flow, curving, velocity, radius)
     return _all_agree(force, tuple(6 * pi * viscosity * radius * s for s in seen))
 
@@ -254,8 +276,20 @@ def _half(turning, spin):
     return tuple(c / 2 - s for c, s in zip(turning, spin, strict=True))
 
 
+def _need_turn(torque, density, viscosity, radius, spin, turning):
+    _need_ball(density, viscosity, radius)
+    for unit, name, v in (
+        ("N m", "torque", torque),
+        ("s^-1", "spin of the ball", spin),
+        ("s^-1", "curl of the flow", turning),
+    ):
+        _need_three(unit, name, v)
+
+
 def _turning_slowly(torque, density, viscosity, radius, spin, turning):
     """The ball turns slowly against the fluid: the Reynolds number of its rim is below 0.1."""
+    if not _holds(_need_turn, torque, density, viscosity, radius, spin, turning):
+        return False
     seen = _size(_half(turning, spin)) * radius
     return _fluids.reynolds(density, seen, radius, viscosity) < exact("0.1")
 
@@ -267,12 +301,22 @@ def faxen_torque(torque, density, viscosity, radius, spin, turning):
     `turning` is the curl of the flow at the centre of the ball. A ball that nothing turns
     spins at half of it. The Reynolds number of the ball's rim against the fluid is below 0.1.
     """
+    _need_turn(torque, density, viscosity, radius, spin, turning)
     seen = _half(turning, spin)
     return _all_agree(torque, tuple(8 * pi * viscosity * radius**3 * x for x in seen))
 
 
+def _need_pipe(centre_speed, ball_radius, pipe_radius, offset):
+    _need("m/s", "speed on the axis", centre_speed)
+    _need("m", "radius of the ball", ball_radius, positive=True)
+    _need("m", "radius of the pipe", pipe_radius, positive=True)
+    _need("m", "offset from the axis", offset)
+
+
 def _small_in_the_pipe(centre_speed, ball_radius, pipe_radius, offset):
     """The ball is at most a fifth as wide as the pipe, and lies wholly inside it."""
+    if not _holds(_need_pipe, centre_speed, ball_radius, pipe_radius, offset):
+        return False
     zero = 0 * offset
     return zero < ball_radius * 5 <= pipe_radius and zero <= offset < pipe_radius - ball_radius
 

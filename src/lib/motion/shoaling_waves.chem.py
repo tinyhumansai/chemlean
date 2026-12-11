@@ -32,7 +32,9 @@ def _is_size(x, unit):
 
 def _are_sizes(sizes):
     """Whether the seven sizes of a wave and its bed are quantities with the right dimensions."""
-    return len(sizes) == len(_UNITS) and all(_is_size(x, u) for x, u in zip(sizes, _UNITS, strict=True))
+    return len(sizes) == len(_UNITS) and all(
+        _is_size(x, u) for x, u in zip(sizes, _UNITS, strict=True)
+    )
 
 
 def _refuse_senseless(names, sizes, units):
