@@ -335,7 +335,8 @@ def _follow(
             break
         long = min(_short(long), motion.within - time)
         step = _step(guess, tubes, long)
-        if step is None:
+        # Towards a moment at which something has no value, the steps get shorter without an end.
+        if step is None or step.time * 65536 < motion.within:
             raise _lost(time)
         step = replace(step, turned=back)
         scale = scale or [max(1, tube.size()) for tube in step.start]
@@ -361,6 +362,8 @@ def _follow(
         if turned is None:
             raise _lost(time)
         tubes, back = turned
+    if time < motion.within:
+        raise _lost(time)
     raise ChemError(
         f"the goal was not met by all of the motions at one moment within the time.{missed} "
         "Look at `arrival(...)` for what can be shown, begin in a smaller box, or raise `within`"

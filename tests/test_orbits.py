@@ -78,7 +78,7 @@ def test_finds_when_a_spring_is_back_at_its_middle() -> None:
 
 
 def test_follows_an_orbit_to_its_far_end() -> None:
-    """From x = 1 with the speed w, an orbit gets to x = -w^2 / (2 - w^2), by its energy and spin."""
+    """From x = 1 with speed w, an orbit gets to x = -w^2 / (2 - w^2), by its energy and spin."""
     y, u, w = unknown("y"), unknown("u"), unknown("w")
     _now.given.append(x**2 + y**2 > 0)
     try:
@@ -94,7 +94,7 @@ def test_follows_an_orbit_to_its_far_end() -> None:
     assert low < -Fraction(121, 79) < high
     assert high - low < Fraction(1, 10**10)
     low, high = between(found[2:])
-    assert low < Fraction(79, 110) < high
+    assert low < -Fraction(79, 110) < high
     # Each start has an end of its own, and little more than those is in the bounds.
     low, high = between(all_of_them[:2])
     ends = [-(w**2) / (2 - w**2) for w in (Fraction("1.11"), Fraction("1.1"))]
@@ -142,14 +142,14 @@ def test_others_can_build_on_it() -> None:
             return reaches(RATES, start=[x == 1, v == 0, t == 0], goal=[t == 1, x > 0.5], within=2)
 
         @theorem
-        def time_goes_on():
-            return lasts(RATES, always=[t > 0])
+        def it_stays_on_the_circle():
+            return lasts(RATES, always=[], never_falls=[x**2 + v**2 >= 1])
 
         @theorem
         def so_it_does():
             return joined(
-                RATES, [gets_there, time_goes_on], start=[x == 1, v == 0, t == 0],
-                always=[t > 0], once=[x > 0.5],
+                RATES, [gets_there, it_stays_on_the_circle], start=[x == 1, v == 0, t == 0],
+                always=[x**2 + v**2 >= 1], once=[x > 0.5],
             )
         """).replace("0.5", 'exact("0.5")'),
         "joined.chem.py",
@@ -171,7 +171,7 @@ def test_others_can_build_on_it() -> None:
         ("reaches([(x, x**2), (t, 1)], [x == 1, t == 0], t == 2, within=3)", "lost track"),
         # x may stay at 0 for ever, or leave at any time.
         ("reaches([(x, sqrt(x**2))], [x == 0], x > 1, within=3)", "may have no value at the start"),
-        ("reaches(SPRING, [x == 1], x < 0, within=3)", "no state was found"),
+        ("reaches(SPRING, [x == 1], x < 0, within=3)", "which numbers v starts"),
         ("reaches(SPRING, [x == 1, x == 2, v == 0], x < 0, within=3)", "no state was found"),
         ("reaches(SPRING, [x == 1, v == 0], [x == 0, v == -1], within=3)", "only one claim"),
         ("reaches(SPRING, [x == 1, v == 0], x != 1, within=3)", "a goal takes claims with"),
@@ -196,7 +196,7 @@ def test_does_not_follow_through_a_collision() -> None:
 
 def test_an_unknown_that_is_only_in_the_rates_needs_numbers_too() -> None:
     claim = "reaches([(x, u)], [x == 0], x > 1, within=3)"
-    assert "no state was found" in problem(claim)
+    assert "which numbers u starts" in problem(claim)
     assert ran(claim, "u >= 1, u <= 2").ok
 
 
@@ -216,8 +216,9 @@ def test_a_product_of_tubes_holds_each_product() -> None:
 
     def some() -> Tube:
         every = product(range(3), range(3), range(2))
-        terms = {p: chance.randint(-2000, 2000) for p in every if chance.random() < 0.4}
-        return Tube({(0, 0, 0): 5, **terms}, chance.randint(0, 50), one)
+        terms: dict[tuple[int, ...], int] = {(0, 0, 0): 5}
+        terms |= {p: chance.randint(-2000, 2000) for p in every if chance.random() < 0.4}
+        return Tube(terms, chance.randint(0, 50), one)
 
     def at(tube: Tube, where: tuple[Fraction, ...]) -> Fraction:
         total = Fraction(0)
@@ -266,7 +267,7 @@ def test_each_part_of_the_steps_is_needed(followed: dict[str, Any]) -> None:
 
     last = len(followed["statements"][0]["steps"]) - 1
     assert "begin where one ended" in changed(lambda s: s["steps"][2].pop("turned"))
-    assert "does not hold the one before" in changed(lambda s: s["steps"].pop(1))
+    assert "an error is more than 1" in changed(lambda s: s["steps"].pop(1))
     assert "there are no steps" in changed(lambda s: s["steps"].clear())
     assert "needs a time" in changed(lambda s: s.pop("when"))
     assert "may not be crossed" in changed(lambda s: s["steps"].pop(last))
@@ -322,4 +323,4 @@ def test_what_a_root_is_of_may_not_get_to_zero() -> None:
     statement["atoms"].append({"inverse": [["1", [[1, 1]]]]})
     statement["steps"][0]["tubes"].append([[[[0], 2**20]], 0])
     statement["steps"][0]["grow"].append(9)
-    assert "no value" in why(data)
+    assert "a root may be of a number below zero" in why(data)
