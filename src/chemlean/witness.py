@@ -31,6 +31,7 @@ from chemlean.prover import (
     Claim,
     FromClaim,
     FromName,
+    InProportion,
     NotZero,
     PolynomialProof,
     Proof,
@@ -605,9 +606,17 @@ def _one_of(claims: Sequence[Claim]) -> Callable[[Claim], bool]:
     return lambda claim: any(claim is one for one in claims)
 
 
+def _proofs(shown: Shown) -> list[Proof]:
+    """The proofs of a statement whose rule has only proofs at one moment."""
+    found = [one for one in shown.proofs if isinstance(one, Proof)]
+    if len(found) != len(shown.proofs):
+        raise NotWritten(f"a proof is of a kind that `{shown.rule}` does not have")
+    return found
+
+
 def _write_numbers(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
     whole = _one_of(shown.given)
-    return {"proofs": [_Writer(book, table, whole).end(proof) for proof in shown.proofs]}
+    return {"proofs": [_Writer(book, table, whole).end(proof) for proof in _proofs(shown)]}
 
 
 def _motion(table: _Table, shown: Shown) -> tuple[dict[int, Polynomial], dict[str, Any]]:
@@ -643,9 +652,11 @@ def _write_lasts(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
     moving = frozenset(shown.rates or {})
     lasting = shown.start
     weak = [claim for claim in lasting if claim.kind == ">="]
-    proofs = []
+    proofs: list[Any] = []
     for n, proof in enumerate(shown.proofs):
-        if n < len(weak):
+        if isinstance(proof, InProportion):
+            proofs.append(_in_proportion(book, table, shown, proof, rates))
+        elif n < len(weak):
             goal = table.formula(weak[n].of)
             whole = _one_of([*shown.given, *shown.throughout, *lasting])
             writer = _Writer(book, table, whole, moving)
@@ -676,6 +687,29 @@ def _write_lasts(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
     return {**data, "proofs": proofs, "events": events}
 
 
+def _in_proportion(
+    book: Book, table: _Table, shown: Shown, proof: InProportion, rates: dict[int, Polynomial]
+) -> dict[str, Any]:
+    """That `p > 0` lasts as it changes in proportion to itself: the share, and why it may be used.
+
+    The rest is shown while all that lasts is true. That the share has a value is shown from what
+    is true where those are only just true, which the checker allows as `then`.
+    """
+    moving = frozenset(shown.rates or {})
+    share = table.formula(proof.share)
+    _, needed = _rate_of(table, table.formula(proof.claim.of), rates)
+    whole = _one_of([*shown.given, *shown.throughout, *shown.start])
+    rest = _Writer(book, table, whole, moving).end(proof.rest, needed | _atoms_in(share))
+    value = _Writer(book, table, _one_of([*shown.given, *shown.throughout]), moving)
+    value.let_exist(_atoms_in(share), proof.given)
+    return {
+        "lasts": table.claim(proof.claim),
+        "share": _data(share),
+        "rest": rest,
+        "value": value.steps,
+    }
+
+
 def _write_happens(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
     rates, data = _motion(table, shown)
     assert shown.counts is not None
@@ -684,7 +718,7 @@ def _write_happens(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
     whole, moving = _one_of([*shown.given, *shown.throughout]), frozenset(shown.rates or {})
     proofs = [
         _Writer(book, table, whole, moving).end(proof, atoms)
-        for proof, atoms in zip(shown.proofs, (set(), _atoms_in(count), needed), strict=True)
+        for proof, atoms in zip(_proofs(shown), (set(), _atoms_in(count), needed), strict=True)
     ]
     return {**data, "counts": [_data(count), _data(rate)], "proofs": proofs}
 
@@ -695,7 +729,7 @@ def _write_repeats(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
     begins, half = _one_of(shown.given), len(shown.always)
     whole = _one_of([*shown.given, *shown.always, *shown.throughout])
     proofs = []
-    for n, proof in enumerate(shown.proofs):
+    for n, proof in enumerate(_proofs(shown)):
         by = steps.first if n < half else steps.after
         writer = _Writer(book, table, begins if n < half else whole, frozenset(steps.after))
         claim = shown.always[n % half]
@@ -756,7 +790,7 @@ def _write_joined(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
             }
         )
     many = len(shown.always)
-    proofs_of = [writer(n >= many).end(proof) for n, proof in enumerate(shown.proofs)]
+    proofs_of = [writer(n >= many).end(proof) for n, proof in enumerate(_proofs(shown))]
     return {**data, "at_once": shown.at_once, "links": links, "proofs": proofs_of}
 
 

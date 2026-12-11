@@ -21,7 +21,8 @@ that nothing can be the first to fail.
 - A search in exact fractions looks for facts and squares that add up to the claim. It is not trusted. A short
   function adds them up again, as for `solve` and `graphs.match`.
 - There is one rule for motion, `lasts`. (Since [ADR 20](0020-prove-that-something-happens.md) there are two,
-  and [ADR 23](0023-join-motion-with-events.md) added events to `lasts`.)
+  [ADR 23](0023-join-motion-with-events.md) added events to `lasts`, and
+  [ADR 24](0024-prove-what-never-runs-out.md) a second way for it to show that an amount stays above zero.)
 
 ## Consequences
 

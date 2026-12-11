@@ -91,6 +91,14 @@ atom, how much each may `grow`, and how the errors are `turned` from the step be
 width. A term has a power of time, then one for each place and error. `when` is the time in the last step at which an
 equality comes true.
 
+**In proportion to itself.** In `lasts`, the proof of a claim `p > 0` may be
+`{"lasts": [">", p], "share": g, "rest": steps, "value": steps}` instead of a list of steps. Then `rest` has to show
+that the change of `p`, less `g p`, is not below zero, from what is true while every claim of `start` is. And `value`
+has to give each atom of `g` a value, from what is true where they are only just true. That is the rule of
+[what never runs out](every-case.md#what-never-runs-out). Without `value`, `x' = -1` would pass with the share
+`-1 / x`, and `x` reaches 0. The proofs of claims with `>` come in the order in which they were shown, and each may
+take those before it for true at that moment, but not those after it, so that no two lean on each other.
+
 ## Using another prover
 
 Nothing in the file is special to Chemlean or to Python, so a program in another language can check it. The step

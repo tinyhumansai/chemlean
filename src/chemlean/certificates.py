@@ -628,7 +628,9 @@ def _check_lasts(s: Statement, data: Json, before: Sequence[Statement]) -> None:
     """Two things, as in `lasts`, and one more for each event.
 
     1. While all of `start` that is `>` is true, each of the others does not fall.
-    2. If those were only just true, with `>=`, and the others are true, then they are true.
+    2. At the first moment at which one is only just true, if there is one, each that is `>` is
+       still above zero. Either it follows from all of them with `>=`, or it changes in proportion
+       to itself, as `_check_in_proportion` asks. Each may use those shown before it.
     3. If all of `start` is true just before an event, with all of its `when`, then all of `start`
        is true of what the event makes of the state.
 
@@ -653,11 +655,17 @@ def _check_lasts(s: Statement, data: Json, before: Sequence[Statement]) -> None:
     # have no value at it, so that has to be shown.
     waiting = strict[:]
     just = [(">=", goal) for _, goal in strict]
+    shown: list[Claim] = []
     for steps in proofs[len(weak) : len(lasting)]:
-        run = _run(s, steps, before)
-        _allow(run, always_so, [*just, *weak])
-        _ask(run.last() in waiting, "a proof shows something else")
-        waiting.remove(run.last())
+        if isinstance(steps, dict):
+            claim = _check_in_proportion(s, steps, before, [*shown, *just, *weak])
+        else:
+            run = _run(s, steps, before)
+            _allow(run, always_so, [*shown, *just, *weak])
+            claim = run.last()
+        _ask(claim in waiting, "a proof shows something else")
+        waiting.remove(claim)
+        shown.append(claim)
     _ask(not waiting, "each claim needs a proof")
     for (kind, goal), steps in zip(follows, proofs[len(lasting) :], strict=True):
         run = _run(s, steps, before)
@@ -666,6 +674,35 @@ def _check_lasts(s: Statement, data: Json, before: Sequence[Statement]) -> None:
     for event in data.get("events", []):
         _check_event(s, event, before)
     _check_fixed(s, *(goal for _, goal in lasting))
+
+
+def _check_in_proportion(
+    s: Statement, data: Json, before: Sequence[Statement], then: Sequence[Claim]
+) -> Claim:
+    """That `p > 0` lasts, as its change is at least g times p, with g the `share`.
+
+    - `rest`: while all of `start` is true, the change of p, less g times p, is not below zero.
+    - `value`: g has a value where the claims of `start` are only just true. `then` is what may be
+      taken for true there.
+
+    Up to that moment, p times e to the minus the integral of g does not fall. And g has a value
+    all the way, so that integral is a number, and p is still above zero then. A g that has no
+    value there, such as -1 / p, would let p reach 0, as for p' = -1.
+    """
+    _ask(type(data.get("lasts")) is list and len(data["lasts"]) == 2, "it says not what lasts")
+    kind, p = data["lasts"][0], _polynomial(data["lasts"][1], len(s.atoms))
+    _ask(kind == ">", "only what is above zero lasts in proportion to itself")
+    share = _polynomial(data["share"], len(s.atoms))
+    always_so = [*s.given, *s.throughout]
+    rest = _run(s, data["rest"], before)
+    _allow(rest, [*always_so, *s.start])
+    needed: set[int] = set()
+    change = _change(s.atoms, p, s.rates, needed)
+    _shows(rest, ">=", _add(change, _times(share, p), -1), needed | _atoms_in(share))
+    value = _run(s, data["value"], before)
+    _allow(value, always_so, then)
+    _ask(_atoms_in(share) <= value.exist, "a share may have no value")
+    return (kind, p)
 
 
 def _check_event(s: Statement, data: Json, before: Sequence[Statement]) -> None:
