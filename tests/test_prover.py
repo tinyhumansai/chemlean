@@ -1,5 +1,6 @@
 """Claims about every case: what is proved, and above all what has to be refused."""
 
+import itertools
 from collections.abc import Iterator
 from fractions import Fraction
 from textwrap import dedent
@@ -8,7 +9,19 @@ from typing import Any
 
 import pytest
 
-from chemlean import ChemError, change, given, lasts, quantity, show, sqrt, unknown, use
+from chemlean import (
+    ChemError,
+    change,
+    exact,
+    given,
+    lasts,
+    prover,
+    quantity,
+    show,
+    sqrt,
+    unknown,
+    use,
+)
 from chemlean.checker import check
 from chemlean.evidence import gather
 from chemlean.polynomials import Polynomial
@@ -410,3 +423,171 @@ def test_a_theorem_inside_a_block_says_what_is_wrong() -> None:
     )
     [problem] = check(source).problems
     assert "starts with nothing given" in problem.message
+
+
+# --- Ways to a false proof that a second review found. ---
+
+
+@pytest.mark.parametrize(
+    "spoil",
+    [
+        lambda x, y: abs(sqrt(x)),
+        lambda x, y: sqrt(sqrt(x) ** 2),
+        lambda x, y: sqrt(1 / sqrt(x) ** 2),
+        lambda x, y: sqrt(sqrt(x) ** 2 * y**2),
+        lambda x, y: sqrt(abs(sqrt(x)) ** 2),
+        lambda x, y: sqrt(sqrt(x) * sqrt(x)),
+        lambda x, y: sqrt(sqrt(x) ** 2 + sqrt(y) ** 2),
+        lambda x, y: sqrt(1 / (sqrt(x) ** 2 + 1)),
+        lambda x, y: sqrt(y**2 / x),
+    ],
+)
+def test_a_root_of_a_root_does_not_make_it_a_root_of_anything(spoil: Any) -> None:
+    """|sqrt(x)| is the root of x again. It was once taken to exist for every x, as y^2 >= 0 is."""
+    x, y = unknown("x"), unknown("y")
+    with given(x > 0, y > 0):
+        root = sqrt(x)
+        spoil(x, y)
+    with pytest.raises(ChemError, match="cannot help"):
+        show(x >= -5000, using=[root])
+    with pytest.raises(ChemError, match="could be below"):
+        show(root >= 0)
+
+
+def test_a_root_over_a_root_is_not_sure_either() -> None:
+    x, y = unknown("x"), unknown("y")
+    with given(x > 0):
+        root, larger = sqrt(x), sqrt(sqrt(x) ** 2 + y**2)
+    for made in (root, larger):
+        with pytest.raises(ChemError, match="could be below"):
+            show(made >= 0)
+    with pytest.raises(ChemError, match="cannot help"):
+        show(x + y**2 >= -5, using=[larger])
+
+
+def test_a_length_still_exists_in_every_case() -> None:
+    x, y = unknown("x"), unknown("y")
+    assert sqrt(x**2 + y**2) >= 0
+    assert sqrt(sqrt(x**2 + y**2) ** 2 + 1) >= 1
+    assert abs(abs(x)) >= x
+
+
+@pytest.mark.parametrize(
+    "spoil",
+    [
+        lambda y: sqrt(abs(2 / y)),
+        lambda y: sqrt(y**2 * abs(2 / y)),
+        lambda y: sqrt(abs(2 / y**3)),
+        lambda y: sqrt(1 / abs(1 / (2 * y))),
+    ],
+)
+def test_a_size_that_was_divided_by_does_not_make_a_root_sure(spoil: Any) -> None:
+    """|2 / y| is written as 2 / y, and is that only where y > 0."""
+    y = unknown("y")
+    with given(y > 0):
+        spoil(y)
+        root = sqrt(2 * y)
+    with pytest.raises(ChemError, match="could be below"):
+        show(root >= 0)
+    with pytest.raises(ChemError, match="cannot help"):
+        show(y >= 0, using=[root])
+
+
+@pytest.mark.parametrize(
+    "spoil",
+    [
+        lambda root: sqrt(1 - 0 / root),
+        lambda root: sqrt(1 / sqrt(1 / root**4)),
+        lambda root: sqrt(2 + sqrt(1 / root**4)),
+    ],
+)
+def test_a_root_that_was_divided_by_is_not_sure_either(spoil: Any) -> None:
+    """Nothing is left on top that shows the root, but the formula still has no value without it."""
+    x = unknown("x")
+    with given(x > 0):
+        root = sqrt(x)
+        with given(root > 0):
+            spoil(root)
+    with pytest.raises(ChemError, match="could be below"):
+        show(root >= 0)
+    with pytest.raises(ChemError, match="cannot help"):
+        show(x >= -5000, using=[root])
+
+
+def test_a_sure_root_has_a_value_whatever_the_unknown_is() -> None:
+    """The rule itself, for each pair of these, put together in three ways where y is above 0."""
+    y, sure = unknown("y"), 0
+    number = len(prover._names) - 1
+    with given(y > 0):
+        parts: list[Any] = [
+            y**2,
+            abs(y),
+            abs(2 / y),
+            1 / abs(y),
+            sqrt(y) ** 2,
+            1 / sqrt(y),
+            1 + sqrt(2 * y) ** 2,
+            1 - 0 / sqrt(y),
+            sqrt(1 / sqrt(y) ** 4),
+        ]
+        for a, b in itertools.product(parts, parts):
+            for made in (a * b, a + b, a / b):
+                sqrt(made)
+    for name in prover._names[number + 1 :]:
+        if name.square is not None and name.sure:
+            sure += 1
+            for at in ("-50", "-2", "-1", "-1/9", "0", "1/9", "1", "50"):
+                assert _value(name.square, {number: exact(at)}) >= 0, f"{name.text} at {at}"
+    assert sure > 5
+
+
+def _value(polynomial: Any, at: dict[int, Any]) -> Any:
+    """A polynomial worked out, with the root of each name that is one.
+
+    Roots carry a bound on their error, so a comparison that rounding could decide is refused.
+    """
+    total = exact("0")
+    for monomial, number in polynomial.items():
+        part = exact(str(number))
+        for name, power in monomial:
+            square = prover._names[name].square
+            part *= (at[name] if square is None else sqrt(_value(square, at))) ** power
+        total += part
+    return total
+
+
+def test_what_was_built_before_does_not_change_an_answer() -> None:
+    """The root of x + w is one shared number, however it came about."""
+    x, w = unknown("x"), unknown("w", above=1)
+
+    def ask() -> bool:
+        with given(x > 0):
+            root = sqrt(x + w)
+        try:
+            return show(root >= 0)
+        except ChemError:
+            return False
+
+    assert not ask()
+    with given(x > 0):
+        sqrt(sqrt(x) ** 2 + sqrt(w) ** 2)
+    assert not ask()
+
+
+def test_claims_can_come_one_at_a_time() -> None:
+    """Looking at them once used them up, so that nothing was left to show."""
+    x, rate = unknown("x"), unknown("p", above=0)
+    with pytest.raises(ChemError, match="cannot show"):
+        one_at_a_time: Any = (x > k for k in [0])
+        lasts([(x, -rate)], always=one_at_a_time)
+    one_at_a_time = (x >= k for k in [0])
+    with pytest.raises(ChemError, match="does not fall"):
+        lasts([(x, -rate)], always=[rate > 0], never_falls=one_at_a_time)
+    with given(*(x > k for k in [1])):
+        assert show(x > 0)
+
+
+def test_a_motion_with_nothing_to_show_is_refused() -> None:
+    x = unknown("x")
+    with pytest.raises(ChemError, match="say what lasts"):
+        lasts([(x, 1)], always=[])

@@ -15,7 +15,7 @@ import itertools
 import random
 import sys
 import threading
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from fractions import Fraction
@@ -144,7 +144,7 @@ class Unknown(OwnArithmetic):
     What it is divided by was shown to be above zero, or not zero if its power is even.
     """
 
-    __slots__ = ("below", "dimension", "made_of", "never_negative", "pieces", "top")
+    __slots__ = ("below", "dimension", "everywhere", "made_of", "never_negative", "pieces", "top")
 
     def __init__(
         self,
@@ -153,10 +153,21 @@ class Unknown(OwnArithmetic):
         dimension: Dimension,
         never_negative: bool = False,
         pieces: "_Pieces | None" = None,
+        everywhere: bool = False,
     ) -> None:
-        """Make a formula. `never_negative` is for what was built so, as squares are."""
+        """Make a formula. `never_negative` is for what was built so, as squares are.
+
+        That may be so only here. With `y > 0` given, |2 / y| is written as 2 / y, which is below
+        zero for other y. And sqrt(x)^2 is written as x where it is put under a root. `everywhere`
+        says that it is so for every value of every unknown, wherever nothing is divided by zero,
+        and that each root in it has a value for all of them. It is so for numbers that are not
+        below zero, for even powers of what has only such roots, and for what is added, multiplied,
+        or divided from these. The part about roots is checked here, whoever asks for the mark: a
+        root may be left only in what the formula is divided by.
+        """
         self.top, self.below, self.dimension = top, below, dimension
         self.never_negative = never_negative
+        self.everywhere = everywhere and self._has_sure_roots()
         # The same formula as the sum that it was written as, which shows a search what belongs
         # together: 1 / a - 1 / b rather than (b - a) / (a b).
         self.pieces: _Pieces = {frozenset(below.items()): top} if pieces is None else pieces
@@ -177,7 +188,9 @@ class Unknown(OwnArithmetic):
         if value is None:
             raise ChemError(f"cannot {action} {other!r} and an unknown: it is not an exact number")
         if not value.top and not value.below and value.dimension == _PLAIN:
-            return Unknown({}, {}, self.dimension, True)  # A plain 0, from which `sum` starts.
+            return Unknown(
+                {}, {}, self.dimension, True, None, True
+            )  # A plain 0, from which `sum` starts.
         if value.dimension != self.dimension:
             if not self.top and not self.below and self.dimension == _PLAIN:
                 return value
@@ -197,16 +210,19 @@ class Unknown(OwnArithmetic):
                 top = _multiply(top, _power(key.base, power - one.below.get(key, 0)))
             tops.append(top)
         both = self.never_negative and value.never_negative
+        everywhere = self.everywhere and value.everywhere
         pieces = dict(self.pieces)
         for under, top in value.pieces.items():
             pieces[under] = add(pieces.get(under, {}), top)
-        return Unknown(add(tops[0], tops[1]), below, value.dimension, both, pieces)
+        return Unknown(add(tops[0], tops[1]), below, value.dimension, both, pieces, everywhere)
 
     __radd__ = __add__
 
     def __neg__(self) -> "Unknown":
         pieces = {under: add({}, top, -1) for under, top in self.pieces.items()}
-        return Unknown(add({}, self.top, -1), self.below, self.dimension, not self.top, pieces)
+        return Unknown(
+            add({}, self.top, -1), self.below, self.dimension, not self.top, pieces, not self.top
+        )
 
     def __sub__(self, other: object) -> "Unknown":
         return self + -self._with(other, "subtract")
@@ -223,8 +239,9 @@ class Unknown(OwnArithmetic):
             below[key] = below.get(key, 0) + power
         dimension = tuple(a + b for a, b in zip(self.dimension, value.dimension, strict=True))
         both = self.never_negative and value.never_negative
+        everywhere = self.everywhere and value.everywhere
         pieces = _times(self.pieces, value.pieces)
-        return Unknown(_multiply(self.top, value.top), below, dimension, both, pieces)
+        return Unknown(_multiply(self.top, value.top), below, dimension, both, pieces, everywhere)
 
     __rmul__ = __mul__
 
@@ -239,7 +256,8 @@ class Unknown(OwnArithmetic):
         pieces: _Pieces = {frozenset(): constant(1)}
         for _ in range(power):
             pieces = _times(pieces, self.pieces)
-        result = Unknown(_power(self.top, power), below, dimension, good, pieces)
+        everywhere = self.everywhere or power % 2 == 0
+        result = Unknown(_power(self.top, power), below, dimension, good, pieces, everywhere)
         result.made_of = (self, power) if power > 1 else None
         return result
 
@@ -265,7 +283,8 @@ class Unknown(OwnArithmetic):
             if _sign(one.top):
                 return one._inverse() ** many
             if many % 2 == 0 and _is_not_zero(one.top):
-                return Unknown(top, {_Below(_key(one.top), False): many}, dimension, True)
+                under = {_Below(_key(one.top), False): many}
+                return Unknown(top, under, dimension, True, None, self.everywhere)
         if not self.top:
             raise ChemError("division by zero")
         number, factors = _factors(self.top)
@@ -285,7 +304,7 @@ class Unknown(OwnArithmetic):
                 top, power = _multiply(top, base), power + 1
             key = _Below(_key(base), bool(sign))
             below[key] = below.get(key, 0) + power
-        return Unknown(top, below, dimension, self.never_negative)
+        return Unknown(top, below, dimension, self.never_negative, None, self.everywhere)
 
     def __abs__(self) -> "Unknown":
         return (self**2).square_root()
@@ -306,19 +325,27 @@ class Unknown(OwnArithmetic):
                 top = _multiply(top, _power(base, power % 2))
             else:  # D^n is above zero, but D need not be: sqrt(N / D^n) is sqrt(N D^n) / D^n.
                 top = _multiply(top, _power(base, power))
+        even = all(power % 2 == 0 for power in below.values())  # 1 / y can be below zero.
         top = _written_out(top)
         if set(top) <= {ONE}:
             number = top.get(ONE, Fraction(0))
             exact = Fraction(isqrt(number.numerator), isqrt(number.denominator))
             if exact**2 == number:
-                return Unknown(constant(exact), below, half, True)
+                return Unknown(constant(exact), below, half, True, None, even)
         root = _roots.get(_key(top))
         if root is None:
             inside = tuple(power // 2 for power in _dimension(top))
             root = _named(f"sqrt({_text(top)})", inside, square=top)
             _roots[_key(top)] = root
-        root.sure |= self.never_negative
-        return Unknown({((root.number, 1),): Fraction(1)}, below, half, True)
+        # What is under this root is `self` times an even power of what `self` is divided by.
+        root.sure |= self.everywhere
+        one: Polynomial = {((root.number, 1),): Fraction(1)}
+        return Unknown(one, below, half, True, None, root.sure and even)
+
+    def _has_sure_roots(self) -> bool:
+        """Whether each root in this formula has a value in every case."""
+        names = _all_names_in(self.top, *(key.base for key in self.below))
+        return all(name.square is None or name.sure for name in names)
 
     # --- Change with time. ---
 
@@ -462,7 +489,9 @@ def _formula(value: object) -> Unknown | None:
         return None
     if number.ball is not None:
         raise ChemError(f"{number} is not exact, so nothing can be proved for every case with it")
-    return Unknown(constant(number.value), {}, number.dimension, number.value >= 0)
+    return Unknown(
+        constant(number.value), {}, number.dimension, number.value >= 0, None, number.value >= 0
+    )
 
 
 def _factors(a: Polynomial) -> tuple[Fraction, list[tuple[Polynomial, int]]]:
@@ -1040,7 +1069,8 @@ def unknown(name: str, unit: str = "", above: object = None) -> Unknown:
     return Unknown(top, {}, size.dimension)
 
 
-def _as_claims(claims: Sequence[object], word: str) -> list[Claim]:
+def _as_claims(claims: Iterable[object], word: str) -> list[Claim]:
+    claims = list(claims)  # What gives them one at a time can be gone through only once.
     for claim in claims:
         if claim is False or not isinstance(claim, Claim | bool):
             raise ChemError(f"{word} takes comparisons of unknowns, such as x > 0, not {claim!r}")
@@ -1256,6 +1286,8 @@ def lasts(
     strict, weak = _as_claims(always, "always"), _as_claims(never_falls, "never_falls")
     if any(c.kind != ">" for c in strict) or any(c.kind != ">=" for c in weak):
         raise ChemError("`always` takes claims with > or <, and `never_falls` those with >= or <=")
+    if not strict and not weak:
+        raise ChemError("say what lasts, as in always=[x > 0]")
     nature, helpers = _as_claims(throughout, "throughout"), _as_claims(using, "using")
     starts = [f"at the start: '{claim}'" for claim in [*strict, *weak]]
     starts += [f"at every moment: '{claim}'" for claim in nature]
