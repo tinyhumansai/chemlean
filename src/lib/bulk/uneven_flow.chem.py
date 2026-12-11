@@ -137,11 +137,11 @@ def faxen_force(force, density, viscosity, radius, velocity, flow, curving):
     """The force of the fluid on a ball: Stokes drag, with the flow averaged over the ball.
 
     It is 6 pi mu a times (the flow at the centre + a^2/6 times its curving there - the ball's
-    speed), for each direction. `flow` and `curving` are the speed and its Laplacian at the
-    centre of the ball, if the ball were not there. Exact when the flow around is itself a
-    creeping one, as its curving then does not change from place to place, and the average over the
-    surface has no more terms. Otherwise off by terms of order a^4. The walls are far away, and the
-    ball creeps: the Reynolds number of its speed against the fluid is below 0.1.
+    speed). `flow` and `curving` are the speed and its Laplacian at the centre, as if the ball
+    were not there. Exact if the flow around is itself a creeping one, as its curving then does
+    not change from place to place and the average over the surface has no more terms. Otherwise
+    off by terms of order a^4. The walls are far away, and the ball creeps: the Reynolds number
+    of its speed against the fluid is below 0.1.
     """
     seen = _against_fluid(flow, curving, velocity, radius)
     return _all_agree(force, tuple(6 * pi * viscosity * radius * s for s in seen))
@@ -173,13 +173,6 @@ def _small_in_the_pipe(centre_speed, ball_radius, pipe_radius, offset):
     """The ball is at most a fifth as wide as the pipe, and lies wholly inside it."""
     zero = 0 * offset
     return zero < ball_radius * 5 <= pipe_radius and zero <= offset < pipe_radius - ball_radius
-
-
-def _off_the_axis(centre_speed, ball_radius, pipe_radius, offset):
-    """As for the speed, and the ball is off the axis, where the flow does not turn."""
-    return (
-        _small_in_the_pipe(centre_speed, ball_radius, pipe_radius, offset) and offset > 0 * offset
-    )
 
 
 def _average_in_a_pipe(centre_speed, ball_radius, pipe_radius, offset):
@@ -216,7 +209,7 @@ def free_ball_speed(centre_speed, ball_radius, pipe_radius, offset):
     return centre_speed * (1 - (offset**2 + 2 * ball_radius**2 / 3) / pipe_radius**2)
 
 
-@reduction(of=_spin_in_a_pipe, when=_off_the_axis, tried=_cases[2:], within=exact("0.00005"))
+@reduction(of=_spin_in_a_pipe, when=_small_in_the_pipe, tried=_cases[2:], within=exact("0.00005"))
 def free_ball_spin(centre_speed, ball_radius, pipe_radius, offset):
     """How fast a ball that nothing turns spins in a pipe, about the axis across its path.
 
@@ -388,5 +381,5 @@ def balls_that_are_too_fast_too_wide_or_too_near_the_wall_are_outside_the_laws()
         and not free_ball_speed.applies(_speed, pipe / 5, pipe, -pipe / 10)
         and not free_ball_speed.applies(_speed, _zero, pipe, _zero)
         and free_ball_spin.applies(_speed, pipe / 10, pipe, pipe / 2)
-        and not free_ball_spin.applies(_speed, pipe / 10, pipe, _zero)
+        and not free_ball_spin.applies(_speed, pipe / 10, pipe, pipe)
     )
