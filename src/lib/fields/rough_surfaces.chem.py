@@ -171,22 +171,18 @@ moon_geometric = measured("0.120(2)", _NASA)
 moon_full_over_quarter = measured("8.7(3)", "Russell 1916, ApJ 43, 103, section on the moon")
 
 
-def _sunk_in(first, absorb, leave):
-    """Every chance is above 0 and below 1, and the grains do not hold light for long.
+def _bouncing(first, absorb, leave, p1):
+    """The chances are above 0 and below 1; at least 1/30 bounce off the top; each bounce inside
+    ends the walk with a chance of at least 1/4; and the first touch polarizes by a share up to 1.
 
-    Light is caught or leaves at each bounce with chance at least 1/4, so that photons that go in
-    leave or die within a few bounces, and the count of those that leave is large enough.
+    That keeps the number that bounce once at 1300 or more of the photons thrown, and the walks short.
     """
     return (
         all(0 < x < 1 for x in (first, absorb, leave))
-        and absorb + (1 - absorb) * leave >= exact("1/4")
         and first >= exact("1/30")
+        and absorb + (1 - absorb) * leave >= exact("1/4")
+        and 0 < p1 <= 1
     )
-
-
-def _bouncing(first, absorb, leave, p1):
-    """The grains are as above, and the first touch is polarized by a share above 0 and up to 1."""
-    return _sunk_in(first, absorb, leave) and 0 < p1 <= 1
 
 
 _PHOTONS = 40000  # the least first touch, 1/30, then still gives 1300 that bounce once
