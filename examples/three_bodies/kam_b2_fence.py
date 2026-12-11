@@ -183,37 +183,59 @@ def _modulus_up(re: Fraction, im: Fraction) -> Fraction:
     return _upper_root(re * re + im * im)
 
 
-def _value(m: tm.Model, xi: tuple[tuple[Fraction, Fraction], tuple[Fraction, Fraction]]) -> tuple[
-    Fraction, Fraction
-]:
-    """The polynomial of m at a complex point (re, im) of each variable, exactly."""
+def _spread_in_cell(
+    m: tm.Model,
+    xi: tuple[tuple[Fraction, Fraction], tuple[Fraction, Fraction]],
+    near: tuple[Fraction, Fraction],
+    rho: Fraction,
+) -> tuple[Fraction, Fraction, Fraction]:
+    """p at the complex point xi_c, and a bound on |p(xi_c + d) - p(xi_c)| for |d_i| <= rho.
+
+    The first and second rates at xi_c are summed exactly, and the terms of the third order and
+    beyond are bounded by sum_k |c_k| sum_{a + b >= 3} C(i, a) C(j, b) |xi_c|^(k - (a, b)) rho^(a+b),
+    with `near` at least |xi_c|. Returns the real and imaginary part of p(xi_c), and that bound
+    (with the rest of m added).
+    """
     degree = m.s.degree
     powers = []
     for re, im in xi:
         row = [(Fraction(1), Fraction(0))]
         for _ in range(degree):
-            a, b = row[-1]
-            row.append((a * re - b * im, a * im + b * re))
+            x, y = row[-1]
+            row.append((x * re - y * im, x * im + y * re))
         powers.append(row)
-    total_re = total_im = Fraction(0)
+
+    def power(which: int, n: int) -> tuple[Fraction, Fraction]:
+        return powers[which][n] if n >= 0 else (Fraction(0), Fraction(0))
+
+    # value, d1, d2, d11 / 2, d12, d22 / 2, each a complex sum.
+    sums = [[Fraction(0), Fraction(0)] for _ in range(6)]
+    tail = Fraction(0)
     for c, (i, j, k) in zip(m.c, m.s.powers):
         if k or not c:
             continue
-        a, b = powers[0][i]
-        p, q = powers[1][j]
-        total_re += c * (a * p - b * q)
-        total_im += c * (a * q + b * p)
-    return total_re / tm.ONE, total_im / tm.ONE
-
-
-def _majorant(m: tm.Model, near: tuple[Fraction, Fraction], rho: Fraction) -> Fraction:
-    """sum |c_k| ((|xi_c| + rho)^k - |xi_c|^k), with near >= |xi_c|, plus the rest of m."""
-    total = Fraction(0)
-    for c, (i, j, k) in zip(m.c, m.s.powers):
-        if k or not c or i + j == 0:
-            continue
-        total += abs(c) * ((near[0] + rho) ** i * (near[1] + rho) ** j - near[0] ** i * near[1] ** j)
-    return (total + m.e) / tm.ONE
+        for slot, (da, db, weight) in enumerate(
+            ((0, 0, 1), (1, 0, i), (0, 1, j), (2, 0, i * (i - 1) // 2), (1, 1, i * j),
+             (0, 2, j * (j - 1) // 2))
+        ):
+            if weight == 0:
+                continue
+            x, y = power(0, i - da)
+            p, q = power(1, j - db)
+            sums[slot][0] += c * weight * (x * p - y * q)
+            sums[slot][1] += c * weight * (x * q + y * p)
+        if i + j >= 3:
+            full = (near[0] + rho) ** i * (near[1] + rho) ** j
+            low = sum(
+                math.comb(i, a) * math.comb(j, b) * near[0] ** (i - a) * near[1] ** (j - b)
+                * rho ** (a + b)
+                for a in range(min(i, 2) + 1)
+                for b in range(min(j, 2 - a) + 1)
+            )
+            tail += abs(c) * (full - low)
+    size = [_modulus_up(re / tm.ONE, im / tm.ONE) for re, im in sums]
+    spread = (size[1] + size[2]) * rho + (size[3] + size[4] + size[5]) * rho**2
+    return sums[0][0] / tm.ONE, sums[0][1] / tm.ONE, spread + (tail + m.e) / tm.ONE
 
 
 def cells(
@@ -283,11 +305,12 @@ def cells(
                         rho += rho_more
                         if max(near) + rho > 1:
                             raise ValueError("a cell is not inside its disc")
-                        ur, ui = _value(u, (xi[0], xi[1]))
-                        vr, vi = _value(v, (xi[0], xi[1]))
-                        gr, gi = _value(growth, (xi[0], xi[1]))
-                        more = _majorant(u, (near[0], near[1]), rho)
-                        more += _majorant(v, (near[0], near[1]), rho)
+                        at = (xi[0], xi[1])
+                        close = (near[0], near[1])
+                        ur, ui, more_u = _spread_in_cell(u, at, close, rho)
+                        vr, vi, more_v = _spread_in_cell(v, at, close, rho)
+                        gr, gi, more_g = _spread_in_cell(growth, at, close, rho)
+                        more = more_u + more_v
                         s_low = s_re - _upper_root(2) * side
                         size_a = r0_low * s_low * fall
                         size_b = r0_low * s_low * rise
@@ -296,7 +319,7 @@ def cells(
                         plus = _modulus_up(ur - vi, ui + vr)
                         worst["a"] = max(worst["a"], (minus + more) / size_a)
                         worst["b"] = max(worst["b"], (plus + more) / size_b)
-                        g = _modulus_up(gr, gi) + _majorant(growth, (near[0], near[1]), rho)
+                        g = _modulus_up(gr, gi) + more_g
                         worst["size"] = max(worst["size"], g / (2 * UNIT))
     return worst
 
