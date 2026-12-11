@@ -154,3 +154,29 @@ def a_distance_with_a_slow_start_is_below_s_t_in_the_end():
             by=_s - _c,
             throughout=[_pr <= _c],
         )
+
+
+_motion = [(_t, quantity("1")), (_rr, _pr), (_pr, _br)]
+
+
+@theorem
+def a_distance_that_is_far_for_ever_has_a_speed_in_the_end():
+    """If r'' <= K / t^2 from t1 on and r' (t1) + K / t1 < s, then r < s t some day.
+
+    So a distance with r >= s t for every t >= t1 has r' (t1) >= s - K / t1, at each such t1. This
+    is "r' tends to at least s" in numbers: the least speed that it can have at t1, and no limit.
+    The day is at most (r1 - s t1) / (s - c) after t1, for c = r' (t1) + K / t1.
+    `joined`: the speed theorem shows r' <= c at every moment, as r' + K / t does not rise and
+    K / t is above 0. The theorem of the day assumes it, and takes c as that number.
+    """
+    return joined(
+        [
+            a_pull_at_most_K_over_t_squared_never_lets_r_prime_climb_by_more_than_K_over_t1,
+            a_distance_with_a_slow_start_is_below_s_t_in_the_end.where([(_c, _p1 + _k / _t1)]),
+        ],
+        _motion,
+        once=[_rr < _s * _t],
+        always=[_pr <= _p1 + _k / _t1],
+        start=[_t >= _t1, -_pr - _k / _t >= -_p1 - _k / _t1],
+        throughout=[_k / _t**2 - _br >= 0],
+    )
