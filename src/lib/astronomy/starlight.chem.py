@@ -131,7 +131,7 @@ def places(temperature):
     The sum over waves in a box comes to the same at any heat, if the box shrinks with the waves. So
     what limits `ions_for_each_atom` is not the heat, but how crowded the electrons are.
     """
-    return 2 * sqrt(2 * pi * _electron.mass * _k * temperature) ** 3 / _h**3
+    return 2 * _statistical.places(_electron.mass, temperature)
 
 
 def ions_for_each_atom(energy, temperature, electrons, states=1):
@@ -147,8 +147,8 @@ def ions_for_each_atom(energy, temperature, electrons, states=1):
         raise ChemError(f"the ion and the atom have at least some states, not {states}")
     if not _thin(temperature, electrons):
         raise ChemError("the electrons are too crowded for this formula")
-    room = places(temperature) / electrons
-    return states * room * _statistical.boltzmann_ratio(energy, temperature)
+    # A free electron has two states, for its spin.
+    return _statistical.parted(_electron.mass, energy, temperature, 2 * states) / electrons
 
 
 def electrons_at(pressure, temperature):

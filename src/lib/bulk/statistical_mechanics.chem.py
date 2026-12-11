@@ -15,6 +15,26 @@ def boltzmann_ratio(energy_gap, temperature):
     return exp(-energy_gap / (_k * temperature))
 
 
+def places(mass_, temperature):
+    """How many free particles of this mass fit into a volume before they crowd each other.
+
+    One for each cube of the wavelength that its heat gives a particle.
+    """
+    square = 2 * pi * mass_ * _k * temperature / _h**2
+    return square * sqrt(square)
+
+
+def parted(mass_, energy, temperature, states=1):
+    """How many pairs stay apart for each that is bound, times the number per volume to meet.
+
+    This is the balance of Saha: one * other / bound, where each is a number per volume. It is the
+    same for an electron and an ion as for two nuclei. `energy` is what it takes to part them, and
+    `states` counts those of both when free over those when bound. `mass_` is that of one on
+    its own times the other over the mass of the bound pair, so nearly that of a light electron.
+    """
+    return states * places(mass_, temperature) * boltzmann_ratio(energy, temperature)
+
+
 def populations(levels, temperature):
     """The chance of each level. `levels` maps a name to its energy and its number of states."""
     weights = {

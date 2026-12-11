@@ -1,5 +1,6 @@
 """Claims about every case: what is proved, and above all what has to be refused."""
 
+import itertools
 from collections.abc import Iterator
 from fractions import Fraction
 from textwrap import dedent
@@ -8,7 +9,19 @@ from typing import Any
 
 import pytest
 
-from chemlean import ChemError, change, given, lasts, quantity, repeats, show, sqrt, unknown, use
+from chemlean import (
+    ChemError,
+    change,
+    given,
+    lasts,
+    prover,
+    quantity,
+    repeats,
+    show,
+    sqrt,
+    unknown,
+    use,
+)
 from chemlean.checker import check
 from chemlean.evidence import gather
 from chemlean.polynomials import Polynomial
@@ -596,6 +609,64 @@ def test_a_length_still_exists_in_every_case() -> None:
     assert abs(abs(x)) >= x
 
 
+@pytest.mark.parametrize(
+    "spoil",
+    [
+        lambda y: sqrt(abs(2 / y)),
+        lambda y: sqrt(y**2 * abs(2 / y)),
+        lambda y: sqrt(abs(2 / y**3)),
+        lambda y: sqrt(1 / abs(1 / (2 * y))),
+    ],
+)
+def test_a_size_that_was_divided_by_does_not_make_a_root_sure(spoil: Any) -> None:
+    """|2 / y| is written as 2 / y, and is that only where y > 0."""
+    y = unknown("y")
+    with given(y > 0):
+        spoil(y)
+        root = sqrt(2 * y)
+    with pytest.raises(ChemError):
+        show(root >= 0)
+    with pytest.raises(ChemError):
+        show(y >= 0, using=[root])
+
+
+def test_a_sure_root_has_a_value_whatever_the_unknown_is() -> None:
+    """The rule itself, for each pair of these, put together in three ways where y is above 0."""
+    y, sure = unknown("y"), 0
+    number = len(prover._names) - 1
+    with given(y > 0):
+        parts: list[Any] = [
+            y**2,
+            abs(y),
+            abs(2 / y),
+            1 / abs(y),
+            sqrt(y) ** 2,
+            1 / sqrt(y),
+            1 + sqrt(2 * y) ** 2,
+        ]
+        for a, b in itertools.product(parts, parts):
+            for made in (a * b, a + b, a / b):
+                sqrt(made)
+    for name in prover._names[number + 1 :]:
+        if name.square is not None and name.sure:
+            sure += 1
+            for at in (-50, -2, -1, Fraction(-1, 9), 0, Fraction(1, 9), 1, 50):
+                assert _value(name.square, {number: float(at)}) >= 0, f"{name.text} at {at}"
+    assert sure > 5
+
+
+def _value(polynomial: Any, at: dict[int, float]) -> float:
+    """A polynomial worked out, with the root of each name that is one."""
+    total = 0.0
+    for monomial, number in polynomial.items():
+        part = float(number)
+        for name, power in monomial:
+            square = prover._names[name].square
+            part *= (at[name] if square is None else _value(square, at) ** 0.5) ** power
+        total += part
+    return total
+
+
 def test_what_was_built_before_does_not_change_an_answer() -> None:
     """The root of x + w is one shared number, however it came about."""
     x, w = unknown("x"), unknown("w", above=1)
@@ -647,3 +718,15 @@ def test_what_is_so_at_each_step_can_come_one_at_a_time() -> None:
     x, part = unknown("x"), unknown("part")
     one_at_a_time: Any = (part >= k for k in [0])
     assert repeats([(x, x + part)], [(x, 0)], keeps=[x >= 0], new=[part], each=one_at_a_time)
+
+
+def test_a_step_does_not_make_a_root_sure() -> None:
+    """Putting sqrt(x) in for y makes a root of sqrt(x)^2. That says nothing about other x."""
+    x, y = unknown("x", above=0), unknown("y")
+    assert repeats([(y, sqrt(x))], [(y, 0)], keeps=[abs(y) >= 0])
+    assert repeats([(y, 2 / x)], [(y, 0)], keeps=[sqrt(abs(y)) >= 0])
+    for root in (sqrt(x), sqrt(2 * x)):
+        with pytest.raises(ChemError):
+            lasts([(x, -1)], always=[root + 1 > 0])
+    with pytest.raises(ChemError):
+        repeats([(x, x - 1)], [(x, 0)], keeps=[x >= -5000], using=[sqrt(x)])

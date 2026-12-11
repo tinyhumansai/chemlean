@@ -5,9 +5,9 @@ grew, so the two stayed in the balance of a Boltzmann factor. Then the reactions
 the expansion, and neutrons mostly decayed, until photons were too few to break deuterium
 apart. Nearly every neutron left was then locked into helium-4. The steps in time follow
 neutrons and protons against light, electron pairs, and neutrinos, and put no helium share in
-by hand. They give about 5% more helium than is seen. The likely cause is the crude rule for
-when deuterium starts to form, as `helium_share` says; the weak rates and the clock are not
-tested against an independent integral here.
+by hand. They give about 6% more helium than is seen. The cause is the crude rule for when
+deuterium starts to form: `light_nuclei` uses the same neutrons and the same clock, follows each
+reaction instead of that rule, and gets what is seen.
 """
 
 from itertools import pairwise
@@ -46,6 +46,7 @@ _HBAR = _constants.reduced_planck / (_MEV * _SECOND)
 _PLANCK_MASS = sqrt(_constants.reduced_planck * _c / _constants.gravitational) * _c**2 / _MEV
 # The weak strength, fixed by how fast a free neutron decays (Fermi's rule in `beta_spectrum`).
 _STRENGTH = 1 / (_TAU * _beta.phase_space(_beta.neutron_limit) * _ME**5)
+_MOST = sqrt(_Q**2 - _ME**2)
 _SEVEN_120 = 7 * pi**4 / 120
 _ENERGY, _TIME, _NONE = _MEV, _SECOND, quantity("1")
 
@@ -109,10 +110,14 @@ def _plasma(t):
     """Electron pairs and neutrinos at a temperature of `t` MeV, worked out momentum by momentum.
 
     Returns the energy of the pairs as a share of what massless ones would hold, the temperature
-    of the neutrinos, and how fast a neutron turns into a proton. The pairs are a gas of
-    fermions. The neutrinos stopped meeting the rest, so their temperature follows from the
-    entropy that the pairs gave to the light. A neutron meets a neutrino or a positron, and an
-    electron or neutrino that would come out is blocked if one is already there.
+    of the neutrinos, and three rates: how fast a neutron turns into a proton by meeting a
+    neutrino or a positron, how fast it does so in any way, and how fast a proton turns back. The
+    pairs are a gas of fermions. The neutrinos stopped meeting the rest, so their temperature
+    follows from the entropy that the pairs gave to the light.
+
+    There are three ways from a neutron to a proton, as it also decays on its own. Each has its
+    reverse. What would come out is blocked if it is already there, and this slows the decay too.
+    Light and neutrinos have their own heat, so the two directions do not balance exactly later on.
     """
     z = _ME / t
     energy = [sqrt(p * p + z * z) for p in _GRID]
@@ -126,17 +131,38 @@ def _plasma(t):
     )
     entropy = 3 * heat / (4 * _SEVEN_120)
     neutrinos = t * exp(log((2 + exact("3.5") * entropy) / exact("5.5")) / 3)
-    absorbed = []
+    absorbed, given = [], []
     for u in _GRID:
         out = neutrinos * u + _Q
-        slot = 1 - _fermi(out / t)
-        absorbed.append(out * sqrt(out * out - _ME**2) * (neutrinos * u) ** 2 * _fermi(u) * slot)
-    meeting = []
+        often = out * sqrt(out * out - _ME**2) * (neutrinos * u) ** 2
+        there, met = _fermi(out / t), _fermi(u)
+        absorbed.append(often * met * (1 - there))
+        given.append(often * there * (1 - met))
+    meeting, parting = [], []
     for p, e, f in zip(_GRID, energy, seen, strict=True):
         out = t * e + _Q
-        meeting.append(p * p * out**2 * f * (1 - _fermi(out / neutrinos)))
+        there = _fermi(out / neutrinos)
+        meeting.append(p * p * out**2 * f * (1 - there))
+        parting.append(p * p * out**2 * there * (1 - f))
+    decays, joins = [], []
+    for u in _GRID:
+        # The electron that comes out has any momentum up to the most that the decay can give.
+        p = u / _REACH * _MOST
+        e = sqrt(p * p + _ME**2)
+        often = p * p * (_Q - e) ** 2
+        electrons, others = _fermi(e / t), _fermi((_Q - e) / neutrinos)
+        decays.append(often * (1 - electrons) * (1 - others))
+        joins.append(often * electrons * others)
+    part = _MOST / _REACH
     rate = neutrinos * _simpson(absorbed) + t**3 * _simpson(meeting)
-    return share / _SEVEN_120, neutrinos, _STRENGTH * rate
+    back = neutrinos * _simpson(given) + t**3 * _simpson(parting) + part * _simpson(joins)
+    return (
+        share / _SEVEN_120,
+        neutrinos,
+        _STRENGTH * rate,
+        _STRENGTH * (rate + part * _simpson(decays)),
+        _STRENGTH * back,
+    )
 
 
 def _growth(t, pairs, neutrinos, families):
@@ -154,7 +180,7 @@ def _every_mode_rate(temperature, families):
     that entropy leaves them. Then ask how fast space grows.
     """
     t = temperature / _MEV
-    pairs, neutrinos, _ = _plasma(t)
+    pairs, neutrinos, *_ = _plasma(t)
     return _growth(t, pairs, neutrinos, families) / _SECOND
 
 
@@ -268,10 +294,10 @@ def _march(families, stop):
 
     Each step takes the time that the expansion needs to cool the neutrinos by one step, and
     works out how far a neutron share moves toward its balance, if the weak rates stay at the
-    average of the two ends. A neutron decays too.
+    average of the two ends.
     """
     nodes = _nodes()
-    t, pairs, neutrinos, _ = nodes[0]
+    t, pairs, neutrinos, *_ = nodes[0]
     share = 1 / (1 + exp(_Q / t))
     seconds = 1 / (2 * _growth(t, pairs, neutrinos, families))
     here = nodes[0]
@@ -281,11 +307,10 @@ def _march(families, stop):
             last = True
         else:
             last = False
-        (t1, p1, n1, w1), (t2, p2, n2, w2) = here, there
+        (t1, p1, n1, _, out1, back1), (t2, p2, n2, _, out2, back2) = here, there
         slow = 1 / _growth(t1, p1, n1, families) + 1 / _growth(t2, p2, n2, families)
         seconds += log(n1 / n2) * slow / 2
-        out = (w1 + w2) / 2 + 1 / _TAU
-        back = (w1 * exp(-_Q / t1) + w2 * exp(-_Q / t2)) / 2
+        out, back = (out1 + out2) / 2, (back1 + back2) / 2
         target = back / (out + back)
         share = target + (share - target) * exp(-(out + back) * log(n1 / n2) * slow / 2)
         if last:
@@ -299,7 +324,8 @@ def neutron_share(temperature, families):
 
     Starts from the balance at 5 MeV and follows weak reactions, neutron decay, and expansion
     in 60 steps in time, with `families` kinds of neutrino. It is a plain number, because steps
-    in time have no bound on their error.
+    in time have no bound on their error. Four times as many steps take off 0.4% at 1 MeV, and
+    under 0.1% by 0.2 MeV.
     """
     _need_families(families)
     _need_cooler_than_start(temperature)
@@ -311,6 +337,37 @@ def age_at(temperature, families):
     _need_families(families)
     _need_cooler_than_start(temperature)
     return middle(_march(families, middle(temperature / _MEV))[1]) * _SECOND
+
+
+def conditions(temperature, families):
+    """What the plasma is like at this temperature, at any from 10 keV to 10 MeV.
+
+    Gives the temperature of the neutrinos, how fast space grows, how fast one neutron turns into a
+    proton, and how fast one proton turns back. `decays` is the part where a neutron decays with
+    nothing to meet. At 200 keV that is 11% slower than for a free one, as some of the room for
+    its electron and neutrino is taken.
+    """
+    _need_families(families)
+    if not _MEV / 100 <= temperature <= 10 * _MEV:
+        raise ChemError(
+            f"the temperature must be from 10 keV to 10 MeV: it is {temperature.show('MeV')}"
+        )
+    t = middle(temperature / _MEV)
+    pairs, neutrinos, met, out, back = _plasma(t)
+    return thing(
+        "plasma",
+        neutrinos=middle(neutrinos) * _MEV,
+        growth=middle(_growth(t, pairs, neutrinos, families)) / _SECOND,
+        into_protons=middle(out) / _SECOND,
+        into_neutrons=middle(back) / _SECOND,
+        decays=middle(out - met) / _SECOND,
+    )
+
+
+def photon_crowd(temperature):
+    """How many photons of light in balance there are per volume at this temperature."""
+    _need_positive(_ENERGY, temperature=temperature)
+    return 2 * _ZETA3 / pi**2 * (temperature / (_constants.reduced_planck * _c)) ** 3
 
 
 def photons_above_threshold(temperature, ratio):
@@ -352,14 +409,13 @@ def helium_share(families, ratio):
     """The share of baryons in helium-4 once deuterium can survive, as 2 n / (n + p).
 
     Neutrons follow `neutron_share` down to the bottleneck temperature, and each pairs with a
-    proton. Approximate: 5% above the helium that is seen (0.258 against 0.245). Whether the
-    weak rates and the clock are at fault is not tested here: no independent integral of them is
-    in the library, so only the rule for the bottleneck is examined. A deuteron survives a photon
+    proton. Approximate: 6% above the helium that is seen (0.260 against 0.245). The rule for the
+    bottleneck is at fault, and not the weak rates or the clock. With those, `light_nuclei` gets
+    0.242 from the reactions themselves. A deuteron survives a photon
     bath once fewer than one photon per baryon can split it, but then deuterium is only 0.2% of
     the neutrons (Saha balance), and neutrons are captured over the next minute as it builds up.
-    At 75 keV the share would be 0.2455, and at 70 keV 0.2353. The 75 keV was chosen after seeing
-    that the share was too high, as a try that fits: it is not a prediction, and no reason for it
-    is given here. Steigman (arXiv:0712.1100) has element building start only once it is cooler
+    At 75 keV the share would be 0.247, and at 70 keV 0.237.
+    Steigman (arXiv:0712.1100) has element building start only once it is cooler
     than about 80 keV. The rule is not tuned to that: it is the one in the review.
     Corrections to the weak rates, from radiation, the recoil of nucleons, and neutrinos that are
     still warmed a little, are left out. They would not help, as together they raise the helium, by
@@ -367,7 +423,7 @@ def helium_share(families, ratio):
 
     The bound of `ratio` is not carried: it moves the bottleneck by 0.4% (see
     `bottleneck_temperature`). The share has no bound for its steps in time either: 60 steps give
-    0.25795, and 240 give 0.25807.
+    0.2598, and 240 give 0.2599.
     """
     return 2 * neutron_share(bottleneck_temperature(ratio), families)
 
@@ -378,7 +434,7 @@ def freeze_out_temperature(families):
     nodes = _nodes()
 
     def margin(node):
-        t, pairs, neutrinos, rate = node
+        t, pairs, neutrinos, rate, *_ = node
         return middle(log(rate / _growth(t, pairs, neutrinos, families)))
 
     for here, there in pairwise(nodes):
@@ -391,10 +447,11 @@ def freeze_out_temperature(families):
 def deuterium_per_neutron(temperature, ratio, protons):
     """How many deuterons there are for each neutron if deuterium were in balance (Saha).
 
-    `protons` is the share of baryons that are protons, and `ratio` is baryons per photon.
-    Neutron, proton, and deuteron share one chemical balance, which weighs spin states (3 for
-    the deuteron, 2 each for the others) and the energy B that binds it, against the room
-    that free ones have.
+    `protons` is the share of baryons that are protons, and `ratio` is baryons per photon at that
+    time. It was higher than today until the last electron pairs had warmed the light: by a fifth at
+    100 keV, and a tenth at 82 keV. Neutron, proton, and deuteron share one chemical balance, which
+    weighs spin states (3 for the deuteron, 2 each for the others) and the energy B that binds it,
+    against the room that free ones have.
     """
     _need_positive(_ENERGY, temperature=temperature)
     _need_positive(_NONE, baryons_per_photon=ratio)
@@ -584,15 +641,16 @@ def a_seventh_neutron_for_every_proton_makes_a_quarter_helium():
 
 
 @theorem
-def the_steps_in_time_give_5_percent_more_helium_than_is_seen():
-    """0.258 against 0.245 +- 0.003. The two disagree by more than the bounds allow.
+def the_steps_in_time_give_6_percent_more_helium_than_is_seen():
+    """0.260 against 0.245 +- 0.003. The two disagree by more than the bounds allow.
 
-    The 5% is the size of the gap between the found share and the middle of the measured one (the
+    The 6% is the size of the gap between the found share and the middle of the measured one (the
     bound of 3 standard errors is 3.7%, and the bound of the measured baryons per photon is not
     carried through the search for the bottleneck). Only that size is meant by `over`. The window
-    of 3% to 7% was set around the program's own result (5.3%) after it was known, to notice if
-    the steps change; it is not an outside figure.
-    The steps in time give 0.25795 with 60 steps, 0.25805 with 120, and 0.25807 with 240.
+    of 3% to 7% was set around the program's own result after it was known, to notice if the steps
+    change; it is not an outside figure. The result was 5.3% then, and is 6.0% since the decay of
+    neutrons is slowed by electrons and neutrinos that are in the way.
+    The steps in time give 0.2598 with 60 steps, 0.2599 with 120, and 0.2599 with 240.
     """
     found = helium_share(3, baryons_per_photon)
     over = (found - middle(observed_helium)) / middle(observed_helium)
@@ -601,30 +659,26 @@ def the_steps_in_time_give_5_percent_more_helium_than_is_seen():
 
 @theorem
 def the_helium_share_depends_on_how_long_deuterium_takes_to_build_up():
-    """At 82 keV deuterium is 0.2% of the neutrons. By 75 and 70 keV, helium is 0.2455 and 0.2353.
+    """At 82 keV deuterium is 0.2% of the neutrons, and at 70 keV over a tenth.
 
-    The first agrees with the measured 0.245 +- 0.003 and the second is below its bounds. The
-    75 keV was picked after seeing that the helium of the search was too high, to find what would
-    fit: it is a try, not a prediction, and nothing here says why deuterium would start there.
+    If helium starts at the first, it ends at 0.260, and at the second at 0.237. The rule cannot say
+    which, and the gap is over five times the error of what is seen. So it takes the reactions
+    themselves, as in `light_nuclei`, to say how much helium there is.
     """
-    ratio, seen = baryons_per_photon, observed_helium
-    opens = bottleneck_temperature(ratio)
-    late, later = quantity("0.075 MeV"), quantity("0.070 MeV")
-    cases = [late, later]
-    shares = [2 * neutron_share(t, 3) for t in cases]
-    first = deuterium_per_neutron(opens, ratio, exact("6/7"))
-    last = deuterium_per_neutron(later, ratio, exact("6/7"))
+    ratio = baryons_per_photon
+    opens, later = bottleneck_temperature(ratio), quantity("0.070 MeV")
+    first, last = (deuterium_per_neutron(t, ratio, exact("6/7")) for t in (opens, later))
+    gap = 2 * (neutron_share(opens, 3) - neutron_share(later, 3))
     return (
         first < exact("1/100")
         and last > exact("1/10")
-        and agrees(shares[0], seen)
-        and shares[1] < seen
+        and gap > 5 * middle(observed_helium.error / 3)
     )
 
 
 @theorem
 def each_neutrino_family_adds_about_0_013_helium():
-    """The review gives 0.013 for each. Here 2, 3, and 4 families give 0.244, 0.258, and 0.270."""
+    """The review gives 0.013 for each. Here 2, 3, and 4 families give 0.245, 0.260, and 0.272."""
     two, three, four = (helium_share(n, baryons_per_photon) for n in (2, 3, 4))
     return two < three < four and abs((four - two) / 2 - exact("0.013")) < exact("0.001")
 

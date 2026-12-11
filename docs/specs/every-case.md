@@ -96,6 +96,7 @@ on. This is *proof by induction*. All the steps in the list happen at once.
 - `new` names what is another number at each step, such as the next term. Anything else is the same all along.
 - `each` holds what is true of those at every step. **It is assumed, and not shown.**
 - What is given about a number that changes or is new is not used, and neither is what a changing one is `above`.
+- A step that may have no value is refused, such as one to `1 / x` where `keeps` does not say that `x` is not 0.
 - A true claim is refused if one step alone does not keep it. Then `keeps` has to say more. To show that
   `(x.y)^2` is at most `|x|^2 |y|^2`, it has to say too that both of those are at least 0.
 
@@ -114,8 +115,8 @@ said to hold at every moment or step.
     at the start: '(- 2 G M + R v^2 - R c) / (R) >= 0'
 ```
 
-So that nothing goes missing, `given`, `lasts`, and `repeats` have to be in the body of the theorem or `assert` itself, and
-not in a helper or a generator. What a number is `above` is part of what the number is, and is not listed.
+So that nothing goes missing, `given`, `lasts`, and `repeats` have to be in the body of the theorem or `assert`
+itself, and not in a helper or a generator. What a number is `above` is part of what the number is, and is not listed.
 
 ## What you have to trust
 
@@ -123,14 +124,15 @@ not in a helper or a generator. What a number is `above` is part of what the num
   claim. Another piece of code multiplies it out and compares, so a search that errs loses proofs and makes no
   false ones.
 - **This is trusted:** the arithmetic of formulas, the rules for roots and for change, and the rules of `lasts` and
-  `repeats`.
-  They are in `src/chemlean/prover.py`, with the reason for each beside it. No one has checked them with another
+  `repeats`. They are in `src/chemlean/prover.py`, with the reason for each beside it. No one has checked them with another
   prover.
 - **We tried to fool it.** Of random claims with random things given, it showed 409. None failed on the cases
   tried. Of random motions, `lasts` showed 239, and none failed in 5,917 runs that followed them in small steps.
-  Versions that we broke on purpose were caught in both ways. This finds mistakes, and cannot show that there
-  are none. Two reviews found five ways to a false theorem, which are now refused. One of them hung on what
-  had been written before: after `abs(sqrt(x))`, the root of `x` was taken to exist for every `x`.
+  Of random sums and steps, `repeats` showed 297, and none failed in about 57,000 exact steps. Versions that we
+  broke on purpose were caught in all three ways, but for one: a version that kept what is given about a number
+  that is new at each step got past the random steps, so only a unit test guards that. This finds mistakes, and
+  cannot show that there are none. Reviews found six ways to a false theorem, which are now refused. Two of them
+  hung on what had been written before: after `abs(sqrt(x))`, the root of `x` was taken to exist for every `x`.
 - **What can never be true is refused.** From `x > 1` and `x < 0` anything follows. So one case has to meet all
   that is given. If none is found, name one: `given(..., example=[x == 2, y == 1])`.
 
