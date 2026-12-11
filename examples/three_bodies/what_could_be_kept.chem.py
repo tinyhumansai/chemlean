@@ -1,0 +1,298 @@
+"""What could be kept from one turn of the far body to the next: candidates, and which fail.
+
+Leaf B of `what_staying_rests_on.chem.py` (reason 8) asks for a statement J on the state at each
+turn of the far body such that
+
+1. J holds at the first turn,
+2. J at a turn gives J at the next turn, and that next turn comes, and
+3. J gives u >= e for one fixed e > 0, with u = (E of the pair - E) / W and W = -E.
+
+Then u >= e at every turn, which is enough for the three to stay (`at_a_turn_the_pair_keeps_back`).
+Liouville rules out a J that the motion carries strictly inside itself
+(`no_wall_is_crossed_one_way_only`), so J has to be made of whole motions. **Nothing here shows
+that any start stays.** This file lists the J that one would try first, and puts each to the real
+motion. A J that fails on a run is refuted for that start, as 1 and 2 give J at **every** turn.
+
+```text
+Candidate J (at each turn)                Verdict
+1. u >= h, for a level h                  never refuted below the least u seen. It is Leaf B
+                                          itself, and it is refuted for every h on a start that
+                                          leaves (finitely many turns)
+2. spin of the pair above its bound,      REFUTED where it holds at the first turn: it is lost
+   v > 0 (reason 7)                       later. Kept by a mirror, as there the spin is constant
+3. u, v, or R never falls, or never       REFUTED: each goes both ways, surely
+   rises, from turn to turn
+4. a u + b v + c R never falls, for       REFUTED with four turns: their changes fill space, so
+   some (a, b, c) other than 0            only a = b = c = 0 is left
+5. u stays within a band around its first REFUTED where u at a later turn is twice its first,
+   value that keeps it above 0 (averaging) so no band that keeps u > 0 is kept
+6. a closed curve of a return map, in a   not refuted, and shown (with a theorem on `sorry`) for
+   symmetry with two free numbers         mirrors: `for_ever_fence`. No start of the 195 that are
+                                          left has a symmetry (`kept_by`), so it does not apply
+7. a torus with three or four free        not refuted, and no run can refute or show it. No
+   numbers (KAM)                          finite number of digits puts an exact start on one
+```
+
+**Where the numbers come from.** `what_could_be_kept_map.py` follows each start with the steps of
+`settled_by`, whose bounds hold the true motion, and writes the bounds of u, v, R, and r at each
+turn that it can place to `data/what_could_be_kept/<start>.csv`. Its docstring says why the bounds
+hold at every turn in each window. Here those rows are read and judged with fractions only. A
+start is a number of `any_start_map.draw("litmas", n)`, or `mirror`, a start that `any_start` shows
+to stay. Note 8 says what was run and what the failures teach.
+
+**What a reader has to check.** That the rows are what the map wrote, and its argument for them.
+The judging below is exact. A refutation is of J **for that start**: J at the first turn that the
+run placed, and not J at a turn that it placed later. Turns that the run could not place (when the
+bounds could not tell which two are nearest) are left out. Leaving them out cannot make a refutation
+wrong: J has to hold at every turn, and those that are judged are turns.
+"""
+
+import csv
+from fractions import Fraction
+from itertools import combinations
+from pathlib import Path
+
+from chemlean import *
+
+_HERE = Path(__file__).resolve().parent
+_DATA = _HERE / "data" / "what_could_be_kept"
+
+
+# --- 1. What the candidates have to give. ---
+
+_h, _s2 = unknown("-E of the pair", above=0), unknown("s^2", above=0)
+_floor, _w = unknown("n (G m1 m2)^2 / 2", above=0), unknown("W", above=0)
+_spare = unknown("d", above=0)
+
+
+@theorem
+def spin_to_spare_is_energy_to_spare():
+    """If s^2 >= (1 + d) F / W, then -E of the pair <= W / (1 + d): u >= d / (1 + d).
+
+    F = n (G m1 m2)^2 / 2, and -E of the pair times s^2 is at most F, by
+    `a_pair_with_spin_cannot_bind_below_a_floor` in `tree_who_can_leave`. So candidate 2, v >= d,
+    is a case of candidate 1, with h = d / (1 + d). It asks for more, and so it is refuted sooner.
+    """
+    with given(_h * _s2 <= _floor, _s2 * _w >= (1 + _spare) * _floor):
+        return show(
+            _h * (1 + _spare) <= _w,
+            using=[
+                _h * (_s2 * _w) >= _h * ((1 + _spare) * _floor),
+                _w * (_h * _s2) <= _w * _floor,
+            ],
+        )
+
+
+_a = [unknown(f"w.D{i}") for i in (1, 2, 3, 4)]
+_l = [unknown(f"l{i}", above=0) for i in (1, 2, 3)]
+
+
+@theorem
+def changes_that_fill_space_leave_no_mix_that_never_falls():
+    """If D4 = -(l1 D1 + l2 D2 + l3 D3) with each l > 0, and w . D >= 0 for all four, all are 0.
+
+    D1, D2, D3 are changes of (u, v, R) from one turn to a later one. If they are a basis, w . D = 0
+    for the three gives w = 0. So no a u + b v + c R but 0 never falls (candidate 4).
+    """
+    with given(*(x >= 0 for x in _a), _a[3] + sum(l * x for l, x in zip(_l, _a, strict=True)) == 0):
+        return all(
+            show(x <= 0, using=[l * y >= 0 for l, y in zip(_l, _a, strict=True)]) for x in _a
+        )
+
+
+# --- 2. The turns, as the map wrote them. ---
+
+
+class _Bounds:
+    """Two fractions with the true number between them."""
+
+    def __init__(self, least, most):
+        self.least, self.most = Fraction(least), Fraction(most)
+
+    def __sub__(self, other):
+        return _Bounds(self.least - other.most, self.most - other.least)
+
+    def __mul__(self, other):
+        ends = [x * y for x in (self.least, self.most) for y in (other.least, other.most)]
+        return _Bounds(min(ends), max(ends))
+
+    def __add__(self, other):
+        return _Bounds(self.least + other.least, self.most + other.most)
+
+    def above(self, x=0):
+        return self.least > x
+
+    def below(self, x=0):
+        return self.most < x
+
+
+def turns(name):
+    """The turns of the far body that the map placed for this start, in order of time."""
+    found = []
+    with (_DATA / f"{name}.csv").open(newline="") as file:
+        for row in csv.DictReader(file):
+            turn = {"after": Fraction(row["after"]), "before": Fraction(row["before"])}
+            turn["pair"], turn["far"] = row["pair"], int(row["far"])
+            for key in ("R", "r", "u", "v"):
+                turn[key] = _Bounds(row[f"{key} least"], row[f"{key} most"])
+            found.append(turn)
+    return found
+
+
+# --- 3. The judges. Each gives a witness, or None. ---
+
+
+def level_left(run):
+    """Candidate 1: the levels h refuted by this run, as (least, most), and where; or None.
+
+    J = "u >= h" holds at the first turn if h <= its u. It fails at a later turn whose u is surely
+    below h. So all h above the `most` of that u and up to the `least` of the first are refuted.
+    """
+    first = run[0]["u"].least
+    low = min(range(len(run)), key=lambda k: run[k]["u"].most)
+    if run[low]["u"].most < first:
+        return run[low]["u"].most, first, low
+    return None
+
+
+def spin_lost(run):
+    """Candidate 2: a later turn with v < 0 surely, if v > 0 surely at the first; or None."""
+    if not run[0]["v"].above():
+        return None
+    for k, turn in enumerate(run):
+        if turn["v"].below():
+            return k
+    return None
+
+
+def both_ways(run, key):
+    """Candidate 3: two turns where `key` surely rose, and two where it surely fell; or None."""
+    up = down = None
+    for i, j in combinations(range(len(run)), 2):
+        change = run[j][key] - run[i][key]
+        if up is None and change.above():
+            up = (i, j)
+        if down is None and change.below():
+            down = (i, j)
+        if up and down:
+            return up, down
+    return None
+
+
+def band_left(run):
+    """Candidate 5: a turn whose u is surely twice that of the first, or more; or None.
+
+    A band |u - u0| <= b keeps u > 0 only if b < u0. A turn with u >= 2 u0 leaves every such band.
+    """
+    for k, turn in enumerate(run):
+        if turn["u"].least >= 2 * run[0]["u"].most:
+            return k
+    return None
+
+
+def _changes(run, pairs):
+    return [[run[j][key] - run[i][key] for key in ("u", "v", "R")] for i, j in pairs]
+
+
+def _det(m):
+    a, b, c = m
+    return (
+        a[0] * (b[1] * c[2] - b[2] * c[1])
+        - a[1] * (b[0] * c[2] - b[2] * c[0])
+        + a[2] * (b[0] * c[1] - b[1] * c[0])
+    )
+
+
+def space_filled(run, pairs):
+    """Candidate 4: whether the changes over these four pairs of turns fill space, surely.
+
+    With D1, D2, D3 as columns, l = -(D1 D2 D3)^-1 D4 by Cramer's rule. If the determinant is surely
+    not 0 and each l is surely above 0, then for every true value of the changes D4 = -sum l D, with
+    D1, D2, D3 a basis: `changes_that_fill_space_leave_no_mix_that_never_falls` then applies.
+    """
+    d = _changes(run, pairs)
+    whole = _det(d[:3])
+    if not (whole.above() or whole.below()):
+        return False
+    signs = []
+    for k in range(3):
+        swapped = [d[3] if n == k else d[n] for n in range(3)]
+        part = _det(swapped)
+        # l_k = -part / whole; surely above 0 when part and whole surely have opposite signs.
+        signs.append((part.below() and whole.above()) or (part.above() and whole.below()))
+    return all(signs)
+
+
+def _middle(x):
+    return float((x.least + x.most) / 2)  # Floats only to guess which turns to try.
+
+
+def four_that_fill_space(run, tries=40):
+    """Search four pairs of consecutive turns whose changes fill space, then check them exactly."""
+    steps = [(k, k + 1) for k in range(min(len(run) - 1, tries))]
+    guesses = []
+    for four in combinations(steps, 4):
+        d = [[_middle(x) for x in row] for row in _changes(run, four)]
+        a, b, c = d[:3]
+        whole = (
+            a[0] * (b[1] * c[2] - b[2] * c[1])
+            - a[1] * (b[0] * c[2] - b[2] * c[0])
+            + a[2] * (b[0] * c[1] - b[1] * c[0])
+        )
+        if abs(whole) < 1e-12:
+            continue
+        guesses.append(four)
+    for four in guesses:
+        if space_filled(run, four):
+            return four
+    return None
+
+
+# --- 4. What was checked. ---
+
+
+def _time(turn):
+    return f"{float(turn['after']):.4g} to {float(turn['before']):.4g} s"
+
+
+@theorem
+def spin_to_spare_is_kept_by_no_start_that_had_it():
+    """Candidate 2 fails on start 101: v > 0 at its first turn, and v < 0 at a later one."""
+    run = turns("101")
+    return spin_lost(run) is not None and spin_to_spare_is_energy_to_spare()
+
+
+@theorem
+def no_mix_of_energy_spin_and_reach_never_falls_on_start_100():
+    """Candidate 4 fails on start 100, with four changes from one turn to the next."""
+    run = turns("100")
+    return (
+        four_that_fill_space(run) is not None
+        and changes_that_fill_space_leave_no_mix_that_never_falls()
+    )
+
+
+# Prints:
+#
+#     (filled in from a real run)
+@main
+def judge_the_candidates():
+    for name in sorted(p.stem for p in _DATA.glob("*.csv")):
+        run = turns(name)
+        if not run:
+            print(f"start {name}: no turn placed")
+            continue
+        print(f"start {name}: {len(run)} turns, the first at {_time(run[0])}")
+        level = level_left(run)
+        if level is not None:
+            low, high, k = level
+            print(f"  1. u >= h fails for h in ({float(low):.4g}, {float(high):.4g}], at {_time(run[k])}")
+        k = spin_lost(run)
+        print("  2. spin kept: " + ("not held at the first turn" if not run[0]["v"].above() else "kept so far" if k is None else f"LOST at {_time(run[k])}"))
+        for key in ("u", "v", "R"):
+            found = both_ways(run, key)
+            print(f"  3. {key}: " + ("one way so far, or not sure" if found is None else "both ways"))
+        four = four_that_fill_space(run)
+        print("  4. " + ("no four found" if four is None else f"filled by changes after turns {[i for i, _ in four]}"))
+        k = band_left(run)
+        print("  5. " + ("band kept so far" if k is None else f"u doubled at {_time(run[k])}"))
