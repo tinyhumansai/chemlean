@@ -313,12 +313,13 @@ def the_bounds_give_what_the_last_theorem_starts_from():
 def a_yes_of_leaves_sooner_lasts():
     """What `leaves_sooner` says yes to at one moment is true of the truth from then on.
 
-    The three theorems are joined, in order, and each is checked to fit:
+    The two theorems are joined, in order, and each is checked to fit:
 
     1. `the_bounds_give_what_the_last_theorem_starts_from`: from the bounds that the code has, the
-       state meets what `the_sooner_tests_last` needs at the start,
-    2. `the_code_asks_what_the_last_theorem_is_given`: the test G m1 m2 / K < A is K > G m1 m2 / A,
-    3. `the_sooner_tests_last`, which then holds from that moment on.
+       state meets what `the_sooner_tests_last` needs at the start, and K > G m1 m2 / A, which it
+       is given. (The test G m1 m2 / K < A of the code is that, as
+       `the_code_asks_what_the_last_theorem_is_given` says, in its own unknowns.)
+    2. `the_sooner_tests_last`, which then holds from that moment on.
 
     **Assumed**, and listed by `--evidence`: at the start, what the code checks of the bounds, and
     r < A < R. At every moment, e > 0 and the three facts of `for_ever_after` (`_triangle`, `_slowing`,
@@ -331,7 +332,6 @@ def a_yes_of_leaves_sooner_lasts():
         return joined(
             [
                 the_bounds_give_what_the_last_theorem_starts_from,
-                the_code_asks_what_the_last_theorem_is_given,
                 the_sooner_tests_last,
             ],
             [
