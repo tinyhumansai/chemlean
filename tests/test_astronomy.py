@@ -1,6 +1,7 @@
 """Stars and black holes on cases that the library does not try, and what they refuse."""
 
 from fractions import Fraction
+from itertools import pairwise
 
 import pytest
 
