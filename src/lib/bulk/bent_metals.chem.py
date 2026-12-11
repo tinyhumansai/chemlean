@@ -343,9 +343,14 @@ _METALURGIJA = "Cumin et al., Metalurgija 62 (2023) 391-393, tables 1 to 4"
 _MDPI = "Maric et al., J. Mar. Sci. Eng. 10 (2022) 452, section 3.2"
 
 
-# The fitted curves are the constants of the paper, in MPa. The paper prints the Swift curve with
-# a plus between C and (0.002 + strain)^n: that is a misprint, as 1252 plus a power would
-# not fit, and the table calls C the factor. The same tests gave all four curves.
+# The fitted curves are the constants of the paper, in MPa. The paper prints the Swift curve with a
+# plus between C and (0.002 + strain)^n (equation 11 and table 3, which I read in the paper
+# itself). That is a misprint for a product. Three printed things say so: the curve would be
+# 1252 MPa at every strain, but figure 3 shows the stress rising from about 290 to about 1000 MPa;
+# figure 4 draws the Swift curve (number 3) between Hollomon and Voce, at about 900 MPa at a strain
+# of 0.35, which the product gives (901 MPa) and the sum does not; and the printed scatter is
+# 43 MPa and R^2 = 0.994. The product also fits the shape of table 3: C is called the factor.
+# The same test gave all four curves.
 def _hollomon_fit(strain):
     """The Hollomon curve of the steel, in true stress."""
     return quantity("1190.08 MPa") * _power(strain, exact("0.288422"))
@@ -372,12 +377,11 @@ def _voce_fit(strain):
 
 _fits = [_hollomon_fit, _swift_fit, _voce_fit, _ludwik_fit]
 
-# Measured on two specimens cut at right angles to each other. The paper prints three decimals and
-# no uncertainty, so only the last printed digit is bounded here, which is far less than a
-# testing machine's real error. The theorems below leave room for that.
-_rolling_strength = measured("675.6(1)", _MDPI) * _MPa
-_across_strength = measured("626.1(1)", _MDPI) * _MPa
-_least_elongation = measured("41.94(1)", _MDPI) / 100  # total at fracture: the rolling specimen
+# Measured on the base metal cut along the rolling direction (Maric et al., section 3.2). The paper
+# prints three decimals and no uncertainty, so only the last printed digit is bounded here, which
+# is far less than a testing machine's real error.
+_rolling_strength = measured("675.632(1)", _MDPI) * _MPa
+_least_elongation = measured("41.9375(1)", _MDPI) / 100  # total at fracture
 
 
 def _prediction(fit):
@@ -386,16 +390,36 @@ def _prediction(fit):
     return strain, engineering_stress(fit(strain), strain), exp(strain) - 1
 
 
-@theorem
-def three_fits_put_the_tensile_strength_of_the_steel_among_its_two_measured_values():
-    """Hollomon, Swift, and Voce predict 623, 636, and 676 MPa. The specimens gave 626 and 676 MPa.
+# Which specimen did the fits come from? The paper (Cumin et al.) does not say, but it cites Maric
+# et al. for the steel, its figure 3 ends at a true strain of 0.35, which is ln(1 + 0.419375) = 0.3502
+# for the rolling specimen (the other one, 47.8%, would end at 0.391), and the Voce curve peaks at
+# 676.1 MPa against 675.632. So the rolling specimen is taken, as an inference.
+# The scatter that each paper table prints for its curve, in MPa of true stress.
+_scatter = {"hollomon": "11.37", "swift": "43.13", "voce": "5.33", "ludwik": "60.56"}
 
-    They are fits to the same kind of test and not independent of it, but the highest load was
-    not fitted. The paper does not say which specimen was fitted, so the band is the two values
-    with 2% room on each side, which is less than the 8% by which the two specimens differ.
+
+@theorem
+def only_the_voce_curve_puts_the_highest_load_of_the_steel_within_its_own_scatter():
+    """Voce's curve peaks 0.07% above the 675.6 MPa of the rolling specimen. The others are far off.
+
+    Hollomon and Swift peak at 623 and 636 MPa, which is 8% and 6% low, and Ludwik at 742 MPa is
+    10% high. A curve passes if its peak is nearer the measurement than its own printed scatter,
+    which the paper gives as a standard deviation of the true stress, taken to engineering stress
+    at the neck (5.3 MPa for Voce, 61 for Ludwik, 43 for Swift, 11 for Hollomon). Only Voce passes,
+    so a wrong constant would not. This is not an independent prediction: the curves were fitted to
+    the whole test, which includes the highest load, and Voce fits it to under 1%.
     """
-    low, high = _across_strength * exact("0.98"), _rolling_strength * exact("1.02")
-    return all(low < _prediction(fit)[1] < high for fit in _fits[:3])
+    passed = {}
+    for name, fit in (
+        ("hollomon", _hollomon_fit),
+        ("swift", _swift_fit),
+        ("voce", _voce_fit),
+        ("ludwik", _ludwik_fit),
+    ):
+        strain, stress = _prediction(fit)[:2]
+        room = quantity(_scatter[name] + " MPa") * exp(-strain)
+        passed[name] = abs(stress - _rolling_strength) < room
+    return passed == {"hollomon": False, "swift": False, "voce": True, "ludwik": False}
 
 
 @theorem

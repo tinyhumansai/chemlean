@@ -246,7 +246,7 @@ def lopsidedness(rate, time):
     return 2 * (shares[(1, 0)] + shares[(-1, 0)]) - 1
 
 
-def _by_dice(rate, time):
+def _dice(rate, time, seed):
     """Let 20000 molecules meet at random, two at a time, and say how lopsided they still are.
 
     Each flies east, west, north or south, and starts east or west. Each step picks two different
@@ -255,7 +255,7 @@ def _by_dice(rate, time):
     """
     count_ = 20000
     steps = (rate * time * (count_ - 1)).value
-    draw = _Random(7)
+    draw = _Random(seed)
     ways = [i % 2 for i in range(count_)]
     for _ in range(steps.numerator // steps.denominator):
         i = draw.randrange(count_)
@@ -265,6 +265,11 @@ def _by_dice(rate, time):
             across, first = (0 if ways[i] >= 2 else 2), draw.randrange(2)
             ways[i], ways[j] = across + first, across + 1 - first
     return exact(2 * sum(1 for w in ways if w < 2) - count_) / count_ * _NO_UNIT
+
+
+def _by_dice(rate, time):
+    """Let 20000 molecules meet at random, two at a time, and say how lopsided they still are."""
+    return _dice(rate, time, 7)
 
 
 def _early_enough(rate, time):
@@ -286,7 +291,8 @@ def _early_enough(rate, time):
 def lopsidedness_in_time(rate, time):
     """A gas of four velocities loses its lopsidedness as exp(-2 rate time).
 
-    Approximate: the dice of 20000 molecules differ from it by 4 in 100 at worst over eight seeds.
+    Approximate: the dice of 20000 molecules differ from it by under 2 in 100 at worst over 30
+    seeds (their noise is 1 in 140).
     Later than the range, what is left is as small as the dice's noise.
     """
     return lopsidedness(rate, time)
