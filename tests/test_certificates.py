@@ -384,8 +384,7 @@ def it():
 """
     )
     assert not certificates.check(data).problems
-    [[powers, _], *_] = data["statements"][0]["steps"][0]["tubes"][0][0][1:2]
-    assert powers[0] > 0
+    # The second term of the first tube, which is a power of time, made far too high.
     data["statements"][0]["steps"][0]["tubes"][0][0][1][0][0] = 10**9
     assert why(data) == "it: a time power is above the declared order"
 
