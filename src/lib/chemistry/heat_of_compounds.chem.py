@@ -122,7 +122,7 @@ def _parts(name):
 
 
 def _case(name):
-    atoms, heat, debye = _SOLIDS[name]
+    _, heat, debye = _SOLIDS[name]
     return heat, _parts(name), _room, debye
 
 
@@ -177,7 +177,7 @@ def a_wrong_sum_is_not_kopp():
 def kopp_refuses_what_it_cannot_sum():
     """No atoms, a zero count or a symbol that is not text is refused, and says what to change."""
     refused = 0
-    for bad in ({}, {"Na": 0}, {"Na": 1.5}, {5: 1}):
+    for bad in ({}, {"Na": 0}, {"Na": exact("1.5")}, {5: 1}):
         try:
             kopp_sum(bad)
         except ChemError as error:

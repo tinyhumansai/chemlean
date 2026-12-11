@@ -43,17 +43,22 @@ def ion_configuration(atom, charge):
     return filled
 
 
-def _last_is_s_or_p(atom):
-    return max(_shells.configuration(atom), key=_ORDER.index)[1] <= 1
+def _no_open_d_or_f(atom):
+    """Every d and f subshell of the atom is full, so only s and p subshells are being filled."""
+    return all(
+        number == _shells.capacity(k)
+        for (_, k), number in _shells.configuration(atom).items()
+        if k >= 2
+    )
 
 
 def _in_the_s_and_p_blocks(atom, charge):
-    """Every atom from the one `charge` places before it up to it fills only s and p subshells by the rule."""
+    """Every atom from the one `charge` places before it up to it fills only s and p subshells by the rule, with every d and f subshell full."""
     number = _isotopes.atomic_number(atom)
     if charge < 1 or number - charge < 1:
         return False
     return all(
-        _last_is_s_or_p(_atom(z)) and _shells.filling_rule(_atom(z))
+        _no_open_d_or_f(_atom(z)) and _shells.filling_rule(_atom(z))
         for z in range(number - charge, number + 1)
     )
 
