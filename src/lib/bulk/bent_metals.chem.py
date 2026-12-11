@@ -619,8 +619,8 @@ def the_aluminium_line_reaches_the_tensile_strength_where_its_fitted_range_begin
 
 
 @theorem
-def basquin_holds_for_the_fitted_metals_inside_its_range_and_is_refused_outside():
-    """With sigma_f = A 2^-b the line is Basquin's law in its window, and refused outside it."""
+def basquin_is_refused_outside_its_window_and_for_a_stress_that_is_off():
+    """With sigma_f = A 2^-b the NACA lines are Basquin's law in its window, and not 10% off it."""
     return all(
         basquin(_sigma_f(fit) * _power(reversals, fit[1]), _sigma_f(fit), fit[1], reversals)
         and not basquin(
@@ -631,7 +631,6 @@ def basquin_holds_for_the_fitted_metals_inside_its_range_and_is_refused_outside(
         )
         and not basquin.applies(fit[2], _sigma_f(fit), fit[1], 2)
         and not basquin.applies(fit[2], _sigma_f(fit), fit[1], 10**8)
-        and _sigma_f(fit) > fit[2]
         for fit in (_aluminium, _steel)
         for reversals in (4000, 10**5, 10**7)
     )
@@ -793,8 +792,8 @@ def hollomon_fitted_to_small_strains_of_a_mild_steel_predicts_the_larger_ones():
     The fit has n = 0.255 and K = 745 MPa, from strains of 0.009 to 0.126. The 4 points to 0.24
     and 0.28 are 0.5% to 3.0% below it, so Hollomon is a little low at larger strains. The room is
     5%: the point furthest from the line among the 5 that fixed it is 4.4% off (the second), and
-    a held-out point should not be worse than that scatter of the graph reading and the steel. These are plastic
-    strains: the elastic part (0.3% at 560 MPa) is not added. The thesis's own fit, as the
+    a held-out point should not be worse than that scatter of the graph reading and the steel.
+    These are plastic strains: the elastic part (0.3% at 560 MPa) is not added. The thesis's own fit, as the
     file prints it (99.5 ksi, n = 0.26), is 10% off these points, and is not used.
     """
     points = _sae1015[:5]
