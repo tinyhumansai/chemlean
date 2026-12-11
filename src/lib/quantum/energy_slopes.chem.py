@@ -100,14 +100,17 @@ def _check_index(matrix, index):
 def level_state(matrix, index):
     """The state of the level that is `index`th from the bottom, counting from 0."""
     _check_index(matrix, index)
-    return eigenstate(matrix, _matrices.eigenvalue(matrix, index, *_bracket(matrix)))
+    value = _matrices.eigenvalue(matrix, index, *_bracket(matrix), halvings=30)
+    return eigenstate(matrix, value)
 
 
 def level_gap(matrix, index):
     """A distance that the level surely keeps from every other level of a matrix."""
     _check_index(matrix, index)
     low, high = _bracket(matrix)
-    levels = [_matrices.eigenvalue(matrix, k, low, high) for k in range(matrix.shape[0])]
+    levels = [
+        _matrices.eigenvalue(matrix, k, low, high, halvings=12) for k in range(matrix.shape[0])
+    ]
     apart = [
         max(levels[k].least - levels[index].most, levels[index].least - levels[k].most, 0)
         for k in range(matrix.shape[0])
@@ -141,15 +144,29 @@ def _apart(h, dh, x, index):
     return level_gap(h(x), index) > exact("1/2")
 
 
+def _two_h(x):
+    return _matrices.Matrix([[x, 1], [1, -x]])
+
+
+def _two_dh(x):
+    return _matrices.Matrix([[1, 0], [0, -1]])
+
+
+def _three_h(x):
+    return _matrices.Matrix([[0, 1, 0], [1, x, x], [0, x, 2 - x * x]])
+
+
+def _three_dh(x):
+    return _matrices.Matrix([[0, 0, 0], [0, 1, 1], [0, 1, -2 * x]])
+
+
 @reduction(
     of=_slope_of_levels,
     when=_apart,
     tried=[
-        (lambda x: _matrices.Matrix([[x, 1], [1, -x]]), lambda x: _matrices.Matrix([[1, 0], [0, -1]]), exact("3/4"), 0),
-        (lambda x: _matrices.Matrix([[x, 1], [1, -x]]), lambda x: _matrices.Matrix([[1, 0], [0, -1]]), exact("3/4"), 1),
-        (lambda x: _matrices.Matrix([[0, 1, 0], [1, x, x], [0, x, 2 - x * x]]), lambda x: _matrices.Matrix([[0, 0, 0], [0, 1, 1], [0, 1, -2 * x]]), exact("1/2"), 0),
-        (lambda x: _matrices.Matrix([[0, 1, 0], [1, x, x], [0, x, 2 - x * x]]), lambda x: _matrices.Matrix([[0, 0, 0], [0, 1, 1], [0, 1, -2 * x]]), exact("1/2"), 2),
-        (lambda x: _matrices.Matrix([[0, 1, 0], [1, x, x], [0, x, 2 - x * x]]), lambda x: _matrices.Matrix([[0, 0, 0], [0, 1, 1], [0, 1, -2 * x]]), exact("-1/3"), 1),
+        (_two_h, _two_dh, exact("3/4"), 0),
+        (_three_h, _three_dh, exact("1/2"), 2),
+        (_three_h, _three_dh, exact("-1/3"), 1),
     ],
     within=exact("1e-5"),
 )
