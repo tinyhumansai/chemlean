@@ -248,38 +248,188 @@ _loose = [
         (_pull, "1 m^3 s^-2"),
         (_ahead_first, "98 m"),
         (_ring_first, "3 m^2"),
+        (_light, "40 kg"),
+        (_share, "1 kg"),
+        (_inner, "0.1 kg m^3 s^-2"),
+        (_more, "4.5 kg m^2 s^-2"),
+        (_energy, "5 kg m^2 s^-2"),
     )
 ]
 
 
+def _left_over():
+    """E - n R'^2 / 2 + n G M / e: what the pair can have, at most, of the energy E, as written.
+
+    Call it inside `given(e > 0)`, as it divides by e.
+    """
+    return _energy - _share * _speed**2 / 2 + _share * _pull / _gap
+
+
+def _loose_claims():
+    """The claims of the one `lasts` below, and of the lemma that closes its circle.
+
+    They are built once, here, and both theorems take them from this list. That is how it is checked
+    that the lemma is given what the `lasts` keeps true, and nothing else. Call it inside
+    `given(R - z > 0, e > 0, r > 0)`, as they divide by those.
+
+    Gives `always` and `kept` (what the `lasts` shows), `nature` (what it takes as a fact of
+    gravity), and `fact` (what it takes as true at every moment, and what the lemma shows).
+    """
+    always = [_ahead > 0, _speed > _slow, _within < _cover]
+    kept = [
+        _ahead >= _ahead_first,
+        _speed**2 - 2 * _times * _pull / _ahead >= _slow**2,
+        _cover**2 - _within**2 >= _ring_first,
+        _cover >= _reach,
+    ]
+    nature = [
+        _within > 0,
+        _gap >= _ahead + _cover - _within,
+        _gain + _pull / _gap**2 >= 0,
+        2 * _within**2 * _left_over()
+        + 2 * _inner * _within
+        - _light * (_within * _within_rate) ** 2
+        >= 0,
+    ]
+    return always, kept, nature, _within * _within_rate <= _cover * _spread
+
+
+def _loose_constants():
+    """What `leaves_a_loose_pair` tests, and does not change: the speeds w and u, and B."""
+    return [
+        _slow > _spread,
+        _times * (_slow - _spread) >= _slow,
+        _times >= 1,
+        _more >= 0,
+        _more >= _energy - _share * _slow**2 / 2,
+        _light * _spread**2 / 2 >= _more + _inner / _reach,
+    ]
+
+
+@theorem
+def the_energy_that_the_leaver_leaves_the_pair_is_at_most_B():
+    """E - n R'^2 / 2 + n G M / e <= B, from R'^2 >= w^2 + 2 k G M / L with k >= 1 and e >= L.
+
+    L is R - z. The pair has no more than the energy E less what the leaver has, and the leaver has
+    at least n w^2 / 2 + k n G M / L of it, while the pull that it feels is at most n G M / e.
+    """
+    with (
+        given(_ahead > 0, _gap > 0),
+        given(
+            _gap >= _ahead,
+            _times >= 1,
+            _more >= _energy - _share * _slow**2 / 2,
+            _speed**2 - 2 * _times * _pull / _ahead >= _slow**2,
+            example=_loose,
+        ),
+    ):
+        return show(
+            _left_over() <= _more,
+            using=[
+                _share * _speed**2 >= _share * (_slow**2 + 2 * _times * _pull / _ahead),
+                _share * _pull / _gap <= _share * _pull / _ahead,
+                _share * _pull / _ahead <= _times * _share * _pull / _ahead,
+            ],
+        )
+
+
+@theorem
+def the_pair_moves_at_most_as_fast_as_the_energy_allows():
+    """m (r r')^2 <= 2 (B r^2 + G m1 m2 r), from (r r')^2 m / 2 <= r^2 K and K <= E - ... + G m1 m2 / r.
+
+    K is the energy of the pair's motion, m |x'|^2 / 2. The first is Cauchy and Schwarz,
+    (x.x')^2 <= r^2 |x'|^2, the second the energy of the three, as in
+    `for_ever_after.the_pair_is_bound_by_at_least_this` but with the part K kept, and they are given
+    together in `throughout` of `a_leaver_outruns_a_loose_pair_for_ever`. Here that is multiplied
+    by r^2 and put next to E - n R'^2 / 2 + n G M / e <= B.
+    """
+    with (
+        given(_within > 0, _gap > 0),
+        given(
+            _left_over() <= _more,
+            2 * _within**2 * _left_over()
+            + 2 * _inner * _within
+            - _light * (_within * _within_rate) ** 2
+            >= 0,
+            example=_loose,
+        ),
+    ):
+        return show(
+            _light * (_within * _within_rate) ** 2 <= 2 * (_more * _within**2 + _inner * _within),
+            using=[_within**2 * _left_over() <= _within**2 * _more],
+        )
+
+
 @theorem
 def the_cover_outgrows_the_pair():
-    """(r r')^2 <= (2 / m) (B r^2 + G m1 m2 r), r <= z, z >= A, and u^2 as tested: r r' <= z u.
+    """(r r')^2 m <= 2 (B r^2 + G m1 m2 r), r <= z, z >= A, and u^2 as tested: r r' <= z u.
 
     So z^2 - r^2 never falls while r <= z, where z = A + u t.
     """
-    r, z, q = unknown("r", "m", above=0), unknown("z", "m", above=0), unknown("r r'", "m^2/s")
-    with given(
-        _more >= 0,
-        r <= z,
-        z >= _reach,
-        _light * _spread**2 / 2 >= _more + _inner / _reach,
-        _light * q**2 / 2 <= _more * r**2 + _inner * r,
+    with (
+        given(_within > 0),
+        given(
+            _more >= 0,
+            _within <= _cover,
+            _cover >= _reach,
+            _light * _spread**2 / 2 >= _more + _inner / _reach,
+            _light * (_within * _within_rate) ** 2 <= 2 * (_more * _within**2 + _inner * _within),
+            example=_loose,
+        ),
     ):
-        wide = show(_inner * z <= _inner / _reach * z**2)
+        wide = show(_inner * _cover <= _inner / _reach * _cover**2)
         flat = show(
-            _more * r**2 + _inner * r <= _more * z**2 + _inner * z,
-            using=[_more * r**2 <= _more * z**2],
+            _more * _within**2 + _inner * _within <= _more * _cover**2 + _inner * _cover,
+            using=[_more * _within**2 <= _more * _cover**2],
         )
         square = show(
-            _light * q**2 / 2 <= _light * (z * _spread) ** 2 / 2,
+            _light * (_within * _within_rate) ** 2 <= _light * (_cover * _spread) ** 2,
             using=[
-                _inner * z <= _inner / _reach * z**2,
-                _more * r**2 + _inner * r <= _more * z**2 + _inner * z,
-                z**2 * (_light * _spread**2 / 2) >= z**2 * (_more + _inner / _reach),
+                _inner * _cover <= _inner / _reach * _cover**2,
+                _more * _within**2 + _inner * _within <= _more * _cover**2 + _inner * _cover,
+                _cover**2 * (_light * _spread**2 / 2) >= _cover**2 * (_more + _inner / _reach),
             ],
         )
-        return wide and flat and square and show(q <= z * _spread)
+        return wide and flat and square and show(_within * _within_rate <= _cover * _spread)
+
+
+@theorem
+def the_invariants_give_r_r_prime_at_most_z_u():
+    """At each moment at which the invariants of the cover hold, r r' <= z u.
+
+    This closes the circle of `a_leaver_outruns_a_loose_pair_for_ever`, which takes r r' <= z u as
+    true at every moment. It follows at each moment from what that theorem keeps true, so that no
+    moment is the first at which it fails. It is given only claims that the theorem shows or takes
+    as facts of gravity, and the same ones: they come from `_loose_claims`, and not one is written
+    twice. It is not joined to the theorem by `joined`, as that goes through theorems in order and
+    this one is needed by the one before it. `lasts` takes claims in `using`, and not theorems.
+
+    The steps are the three theorems that are used, in order. 1. The energy that the leaver leaves
+    the pair is at most B, from `R'^2 - 2 k G M / (R - z) >= w^2`, `e >= R - z` and k >= 1.
+    2. So the pair moves at most as fast as that allows. 3. And the cover z, which grows at u from A,
+    outgrows that, as u is what the test lets the pair spend at A.
+    """
+    with given(_ahead > 0, _gap > 0, _within > 0):
+        always, kept, nature, _ = _loose_claims()
+        constants = _loose_constants()
+        with given(
+            *constants,
+            always[2],
+            kept[1],
+            kept[3],
+            nature[1],
+            nature[3],
+            _gap >= _ahead,
+            example=_loose,
+        ):
+            return show(
+                _within * _within_rate <= _cover * _spread,
+                using=[
+                    the_energy_that_the_leaver_leaves_the_pair_is_at_most_B,
+                    the_pair_moves_at_most_as_fast_as_the_energy_allows,
+                    the_cover_outgrows_the_pair,
+                ],
+            )
 
 
 @theorem
@@ -293,20 +443,23 @@ def a_leaver_that_outruns_the_cover_gains_on_it():
 def a_leaver_outruns_a_loose_pair_for_ever():
     """If `leaves_a_loose_pair` says yes, then R' > w and r < A + u t from then on.
 
-    `throughout`, from `for_ever_after` (e is the distance to the nearer one of the pair):
-    R'' >= -G M / e^2 and e >= R - r. And r r' <= z u, which is `the_cover_outgrows_the_pair`. Its
-    bound on r r' is the energy: m r'^2 / 2 <= E - n R'^2 / 2 + n G M / e + G m1 m2 / r, where
-    R'^2 >= w^2 + 2 k G M / (R - z) with k >= 1 and e >= R - z make the first three at most
-    E - n w^2 / 2, and so at most B. That uses only what is kept here up to that moment.
+    Here z = A + u t, L = R - z, and e is the distance to the nearer one of the pair.
+    **Assumed at every moment (`throughout`)**, as facts of gravity from `for_ever_after`:
+
+    - R'' >= -G M / e^2, and e >= R - r = L + z - r.
+    - 2 r^2 (E - n R'^2 / 2 + n G M / e) + 2 G m1 m2 r >= m (r r')^2. It is (r r')^2 <= r^2 |x'|^2
+      and m |x'|^2 / 2 <= E - n R'^2 / 2 + n G M / e + G m1 m2 / r, the energy of the three
+      with the pair's own motion kept on the left and the leaver's pull on the pair bounded by e.
+    - r r' <= z u. **This one is not a fact of gravity.** It follows from the others and from what
+      is kept true here, at each moment, as `the_invariants_give_r_r_prime_at_most_z_u` shows with
+      the same claims. So no moment is the first at which it fails: `lasts` uses it only up to the
+      first moment at which something it keeps fails, and there all of that holds.
+
+    The test gives k >= 1, w > u, k (w - u) >= w, B >= 0, B >= E - n w^2 / 2, and
+    m u^2 / 2 >= B + G m1 m2 / A, which are `given`.
     """
-    with given(
-        _ahead > 0,
-        _gap > 0,
-        _slow > _spread,
-        _times * (_slow - _spread) >= _slow,
-        _times >= 1,
-        example=_loose,
-    ):
+    with given(_ahead > 0, _gap > 0, _within > 0), given(*_loose_constants(), example=_loose):
+        always, kept, nature, fact = _loose_claims()
         return lasts(
             [
                 (_ahead, _speed - _spread),
@@ -314,19 +467,9 @@ def a_leaver_outruns_a_loose_pair_for_ever():
                 (_cover, _spread),
                 (_within, _within_rate),
             ],
-            always=[_ahead > 0, _speed > _slow, _within < _cover],
-            never_falls=[
-                _ahead >= _ahead_first,
-                _speed**2 - 2 * _times * _pull / _ahead >= _slow**2,
-                _cover**2 - _within**2 >= _ring_first,
-                _cover >= _reach,
-            ],
-            throughout=[
-                _within > 0,
-                _gap >= _ahead + _cover - _within,
-                _gain + _pull / _gap**2 >= 0,
-                _within * _within_rate <= _cover * _spread,
-            ],
+            always=always,
+            never_falls=kept,
+            throughout=[*nature, fact],
             using=[
                 _times * (_speed - _spread) >= _speed,
                 _gap >= _ahead,
@@ -336,26 +479,6 @@ def a_leaver_outruns_a_loose_pair_for_ever():
                 _times * (_speed - _spread) * (_pull / _ahead**2) >= _speed * (_pull / _ahead**2),
             ],
             example=_loose,
-        )
-
-
-@theorem
-def the_energy_leaves_the_pair_at_most_B():
-    """E - n R'^2 / 2 + n G M / e <= B, from R'^2 >= w^2 + 2 k G M / L with k >= 1 and e >= L."""
-    room, gap = unknown("L", "m", above=0), unknown("e", "m", above=0)
-    with given(
-        _times >= 1,
-        gap >= room,
-        _more >= _energy - _share * _slow**2 / 2,
-        _speed**2 >= _slow**2 + 2 * _times * _pull / room,
-    ):
-        return show(
-            _energy - _share * _speed**2 / 2 + _share * _pull / gap <= _more,
-            using=[
-                _share * _speed**2 >= _share * (_slow**2 + 2 * _times * _pull / room),
-                _share * _pull / gap <= _share * _pull / room,
-                _share * _pull / room <= _times * _share * _pull / room,
-            ],
         )
 
 
