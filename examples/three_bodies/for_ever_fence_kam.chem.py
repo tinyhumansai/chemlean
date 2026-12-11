@@ -212,7 +212,7 @@ def a_product_of_two_gaps_for_b2():
     w, v = (5 + five) / 10, (5 - five) / 10
     number = k**2 - 5 * k * whole + 5 * whole**2
     return (
-        show(5 * (k * w - whole) * (k * v - whole) - number == whole * k * 0 + k**2 * (five**2 - 5) / 20)
+        show(5 * (k * w - whole) * (k * v - whole) - number == k**2 * (5 - five**2) / 20)
         and show(4 * number == (2 * k - 5 * whole) ** 2 - 5 * whole**2)
         and use("for_ever_staying").no_fraction_is_the_root_of_5()
     )
@@ -269,6 +269,7 @@ def what_b2_would_need():
     answer = what_the_kam_theorem_asks(_MEASURED_FOR_B2)
     print(f"B2: H is {_ENERGY * _ONE}, above the -1 at which the third could leave")
     print(f"its curve would turn by {_share()} of a turn, with |k w - l| >= 1 / (4 k)")
-    print(f"if P were bounded as the floats say, K would be {answer.dist * _ONE} from the edge of the region,")
+    print("if P were bounded as the floats say,", end=" ")
+    print(f"K would be {answer.dist * _ONE} from the edge of the region,")
     print(f"and the miss would have to be below {answer.allowed * _ONE}")
     print("no bound on P over complex points near that curve is proved: that is the missing step")
