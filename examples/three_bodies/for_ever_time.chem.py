@@ -188,12 +188,12 @@ def energy_bounds_the_speeds():
         stored = show(motion <= (motion - sum(now)) + sum(most))
     m1, m2, m3 = (unknown(f"m{i}", "kg", above=0) for i in (1, 2, 3))
     u, w = unknown("v12", "m/s"), unknown("v13", "m/s")
-    own = (m1 * m2 * u**2 + m1 * m3 * w**2 + m2 * m3 * (w - u) ** 2) / (2 * (m1 + m2 + m3))
-    return (
-        near
-        and stored
-        and show(m1 * m2 * u**2 <= 2 * (m1 + m2) * own, using=[(m1 + m2) * w - m2 * u])
+    double = m1 * m2 * u**2 + m1 * m3 * w**2 + m2 * m3 * (w - u) ** 2  # This is 2 M T.
+    fast = show(
+        m1 * m2 * (m1 + m2 + m3) * u**2 <= (m1 + m2) * double,
+        using=[m3 * ((m1 + m2) * w - m2 * u) ** 2 >= 0],
     )
+    return near and stored and fast
 
 
 # --- 2. One length is always safe. ---
@@ -209,8 +209,8 @@ def one_length_is_always_safe():
 
     While the error is small, as in part 5, its distances are still at least d, if the true ones are
     at least 2 d, and its speeds at most V, if the true ones are at most V / 2. Then any h with
-    h V <= d / 256 and h^2 M <= d^3 / 4096 is safe, if it is not above one `time` of the run. `far` is any of the distances, and `v` the speed
-    of that pair.
+    h V <= d / 256 and h^2 M <= d^3 / 4096 is safe, if it is not above one `time` of the run. `far`
+    is any of the distances, and `v` the speed of that pair.
     """
     least, fastest = unknown("d", above=0), unknown("V", above=0)
     true, off, pace, slip = unknown("true"), unknown("off"), unknown("v true"), unknown("slip")
@@ -289,7 +289,8 @@ def rounding_stays_below_two_units():
     - `cube` is l^4 times what W is off by: 1, the small part, 1/4 of what it was, and 8 square.
     - `pull` is l^3 times what a pull is off by: likewise, with (17/16) cube and (5/4) 2 off.
     - An arrow loses a floor of its own, and one of a velocity, times h / (k + 2). With h at most 1
-      `time` of the run, as for a safe step, that is 3/2. And h^2 M over l^3 times the pull is at most 1/4096 of `pull`.
+      `time` of the run, as for a safe step, that is 3/2. And h^2 M times what a pull is
+      off by is at most 1/4096 of `pull`, in units of the arrow.
     """
     off, cube = unknown("off"), unknown("cube")
     more, square = unknown("off next"), unknown("square")
@@ -581,8 +582,8 @@ def forty_tries_are_enough_in_the_other_cases():
     """
     return sorry(
         "two cases. Light pairs: with m3 |pull 13 - pull 23| bounded by the tides, 2 m3 r12 / r^3, "
-        "in place of the sum of both pulls, h is safe if h^2 (m_i + m_j) / r_ij^3 is small for each "
-        "pair on its own. Steps over 2^23 `time`: with enough bits, h / (k + 2) is below 1/2 long "
+        "in place of the sum of both pulls, h is safe if h^2 (m_i + m_j) / r_ij^3 is small for "
+        "each pair on its own. Steps over 2^23 `time`: with enough bits, h / (k + 2) is below 1/2 long "
         "before the orders end, and the rounding of the first orders dies out"
     )
 
