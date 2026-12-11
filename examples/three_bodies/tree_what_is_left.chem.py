@@ -470,13 +470,184 @@ _MIRROR_OPEN = _leaf(
 )
 
 
-def _hill(who):
-    """The leaf for a start where Hill says that only one body can leave. `who` is the note."""
-    return who
-
-
 def _open(name, meaning, box, because):
+    """An open leaf: it says what would settle it, and nothing about what the start does."""
     return _leaf(name, meaning, box, None, None, because)
 
 
-_COMPARABLE = "the three are comparable: no small number, and no known way to cut it further"
+def _scales(prefix, label, box):
+    """The questions about scales and their leaves, for the start where `label` is known."""
+    p = prefix
+    return {
+        p + "F": (
+            "Is the far body more than 4 pair sizes off (R > 4 r)?",
+            _far_is_far,
+            p + "B",
+            _open(
+                f"{label}, three comparable",
+                "the far body is within 4 pair sizes: no small number",
+                box,
+                "a proof of any kind for three bodies of one size; as hard as Herman (note 7)",
+            ),
+            _open(f"{label}, no closest pair", "two pairs tie", box, "a start with no tie"),
+        ),
+        p + "B": (
+            "Is the far body bound to the pair (its Kepler energy below 0)?",
+            _far_is_bound,
+            p + "D",
+            _open(
+                f"{label}, far body loose",
+                "the far body has energy to part from the pair now",
+                box,
+                "that it is not caught again, or that it leaves with speed to spare: a run",
+            ),
+            None,
+        ),
+        p + "D": (
+            "Is the pair bound (its own Kepler energy below 0)?",
+            _pair_is_bound,
+            p + "T",
+            _open(
+                f"{label}, pair loose",
+                "the closest pair has energy to part now",
+                box,
+                "that a different pair is the bound one: a start with two loose pairs parts",
+            ),
+            None,
+        ),
+        p + "T": (
+            "Is the far time of a turn above 10 times the pair's?",
+            _scales_apart,
+            p + "W",
+            _open(
+                f"{label}, scales not apart",
+                "a turn of the far body is under 10 turns of the pair, or it is not known",
+                box,
+                "a bound on the swing of an orbit that does not need a small ratio",
+            ),
+            None,
+        ),
+        p + "W": (
+            "Is the far energy above the most that one orbit can change it, if the window holds?",
+            _beyond_a_swing,
+            _open(
+                f"{label}, far body bound by more than a swing",
+                "two scales; after one orbit the far body is still bound, if the window holds",
+                box,
+                "the window for a whole orbit (a first-time argument), then the same for the next",
+            ),
+            _open(
+                f"{label}, far energy within a swing",
+                "two scales; one orbit may free the far body or bind it more",
+                box,
+                "a sharper rate than 3 G m3 mu r^2 / (R - r)^4, or the passes themselves",
+            ),
+            _open(f"{label}, no window", "the window is empty", box, "a smaller window"),
+        ),
+    }
+
+
+def _nodes():
+    """Every question: id -> (text, ask, yes, no, unknown). A target is a leaf or an id."""
+    at = _tree.QUESTIONS
+    own = {q.id: q for q in at}
+    found = {
+        "0": ("Is E below 0?", _below_zero, "S1", _OUT, None),
+        "S1": (own["3"].text, own["3"].ask, _LINE, "S2", None),
+        "S2": (own["3a"].text, own["3a"].ask, _FLAT_MIRROR, "S3", None),
+        "S3": (own["3b"].text, own["3b"].ask, _ONE_POINT, "S4", None),
+        "S4": (own["3c"].text, own["3c"].ask, _SAME_SHAPE, "S5", None),
+        "S5": (own["4"].text, own["4"].ask, _TOGETHER, "M", None),
+        "M": ("Do two equal ones mirror each other with spin, the third on the axis?",
+              _a_mirror_with_spin, "M2", "P", None),
+        "M2": ("Is M / 2m one of the ratios that `for_ever_fence` fences?",
+               _a_listed_mirror, _MIRROR_LISTED, _MIRROR_OPEN, None),
+        "P": ("Do all places and speeds lie in one plane?", _in_a_plane, "H", "H", None),
+        "H": ("Do two bodies never leave (Hill)?", _closest_pair_never_changes,
+              "Y.F", "N.F", "N.F"),
+    }
+    for prefix, label, box in (
+        ("Y.", "only the far body can leave", "who can leave holds on the box; the leaf is open"),
+        ("N.", "any body may leave", "unsettled"),
+    ):
+        found |= _scales(prefix, label, box)
+    return found
+
+
+NODES = _nodes()
+_ORDER = list(NODES)
+
+
+def _target(row, answer):
+    """Where an answer goes. `None` (not found) goes to the entry after the third, or the first."""
+    text, ask, yes, no, unknown = row
+    if answer is True:
+        return yes
+    if answer is False:
+        return no
+    return unknown if unknown is not None else no
+
+
+def _id_of_next(name, row, answer):
+    return _target(row, answer)
+
+
+def walk(start, nodes=None):
+    """Send a start down the tree. The answer has `path`, rows of (id, text, word, note), and `leaf`.
+
+    A node of the scale questions has up to three entries: yes, no, and not found. The sixth
+    and seventh entries of `_scales` rows are written (text, ask, next, leaf-if-no, leaf-if-none),
+    which `_row` turns into the five of `NODES`.
+    """
+    nodes = NODES if nodes is None else nodes
+    path, here = [], "0"
+    while True:
+        row = nodes[here]
+        text, ask, yes, no, unknown = _row(here, row)
+        answer, note = ask(start, 0)
+        path.append((here, text, {True: "yes", False: "no", None: "not found"}[answer], note))
+        target = yes if answer is True else no if answer is False else unknown
+        if isinstance(target, str):
+            here = target
+        else:
+            return SimpleNamespace(path=tuple(path), leaf=target)
+
+
+def _row(name, row):
+    """The five entries of a node, whichever way it was written.
+
+    `_scales` writes (text, ask, on_yes, leaf_if_no, leaf_if_none) for B, D, T: those go on with
+    yes and stop with no. F goes on with yes, and stops with the first leaf at no, the second at
+    not found. W stops everywhere, with three leaves: yes, no, none.
+    """
+    if len(row) == 5 and name[2:] == "W":
+        text, ask, a, b, c = row
+        return text, ask, a, b, c
+    if name[2:] == "F":
+        text, ask, nxt, no, tie = row
+        return text, ask, nxt, no, tie
+    text, ask, nxt, no, none = row
+    return text, ask, nxt, no, no if none is None else none
+
+
+def leaves():
+    """Every leaf that a walk can end at."""
+    out = {}
+    for name, row in NODES.items():
+        for t in _row(name, row)[2:]:
+            if t is not None and not isinstance(t, str):
+                out[t.title] = t
+    return list(out.values())
+
+
+def draw():
+    """The tree as text: each question, and where each answer goes."""
+    lines = []
+    for name, row in NODES.items():
+        text, _, yes, no, unknown = _row(name, row)
+        lines.append(f"{name:>4}. {text}")
+        for word, t in (("yes", yes), ("no", no), ("not found", unknown)):
+            if t is None or (word == "not found" and t is no):
+                continue
+            lines.append(f"        {word}: {t if isinstance(t, str) else t.title}")
+    return "\n".join(lines)
