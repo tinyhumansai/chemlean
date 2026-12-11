@@ -87,7 +87,7 @@ def the_rates_of_the_size():
 
     2 T - U is U, as T = U when the energy is 0. So those are the rates that rho and u have.
     """
-    with given(_T - _U == 0 * _U, _U == _mass * W):
+    with given(_T - _U == 0 * _U, _mass * W == _U):
         return show(change(_mass * rho**2 / 2, size_moves) == _mass * rho * u) and show(
             change(_mass * rho * u, size_moves) == 2 * _T - _U
         )
@@ -156,7 +156,7 @@ def P_never_falls():
         size_moves,
         always=[u > 0],
         never_falls=[rho >= rho0, P >= P0],
-        throughout=[2 * W >= u**2],
+        throughout=[u**2 <= 2 * W],
     )
 
 
@@ -270,7 +270,7 @@ def the_nearest_pair_moves_no_faster_than_its_pull():
     2 T / M = 2 W is the sum of k_ij v_ij^2, by `the_size_from_the_distances_along_one_axis`, so
     k12 v12^2 <= 2 W. And r' is the part of v12 along the line between the two, in words.
     """
-    with given(pair_speed**2 <= _seen**2, _s12 * _seen**2 <= 2 * W, W * r <= S, 2 * S == C * _s12):
+    with given(pair_speed**2 <= _seen**2, _s12 * _seen**2 <= 2 * W, W * r <= S, C * _s12 == 2 * S):
         return show(
             pair_speed**2 * r <= C,
             using=[

@@ -67,7 +67,7 @@ def P_settles():
         at=_settled,
         within=_e,
         never_above=_top,
-        throughout=[rho > 0, 2 * W >= u**2, u > 0, P <= _top],
+        throughout=[rho > 0, u**2 <= 2 * W, u > 0, _top >= P],
     )
 
 
@@ -77,7 +77,7 @@ _kept = [
     u > 0,
     r > 0,
     P >= P0,
-    P <= _top,
+    _top >= P,
     W * r >= _alpha,  # the pull of this pair alone
     _share * pair_speed**2 <= 2 * W,  # its own speed takes part in T = U
 ]
@@ -91,11 +91,11 @@ _example = [
     _share == quantity("1") / 8,
     _k == _flow / 4,
     _e == _flow / 64,
-    W == quantity("8 m^2 s^-2"),
+    quantity("8 m^2 s^-2") == W,
     pair_speed == quantity("0 m/s"),
 ]
 _push_up = [
-    W >= _alpha / r,
+    _alpha / r <= W,
     _alpha / r >= _alpha / (_delta * rho),
     _alpha / (_delta * rho) >= _top / rho,
     _top / rho >= u**2,
@@ -149,7 +149,7 @@ def a_pair_that_is_near_late_stays_near():
             _moves,
             always=[r < _delta * rho],
             never_falls=[P - _k * r / rho >= _settled - _e - _k * _delta / 2],
-            throughout=[*_kept, P <= _settled],
+            throughout=[*_kept, _settled >= P],
             using=[*_push_up, *_paid, u * (2 * W - u**2) >= _k * pair_speed / rho],
             example=_example,
         )
@@ -164,7 +164,7 @@ def a_pair_that_stays_near_makes_P_climb():
     return lasts(
         _moves,
         always=[],
-        never_falls=[rho >= _rho1, P - _P1 >= _alpha / _delta * (1 - _rho1 / rho)],
+        never_falls=[rho >= _rho1, _alpha / _delta * (1 - _rho1 / rho) <= P - _P1],
         throughout=[rho > 0, r > 0, u > 0, r < _delta * rho, change(P, _moves) >= u * _alpha / r],
         using=[
             u * (_alpha / r) >= u * (_alpha / (_delta * rho)),
@@ -185,13 +185,13 @@ def P_passes_where_it_settles_before_the_size_has_doubled():
     P1 + alpha / (2 delta) > P inf - e + e. And the size grows at w or faster, as in
     `the_size_goes_past_every_length`, for a w with w^2 2 rho1 <= P0.
     """
-    with given(_P1 >= _settled - _e, 2 * _delta * _e < _alpha, _least**2 * 2 * _rho1 <= P0):
+    with given(_settled - _e <= _P1, 2 * _delta * _e < _alpha, _least**2 * 2 * _rho1 <= P0):
         return happens(
-            P > _settled,
+            _settled < P,
             _moves,
             counts_down=2 * _rho1 - rho,
             by=_least,
-            throughout=[rho > 0, u > 0, P >= P0, P - _P1 >= _alpha / _delta * (1 - _rho1 / rho)],
+            throughout=[rho > 0, u > 0, P >= P0, _alpha / _delta * (1 - _rho1 / rho) <= P - _P1],
             using=[
                 _e < _alpha / (2 * _delta),
                 _alpha / _delta * (1 - _rho1 / rho) <= _alpha / (2 * _delta),
@@ -219,12 +219,12 @@ def a_pair_that_is_near_late_takes_P_past_where_it_settles():
             P_passes_where_it_settles_before_the_size_has_doubled,
         ],
         _moves,
-        once=[P > _settled],
+        once=[_settled < P],
         start=[2 * r <= _delta * rho, rho == _rho1, P == _P1],
         throughout=[
             *_kept,
-            P <= _settled,
-            _P1 >= _settled - _e,
+            _settled >= P,
+            _settled - _e <= _P1,
             *_picked,
             2 * _e < _k * _delta,
             2 * _delta * _e < _alpha,

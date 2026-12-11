@@ -51,7 +51,7 @@ _flow = quantity("1 m^3 s^-2")
 @theorem
 def the_nearest_pair_is_very_near():
     """P r <= 2 S rho for the nearest pair, from u^2 <= 2 W and W r <= S. So r <= rho / 16."""
-    with given(2 * W >= u**2, W * r <= S, P >= _N, _N >= 32 * S):
+    with given(u**2 <= 2 * W, W * r <= S, P >= _N, _N >= 32 * S):
         return show(P * r <= 2 * S * rho, using=[u**2 * r <= 2 * S]) and show(
             16 * r <= rho,
             using=[32 * S * r <= P * r, 32 * S * r <= 2 * S * rho, 2 * S * (16 * r) <= 2 * S * rho],
@@ -152,21 +152,21 @@ def the_third_is_far():
         example=[
             rho == _length,
             r == _length / 16,
-            R == 2 * _length,
+            2 * _length == R,
             _in == quantity("1") / 4,
             _out == quantity("1023") / 4096,
         ],
     ):
         far = show(
-            R >= rho,
+            rho <= R,
             using=[
                 256 * r**2 <= rho**2,
                 _in * r**2 <= r**2,
                 4 * _out * R**2 <= R**2,
-                R**2 >= rho**2,
+                rho**2 <= R**2,
             ],
         )
-        return far and show(R >= 16 * r, using=[R >= rho])
+        return far and show(16 * r <= R, using=[rho <= R])
 
 
 _K = unknown("G M", "m^3 s^-2", above=0)
@@ -193,8 +193,8 @@ def the_pair_takes_little_part_in_the_growth():
             _in == quantity("1") / 4,
             _out == quantity("1") / 4,
             _grow == quantity("4 m^2/s"),
-            _N == _flow,
-            C == _flow,
+            _flow == _N,
+            _flow == C,
         ],
     ):
         return show(
@@ -225,12 +225,12 @@ def the_third_is_fast():
         _N >= 24 * _K,
         example=[
             rho == _length,
-            R == 2 * _length,
+            2 * _length == R,
             _out == quantity("1") / 4,
             u == 5 * _speed,
             third == 5 * _speed,
-            _N == 24 * _flow,
-            _K == _flow,
+            24 * _flow == _N,
+            _flow == _K,
         ],
     ):
         out = show(third > 0, using=[_out * R * third > 0, _out * R * third / (_out * R) > 0])
@@ -265,7 +265,7 @@ def the_pull_on_the_third_is_at_most_twice_that_of_one_mass():
     R^3, only pushes outward. So there is a bound from below and none from above.
     """
     with (
-        given(R >= 16 * r, R - r > 0, _turn >= 0),
+        given(16 * r <= R, R - r > 0, _turn >= 0),
         given(_acc == _turn / R**3 - _g, _g <= _K * (R + r) / (R - r) ** 3),
     ):
         return show(
@@ -314,20 +314,20 @@ def the_two_that_are_left_are_bound():
     with (
         given(R - r > 0),
         given(
-            R >= 16 * r,
+            16 * r <= R,
             _beta == _out * _K,
             _rest <= _beta / (R - r),
             pair + _out * _V**2 / 2 - _rest == quantity("0 m^2 s^-2"),
-            _V**2 >= third**2,
+            third**2 <= _V**2,
             third**2 / 2 - 2 * _K / R >= _K / _R1,
             example=[
-                R == 16 * _length,
+                16 * _length == R,
                 r == _length,
                 *[x == quantity("1") for x in (_in, _out)],
                 *[x == _flow for x in (_K, _beta)],
-                _R1 == 16 * _length,
+                16 * _length == _R1,
                 _rest == quantity("0 m^2 s^-2"),
-                _V == _speed,
+                _speed == _V,
                 third == _speed,
                 _seen == quantity("0 m/s"),
                 _alpha == _flow / 2,
