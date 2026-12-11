@@ -370,8 +370,8 @@ def waves_of_a_fifth_of_a_debye_length_swing_within_half_a_percent_of_bohm_and_g
 
     The range is where the damping is also small, which the formula cannot give. The dispersion
     relation, worked out apart (the plasma dispersion function, not part of this program), has
-    1.0640 and 5.5e-5 at 0.2: the equation here has 1.0629, 0.4% low in the frequency, which is
-    most of the 0.42%, so Bohm and Gross are 0.5% low there, as the formula should be.
+    1.0640 and 5.5e-5 at 0.2: the equation here has 1.0629, 0.1% low, so Bohm and Gross are 0.5%
+    low there, as the formula should be (Wikipedia, Plasma oscillation, has the formula).
     """
     edge = exact("199/1000")
     plasmas = [
@@ -393,4 +393,79 @@ def waves_of_a_fifth_of_a_debye_length_swing_within_half_a_percent_of_bohm_and_g
         and exact("0.027") < bohm_gross_frequency.gap(*outside[1]) < exact("0.031")
         and exact("0.06") < bohm_gross_frequency.gap(*outside[2]) < exact("0.07")
         and abs(one_for_three / bohm_gross_frequency.raw(*cases[2]) - 1) > exact("0.03")
+    )
+
+
+@theorem
+def waves_of_many_debye_lengths_swing_at_the_plasma_frequency_and_barely_fade():
+    """Cold plasma, from the equation: at 1/50 of a Debye length the wave swings at 1.0007 plasma
+    frequencies (within 0.2% of 1) and is not damped (under 1e-3). `plasma_frequency` of
+    `plasma` gives the formula that `bohm_gross_frequency` has at a wavenumber near zero, to a
+    part in a million.
+    """
+    frequency, damping = langmuir_wave(exact("1/50"))
+    density, temperature = quantity("1e18 m^-3"), quantity("1e6 K")
+    cold = bohm_gross_frequency(density, temperature, quantity("1 m^-1"))
+    return (
+        abs(frequency - 1) < exact("0.002")
+        and abs(damping) < exact("0.001")
+        and abs(cold / _plasma.plasma_frequency(density) - 1) < exact("1e-6")
+    )
+
+
+@theorem
+def a_wave_of_half_a_debye_length_loses_15_percent_of_its_size_per_radian_as_landau_found():
+    """The root of the linear theory is 1.4156 plasma frequencies and a damping of 0.1533 for a
+    wavenumber of 1/2 over the Debye length (a contour dynamics paper, arXiv 2102.00866, which
+    takes it from the linear theory: it is worked out and not measured). The equation here
+    (`langmuir_wave`), which does not use that root, gives 1.41562 and 0.15332: within 5e-4 and
+    1e-3. Twice the step moves them by 2e-4 and 3e-4.
+
+    The cold plasma has no damping, and Bohm and Gross' formula is 6.6% low in the frequency
+    there and out of range: neither says that the wave dies in 7 radians with no collisions. At
+    0.3 the damping is 0.0128, a twelfth of that, since few charges move at the speed of the wave.
+
+    There is no measurement here. Malmberg and Wharton (1964) measured this damping for waves on
+    a plasma, but the paper could not be opened, so its numbers are left out.
+    """
+    frequency, damping = langmuir_wave(exact("1/2"))
+    _, weaker = langmuir_wave(exact("3/10"))
+    return (
+        abs(frequency - _PUBLISHED_FREQUENCY) < exact("5e-4")
+        and abs(damping - _PUBLISHED_DAMPING) < exact("1e-3")
+        and exact("0.012") < weaker < exact("0.014")
+        and damping > 10 * weaker
+        and not abs(1 - _PUBLISHED_FREQUENCY) < exact("0.1")
+    )
+
+
+@theorem
+def a_wave_that_is_not_there_or_a_plasma_that_is_not_is_refused():
+    """A reach of zero or below, a word in place of a number, a wave with a density of zero, and a
+    temperature or wavenumber below zero are refused with what to change; the range is False for
+    them, and does not raise. At 2 Debye lengths there is no wave to measure."""
+    density, temperature, wavenumber = (
+        quantity("1e18 m^-3"),
+        quantity("1e6 K"),
+        quantity("1e3 m^-1"),
+    )
+    refused = []
+    for call in (
+        lambda: langmuir_wave(0),
+        lambda: langmuir_wave("a"),
+        lambda: langmuir_wave(exact(2)),
+        lambda: bohm_gross_frequency.raw(density, temperature, 0 * wavenumber),
+        lambda: bohm_gross_frequency.raw(-density, temperature, wavenumber),
+        lambda: bohm_gross_frequency.raw(density, temperature, 5),
+    ):
+        try:
+            call()
+            refused.append(False)
+        except ChemError:
+            refused.append(True)
+    return (
+        all(refused)
+        and not bohm_gross_frequency.applies(0 * density, temperature, wavenumber)
+        and not bohm_gross_frequency.applies(density, -temperature, wavenumber)
+        and not bohm_gross_frequency.applies(density, temperature, 0 * wavenumber)
     )

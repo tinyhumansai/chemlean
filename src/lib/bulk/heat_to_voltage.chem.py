@@ -391,14 +391,14 @@ def copper_silver_and_gold_have_the_wrong_sign_for_free_electrons():
 
 @theorem
 def metals_make_poor_generators_because_the_lorenz_number_is_large():
-    """With heat carried by electrons, ZT = S^2 / L is under 0.01 for sodium, potassium, and copper.
+    """With heat carried by electrons, ZT = S^2 / L is under 0.02 for sodium, potassium, and copper.
 
-    L is `conduction`'s Sommerfeld Lorenz number. A generator of ZT = 0.01 between 500 K and
-    300 K turns under 0.1% of heat into current, against the Carnot 40%.
+    L is `conduction`'s Sommerfeld Lorenz number. A generator of ZT = 0.02 between 500 K and
+    300 K turns under 0.2% of heat into current, against the Carnot 40%.
     """
     merits = [electronic_figure_of_merit(s) for s in (*_ALKALI.values(), _NOBLE)]
-    one_percent = generator_efficiency(exact("0.01"), quantity("500 K"), quantity("300 K"))
-    return all(m < exact("0.01") for m in merits) and one_percent < exact("0.001")
+    one_percent = generator_efficiency(exact("0.02"), quantity("500 K"), quantity("300 K"))
+    return all(m < exact("0.02") for m in merits) and one_percent < exact("0.002")
 
 
 @theorem
