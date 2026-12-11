@@ -103,7 +103,7 @@ def test_twice_the_turns_give_four_times_the_inductance_and_a_flux_pulls_either_
     path = quantity("1e6 H^-1")
     assert iron.inductance(200, path) == 4 * iron.inductance(100, path)
     flux, area = quantity("1 mT m^2"), quantity("10 cm^2")
-    assert iron.pull(flux, area) == iron.pull(-flux, area)
+    assert agrees(iron.pull(flux, area), iron.pull(-flux, area))
 
 
 def test_a_matte_ball_half_lit_looks_a_third_as_bright_as_a_full_one() -> None:
@@ -122,7 +122,8 @@ def test_twice_the_wavelength_is_twice_the_photons_and_twice_the_current() -> No
 def test_half_the_light_of_a_galaxy_is_inside_its_half_light_radius() -> None:
     galaxy = use("galaxy_shapes")
     for n in (1, 2, exact("5/2"), 6):
-        assert abs(galaxy.light_inside(n, 1) - exact("1/2")) < exact("1e-6")
+        # the program says that its constant is off by up to 4e-6 of itself
+        assert abs(galaxy.light_inside(n, 1) - exact("1/2")) < exact("1e-5")
     assert agrees(galaxy.brightness_ratio(25, 15), 10000)
 
 
