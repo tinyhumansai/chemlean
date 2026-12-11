@@ -33,7 +33,8 @@ the turn where R is greatest. Floats are used only to print.
 
 Run it from the root of the repository (each start alone, as it can take long):
 
-    nice -n 10 uv run python examples/three_bodies/what_could_be_kept_map.py --start 71 --time 300
+    nice uv run python examples/three_bodies/what_could_be_kept_map.py --start 71 --seconds 1800 \
+        --time 3000
 
 `--start` is a number of `any_start_map.draw("litmas", n)`, or `mirror` for `MIRROR`, a start
 that is proved to stay. Rows go to `data/what_could_be_kept/<start>.csv`. Then
