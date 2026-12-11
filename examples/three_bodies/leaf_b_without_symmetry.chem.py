@@ -136,14 +136,17 @@ def energy_spin_and_push_stay():
 
 @theorem
 def a_turn_takes_a_motion_to_a_motion():
-    """Turn all places and velocities by one angle. The gaps turn with them, d . d' and |d|^2 stay,
-    so each 1 / r and its rate stay, and each pull turns as its gap does."""
+    """Turn all places and velocities by one angle. The gaps turn with them, and d . d' and |d|^2
+    are multiplied by cos^2 + sin^2, which is 1. So each 1 / r and its rate stay, and each pull
+    turns as its gap does."""
     c, s = unknown("cos"), unknown("sin")
     dx, dy, ex, ey = unknown("dx"), unknown("dy"), unknown("dx'"), unknown("dy'")
-    with given(c**2 + s**2 == 1):
-        tx, ty = c * dx - s * dy, s * dx + c * dy
-        ux, uy = c * ex - s * ey, s * ex + c * ey
-        return show(tx * ux + ty * uy == dx * ex + dy * ey) and show(tx**2 + ty**2 == dx**2 + dy**2)
+    one = c**2 + s**2
+    tx, ty = c * dx - s * dy, s * dx + c * dy
+    ux, uy = c * ex - s * ey, s * ex + c * ey
+    return show(tx * ux + ty * uy == one * (dx * ex + dy * ey)) and show(
+        tx**2 + ty**2 == one * (dx**2 + dy**2)
+    )
 
 
 @theorem
