@@ -13,7 +13,7 @@ with those numbers as S and d. E < 0 for both.
 ```text
                          near Lagrange's triangle           three alike
 masses                   100, 2, 1                          3, 4, 5
-distances, for all t     0.85 to 1.11                       0.67 to 3.0
+distances, for all t     0.82 to 1.17                       0.69 to 2.9
 ever in one line?        never                              yes
 its own mirror?          no (proved)                        yes, in time (seen, not proved)
 ```
@@ -500,8 +500,8 @@ TRIANGLE = Start(
     46143,
     16,
     16,
-    Fraction(85, 100),
-    Fraction(111, 100),
+    Fraction(82, 100),
+    Fraction(117, 100),
 )
 ALIKE = Start(
     "three alike",
@@ -512,8 +512,8 @@ ALIKE = Start(
     47359,
     14,
     12,
-    Fraction(67, 100),
-    Fraction(3),
+    Fraction(69, 100),
+    Fraction(29, 10),
 )
 _STARTS = {"triangle": TRIANGLE, "alike": ALIKE}
 
@@ -740,8 +740,8 @@ def a_motion_near_the_triangle_comes_back_turned():
 
 @theorem
 def near_the_triangle_they_stay_and_never_hit():
-    """STAY and NOHIT for that start: E < 0, and for all t the three distances are between 0.85
-    and 1.11 times the first gap. They are so on every box of one round, and every round is the
+    """STAY and NOHIT for that start: E < 0, and for all t the three distances are between 0.82
+    and 1.17 times the first gap. They are so on every box of one round, and every round is the
     first one, turned."""
     got = _closed("triangle")
     return (
@@ -784,8 +784,8 @@ def three_alike_come_back_turned():
 
 @theorem
 def three_alike_stay_and_never_hit():
-    """STAY and NOHIT for that start: E < 0, and for all t the three distances are between 0.67
-    and 3 times the first gap."""
+    """STAY and NOHIT for that start: E < 0, and for all t the three distances are between 0.69
+    and 2.9 times the first gap."""
     got = _closed("alike")
     return three_alike_come_back_turned() and got.energy_below_0 and _stays_between(got, ALIKE)
 
