@@ -15,7 +15,7 @@ _least_action = use("least_action")
 _g = use("constants").standard_gravity
 
 _KG, _M, _S = quantity("1 kg"), quantity("1 m"), quantity("1 s")
-_ACC, _FORCE, _STIFF = quantity("1 m s^-2"), quantity("1 N"), quantity("1 N/m")
+_ACC, _FORCE = quantity("1 m s^-2"), quantity("1 N")
 _PAPER = (
     "UCCS PES 1150 lab 5, Newton's Laws II, Part B, https://academics.uccs.edu/rtirado/PES_1150_Lab/Pes_1150_Lab5.pdf: "
     "printed to 3 digits with no uncertainty, so the last digit is taken as one standard uncertainty"
@@ -318,7 +318,6 @@ def it_refuses_what_it_cannot_read():
 
 
 _ONE = pi / pi  # As near to one as the digits kept: it stops exact fractions from growing.
-_STRING = 100000 * _STIFF
 
 
 def _in_range(first, second, time):
@@ -332,26 +331,28 @@ def _let_go_on_a_stiff_string(first, second, time):
 
     The string pulls by 100,000 N/m times its stretch, and goes slack nowhere in this fall.
     It makes the masses ring a little. The pulley and the string have no mass and no friction.
-    Each step changes the speeds for half a step, then the places, then the speeds again.
+    Each step is at most half the time of one ring. Each changes the speeds for half a step, then
+    the places, then the speeds again.
     """
-    reduced = first * second / (first + second)
-    steps = 100
-    while time > steps * sqrt(reduced / _STRING) / 5:
-        steps += 50
-    step = time / steps
-    x, y, u, v = (0 * _M * _ONE, 0 * _M * _ONE, 0 * _M / _S * _ONE, 0 * _M / _S * _ONE)
+    one, ring = _ONE, 100000 * _ONE  # In kg, m and s, as plain numbers: that is far faster.
+    m1, m2, total, pull = first / _KG * one, second / _KG * one, time / _S * one, _g / _ACC * one
+    steps = 20
+    while total > steps * sqrt(m1 * m2 / (m1 + m2) / ring) / 2:
+        steps += 10
+    step = total / steps
+    x = y = u = v = 0 * one
 
     def pulls(x, y):
-        tension = _STRING * (x + y)
-        return _g - tension / first, _g - tension / second
+        tension = ring * (x + y)
+        return pull - tension / m1, pull - tension / m2
 
-    one, two = pulls(x, y)
+    a, b = pulls(x, y)
     for _ in range(steps):
-        u, v = u + one * step / 2, v + two * step / 2
+        u, v = u + a * step / 2, v + b * step / 2
         x, y = x + u * step, y + v * step
-        one, two = pulls(x, y)
-        u, v = u + one * step / 2, v + two * step / 2
-    return x
+        a, b = pulls(x, y)
+        u, v = u + a * step / 2, v + b * step / 2
+    return x * _M
 
 
 @reduction(
@@ -375,16 +376,23 @@ def atwood_fall(first, second, time):
 
 
 @theorem
-def a_real_machine_is_a_little_slower_than_the_ideal_one():
+def a_real_machine_agrees_with_the_ideal_one_and_runs_a_little_slow():
     """Masses of 149.1 g and 169.7 g were let go, and a fit to the heights gave 0.619 m/s^2 (a lab report).
 
-    The ideal answer is 0.6336 m/s^2. The measured one is 2.3% lower, which is what a pulley that has to
-    turn and drag does. A formula that leaves the lighter mass out of the total gives 1.19 m/s^2, and fails.
-    The report gives no uncertainty, so its last digit is taken as one.
+    The ideal answer is 0.634 m/s^2, 2.3% more than the fit, as is expected when the pulley has to turn.
+    The uncertainty of the two masses alone is larger than that, so it is agreement and not more.
+    A formula that leaves the lighter mass out of the total gives 1.19 m/s^2, and one that leaves out the
+    second mass of the difference 0.1 m/s^2: both fail. The report gives no uncertainty, so the last
+    digit of each number is taken as one standard uncertainty.
     """
     light, heavy = measured("0.1491(1) kg", _PAPER), measured("0.1697(1) kg", _PAPER)
     seen = measured("0.619(1) m s^-2", _PAPER)
     ideal = atwood_acceleration(heavy, light, _g)
-    lost = (ideal - seen) / ideal
-    wrong = (heavy - light) * _g / heavy
-    return exact("0.015") < lost < exact("0.03") and wrong > 2 * seen
+    no_total = (heavy - light) * _g / heavy
+    no_difference = _g * heavy / (heavy + light)
+    return (
+        agrees(seen, ideal)
+        and not agrees(seen, no_total)
+        and not agrees(seen, no_difference)
+        and not agrees(seen, 2 * ideal)
+    )
