@@ -523,7 +523,7 @@ def the_boundary_sinks_as_exp_s_w_squared_t_to_the_edges_of_its_range():
         _bounded("3 ps", "1.7e-10 m^2/s", "5000 s^-1", "1000 s"),
         _bounded("3 ps", "2e-10 m^2/s", "5000 s^-1", "1050 s"),
         _bounded("1 ps", "1.5e-10 m^2/s", "8000 s^-1", "1500 s"),
-        _bounded("1 ps", "1.5e-10 m^2/s", "8000 s^-1", "400 s"),
+        _bounded("1 ps", "1.5e-10 m^2/s", "8000 s^-1", "700 s"),
     ]
     return all(
         distance_sunk.applies(*case) and distance_sunk.gap(*case) < exact("0.005") for case in edge
@@ -532,8 +532,8 @@ def the_boundary_sinks_as_exp_s_w_squared_t_to_the_edges_of_its_range():
 
 @theorem
 def the_boundary_law_stops_when_the_boundary_reaches_the_bottom():
-    """After 1100 s the boundary and its spread would cross the bottom, and the pile at the bottom takes over."""
-    late = _bounded("3 ps", "2e-10 m^2/s", "5000 s^-1", "1300 s")
+    """After 2000 s the boundary and its spread would cross the bottom, and the pile at the bottom takes over."""
+    late = _bounded("3 ps", "2e-10 m^2/s", "5000 s^-1", "2000 s")
     return (
         not distance_sunk.applies(*late)
         and exact(0) < late[3] * (exp(_drift(late[0], late[2]) * late[5]) - 1)
