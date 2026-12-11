@@ -66,14 +66,14 @@ def each_orbit_gets_to_its_far_end():
 
 @theorem
 def three_bodies_in_a_row_become_a_triangle_with_two_equal_sides():
-    """Body 1 comes to be as far from 0 as from 2, with no two of them near each other by then."""
-    near, also_near, far = _squared(1, 2), _squared(0, 1), _squared(0, 2)
-    with given(near > 0, also_near > 0, far > 0):
+    """At first body 2 is in the middle of the others. Then 0 is as far from 1 as from 2."""
+    one_side, other, short = _squared(0, 1), _squared(0, 2), _squared(1, 2)
+    with given(one_side > 0, other > 0, short > 0):
         return reaches(
             _three_bodies(),
             start=_in_a_row(),
-            goal=[near == also_near, near > 1, far > exact("0.5")],
-            within=2,
+            goal=[one_side == other, one_side > exact("2.74"), short < exact("0.48")],
+            within=1,
             digits=5,
             bends=1,
         )
