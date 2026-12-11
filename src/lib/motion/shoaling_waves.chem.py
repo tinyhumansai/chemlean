@@ -247,7 +247,7 @@ _HAYASHI = (
 # tide gauges and offshore gauges, 1993-2007. The paper fits a straight line in log-log axes (its
 # Fig. 3) and gives the scatter of the LOG: the standard deviation of the log10 of the residuals
 # is 0.135 and 0.169 (a factor of 1.36 and 1.48 in height). The paper gives no uncertainty of
-# alpha. The number in brackets here is the WRITER'S, not the paper's. It is the standard error of
+# alpha. The number in brackets here is worked out here, and is not the paper's. It is the standard error of
 # the mean of the log, which is that scatter over the root of the count: 0.135 / sqrt(26) =
 # 0.0265 in log10, a factor of 1.0629, which on alpha = 1.065 is 0.067; and 0.169 / sqrt(53) =
 # 0.0232, a factor of 1.0549, which on 1.170 is 0.064. (Lower side: slightly less. The larger is
@@ -255,7 +255,7 @@ _HAYASHI = (
 # in log-log axes, and that the pairs are independent of each other, which they are not quite, as
 # one earthquake gave many. The language takes three times a bracketed number as the bound.
 _NOT_THE_PAPERS = (
-    "; the bracketed uncertainty is the writer's, not the paper's: the paper's scatter of log10 "
+    "; the bracketed uncertainty is worked out here, not in the paper: the paper's scatter of log10 "
     "of the residuals over the root of the number of pairs, taken to be the standard error"
 )
 _alpha_height = measured("1.065(67)", _HAYASHI + ", 26 pairs" + _NOT_THE_PAPERS)
@@ -415,7 +415,7 @@ def a_tsunami_gauge_pair_in_japan_agrees_with_green_up_to_a_constant_below_two()
     charts (Table 1: 53.0 m off Ofunato and 7.2 m at its tide gauge, and 50.7 m and 3.8 m at
     Tomakomai). The exponent is not fitted. The scatter is of the logarithm, and is a factor of 1.36
     for heights (0.135 in log10) and 1.48 for amplitudes (0.169). The uncertainties of alpha are
-    the writer's: that scatter over the root of the count (see above), not the paper's.
+    worked out here, as that scatter over the root of the count (see above), and not the paper's.
 
     The height constant is 1 within one such uncertainty. The amplitude constant is 0.17 above 1,
     which is 2.7 of them, and is not 1 by that count: it is inside the three times that the
