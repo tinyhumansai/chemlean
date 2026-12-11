@@ -90,9 +90,10 @@ def _by_dice(power, wavelength, hold, yield_):
     energy = _light.photon_energy(wavelength)
     time = _PHOTONS * energy / power
     dice, freed = _simulation.Dice(7), 0
-    for _ in range(_PHOTONS):
-        if energy >= hold and dice.happens(yield_):
-            freed += 1
+    if energy >= hold:
+        for _ in range(_PHOTONS):
+            if dice.happens(yield_):
+                freed += 1
     return _e * freed / time
 
 
@@ -212,6 +213,23 @@ def a_gap_that_cannot_carry_the_current_is_outside_the_law():
         stoletov.applies(current, eta, quantity("1 mW"), frequency, *_gap)
         and not stoletov.applies(current, eta, quantity("1 mW"), frequency, *low_gap)
         and space_charge_limit(*_gap) > 10 * current
+    )
+
+
+@theorem
+def the_space_charge_limit_follows_the_three_halves_power_law():
+    """Child and Langmuir (as on Wikipedia, "Space charge"): V^(3/2) / d^2, for each area.
+
+    Twice the voltage gives 2^(3/2) times the current, twice the gap a quarter, twice the area
+    twice. The prefactor is taken from that formula, and no measurement here pins it down.
+    """
+    volts, gap, area = _gap
+    base = space_charge_limit(volts, gap, area)
+    return (
+        agrees(space_charge_limit(4 * volts, gap, area), 8 * base)
+        and agrees(space_charge_limit(volts, 2 * gap, area), base / 4)
+        and agrees(space_charge_limit(volts, gap, 2 * area), 2 * base)
+        and not agrees(space_charge_limit(volts, 2 * gap, area), base / 2)
     )
 
 
