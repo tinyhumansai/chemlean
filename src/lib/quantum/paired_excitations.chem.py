@@ -72,7 +72,8 @@ def _test_states(kind):
 def bogoliubov_keeps_swapping(u, v, kind):
     """The mix b = u a + v a-dagger swaps like a particle of its kind: [b, b-dagger] = 1.
 
-    For fermions the bracket is a sum. Bosons need u^2 - v^2 = 1, and fermions u^2 + v^2 = 1. It is worked out with the operators of `many_particles` on states with
+    For fermions the bracket is a sum. Bosons need u^2 - v^2 = 1, and fermions u^2 + v^2 = 1. It is
+    worked out with the operators of `many_particles` on states with
     several particles, so it does not rest on the two sums.
     """
     up, down, _, _ = _operators(kind, u, v)
@@ -103,8 +104,8 @@ def _hamiltonian(kind, kinetic, push):
 def bogoliubov_separates_excitations(u, v, kinetic, push, energy, kind):
     """The mix b-dagger = u a1-dagger + v a2 satisfies [H, b-dagger] = E b-dagger.
 
-    H is the pair Hamiltonian of `kind` with `kinetic` and `push` (for fermions, xi and the gap). The
-    check is made with the operators of `many_particles` on states with several particles. So
+    H is the pair Hamiltonian of `kind` with `kinetic` and `push` (for fermions, xi and the
+    gap). The check is made with the operators of `many_particles` on states with several particles. So
     the pair energy has become excitations that stand alone, each costing E.
     """
     up, _, _, _ = _operators(kind, u, v)
@@ -148,7 +149,7 @@ def _bose_levels(kinetic, push, sector, index, size):
 
 
 def _one_excitation_on_a_ladder(kinetic, push):
-    """The lowest level with one more atom in k than in -k, less the lowest with as many, on 20 pairs.
+    """The lowest level with one atom more in k than in -k, less the lowest with as many, on 20 pairs.
 
     Each level is the lowest eigenvalue of a matrix built from `add_boson` and `remove_boson`.
     The extra atom in k cannot be paired, so it is an excitation that stands alone.
@@ -248,9 +249,9 @@ def _dilute_share(fraction, density, length):
 
 @law(when=_dilute_share)
 def quantum_depletion(fraction, density, length):
-    """At zero temperature, a share (8 / 3 sqrt(pi)) sqrt(n a^3) of the atoms is out of the condensate.
+    """At zero temperature, (8 / 3 sqrt(pi)) sqrt(n a^3) of the atoms are out of the condensate.
 
-    Approximate: it is the first term in sqrt(n a^3), which is below 0.032 here. The next is not worked out.
+    Approximate: it is the first term in sqrt(n a^3), below 0.032 here. The next is not worked out.
     """
     return agrees(fraction, depletion_coefficient * sqrt(density * length**3))
 
@@ -296,8 +297,8 @@ def _summed_depletion(density, length):
 def depleted_share(density, length):
     """Zero-temperature depletion is (8 / 3 sqrt(pi)) sqrt(n a^3), as the sum over modes says.
 
-    Approximate: the sum is by Simpson's rule (it is within 3e-7 of the formula), and the gas is uniform.
-    The sum itself has no edge, as only the Bogoliubov modes enter it: the range is that of the theory.
+    Approximate: the sum is Simpson's rule, within 3e-7 of the formula, for a uniform gas. The sum
+    has no edge of its own, as only Bogoliubov modes enter it: the range is that of the theory.
     """
     return depletion_coefficient * sqrt(density * length**3)
 
@@ -499,7 +500,7 @@ def wrong_spectra_fail_and_the_range_is_tried_on_both_sides():
 @theorem
 def depletion_is_half_a_percent_here_and_the_sum_over_modes_agrees_up_to_the_range_edge():
     """For 1e20 per cubic metre and a = 5 nm, n a^3 is 1.25e-5 and 0.53% of the atoms are out. The
-    sum over modes is within 1e-6 for n a^3 from 1e-9 to just under 1e-3, and the range refuses 5e-2."""
+    sum over modes is within 1e-6 for n a^3 from 1e-9 to just under 1e-3. The range refuses 5e-2."""
     share = depletion_coefficient * sqrt(_DENSITY * _LENGTH**3)
     edge = [
         (quantity("1e14 m^-3"), quantity("5e-9 m")),
