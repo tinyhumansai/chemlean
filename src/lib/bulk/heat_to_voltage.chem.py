@@ -320,37 +320,51 @@ def generator_efficiency(merit, hot, cold):
     return (hot - cold) / hot * (root - 1) / (root + cold / hot)
 
 
-# Type K and T thermocouples, junctions 0 C and 0 C + span. Each row: the coefficient at the cold
-# end, halfway, and at the hot end, in uV/K, and the voltage in uV, from the tables
-# (the tables print 0.1 uV, and the uncertainty taken is one unit of the last digit).
+# Type K and T thermocouples. Each row: the junction temperatures in C, the coefficient S in uV/K at the
+# cold end, halfway, and at the hot end, and the voltage in uV, all read from NIST Monograph 175
+# (the tables of E, S, and dS/dT for every C). The voltages were read again in the plain-text tables
+# of NIST SRD 60, https://its90.nist.gov/downloadFiles/type_k.tab.txt and type_t.tab.txt, which print
+# mV to 1 uV: all six agree to that. A voltage taken between two rows is the difference of two
+# printed numbers, so its bound is 0.2 uV and that of a single row is 0.1 uV, one unit in the last
+# digit. The monograph's S is the derivative of the same reference function as its E, so the area
+# under S is the voltage by construction: the rows check Simpson's rule on three values, and only that.
 _ZERO = quantity("273.15 K")
 _TABLES = [
-    ("K", 200, ("39.450", "41.369", "39.965"), "8138.5"),
-    ("K", 600, ("39.450", "41.446", "42.505"), "24905.5"),
-    ("K", 1000, ("39.450", "42.628", "38.981"), "41275.6"),
-    ("T", 100, ("38.748", "42.820", "46.785"), "4278.5"),
-    ("T", 200, ("38.748", "46.785", "53.150"), "9288.1"),
-    ("T", 300, ("38.748", "50.158", "58.088"), "14861.9"),
+    ("K", 0, 100, ("39.450", "41.246", "41.369"), "4096.2", "1"),
+    ("K", 0, 200, ("39.450", "41.369", "39.965"), "8138.5", "1"),
+    ("K", 100, 300, ("41.369", "39.965", "41.446"), "8112.4", "2"),
+    ("K", 50, 250, ("41.246", "40.279", "40.710"), "8130.3", "2"),
+    ("K", 800, 1000, ("41.000", "40.005", "38.981"), "8000.2", "2"),
+    ("T", 0, 100, ("38.748", "42.820", "46.785"), "4278.5", "1"),
+    ("T", 0, 200, ("38.748", "46.785", "53.150"), "9288.1", "1"),
+    ("T", 100, 300, ("46.785", "53.150", "58.088"), "10583.4", "2"),
 ]
+# Over 400 K the rule is off by 1.8% for type K, which is why the range of `seebeck` ends at 200 K.
+_TOO_WIDE = ("K", 0, 400, ("39.450", "39.965", "42.241"), "16397.1", "1")
 
 
-def _from_the_table(kind, span, coefficients, voltage):
-    """The arguments of `seebeck` for one row, and the same with a voltage that is wrong."""
+def _from_the_table(kind, cold, hot, coefficients, voltage, bound):
+    """The arguments of `seebeck` for one row."""
     s = [measured(f"{x}(1) uV/K", f"{_NIST}, table {kind}") for x in coefficients]
-    volts = measured(f"{voltage}(1) uV", f"{_NIST}, table {kind}")
-    return volts, *s, _ZERO, _ZERO + quantity(f"{span} K")
+    volts = measured(f"{voltage}({bound}) uV", f"{_NIST}, table {kind}")
+    return volts, *s, _ZERO + quantity(f"{cold} K"), _ZERO + quantity(f"{hot} K")
 
 
 @theorem
-def thermocouples_of_types_k_and_t_follow_the_area_under_their_coefficient():
-    """Six rows of NIST Monograph 175: 0 C to 100 ... 1000 C, and their voltages to 1%."""
+def simpsons_rule_on_three_nist_coefficients_gives_the_voltage_of_types_k_and_t_to_1_percent():
+    """Eight rows of NIST Monograph 175, spans of 100 K and 200 K, cold junctions 0 C to 800 C.
+
+    This checks the three-value rule against tabulated voltages. The coefficients and the voltages
+    of one table come from the same reference function, so it is no test of the law that voltage
+    is the area under S: that is how S is defined.
+    """
     return all(seebeck(*_from_the_table(*row)) for row in _TABLES)
 
 
 @theorem
 def a_voltage_a_tenth_too_high_or_a_wrong_sign_is_false_and_a_reversed_pair_is_refused():
-    """The voltage of type K from 0 to 1000 C is 41.276 mV, and not 10% over or with its sign."""
-    volts, *rest = _from_the_table(*_TABLES[2])
+    """The voltage of type K from 0 to 200 C is 8.1385 mV, and not 10% over or with its sign."""
+    volts, *rest = _from_the_table(*_TABLES[1])
     hot, cold = rest[-1], rest[-2]
     return (
         seebeck(volts, *rest)
@@ -358,6 +372,19 @@ def a_voltage_a_tenth_too_high_or_a_wrong_sign_is_false_and_a_reversed_pair_is_r
         and not seebeck(-volts, *rest)
         and not seebeck.applies(volts, *rest[:3], hot, cold)
         and not seebeck.applies(volts, *rest[:3], _ZERO, _ZERO + quantity("1500 K"))
+        and not seebeck.applies(volts, *rest[:3], quantity("200 K"), quantity("300 K"))
+    )
+
+
+@theorem
+def over_400_k_the_three_value_rule_is_off_by_1_8_percent_for_type_k_so_the_range_stops_at_200_k():
+    """Type K from 0 C to 400 C is 16.3971 mV; the rule gives 16.10 mV. This is why `seebeck` has a range."""
+    volts, *rest = _from_the_table(*_TOO_WIDE)
+    rule = pair_voltage(*rest)
+    return (
+        not seebeck.applies(volts, *rest)
+        and abs(volts - rule) > volts * exact("0.015")
+        and abs(volts - rule) < volts * exact("0.02")
     )
 
 
@@ -400,8 +427,12 @@ def kelvin_relations_keep_energy_and_entropy_for_every_case():
 
 
 @theorem
-def kelvin_relations_hold_for_type_k_at_0_c_and_are_false_for_a_wrong_peltier_coefficient():
-    """S = 39.450 uV/K and dS/dT = 48.85 nV/K^2 at 273.15 K give 10.78 mV and 13.34 uV/K."""
+def kelvin_relations_accept_the_coefficients_they_imply_and_refuse_wrong_ones():
+    """With S = 39.450 uV/K and dS/dT = 48.85 nV/K^2 (type K at 0 C), a Peltier coefficient of twice S T is false.
+
+    This shows that the law is no empty one. The coefficients it accepts are computed from S and its
+    slope, so it is no measurement of either of Kelvin's relations (the next theorem is).
+    """
     s = measured("39.450(1) uV/K", _NIST + ", table 7.3.2, ice melting point")
     slope = measured("48.85(1) nV/K^2", _NIST + ", table 7.3.2, ice melting point")
     pi, tau = peltier_coefficient(s, _ZERO), thomson_coefficient(slope, _ZERO)
@@ -409,8 +440,37 @@ def kelvin_relations_hold_for_type_k_at_0_c_and_are_false_for_a_wrong_peltier_co
         kelvin_relations(pi, tau, s, slope, _ZERO)
         and not kelvin_relations(2 * pi, tau, s, slope, _ZERO)
         and not kelvin_relations(pi, tau / 2, s, slope, _ZERO)
-        and quantity("10.7 mV") < pi < quantity("10.9 mV")
-        and quantity("13.2 uV/K") < tau < quantity("13.5 uV/K")
+    )
+
+
+@theorem
+def the_measured_thomson_coefficient_of_platinum_is_300_k_times_the_slope_of_its_absolute_s_to_10_percent():
+    """Platinum at 300 K: measured tau = -8.6(4) uV/K, against T dS/dT = -9.2 uV/K from Roberts' scale.
+
+    Amagai and others measured the Thomson heat of a platinum wire directly (ac-dc method; the 0.4
+    is their expanded uncertainty, 2 sigma). The slope is a four-point difference of the absolute S of
+    Roberts' scale at 300, 350, 400, and 450 K, printed to 0.01 uV/K with a scale error that Burkov
+    gives as 0.01 at room temperature (taken for all four). The two differ by 7%, which is more than
+    the bounds (0.4 and 0.4): the difference of a 50 K table is the likely cause, and no more is claimed
+    than 10%. Roberts' scale was itself built with the second Kelvin relation, from Thomson heats of
+    lead and copper, so this holds one lab's direct Thomson heat against another lab's scale: it tests
+    the relation only if that scale is trusted. A T dS/dT with T left out (-0.03) or a factor 2 (-18) fails.
+    Their S of -4.8(2) uV/K at 300 K agrees with Roberts' -4.92(1).
+    """
+    table = [
+        measured(f"{x}(1) uV/K", _BURKOV + ", platinum, Roberts")
+        for x in ("-4.92", "-6.33", "-7.53", "-8.59")
+    ]
+    slope = (-11 * table[0] + 18 * table[1] - 9 * table[2] + 2 * table[3]) / (6 * quantity("50 K"))
+    kelvin = thomson_coefficient(slope, quantity("300 K"))
+    direct = measured("-8.6(4) uV/K", _AMAGAI + ", Thomson coefficient of Pt at 300 K")
+    s_amagai = measured("-4.8(2) uV/K", _AMAGAI + ", absolute S of Pt at 300 K")
+    close = lambda x: abs(x - direct) < exact("0.1") * abs(direct)  # noqa: E731
+    return (
+        close(kelvin)
+        and not close(slope * quantity("1 K"))
+        and not close(2 * kelvin)
+        and agrees(table[0], s_amagai)
     )
 
 
@@ -425,19 +485,16 @@ def a_generator_never_beats_carnot_for_any_figure_of_merit_and_temperatures():
 
 
 @theorem
-def a_merit_of_one_gives_8_percent_between_500_and_300_k_and_a_huge_one_nears_carnot():
-    """The formula for ZT = 1: 0.4 (sqrt 2 - 1)/(sqrt 2 + 0.6) = 8.2%, against Carnot 40%."""
+def a_merit_of_one_gives_8_percent_between_500_and_300_k_and_ten_gives_more_but_not_carnot():
+    """The formula for ZT = 1: 0.4 (sqrt 2 - 1)/(sqrt 2 + 0.6) = 8.2%, against Carnot 40%; for ZT = 10, 18%."""
     hot, cold = quantity("500 K"), quantity("300 K")
     carnot = _thermodynamics.carnot_efficiency(hot, cold)
-    one, huge = (
-        generator_efficiency(exact(1), hot, cold),
-        generator_efficiency(exact(10000), hot, cold),
-    )
+    one, ten = generator_efficiency(exact(1), hot, cold), generator_efficiency(exact(10), hot, cold)
     return (
         exact("0.08") < one < exact("0.083")
-        and one < carnot
-        and huge < carnot
-        and huge > carnot * exact("0.98")
+        and exact("0.17") < ten < exact("0.19")
+        and one < ten < carnot
+        and not generator_efficiency.applies(exact(1000), hot, cold)
     )
 
 
