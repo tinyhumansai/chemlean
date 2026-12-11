@@ -209,7 +209,7 @@ def lopsidedness_in_time(rate, time):
 class Fluid:
     """A gas as it was measured: its density, heat capacity, viscosity and heat conductivity.
 
-    `molar_mass` is an exact number of g/mol. The others are measured, and come with the bounds
+    `molar_mass` is an exact amount in g/mol, such as `mass(Ar) * quantity("1 g/mol")`. The others are measured, and come with the bounds
     that their source states.
     """
 
@@ -272,7 +272,7 @@ _UNCERTAINTY = "viscosity 0.5%, conductivity 2% (dilute gas, taken as 3 standard
 def _argon(kelvin, density, heat, viscosity, conductivity):
     return Fluid(
         "argon",
-        mass(Ar),
+        mass(Ar) * quantity("1 g/mol"),
         quantity(f"{kelvin} K"),
         measured(f"{density} kg/m^3", _NIST),
         measured(f"{heat} J g^-1 K^-1", _NIST),
@@ -286,7 +286,7 @@ room_argon = _argon(300, "1.6238(1)", "0.52154(1)", "22.741(38)", "0.017837(119)
 hot_argon = _argon(400, "1.2171(1)", "0.52094(1)", "28.704(48)", "0.022516(150)")
 room_nitrogen = Fluid(
     "nitrogen",
-    2 * mass(N),
+    2 * mass(N) * quantity("1 g/mol"),
     quantity("300 K"),
     measured("1.1382(1) kg/m^3", _NIST),
     measured("1.0414(1) J g^-1 K^-1", _NIST),
@@ -295,7 +295,7 @@ room_nitrogen = Fluid(
 )
 crushed_argon = Fluid(
     "argon at 100 MPa",
-    mass(Ar),
+    mass(Ar) * quantity("1 g/mol"),
     quantity("300 K"),
     measured("964.82(1) kg/m^3", "NIST Chemistry WebBook fluid properties, 300 K isotherm"),
     measured("0.77613(1) J g^-1 K^-1", "NIST Chemistry WebBook fluid properties, 300 K isotherm"),
