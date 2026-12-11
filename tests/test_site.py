@@ -73,13 +73,20 @@ def test_says_everything_a_claim_rests_on(
     mark: str, check_program: Callable[[str], dict[str, Any]]
 ) -> None:
     """A mark that the website left out would make a claim look firmer than it is."""
-    special = {"sorry": "sorry('later')", "assumed": "with given(unknown('x') > 0): pass"}
+    special = {
+        "sorry": "sorry('later')",
+        "assumed": "with given(unknown('x') > 0): pass",
+        "limits": "x, w, e = unknown('x'), unknown('w'), unknown('e', above=0)\n"
+        "    settles(x, [(x, 0)], at=w, within=e, never_below=0, throughout=[x >= 0])",
+    }
     relies = special.get(mark, f"note({mark}=True)")
     found = check_program(
         "from chemlean.evidence import note\n"
         f"@theorem\ndef it_holds():\n    {relies}\n    return True\n"
     )
-    assert found["claims"][0]["rests"] == [mark]
+    # What settles is always said to do so among what is assumed, too.
+    also = ["assumed"] if mark == "limits" else []
+    assert found["claims"][0]["rests"] == [*also, mark]
     words = (DRIVER.parent.parent / "components/outcome.tsx").read_text(encoding="utf-8")
     assert re.search(rf'^  {mark}: "[a-z ]+",$', words, re.M), f"say in words what '{mark}' is"
 
