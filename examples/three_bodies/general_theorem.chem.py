@@ -126,7 +126,9 @@ def a_later_hit_is_decided_too():
     """Once one has left two that are bound, it is found whether they ever come within d.
 
     Their energy h and spin c tend to two numbers, by `what_a_far_leaver_can_still_do...`, with
-    h < 0 in the end. So their nearest point of each turn tends to a distance q.
+    h < 0 in the end. So their nearest point of each turn tends to a distance q. That needs A to
+    stay bounded in the checks of `never_this_near`, and that one of them is made at a moment with
+    4 r above the pair's greatest distance. That is not shown: see the docstring there.
 
     - If q > d, then 2 h d^2 + 2 g d < c^2 in the end, as d is nearer than the nearest. That is
       strict, so `never_this_near` says yes some day.
