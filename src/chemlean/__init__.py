@@ -61,6 +61,7 @@ from chemlean.prover import (
     happens,
     lasts,
     repeats,
+    settles,
     show,
     unknown,
 )
@@ -147,6 +148,7 @@ __all__ = [
     "rule",
     "same_bonds",
     "sample",
+    "settles",
     "show",
     "simulate",
     "sin",

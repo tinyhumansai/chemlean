@@ -7,7 +7,7 @@ yet, or use another claim that has one. Otherwise it follows from the numbers
 written in the program, though nothing here can tell whether those are right.
 """
 
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from types import CodeType, FunctionType
@@ -25,6 +25,16 @@ class Sorry:
     claim: str
     file: str
     line: int
+
+
+@dataclass(frozen=True)
+class Limit:
+    """An unknown that stands for one number: the one at which a formula settles."""
+
+    name: str
+    of: str
+    key: object
+    """What the formula is, so that two can be compared."""
 
 
 @dataclass
@@ -48,6 +58,9 @@ class Evidence:
 
     assumed: list[str] = field(default_factory=list)
     """What a proof for every case takes for true, so that it holds only where that is so."""
+
+    limits: dict[int, "Limit"] = field(default_factory=dict)
+    """The unknowns that stand for where something settles, by their numbers in the prover."""
 
     def __str__(self) -> str:
         relied = ["measurements"] * self.measured + ["agreement"] * self.agreement
@@ -107,6 +120,7 @@ def gather(claim: str, body: CodeType | None = None) -> Iterator[Evidence]:
         if _open:
             _add(evidence.sorry, _open[-1].evidence.sorry)
             _add(evidence.assumed, _open[-1].evidence.assumed)
+    settle(evidence.limits)
 
 
 def note(
@@ -194,6 +208,7 @@ def rest_on(other: Evidence, assumed: bool = True) -> None:
     if _open:
         _add(other.sorry, _open[-1].evidence.sorry)
         _add(other.assumed if assumed else [], _open[-1].evidence.assumed)
+        settle(other.limits if assumed else {})
 
 
 def assume(what: list[str], caller: CodeType) -> None:
@@ -201,15 +216,32 @@ def assume(what: list[str], caller: CodeType) -> None:
     if not _open:
         # A True that rests on it could be kept, and used later without its mark.
         raise ChemError(
-            "write `given`, `lasts`, `happens`, `repeats`, `joined`, and `reaches` inside a "
-            "theorem or an assert"
+            "write `given`, `lasts`, `happens`, `settles`, `repeats`, `joined`, and `reaches` "
+            "inside a theorem or an assert"
         )
     _refuse_helper(
-        "`given`, `lasts`, `happens`, `repeats`, `joined`, and `reaches` say what one claim "
-        "assumes",
+        "`given`, `lasts`, `happens`, `settles`, `repeats`, `joined`, and `reaches` say what one "
+        "claim assumes",
         caller,
     )
     _add(what, _open[-1].evidence.assumed)
+
+
+def settle(limits: Mapping[int, Limit]) -> None:
+    """Note what settles at some unknowns, each of which stands for one thing in all of a claim.
+
+    Two theorems may each say `w` of another limit. Both are true. But a claim that says both would
+    read as if the two were the same number.
+    """
+    if not _open:
+        return
+    known = _open[-1].evidence.limits
+    for number, limit in limits.items():
+        if known.setdefault(number, limit).key != limit.key:
+            raise ChemError(
+                f"'{limit.name}' is already the number at which '{known[number].of}' settles here, "
+                f"so give another name to where '{limit.of}' does"
+            )
 
 
 def _refuse_helper(what: str, caller: CodeType) -> None:

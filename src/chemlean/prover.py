@@ -8,7 +8,7 @@ case, and not for a test of some.
 of things known to be above or at zero. A search finds the list, and `_adds_up` multiplies it out
 and compares. So a fault in the search can lose a proof, but not make a false one. What is left to
 trust is the arithmetic of formulas here and in `polynomials.py`, the rule for roots in `_shown`,
-`Unknown.change`, `_replaced`, and the rules in `lasts`, `happens`, and `repeats`.
+`Unknown.change`, `_replaced`, and the rules in `lasts`, `happens`, `settles`, and `repeats`.
 """
 
 import itertools
@@ -24,7 +24,7 @@ from math import isqrt
 from types import CodeType
 
 from chemlean.errors import ChemError
-from chemlean.evidence import Evidence, assume, keep_shown, use_theorem
+from chemlean.evidence import Evidence, Limit, assume, keep_shown, settle, use_theorem
 from chemlean.polynomials import (
     ONE,
     Monomial,
@@ -2118,6 +2118,178 @@ def happens(
     return True
 
 
+def settles(
+    formula: object,
+    rates: object,
+    at: object,
+    within: object,
+    never_below: object = None,
+    never_above: object = None,
+    throughout: Sequence[object] = (),
+    using: Sequence[object] = (),
+    example: Sequence[object] = (),
+) -> bool:
+    """Show that what only falls, and has a floor, comes as near as you like to one number.
+
+    `at` names that number, which nobody knows, and `within` a margin that is `above` 0. A puck
+    slides on ice that slows it down by as much as it likes, and never turns it round:
+
+        settles(v, [(x, v), (v, -drag)], at=last, within=margin, never_below=0,
+                throughout=[v >= 0, drag >= 0])
+
+    This shows two things, for every state in which all of `throughout` is true:
+
+    1. `formula` does not rise: its change is at most zero.
+    2. It is at least `never_below`, which does not change with time.
+
+    Then there is one number `at` such that, at every moment, `formula` is at least `at`, and `at`
+    is at least `never_below`. And for each margin there is a moment from which on `formula` is
+    less than `at + within`. With `never_above` in place of `never_below`, it is for what only
+    rises, and all of it is the other way round.
+
+    **Why that is enough.** Take all the numbers that `formula` is at some moment of the motion. By
+    2 they have a floor, so they have a greatest one, as the real numbers have no gaps. That is
+    `at`. With a margin above zero, `at + within` is more than the greatest floor, so it is not a
+    floor, and at some moment `formula` is below it. By 1 it is so from then on.
+
+    So nothing here asks that the motion goes on for ever. If it ends, `at` is what `formula` comes
+    near to as it ends.
+
+    **What it does not say.** It gives no time: the moment depends on the margin, and may come
+    later than any that you name. `formula` need not ever be `at`, and `at` may be `never_below`
+    itself, even if `formula` is always above that. It does not say which number `at` is.
+
+    **`at` is one number, and not any number.** So it has to be a new unknown, with no bound of its
+    own, and nothing may be given or assumed about it here. Nor about the margin, or it would not
+    be any margin. `joined` keeps what `at` stands for: there it cannot be used for anything else,
+    and only another unknown can be put in for it. Nor can one theorem use it for two things that
+    settle, as in `a() and b()`, as that would read as if both came to the same number.
+
+    `throughout` holds what is true at every moment. It is assumed, and not shown, as in `happens`,
+    and often `lasts` shows it. Unknowns without a rate are taken as fixed as they are there, and
+    `using` and `example` help in the same way.
+    """
+    value, changing = _formula(formula), _rates(rates)
+    if value is None:
+        raise ChemError(f"settles takes a formula in unknown numbers, not {formula!r}")
+    if (never_below is None) == (never_above is None):
+        raise ChemError(
+            "say what it never falls below, as in never_below=0, or what it never rises above, as "
+            "in never_above=1, and not both"
+        )
+    falls = never_below is not None
+    bound = _formula(never_below if falls else never_above)
+    if bound is None:
+        raise ChemError("`never_below` and `never_above` take a formula or an exact number")
+    limit, margin = _new_number(at, "at"), _new_number(within, "within")
+    if limit.above is not None:
+        raise ChemError(
+            f"{limit.text} is above {limit.above} by its own bound, and nothing is known of where "
+            "it settles; make it without `above`"
+        )
+    if margin.above is None or margin.above < 0:
+        raise ChemError(f"the margin has to be above zero, as in unknown('{margin.text}', above=0)")
+    if _mentions(bound, changing):
+        raise ChemError(f"'{bound}' changes with time, and what it never passes has to be fixed")
+    nature, helpers = _as_claims(throughout, "throughout"), _as_claims(using, "using")
+    before, was_moving = _now.given[:], _now.moving
+    fixed = [claim for claim in before if not _mentions(claim.of, changing)]
+    taken = {limit.number, margin.number}
+    about = [claim.of for claim in (*nature, *fixed)]
+    if len(taken) < 2 or taken & changing.keys():
+        raise ChemError("`at` and `within` are two numbers that do not change with time")
+    for one in (value, bound, *changing.values(), *about):
+        if _mentions(one, taken):
+            raise ChemError(
+                f"'{one}' has {limit.text} or {margin.text} in it. What settles, its bound, the "
+                "rates, and all that is assumed have to be without them. To assume something about "
+                f"{limit.text}, use this theorem in `joined`"
+            )
+    assumed = [f"at every moment: '{claim}'" for claim in nature]
+    still = _taken_as_fixed(changing, [value, bound, _itself(margin)], about)
+    assumed += _said_of_fixed(still)
+    assumed += _said_of_limits({limit.number: value})
+    assume(assumed, sys._getframe(1).f_code)
+    settle(_as_limits({limit.number: value}))
+    _now.given[:] = fixed
+    _now.moving = was_moving | changing.keys()
+    try:
+        for _ in nature:  # One may divide by what another says is not zero.
+            _use_if_defined(nature)
+        for claim in nature:
+            if not _is_defined(claim.of):
+                raise ChemError(f"'{claim}' may divide by zero, so say in `throughout` why not")
+        if not _has_a_case(_as_claims(example, "example")):
+            raise ChemError(
+                "no state was found that meets all claims of `throughout`. If there is one, name "
+                "it with example=[x == 2, ...]"
+            )
+        rate = value.change(changing) if _is_defined(value) and _is_defined(bound) else None
+        if rate is None or not _is_defined(rate):
+            raise ChemError(f"'{value}', its change, or its bound may have no value at some moment")
+        gap = value - bound if falls else bound - value
+        kept = Claim(gap, ">=")
+        floor = _proof_with(kept, helpers)
+        if not floor:
+            raise _not_at_each_moment(f"that '{value}' never passes '{bound}'", kept)
+        turns = Claim(-rate if falls else rate, ">=")
+        steady = _proof_with(turns, helpers)
+        if not steady:
+            way = "rises" if falls else "falls"
+            raise _not_at_each_moment(f"that '{value}' never {way}: its change is {rate}", turns)
+    finally:
+        _now.given[:], _now.moving = before, was_moving
+    last, most = _itself(limit), _itself(margin)
+    over = value - last if falls else last - value
+    near = Claim(most - over, ">")
+    beyond = Claim(last - bound if falls else bound - last, ">=")
+    keep_shown(
+        _about_motion(
+            "settles",
+            changing,
+            [*still, limit],
+            fixed,
+            throughout=nature,
+            goal=[near],
+            always=[Claim(over, ">="), near, beyond],
+            proofs=[floor, steady],
+            limits={limit.number: value},
+            settling=Settling(margin.number, bound, falls),
+        )
+    )
+    return True
+
+
+def _new_number(one: object, word: str) -> _Name:
+    """The unknown that `settles` takes for a limit or a margin."""
+    name = _alone(one) if isinstance(one, Unknown) else None
+    if name is None:
+        raise ChemError(f"`{word}` takes a single unknown of its own, and not {one!r}")
+    return name
+
+
+def _not_at_each_moment(what: str, claim: Claim) -> ChemError:
+    case = _a_case([*_now.given, claim.opposite()])
+    return ChemError(f"cannot show {what}" + (f"; it fails for {_spoken(case)}" if case else ""))
+
+
+def _as_limits(limits: Mapping[int, Unknown]) -> dict[int, Limit]:
+    """What the evidence keeps of each limit, so that no claim gives one name to two."""
+    return {
+        x: Limit(
+            _names[x].text,
+            str(of),
+            (_key(_written_out(of.top)), frozenset((k.terms, n) for k, n in of.below.items())),
+        )
+        for x, of in limits.items()
+    }
+
+
+def _said_of_limits(limits: Mapping[int, Unknown]) -> list[str]:
+    """How the evidence says that an unknown is no longer any number."""
+    return [f"'{_names[x].text}' is the number at which '{of}' settles" for x, of in limits.items()]
+
+
 def _use_if_defined(claims: Sequence[Claim]) -> None:
     """Take as given those that have a value in every case that is open now."""
     for claim in claims:
@@ -2162,6 +2334,11 @@ class Shown:
     at some moment, then `always` is true from then on. If there is a `goal`, there is first a
     moment at which all of `goal` is true, and `always` is true from that one on. With `at_once`,
     that is the same moment, so nothing has to be waited for.
+
+    An unknown in `limits` is not any number. It is the one at which its formula there settles in
+    this motion: the greatest floor of what never rises, or the least ceiling of what never falls.
+    If all that is taken for true is, then there is such a number. What is taken for true of that
+    number itself is not used to show that it is there.
     """
 
     rule: str
@@ -2184,6 +2361,9 @@ class Shown:
     """For "reaches": the steps in which `orbits.py` followed the motion."""
     events: "tuple[Jump, ...]" = ()
     """For `lasts`: the events that the motion may have, between its flights."""
+    limits: Mapping[int, Unknown] = field(default_factory=dict)
+    """Each in terms of those before it."""
+    settling: "Settling | None" = None
 
 
 @dataclass(frozen=True)
@@ -2193,6 +2373,18 @@ class Steps:
     first: Mapping[int, Unknown]
     after: Mapping[int, Unknown]
     fresh: tuple[int, ...]
+
+
+@dataclass(frozen=True)
+class Settling:
+    """What `settles` was told, beside its one limit: the margin, the bound, and which way it goes.
+
+    Its proofs are that the formula never passes the bound, and that it never turns back.
+    """
+
+    margin: int
+    bound: Unknown
+    falls: bool
 
 
 @dataclass(frozen=True)
@@ -2240,6 +2432,8 @@ def _about_motion(
     links: Iterable[Link] = (),
     at_once: bool = False,
     events: Iterable[Jump] = (),
+    limits: Mapping[int, Unknown] | None = None,
+    settling: Settling | None = None,
 ) -> Shown:
     return Shown(
         rule,
@@ -2255,6 +2449,8 @@ def _about_motion(
         links=tuple(links),
         at_once=at_once,
         events=tuple(events),
+        limits=dict(limits or {}),
+        settling=settling,
     )
 
 
@@ -2290,7 +2486,7 @@ def _used(what: "Usable | Placed", caller: CodeType) -> list[Claim]:
     if not about:
         raise ChemError(
             f"theorem '{placed.of.name}' keeps nothing to build on; "
-            "state what it shows with `show`, `lasts`, or `happens`"
+            "state what it shows with `show`, `lasts`, `happens`, or `settles`"
         )
     numbers = [one for one in about if one.rule == "numbers"]
     if not numbers:

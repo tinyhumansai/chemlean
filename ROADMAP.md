@@ -12,7 +12,8 @@
 - proofs with steps still missing, and a list of what is left to show
 - proofs for every case, with unknown numbers, such as that three bodies keep their energy, that a ball is
   never above where it was dropped, through every flight and every bounce, that no reactant of a reaction
-  runs out, nor does a cup of coffee cool past the room, and long proofs whose steps are checked to fit
+  runs out, nor does a cup of coffee cool past the room, that the speed of a sliding puck settles at some
+  number, and long proofs whose steps are checked to fit
   together. Each can be written to a file that [a small checker](docs/specs/certificates.md) goes through
   without the prover
 - a [search](docs/specs/discovery.md) for what a motion never changes, which finds the energy, the spin, and the

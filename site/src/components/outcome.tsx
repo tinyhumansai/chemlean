@@ -11,6 +11,7 @@ const RESTS = {
   steps: "steps in time",
   sorry: "a step that is still to be shown",
   assumed: "what it assumes",
+  limits: "a number that nobody works out",
 }
 
 function count(n: number, thing: string) {
