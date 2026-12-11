@@ -46,24 +46,47 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from chemlean import *
-from chemlean.library import check_once
+from chemlean import checker, library
 from chemlean.prover import _alone, _put_into, _unknowns_in
 from chemlean.units import OwnArithmetic
 
 _HERE = Path(__file__).resolve().parent
 
 
-def _whole(name):
-    """A program with its private names too, checked once."""
-    result = check_once(_HERE / f"{name}.chem.py")
-    if not result.ok:
-        raise ChemError(f"'{name}' has problems, so what its code does cannot be asked")
-    return SimpleNamespace(**result.names)
+def _loaded(parts):
+    """Programs checked as far as a cut, so that only what is asked about is loaded.
+
+    `parts` is a list of `(name, cut)`: the program, and the text where it is cut. The checked
+    parts stand in for the programs while the later ones are checked, and are taken away after, so
+    that no other program sees them. This is as `settled_map.py` does it. Checking a whole program
+    checks every theorem of it, which takes minutes, and what is asked about is its code and one
+    theorem.
+    """
+    lent, found = [], {}
+    try:
+        for name, cut in parts:
+            path = (_HERE / f"{name}.chem.py").resolve()
+            result = checker.check(path.read_text().split(cut)[0], str(path))
+            if result.problems:
+                raise ChemError(f"'{name}' has problems, so what its code does cannot be asked")
+            if path not in library._checked:
+                library._checked[path] = result
+                lent.append(path)
+            found[name] = SimpleNamespace(**result.names)
+    finally:
+        for path in lent:
+            del library._checked[path]
+    return found
 
 
-_parting = _whole("for_ever_parting")
-_sooner = _whole("tree_escapes_sooner")
-_fates = _whole("three_body_fates")
+_found = _loaded(
+    [
+        ("three_body_fates", "# --- What was checked. ---"),
+        ("tree_escapes_sooner", "\n@theorem"),
+        ("for_ever_parting", "# --- 2. One leaves a loose pair. ---"),
+    ]
+)
+_parting, _sooner, _fates = (_found[n] for n in ("for_ever_parting", "tree_escapes_sooner", "three_body_fates"))
 
 # --- The stand-in. ---
 
