@@ -292,8 +292,9 @@ def the_energy_of_the_pair_settles():
 
 _h_end, _margin = unknown("H1", "kg m^2 s^-2"), unknown("e", "kg m^2 s^-2", above=0)
 _h_low = unknown("h", "kg m^2 s^-2")
-_h_motion = [(_t, quantity("1")), (_h, _hr)]
-_h_bounds = [_hr + _c / _t**2 >= 0, _c / _t**2 - _hr >= 0]
+_clock = unknown("t", "s", above=0)
+_h_motion = [(_clock, quantity("1")), (_h, _hr)]
+_h_bounds = [_hr + _c / _clock**2 >= 0, _c / _clock**2 - _hr >= 0]
 
 
 @theorem
@@ -301,8 +302,8 @@ def the_energy_of_the_pair_has_a_floor():
     """H - C / t never falls, so it is at least what it was at the start, h."""
     return lasts(
         _h_motion,
-        always=[_t > 0],
-        never_falls=[_h - _c / _t >= _h_low],
+        always=[_clock > 0],
+        never_falls=[_h - _c / _clock >= _h_low],
         throughout=_h_bounds,
     )
 
@@ -311,12 +312,12 @@ def the_energy_of_the_pair_has_a_floor():
 def what_never_rises_of_the_energy_settles():
     """H + C / t never rises and is above that floor."""
     return settles(
-        _h + _c / _t,
+        _h + _c / _clock,
         _h_motion,
         at=_h_end,
         within=_margin,
         never_below=_h_low,
-        throughout=[_t > 0, _h - _c / _t >= _h_low, *_h_bounds],
+        throughout=[_clock > 0, _h - _c / _clock >= _h_low, *_h_bounds],
     )
 
 
@@ -329,9 +330,9 @@ def the_energy_of_the_pair_settles_at_one_number():
     return joined(
         [the_energy_of_the_pair_has_a_floor, what_never_rises_of_the_energy_settles],
         _h_motion,
-        start=[_t > 0, _h - _c / _t >= _h_low],
+        start=[_clock > 0, _h - _c / _clock >= _h_low],
         throughout=_h_bounds,
-        always=[_h >= _h_end - _c / _t, _h < _h_end + _margin],
+        always=[_h >= _h_end - _c / _clock, _h < _h_end + _margin],
     )
 
 
