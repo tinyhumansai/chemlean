@@ -153,6 +153,35 @@ def a_speed_is_bounded_by_the_energy():
         return show(mass * speed**2 <= 2 * (_e + most))
 
 
+_x, _v, _a = unknown("x", "m"), unknown("v", "m/s"), unknown("a", "m s^-2")
+_x0, _v0 = unknown("x at the start", "m"), unknown("v at the start", "m/s")
+_k = unknown("K", "m", above=0)
+
+
+@theorem
+def a_pull_of_at_most_K_over_t_squared_moves_the_speed_by_at_most_K_over_t():
+    """From t0 on, |v - v0| <= K / t0, and x stays within K (t - t0) / t0 of the free line.
+
+    `throughout`: |a| <= K / t^2, for a coordinate of a body that feels only far pulls, as in
+    `a_far_body_pulls_at_most_K_over_t_squared`. Then v - K / t and - v - K / t do not fall,
+    and with them x - (v0 - K / t0) t and (v0 + K / t0) t - x. So v has a limit, and
+    x / t tends to it. K is fixed, as in the unknowns of `lasts`: it is the one K for all t >= t0.
+    """
+    with given(_t0 > 0, _t > 0):
+        return lasts(
+            [(_t, quantity("1")), (_x, _v), (_v, _a)],
+            always=[_t > 0],
+            never_falls=[
+                _v - _k / _t >= _v0 - _k / _t0,
+                -_v - _k / _t >= -_v0 - _k / _t0,
+                _x - (_v0 - _k / _t0) * _t >= _x0 - (_v0 - _k / _t0) * _t0,
+                -_x + (_v0 + _k / _t0) * _t >= -_x0 + (_v0 + _k / _t0) * _t0,
+            ],
+            throughout=[_a + _k / _t**2 >= 0, _k / _t**2 - _a >= 0],
+        )
+
+
+
 _s = unknown("s", "m/s", above=0)
 
 
