@@ -101,39 +101,76 @@ def follow_sheets(places, speeds, step, steps):
 # --- Waves ------------------------------------------------------------------------------------
 
 
+def _zero(before, now, slope_before, slope_now, step):
+    """Where a smooth curve with these two values and slopes, a `step` apart, crosses zero (a
+    cubic through them, found by three Newton steps from the straight line), and its slope there."""
+    x = before / (before - now)
+
+    def value(x):
+        return (
+            (2 * x**3 - 3 * x**2 + 1) * before
+            + (x**3 - 2 * x**2 + x) * step * slope_before
+            + (-2 * x**3 + 3 * x**2) * now
+            + (x**3 - x**2) * step * slope_now
+        )
+
+    def slope(x):
+        return (
+            (6 * x**2 - 6 * x) * before
+            + (3 * x**2 - 4 * x + 1) * step * slope_before
+            + (-6 * x**2 + 6 * x) * now
+            + (3 * x**2 - 2 * x) * step * slope_now
+        ) / step
+
+    for _ in range(3):
+        x -= value(x) / slope(x)
+    return x, slope(x)
+
+
 def langmuir_wave(reach):
     """Frequency and damping of a wave, in plasma frequencies, with `reach` = wavenumber times the
     Debye length, from the linear Vlasov equation for electrons with Maxwell's speeds.
 
     A small density ripple u(t) obeys u(t) = exp(-r^2 t^2 / 2) - integral from 0 to t of
     (t - s) exp(-r^2 (t - s)^2 / 2) u(s) ds, which each charge's free flight and Poisson's law
-    give (time in plasma periods per radian). It is stepped by the trapezoid rule, 1/10 of a
-    time unit at a time. The wave is read off the 2nd and 4th zero of u: the frequency from the
-    time between them, and the damping from how much the slope there fell. It is an estimate
-    with no bound, off by about 1e-4 from the steps, and the first zero is skipped because
-    faster-damped solutions still show then. It refuses what has not four zeros in 40 time units.
+    give (time in units of one over the plasma frequency). It is stepped by the trapezoid rule,
+    1/20 of a time unit at a time. The wave is read off the 3rd and 5th zero of u: the frequency
+    from the time between them, and the damping from how much the slope there fell. The first
+    zeros are skipped because solutions that die faster still show in them. It is an estimate
+    with no bound: at reach 1/2 it gives 1.41562 and 0.15332, against 1.41566 and 0.15336 of
+    the dispersion relation, and twice the step moves them by 2e-4 and 3e-4. It refuses what
+    has not five zeros in 40 time units.
     """
     if isinstance(reach, Quantity):
         reach = middle(reach).value
     if isinstance(reach, bool) or not isinstance(reach, int | type(exact(1))) or reach <= 0:
         raise ChemError(f"the reach must be a plain number above zero: it is {reach!r}")
-    step, rate = exact("1/10"), reach * reach / 2
-    kernel, ripple, zeros, slopes = [0], [exact(1)], [], []
-    while len(zeros) < 4:
+    step, rate = exact("1/20"), reach * reach / 2
+    kernel, ripple, zeros, slopes, pending = [0], [exact(1)], [], [], None
+    while len(zeros) < 5:
         n = len(ripple)
-        if n > 400:
-            raise ChemError(f"no wave: the ripple at reach {reach} does not swing 4 times in 40")
+        if n > 800:
+            raise ChemError(f"no wave: the ripple at reach {reach} does not swing 5 times in 40")
         time = n * step
         free = _fine(middle(exp(-rate * time * time)).value)
         kernel.append(_fine(time * free))
         past = kernel[n] * ripple[0] / 2 + sum(kernel[n - j] * ripple[j] for j in range(1, n))
         ripple.append(_fine(free - step * past))
-        before, now = ripple[n - 1], ripple[n]
-        if (before > 0) != (now > 0):
-            zeros.append((n - 1 + before / (before - now)) * step)
-            slopes.append(abs(now - before) / step)
-    period = zeros[3] - zeros[1]
-    return 2 * pi / period, log(slopes[1] / slopes[3]) / period
+        if pending is not None:  # the slopes at both ends of the step need the value after it
+            m, pending = pending, None
+            low = (
+                (ripple[m] - ripple[m - 2]) / (2 * step)
+                if m > 1
+                else (ripple[m] - ripple[0]) / step
+            )
+            high = (ripple[m + 1] - ripple[m - 1]) / (2 * step)
+            x, slope = _zero(ripple[m - 1], ripple[m], low, high, step)
+            zeros.append((m - 1 + x) * step)
+            slopes.append(abs(slope))
+        if (ripple[n - 1] > 0) != (ripple[n] > 0):
+            pending = n
+    period = zeros[4] - zeros[2]
+    return 2 * pi / period, log(slopes[2] / slopes[4]) / period
 
 
 def _swing(density, temperature, wavenumber):
@@ -144,10 +181,10 @@ def _swing(density, temperature, wavenumber):
 
 
 def _below_a_quarter(density, temperature, wavenumber):
-    """The wave is longer than 25 Debye lengths over 2 pi: k times the Debye length is at most 1/4."""
+    """The wave is long: its wavenumber times the Debye length is at most 1/5."""
     if not all(x > 0 * x for x in (density, temperature, wavenumber)):
         return False
-    return middle(wavenumber * _plasma.debye_length(density, temperature)) <= exact("1/4")
+    return middle(wavenumber * _plasma.debye_length(density, temperature)) <= exact("1/5")
 
 
 @reduction(
@@ -159,7 +196,7 @@ def _below_a_quarter(density, temperature, wavenumber):
         (quantity("1e18 m^-3"), quantity("1e6 K"), quantity("2e3 m^-1")),
         (quantity("1e18 m^-3"), quantity("1e6 K"), quantity("3.4e3 m^-1")),
     ],
-    within=exact("0.02"),
+    within=exact("0.01"),
 )
 def bohm_gross_frequency(density, temperature, wavenumber):
     """The frequency of an electron wave is the root of (plasma frequency)^2 + 3 k^2 k_B T / m
