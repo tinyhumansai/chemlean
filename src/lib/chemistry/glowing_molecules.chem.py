@@ -321,7 +321,7 @@ def a_ladder_with_quick_steps_glows_from_its_lowest_state():
 
 @theorem
 def the_range_of_kasha_is_true_at_its_edge_and_just_inside_it():
-    """A ladder at the edge of the range gives 99.5% from the lowest state, and six near it hold."""
+    """A ladder at the edge gives 99.5% from the lowest state, six near it hold, and one past it fails."""
     edge = ladder(
         state(200 * _per_s, 1 * _per_s, 99 * _per_s), state(0 * _per_s, 1 * _per_s, 0 * _per_s)
     )
@@ -329,8 +329,13 @@ def the_range_of_kasha_is_true_at_its_edge_and_just_inside_it():
         ladder(state(d * _per_s, 1 * _per_s, o * _per_s), state(0 * _per_s, 1 * _per_s, 0 * _per_s))
         for d, o in ((201, 99), (200, 98), (210, 99), (250, 120), (1000, 400), (400, 150))
     ]
+    outside = ladder(
+        state(90 * _per_s, 1 * _per_s, 0 * _per_s), state(0 * _per_s, 1 * _per_s, 0 * _per_s)
+    )
     return (
-        kasha_rule(edge)
+        not kasha_rule.applies(outside)
+        and share_from_lowest(outside) * 100 < 99
+        and kasha_rule(edge)
         and exact("0.994") < share_from_lowest(edge) < exact("0.996")
         and all(kasha_rule(rungs) for rungs in near)
     )
