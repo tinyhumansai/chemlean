@@ -266,6 +266,8 @@ def the_rates_make_the_limit_and_the_time():
         and sokolov_ternov.applies(limit, time, energy, radius)
         and not sokolov_ternov.applies(limit, time, quantity("20 MeV"), radius)
         and not sokolov_ternov.applies(limit, time, energy, quantity("1 pm"))
+        and sokolov_ternov.applies(limit, time, 100 * _GEV, quantity("3 m"))
+        and not sokolov_ternov.applies(limit, time, 100 * _GEV, quantity("1 m"))
     )
 
 
