@@ -318,7 +318,7 @@ def _follow(
     for _ in range(_MOST_STEPS):
         if time >= motion.within:
             break
-        long = min(long, motion.within - time)
+        long = _short(min(long, motion.within - time))
         step = _step(guess, tubes, long)
         if step is None:
             raise ChemError(
@@ -332,18 +332,23 @@ def _follow(
                 path.steps.append(step)
                 return path, _bounds(guess, formulas, ready)
         else:
-            last, short = _crossing(guess, tubes, step, crossed)
-            step = short or step
+            last, sooner = _crossing(guess, tubes, step, crossed)
             if last:
                 whole = last[-1].tubes()
                 if all(_is_shown(kind, _value(of, whole, guess.most)) for kind, of in others):
                     path.steps.extend(last)
                     return path, _bounds(guess, formulas, whole)
                 missed = " The equality came true, but not all of the rest was shown there."
+            if sooner:
+                path.steps.append(sooner)
+                tubes = [tube.at(1) for tube in sooner.tubes()]
+                time += sooner.time
+                long = step.time
+                continue
         path.steps.append(step)
         tubes = [tube.at(1) for tube in step.tubes()]
         time += step.time
-        long = max(step.time, long) * 5 / 4
+        long = step.time * 5 / 4
     raise ChemError(
         f"the goal was not met by all of the motions at one moment within the time.{missed} "
         "Look at `arrival(...)` for what can be shown, begin in a smaller box, or raise `within`"
@@ -351,6 +356,16 @@ def _follow(
         else "the equality in the goal did not surely come true within the time; raise `within`, "
         "begin in a smaller box, or check the goal"
     )
+
+
+def _short(time: Fraction) -> Fraction:
+    """A little less time, as a number that is short to write down."""
+    unit = Fraction(1, 4096)
+    while unit * 4096 > time:
+        unit /= 2
+    while unit * 8192 < time:
+        unit *= 2
+    return (time / unit).__floor__() * unit
 
 
 def _about(number: Fraction) -> str:
