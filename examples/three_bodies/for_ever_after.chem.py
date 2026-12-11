@@ -357,11 +357,14 @@ _inner = unknown("G m1 m2", "kg m^3 s^-2", above=0)
 _outer = unknown("G m3 (m1 + m2)", "kg m^3 s^-2", above=0)
 _share = unknown("n", "kg", above=0)
 _energy = unknown("E", "kg m^2 s^-2")
-_out, _speed, _gain = unknown("R", "m"), unknown("v", "m/s"), unknown("a", "m/s^2")
+_speed, _gain = unknown("v", "m/s"), unknown("a", "m/s^2")
 _gain_rate = unknown("a'", "m/s^3")
 _within, _within_rate = unknown("r", "m"), unknown("r'", "m/s")
 _gap, _gap_rate = unknown("e", "m"), unknown("e'", "m/s")
-_reach, _first = unknown("A", "m", above=0), unknown("R at the start", "m", above=0)
+_reach = unknown("A", "m", above=0)
+# R - A, now and at the start, and so R.
+_room, _room_first = unknown("R - A", "m"), unknown("R - A at the start", "m", above=0)
+_out, _first = _reach + _room, _reach + _room_first
 _least = unknown("w", "m/s", above=0)
 
 _thrown_case = [
@@ -370,7 +373,7 @@ _thrown_case = [
     _outer == quantity("1 kg m^3 s^-2"),
     _share == quantity("1 kg"),
     _energy == quantity("-15 kg m^2 s^-2"),
-    _out == quantity("20 m"),
+    _room == quantity("18 m"),
     _speed == quantity("3 m/s"),
     _gain == quantity("0 m/s^2"),
     _gain_rate == quantity("0 m/s^3"),
@@ -379,7 +382,7 @@ _thrown_case = [
     _gap == quantity("19 m"),
     _gap_rate == quantity("0 m/s"),
     _reach == quantity("2 m"),
-    _first == quantity("20 m"),
+    _room_first == quantity("18 m"),
     _least == quantity("1 m/s"),
 ]
 
@@ -402,17 +405,16 @@ def thrown_out_lasts():
     start are the tests of `least_speed`, see `the_tests_of_least_speed_are_enough`. What holds at
     every moment are the three facts above, and r > 0: the pair has not met.
     """
-    with given(_first > _reach, _out > _reach, _gap > 0, _within > 0, example=_thrown_case):
-        room = _out - _reach
-        bound = _bound(_least**2, _energy, _outer, _share, _first - _reach)
+    with given(_room > 0, _gap > 0, _within > 0, example=_thrown_case):
+        bound = _bound(_least**2, _energy, _outer, _share, _room_first)
         with given(bound > _inner / _reach, example=_thrown_case):
             return lasts(
                 [
-                    *[(_out, _speed), (_speed, _gain), (_gain, _gain_rate)],
+                    *[(_room, _speed), (_speed, _gain), (_gain, _gain_rate)],
                     *[(_within, _within_rate), (_gap, _gap_rate)],
                 ],
-                always=[_out > _reach, _speed > 0, _within < _reach],
-                never_falls=[_out >= _first, _kept(_speed, _pull, room) >= _least**2],
+                always=[_room > 0, _speed > 0, _within < _reach],
+                never_falls=[_room >= _room_first, _kept(_speed, _pull, _room) >= _least**2],
                 throughout=[
                     _within > 0,
                     _triangle(_out, _within, _gap) >= 0,
@@ -420,12 +422,12 @@ def thrown_out_lasts():
                     _binding(_within, _speed, _gap, _energy, _inner, _outer, _share) >= 0,
                 ],
                 using=[
-                    _gap >= room,
-                    _pull / room**2 >= _pull / _gap**2,
-                    _gain + _pull / room**2 >= 0,
+                    _gap >= _room,
+                    _pull / _room**2 >= _pull / _gap**2,
+                    _gain + _pull / _room**2 >= 0,
                     _speed**2 >= _least**2,
                     _share * _speed**2 >= _share * _least**2,
-                    _outer / (_first - _reach) >= _outer / _gap,
+                    _outer / _room_first >= _outer / _gap,
                     _inner / _within > _inner / _reach,
                 ],
                 example=_thrown_case,
@@ -435,18 +437,18 @@ def thrown_out_lasts():
 @theorem
 def the_leaver_is_faster_than_w_and_never_collides():
     """While `thrown_out_lasts` holds, R' > w, and both of the pair are over R(0) - A away."""
-    with given(_out > _reach, _speed > 0, _within < _reach, _out >= _first):
-        with given(_kept(_speed, _pull, _out - _reach) >= _least**2, example=_thrown_case):
-            faster = show(_speed > _least, using=[_pull / (_out - _reach) > 0])
+    with given(_room > 0, _speed > 0, _within < _reach, _room >= _room_first):
+        with given(_kept(_speed, _pull, _room) >= _least**2, example=_thrown_case):
+            faster = show(_speed > _least, using=[_pull / _room > 0])
         with given(_triangle(_out, _within, _gap) >= 0, example=_thrown_case):
-            return faster and show(_gap > _first - _reach)
+            return faster and show(_gap > _room_first)
 
 
 @theorem
 def the_leaver_gets_further_at_least_at_w():
     """R >= R(0) + w t at every later time t, as R' > w all the while."""
     return lasts(
-        [(_clock, exact(1)), (_out, _speed), (_speed, _gain)],
+        [(_clock, exact(1)), (_room, _speed), (_speed, _gain)],
         always=[],
         never_falls=[_out >= _first + _least * _clock],
         throughout=[_speed > _least],
@@ -460,10 +462,10 @@ def the_tests_of_least_speed_are_enough():
     The code tests r < A, R' > 0, kept > 0, bound > 0, and G m1 m2 / bound < A, each for the worst
     ends of its bounds. So they are true of the true numbers, if those are inside.
     """
-    bound = unknown("K", "kg m^2 s^-2", above=0)
+    bound, far = unknown("K", "kg m^2 s^-2", above=0), unknown("R", "m", above=0)
     with given(_inner / bound < _reach):
         enough = show(bound > _inner / _reach)
-    return enough and all(show(_first > _first / part) for part in (8, 4, 2))
+    return enough and all(show(far > far / part) for part in (8, 4, 2))
 
 
 _sun = quantity("1 m^3 kg^-1 s^-2")  # Strong enough for small things to circle in seconds.
@@ -562,6 +564,10 @@ def _mixed(rate, gap, pace, pull):
     return [(rate / _beat, [p + _beat * q / rate]) for p, q in zip(pace, pull, strict=True)]
 
 
+def _pair_odds(rate, gap, pace, pull):
+    return rate * (_beat * _dot(gap, gap) + _dot(pace, pace) / _beat) + 2 * _dot(pace, pull)
+
+
 # --- A start has one motion. ---
 #
 # Two motions obey the same law. p and q are the arrows from one body to another in each of them.
@@ -581,8 +587,15 @@ def two_pulls_differ_by_at_most_this():
         )
 
 
-def _pair_odds(rate, gap, pace, pull):
-    return rate * (_beat * _dot(gap, gap) + _dot(pace, pace) / _beat) + 2 * _dot(pace, pull)
+def _numbered():
+    return list(enumerate(_masses, start=1))
+
+
+def _others_apart(again):
+    """The second body and the third are apart too, in both motions."""
+    return (
+        _size(_less(three[2].place, three[1].place)) > 0 for three in (_three, again)
+    )
 
 
 @theorem
@@ -601,17 +614,6 @@ def the_gap_between_two_motions_obeys_this():
             show(_m1 * (a - b) == _strength * _m1 * (_m2 * p + _m3 * q))
             for a, b, p, q in zip(*gains, *pulls, strict=True)
         )
-
-
-def _numbered():
-    return list(enumerate(_masses, start=1))
-
-
-def _others_apart(again):
-    """The second body and the third are apart too, in both motions."""
-    return (
-        _size(_less(three[2].place, three[1].place)) > 0 for three in (_three, again)
-    )
 
 
 @theorem
