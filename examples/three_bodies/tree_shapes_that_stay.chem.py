@@ -606,7 +606,7 @@ def falling_in_with_no_spin_goes_on_until_the_size_is_0():
             throughout=[_big > 0],
             example=[
                 _big == 1,
-                _speed == drop,
+                _speed == quantity("-1 s^-1"),
                 drop == quantity("-1 s^-1"),
                 _pull == quantity("1 s^-2"),
             ],
