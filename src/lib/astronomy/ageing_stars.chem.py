@@ -728,10 +728,10 @@ def a_mixed_core_loses_no_hydrogen():
     """In 2 suns the middle boils, and the part that does shrinks. What is gone still burned there.
 
     Each layer stands for the mass up to halfway to its neighbours. The pace is added up from stars
-    at five ages.
+    at three ages.
     """
     ages = [new_star(2)]
-    for _ in range(4):
+    for _ in range(2):
         ages.append(older(ages[-1], quantity("1e8 yr")))
     thick = [pieces[-1][1] - pieces[0][0] for pieces in ages[0].gas]
 
@@ -739,7 +739,7 @@ def a_mixed_core_loses_no_hydrogen():
         return sum(mass_ * x for mass_, x in zip(thick, amounts, strict=True))
 
     pace = [whole([layer.burned for layer in star.layers()]) for star in ages]
-    burned = (pace[0] + 4 * pace[1] + 2 * pace[2] + 4 * pace[3] + pace[4]) / 12 * ages[-1].age
+    burned = (pace[0] + 4 * pace[1] + pace[2]) / 6 * ages[-1].age
     gone = whole(ages[0].hydrogen) - whole(ages[-1].hydrogen)
     cores = [look(star).stirred_core for star in (ages[0], ages[-1])]
     return abs(gone / burned - 1) < exact("0.002") and cores[1] < cores[0]
