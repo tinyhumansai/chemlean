@@ -378,7 +378,7 @@ def a_later_test_agrees_with_an_earlier_one():
 
 @theorem
 def a_run_decides_every_start_but_the_borderline():
-    """With e at the end of the way out (its limit), a test decides R^2 > (c low + c high) / 2 |e|.
+    """A test decides once R^2 > (c low + c high) / (2 |e|), e being the limit of e going out.
 
     The limit of e2 - c low y / 2 >= e1 - c low x / 2 and e2 + c high y / 2 <= e1 + c high x / 2, as
     R2 goes out, is `e at the end` >= e1 - c low x / 2 and <= e1 + c high x / 2; so e1 is within

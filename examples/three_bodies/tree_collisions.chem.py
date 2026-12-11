@@ -440,3 +440,77 @@ def the_pull_of_the_pair_does_not_turn_its_spin():
     with given(r > 0):
         rates = [(a, p), (b, w), (p, -k * a / r**3 + fx), (w, -k * b / r**3 + fy)]
         return show(change(a * w - b * p, rates) == a * fy - b * fx)
+
+
+@theorem
+def a_spin_that_loses_at_most_kappa_a_second_stays_above_this():
+    """If l' >= -kappa at every moment, then l >= l0 - kappa t."""
+    clock, spin, change_of_spin = unknown("t"), unknown("l"), unknown("l'")
+    first, kappa = unknown("l0"), unknown("kappa", above=0)
+    return lasts(
+        [(clock, 1), (spin, change_of_spin)],
+        always=[clock > -1],
+        never_falls=[clock >= 0, spin - first + kappa * clock >= 0],
+        throughout=[change_of_spin >= -kappa],
+    )
+
+
+@theorem
+def a_pair_whose_spin_has_lost_at_most_half_stays_apart():
+    """If l >= l0 - kappa t, t <= l0 / (2 kappa), and l <= r V, then r >= l0 / (2 V)."""
+    first, kappa, clock = unknown("l0", above=0), unknown("kappa", above=0), unknown("t")
+    spin, reach, top = unknown("l"), unknown("r", above=0), unknown("V", above=0)
+    with given(
+        spin >= first - kappa * clock, clock >= 0, 2 * kappa * clock <= first, spin <= reach * top
+    ):
+        return show(spin >= first / 2) and show(reach >= first / (2 * top), using=[reach * top >= first / 2])
+
+
+@theorem
+def a_pair_far_from_the_third_keeps_its_spin_for_a_while():
+    """Question 5c. Two bodies, far from the third, with a relative spin l0 about each other.
+
+    Let q be the arrow from one to the other, r = |q|, l = q x q' / 1 in the plane of the pair (the
+    spin per unit of reduced mass), and f the pull of the third on the one less on the other. Then:
+
+    - `the_pull_of_the_pair_does_not_turn_its_spin`: l' = q x f. Only the third turns it.
+    - `the_spin_of_a_pair_is_at_most...`, with (q, f) for (q, q'): |q x f| <= r |f|. If |f| <= tau r,
+      which `two_pulls_differ_by_at_most_this` in `for_ever_after` gives while the third is at least
+      D from both, with tau = 2 G m3 L / D^3 for its L, then |l'| <= tau r^2 <= tau R^2 = kappa if r <= R.
+    - `a_spin_that_loses_at_most_kappa...`: l >= l0 - kappa t.
+    - `a_pair_whose_spin_has_lost_at_most_half...`: so up to t = l0 / (2 kappa), r >= l0 / (2 V)
+      if the pair never goes faster than V. The two do not meet before then.
+
+    **Open**: r <= R, |q'| <= V, and the third at least D away, all for the time that is asked.
+    They are assumed above. They say that the pair stays together and the third stays away, which
+    is a question of the same kind as question 7. The speed needs the energy of the pair, whose
+    rate is q'.f, so it grows at most at V tau R, and that gives V(t) with a bound that is
+    shown with `lasts`, but not here.
+    """
+    return (
+        the_pull_of_the_pair_does_not_turn_its_spin()
+        and the_spin_of_a_pair_is_at_most_its_distance_times_its_speed()
+        and a_spin_that_loses_at_most_kappa_a_second_stays_above_this()
+        and a_pair_whose_spin_has_lost_at_most_half_stays_apart()
+        and sorry(
+            "while t <= l0 / (2 kappa): r <= R, |q'| <= V, and the third stays at least D from "
+            "both, given only the start. Assumed above, with D, R, V, tau, kappa = tau R^2."
+        )
+    )
+
+
+@theorem
+def a_bound_alone_never_shows_a_collision():
+    """Question 5d. A start with no symmetry, and no line, and L not 0.
+
+    A claim from bounds on the start holds for every start in a box. Starts that end in a collision
+    are of measure 0 (Saari, 1971), so every box holds starts that never collide. So no bound on
+    the start shows a collision. What shows one is an equation, such as 0 spin and a mirror, or
+    a line, or all at rest at the corners of an equilateral triangle: an exact question. For a
+    start with no such equation, a collision would have to be shown from the whole motion, and
+    nothing is known that does it for a given start. A run only finds near misses.
+    """
+    return sorry(
+        "open: a finite exact calculation that shows a collision for some start with no "
+        "equation of symmetry in it (measure 0 of starts collide, Saari 1971)"
+    )
