@@ -61,6 +61,7 @@ that holds for each R2.
 from chemlean import *
 
 from chemlean import *
+
 _gm = unknown("G M", "m^3 s^-2", above=0)
 _far, _speed, _gain = unknown("R", "m"), unknown("v", "m/s"), unknown("a", "m/s^2")
 _far0, _speed0 = unknown("R0", "m", above=0), unknown("v0", "m/s")
@@ -108,7 +109,9 @@ def far_out_the_pull_is_gravity_with_a_small_error():
         with given(fact >= 0):
             shown = shown and show(far**3 > 0, using=[far > 0, far**2 > 0])
             shown = shown and show(far**3 * fact >= 0)
-            shown = shown and show(claim * (far - reach) ** 2 >= 0, using=[poly >= 0, far**3 * fact >= 0])
+            shown = shown and show(
+                claim * (far - reach) ** 2 >= 0, using=[poly >= 0, far**3 * fact >= 0]
+            )
         return shown and a_positive_factor_can_be_divided_out()
 
 
@@ -219,6 +222,7 @@ def coming_in_e_cannot_rise_far():
             throughout=[_speed < 0, _far - low >= 0, _gain + _gm / _far**2 + _kick / _far**3 >= 0],
         )
 
+
 _inner = unknown("G m1 m2", "kg m^3 s^-2", above=0)
 _outer = unknown("G m3 (m1 + m2)", "kg m^3 s^-2", above=0)
 _total = unknown("E", "kg m^2 s^-2")
@@ -264,7 +268,11 @@ def below_the_band_the_pair_stays_within_reach():
                 _gap + _within - _reach - _room >= 0,
                 _inner / _within + _outer / _gap + _total >= 0,
             ],
-            using=[_gap >= _room, _outer / _room0 >= _outer / _gap, _inner / _within > _inner / _reach],
+            using=[
+                _gap >= _room,
+                _outer / _room0 >= _outer / _gap,
+                _inner / _within > _inner / _reach,
+            ],
             example=_pair_case,
         )
 
@@ -294,7 +302,12 @@ def above_the_band_the_old_test_passes():
     `kept` of `least_speed`. So whatever is above the band, `least_speed` would find, but for the
     choice of A. Multiplied out: R^2 kept (R - A) is (R - A) times the first plus 2 G M A (3 R - 4 A).
     """
-    far, reach, gm, speed = unknown("R"), unknown("A", above=0), unknown("GM", above=0), unknown("v")
+    far, reach, gm, speed = (
+        unknown("R"),
+        unknown("A", above=0),
+        unknown("GM", above=0),
+        unknown("v"),
+    )
     with given(far >= 2 * reach):
         near = far - reach
         given_band = far**2 * speed**2 - 2 * gm * far - 8 * gm * reach
@@ -302,9 +315,15 @@ def above_the_band_the_old_test_passes():
             shown = show(far > 0, using=[reach > 0])
             shown = shown and show(near > 0)
             shown = shown and show(near * given_band >= 0, using=[near > 0])
-            shown = shown and show(gm * reach * (3 * far - 4 * reach) > 0, using=[gm * reach**2 > 0, gm * reach * (far - 2 * reach) >= 0])
+            shown = shown and show(
+                gm * reach * (3 * far - 4 * reach) > 0,
+                using=[gm * reach**2 > 0, gm * reach * (far - 2 * reach) >= 0],
+            )
             kept = speed**2 * near - 2 * gm
-            shown = shown and show(far**2 * kept > 0, using=[near * given_band >= 0, gm * reach * (3 * far - 4 * reach) > 0])
+            shown = shown and show(
+                far**2 * kept > 0,
+                using=[near * given_band >= 0, gm * reach * (3 * far - 4 * reach) > 0],
+            )
         return shown and a_positive_factor_can_be_divided_out()
 
 
@@ -408,7 +427,9 @@ def a_top_far_out_is_below_the_band():
     no top out there.
     """
     with given(_z * _high < 2 * _pull_plain):
-        return show(-_pull_plain * _z < -_high * _z**2 / 2, using=[_z * (2 * _pull_plain - _high * _z) > 0])
+        return show(
+            -_pull_plain * _z < -_high * _z**2 / 2, using=[_z * (2 * _pull_plain - _high * _z) > 0]
+        )
 
 
 @theorem
@@ -517,7 +538,11 @@ def energy_margin_to_turn(pull, reach, far, spin_squared):
 
 def _far_enough(now, reach):
     """r < A, R >= 2 A, and the leaver moves out: what the lemmas start from."""
-    return now.near.most < reach.least and now.far.least >= 2 * reach.most and now.outward > 0 * now.outward
+    return (
+        now.near.most < reach.least
+        and now.far.least >= 2 * reach.most
+        and now.outward > 0 * now.outward
+    )
 
 
 def leaves_by_energy(bodies, strength, leaver, reach):
@@ -601,8 +626,6 @@ _five, _ten_s = quantity("5 m"), quantity("10 s")
 
 def _visitor(out, across):
     return _row((1, (-1, 0), (0, "-1/2")), (1, (1, 0), (0, "1/2")), (1, (100, 0), (out, across)))
-
-
 
 
 @theorem
