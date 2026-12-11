@@ -486,6 +486,22 @@ def what_cannot_be_followed_is_refused():
     return all(a is not None and b in a for a, b in zip(said, (*words, "budget"), strict=True))
 
 
+# Prints:
+#
+#     three unlike bodies: leaves (body 1), sure at 249.964 s
+#       it leaves for good, and the other two never hit and stay within a size
+#     a visitor: leaves (body 2), sure at 3.91114 s
+#       it leaves for good, and the other two never hit and stay within a size
+#     three fast ones: part, sure at 1.76874 s
+#       all three fly apart for ever, and no two ever hit
+#     a mirror: stay, from the start
+#       they stay together for ever, and no two ever hit
+#     a line that turns: stay, from the start
+#       they stay together for ever, and no two ever hit
+#     the unlike ones at 10 s, to 1e-12 m:
+#       3.108949595533, 2.901480305914, 0.058473069729
+#       3.848080201991, 1.696332816860, 4.120603955546
+#       0.541222222869, 4.723696336914, -0.066273291893
 @main
 def ask_about_some_starts():
     for name, rows, strength in (
