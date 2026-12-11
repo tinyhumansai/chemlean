@@ -272,11 +272,12 @@ def rate_from_reduced(reduced, q, who, n, force, mass_, next_level="given", alik
         raise ChemError("the reduced distributions must hold the distribution of `who`")
     total = 0
     for key, chance in reduced[who].items():
-        places = [x for x, _ in key]
+        states = _with_units(key)
+        places = [x for x, _ in states]
         pulls = [
             _pull_on(force, mass_, places[i], places[:i] + places[i + 1 :]) for i in range(len(who))
         ]
-        total += chance * _change_of(q, list(key), pulls)
+        total += chance * _change_of(q, states, pulls)
     if next_level == "left_out":
         return total
     others = [k for k in range(n) if k not in who]
@@ -563,8 +564,8 @@ def dropping_correlations_is_exact_for_independent_crowds_and_wrong_for_correlat
 @theorem
 def the_followed_steps_of_interacting_bodies_give_the_same_rate():
     """Following the crowd of four (19 members) with `interacting_bodies` for 1 ms each way, the
-    change of the average of v0 v1, of x0 v1 and of (v0 - v1)^2 per second agrees with the exact rate
-    to 1e-5 of it. The step is second order, and so this is an approximate check of the exact one."""
+    change of the average of v0 v1, of x0 v1 and of (v0 - v1)^2 per second agrees with the exact
+    rate to 1e-5 of it. The step is second order, so this is an approximate check of the exact one."""
     ensemble = _CROWDS["four particles whose places add to 4"][0]
     short = quantity("1 ms")
     for q in (_TWO[0], _TWO[1], _TWO[4]):
