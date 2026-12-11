@@ -21,6 +21,29 @@ _MOST_CELLS = 700
 _SHORTEST_WAVE = quantity("25 cm")
 
 
+_UNITS = ("m", "s", "m", "m", "m", "m", "m")
+_NAMES = ("height", "period", "start depth", "end depth", "start width", "end width", "length")
+
+
+def _is_size(x, unit):
+    """Whether this is a quantity with the dimension of the unit (a bool or text is not)."""
+    return isinstance(x, Quantity) and x.dimension == quantity(f"1 {unit}").dimension
+
+
+def _are_sizes(sizes):
+    """Whether the seven sizes of a wave and its bed are quantities with the right dimensions."""
+    return len(sizes) == len(_UNITS) and all(_is_size(x, u) for x, u in zip(sizes, _UNITS, strict=True))
+
+
+def _refuse_senseless(names, sizes, units):
+    """Raise `ChemError` unless each size is a quantity of the right kind and above zero."""
+    for name, size, unit in zip(names, sizes, units, strict=True):
+        if not _is_size(size, unit):
+            raise ChemError(f"the {name} must be a quantity in {unit}: it is {size!r}")
+        if not size > 0 * size:
+            raise ChemError(f"the {name} must be above zero: it is {size}")
+
+
 def _fixed(x):
     """An exact number as a whole number of units of 1 / _S, rounded down."""
     return (x.numerator * _S) // x.denominator
@@ -65,12 +88,7 @@ def _let_the_wave_climb(height, period, depth1, depth2, width1, width2, length):
     sent back. A reflected wave leaves at the first end. The returned height is the largest rise
     of the last cell over the period after the wave has arrived and settled.
     """
-    names = ("height", "period", "start depth", "end depth", "start width", "end width", "length")
-    for name, size in zip(
-        names, (height, period, depth1, depth2, width1, width2, length), strict=True
-    ):
-        if not size > 0 * size:
-            raise ChemError(f"the {name} must be above zero: it is {size}")
+    _refuse_senseless(_NAMES, (height, period, depth1, depth2, width1, width2, length), _UNITS)
     swing = height.to("m") / 2
     time, h1, h2 = period.to("s"), depth1.to("m"), depth2.to("m")
     b1, b2, run, gravity = width1.to("m"), width2.to("m"), length.to("m"), _g.to("m s^-2")
@@ -124,7 +142,7 @@ def _let_the_wave_climb(height, period, depth1, depth2, width1, width2, length):
 def _long_and_small(height, period, depth1, depth2, width1, width2, length):
     """The sizes are above zero, the waves are long and at least 25 cm, and the wave is small."""
     sizes = (height, period, depth1, depth2, width1, width2, length)
-    if not all(size > 0 * size for size in sizes):
+    if not _are_sizes(sizes) or not all(size > 0 * size for size in sizes):
         return False
     shallow, deep = (depth1, depth2) if depth1 < depth2 else (depth2, depth1)
     long = period**2 * _g > 400 * deep
@@ -133,21 +151,23 @@ def _long_and_small(height, period, depth1, depth2, width1, width2, length):
 
 
 def _gentle(height, period, depth1, depth2, width1, width2, length):
-    """The waves are long, the change is slow, the change is small, and the wave is small.
+    """The waves are long, the change is slow, the change is small, the wave is small, and it steps.
 
     The depth is at most 1/20 of a wavelength of the deepest end, so the wave is shallow
     water, and the wavelength at the shallow end is at least 25 cm. The depth, and also the
     width, changes by no more than its smaller value over one wavelength of the shallow end.
     The depth changes by at most a factor of 16 and the width by at most 4. The height at the start
-    is at most 1/20 of the shallow depth, so the rise is small.
+    is at most 1/20 of the shallow depth, so the rise is small. The slope is short enough to
+    step: the raw physics uses 24 cells to the shortest wavelength, and refuses more than 700.
     """
     if not _long_and_small(height, period, depth1, depth2, width1, width2, length):
         return False
     shallow, deep = (depth1, depth2) if depth1 < depth2 else (depth2, depth1)
     narrow, broad = (width1, width2) if width1 < width2 else (width2, width1)
+    steppable = _PER**2 * length**2 <= (_MOST_CELLS**2 - 1) * period**2 * _g * shallow
     slow_depth = (depth1 - depth2) ** 2 * period**2 * _g <= length**2 * shallow
     slow_width = (width1 - width2) ** 2 * period**2 * _g * shallow <= length**2 * narrow**2
-    return slow_depth and slow_width and deep <= 16 * shallow and broad <= 4 * narrow
+    return steppable and slow_depth and slow_width and deep <= 16 * shallow and broad <= 4 * narrow
 
 
 def _case(*sizes):
@@ -179,11 +199,14 @@ def shoaled_height(height, period, depth1, depth2, width1, width2, length):
     waves, are not in the stepped equations: the height is held to 1/20 of the shallow depth and
     the wavelength to 20 depths, and this is not tested here.
     """
+    _refuse_senseless(_NAMES, (height, period, depth1, depth2, width1, width2, length), _UNITS)
     return height * sqrt(sqrt(depth1 / depth2)) * sqrt(width1 / width2)
 
 
 def _gentle_end(height_end, height, period, depth1, depth2, width1, width2, length):
     """The same range as for `shoaled_height`: the end height is only what is being checked."""
+    if not _is_size(height_end, "m"):
+        return False
     return _gentle(height, period, depth1, depth2, width1, width2, length)
 
 
@@ -208,9 +231,9 @@ def step_height(height, depth1, depth2):
     1.6). The rest is sent back, with (c1 - c2) / (c1 + c2) of the height. There is no slope to
     change the wave slowly, so Green's law does not hold.
     """
-    for name, size in (("height", height), ("start depth", depth1), ("end depth", depth2)):
-        if not size > 0 * size:
-            raise ChemError(f"the {name} must be above zero: it is {size}")
+    _refuse_senseless(
+        ("height", "start depth", "end depth"), (height, depth1, depth2), ("m", "m", "m")
+    )
     return height * 2 / (1 + sqrt(depth2 / depth1))
 
 

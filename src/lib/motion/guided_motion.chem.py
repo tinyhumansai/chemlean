@@ -15,6 +15,7 @@ _least_action = use("least_action")
 _g = use("constants").standard_gravity
 
 _KG, _M, _S, _CM = quantity("1 kg"), quantity("1 m"), quantity("1 s"), quantity("1 cm")
+_FRACTION = type(exact(1))
 _ACC, _FORCE = quantity("1 m s^-2"), quantity("1 N")
 _PAPER = (
     "Johnson, 'Making Atwood's Machine Work', The Physics Teacher 39 (2001) 154-158, "
@@ -30,6 +31,55 @@ _PULLEY = (
 )
 
 
+def _quantity(value, unit, what, positive=False):
+    """The value, if it is a number with the unit of `unit` (and above zero if `positive`).
+
+    An unknown of a proof passes. Text, None, True and plain numbers do not, and the message says
+    what to give instead.
+    """
+    if value is None or isinstance(value, (str, bool, float, int, _FRACTION)):
+        raise ChemError(f"{what} must be a quantity such as '1 {unit}', not {value!r}")
+    if isinstance(value, Quantity):
+        if value.dimension != quantity(f"1 {unit}").dimension:
+            raise ChemError(f"{what} must be in {unit}, not {value}")
+        if positive and not value.least > 0:
+            raise ChemError(f"{what} must be above zero, not {value}")
+    return value
+
+
+def _plain(value, what, positive=True):
+    """The value, if it is an exact plain number (and above zero if `positive`)."""
+    if isinstance(value, bool) or not isinstance(value, (int, _FRACTION)):
+        raise ChemError(f"{what} must be an exact number such as exact('1.5'), not {value!r}")
+    if positive and not value > 0:
+        raise ChemError(f"{what} must be above zero, not {value}")
+    return value
+
+
+def _list(values, what):
+    """The values as a tuple, if they come in a list or a tuple."""
+    if not isinstance(values, list | tuple):
+        raise ChemError(f"{what} must be a list with one number per direction, not {values!r}")
+    return tuple(values)
+
+
+def _directions(masses, forces, accelerations, shift):
+    """The four lists as tuples, each number checked, and all of one length."""
+    masses, forces = _list(masses, "the masses"), _list(forces, "the forces")
+    accelerations, shift = _list(accelerations, "the accelerations"), _list(shift, "the shift")
+    if not len(masses) == len(forces) == len(accelerations) == len(shift):
+        raise ChemError("give a mass, a force, an acceleration and a shift for each direction")
+    for each, unit, what, positive in (
+        (masses, "kg", "a mass", True),
+        (forces, "N", "a force", False),
+        (accelerations, "m s^-2", "an acceleration", False),
+        (shift, "m", "a shift", False),
+    ):
+        for value in each:
+            _quantity(value, unit, what, positive)
+    return masses, forces, accelerations, shift
+
+
 def _dot(row, shift):
     """The sum of products of two lists of the same length, as one number with a unit."""
     if len(row) != len(shift) or not shift:
@@ -42,9 +92,24 @@ def _dot(row, shift):
 
 def virtual_work(masses, forces, accelerations, shift):
     """The sum of (force - mass x acceleration) times the shift, with one number per direction."""
-    if not len(masses) == len(forces) == len(accelerations) == len(shift):
-        raise ChemError("give a mass, a force, an acceleration and a shift for each direction")
+    masses, forces, accelerations, shift = _directions(masses, forces, accelerations, shift)
     return _dot([f - m * a for m, f, a in zip(masses, forces, accelerations, strict=True)], shift)
+
+
+def _rows(rows, count):
+    """The constraints as tuples of plain numbers, one number per direction in each."""
+    out = []
+    for row in _list(rows, "the constraints"):
+        row = _list(row, "each constraint")
+        if len(row) != count:
+            raise ChemError("give one number per direction in each row and in the shift")
+        out.append(
+            tuple(
+                x if isinstance(x, Quantity) else _plain(x, "a constraint number", False)
+                for x in row
+            )
+        )
+    return out
 
 
 def _allowed(masses, forces, accelerations, rows, shift):
@@ -52,10 +117,13 @@ def _allowed(masses, forces, accelerations, rows, shift):
 
     Each constraint is a row: how fast the thing held fixed changes along each direction. An
     allowed shift has dot product zero with every row. It is made at one moment, so a wire that
-    moves is held still for it.
+    moves is held still for it. Lists that cannot be read are outside it.
     """
-    if not len(masses) == len(forces) == len(accelerations) == len(shift):
-        raise ChemError("give a mass, a force, an acceleration and a shift for each direction")
+    try:
+        *_, shift = _directions(masses, forces, accelerations, shift)
+        rows = _rows(rows, len(shift))
+    except ChemError:
+        return False
     moves = any(not agrees(d, 0 * d) for d in shift)
     return moves and all(agrees(_dot(r, shift), 0 * _dot(r, shift)) for r in rows)
 
@@ -91,6 +159,9 @@ def atwood_acceleration(first, second, gravity):
 
     The shift of the first mass down by d and the second up by d gives (m1 - m2) g = (m1 + m2) a.
     """
+    _quantity(first, "kg", "the first mass", True)
+    _quantity(second, "kg", "the second mass", True)
+    _quantity(gravity, "m s^-2", "gravity", True)
     return (first - second) * gravity / (first + second)
 
 
@@ -101,6 +172,10 @@ def atwood_with_pulley(first, second, pulley_mass, gravity):
     work of the motion and (m1 - m2) g = (m1 + m2 + I / R^2) a. Friction in the bearing is not
     in it.
     """
+    _quantity(first, "kg", "the first mass", True)
+    _quantity(second, "kg", "the second mass", True)
+    _quantity(pulley_mass, "kg", "the pulley's inertia over its radius squared", True)
+    _quantity(gravity, "m s^-2", "gravity", True)
     return (first - second) * gravity / (first + second + pulley_mass)
 
 
@@ -109,8 +184,13 @@ def wedge_accelerations(block, wedge, sine, cosine, gravity):
 
     The face goes down towards +x. Gives the acceleration of the wedge along x and of the block
     along the face, from the shifts of wedge and block together, and of the block alone.
-    Plain numbers in kg, m and s.
+    Plain numbers in kg, m and s, with sine^2 + cosine^2 = 1.
     """
+    _plain(block, "the block's mass")
+    _plain(wedge, "the wedge's mass")
+    _plain(gravity, "gravity")
+    if _plain(sine, "the sine") ** 2 + _plain(cosine, "the cosine") ** 2 != 1:
+        raise ChemError("the sine and cosine of one angle have squares that add up to 1")
     return _solve(
         [[wedge + block, block * cosine, 0], [block * cosine, block, block * gravity * sine]]
     )
@@ -291,12 +371,17 @@ def a_wire_that_is_moved_does_work_on_the_bead_along_the_real_path():
 
 @theorem
 def it_refuses_what_it_cannot_read():
-    """Lists of different lengths are refused, and a shift of nothing is not a shift."""
+    """Lists of different lengths and shifts without a unit are refused, and so is a shift of nothing."""
     one = ((_KG,), (0 * _FORCE,), (0 * _ACC,), [])
     try:
-        d_alembert((_KG,), (0 * _FORCE, 0 * _FORCE), (0 * _ACC,), [], (_CM,))
+        virtual_work((_KG,), (0 * _FORCE, 0 * _FORCE), (0 * _ACC,), (_CM,))
     except ChemError as problem:
-        return "for each direction" in str(problem) and not d_alembert.applies(*one, (0 * _CM,))
+        return (
+            "for each direction" in str(problem)
+            and not d_alembert.applies(*one, (0 * _CM,))
+            and not d_alembert.applies((_KG,), (0 * _FORCE,), (0 * _ACC,), [], (3,))
+            and not d_alembert.applies((_KG,), (0 * _FORCE,), (0 * _ACC,), [(1, 2)], (_CM,))
+        )
     return False
 
 
