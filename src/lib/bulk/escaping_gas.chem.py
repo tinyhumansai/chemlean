@@ -146,8 +146,8 @@ def _throw_at_the_wall(density, area, mass, size, temperature, time):
     when=_free_count,
     tried=[
         (
-            _dense("1"),
-            quantity("1 mm^2"),
+            _dense("0.01"),
+            quantity("1 um^2"),
             quantity("2 g/mol") / _constants.avogadro,
             quantity("289 pm"),
             quantity("300 K"),
@@ -155,15 +155,15 @@ def _throw_at_the_wall(density, area, mass, size, temperature, time):
         ),
         (
             _dense("0.01"),
-            quantity("0.1 mm^2"),
+            quantity("0.1 um^2"),
             quantity("32 g/mol") / _constants.avogadro,
             quantity("346 pm"),
             quantity("300 K"),
             quantity("1 ms"),
         ),
         (
-            _dense("0.2"),
-            quantity("1 mm^2"),
+            _dense("0.01"),
+            quantity("1 um^2"),
             quantity("28 g/mol") / _constants.avogadro,
             quantity("364 pm"),
             quantity("77 K"),
@@ -202,15 +202,15 @@ def _throw_and_weigh(density, area, mass, size, temperature):
     when=_free_energy,
     tried=[
         (
-            _dense("1"),
-            quantity("1 mm^2"),
+            _dense("0.01"),
+            quantity("1 um^2"),
             quantity("2 g/mol") / _constants.avogadro,
             quantity("289 pm"),
             quantity("300 K"),
         ),
         (
-            _dense("0.2"),
-            quantity("1 mm^2"),
+            _dense("0.01"),
+            quantity("1 um^2"),
             quantity("28 g/mol") / _constants.avogadro,
             quantity("364 pm"),
             quantity("77 K"),
@@ -227,8 +227,8 @@ def energy_per_escaper(density, area, mass, size, temperature):
 
 
 _room = quantity("300 K")
-_hole = quantity("1 mm^2")
-_thin = _dense("1")
+_hole = quantity("1 um^2")
+_thin = _dense("0.01")
 
 
 _ms = quantity("1 ms")
