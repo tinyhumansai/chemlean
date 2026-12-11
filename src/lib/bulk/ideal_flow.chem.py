@@ -787,7 +787,7 @@ def a_stretched_tube_spins_faster_by_as_much_as_it_gets_longer_for_every_tube():
 
 @theorem
 def senseless_flows_and_bodies_are_refused_with_a_reason():
-    """No speed, text, a wrong unit, True, a focus outside the circle, and a whirl on its own place."""
+    """No speed, text, a wrong unit, True, a focus outside the circle, and a whirl on its place."""
     kilo, zero = quantity("1 kg"), quantity("0 m/s")
     five = quantity("5 m^2/s")
     messages = []
