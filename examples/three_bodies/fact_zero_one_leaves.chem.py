@@ -87,14 +87,22 @@ def each_distance_is_very_near_or_far():
 def the_near_pair_stays_the_near_pair():
     """A pair within rho / 2 is so for ever. To part it would have to pass where no distance is.
 
-    So it is within rho / 16 for ever. The motion has no hit, so r changes without a jump.
+    The motion has no hit, so r changes without a jump. `a_pair_within_half_the_size_is_the_nearest`
+    then gives r <= rho / 16 at each moment.
     """
     return lasts(
         [*_push.size_moves, (r, pair_speed)],
         always=[2 * r < rho],
         throughout=[rho > 0, r > 0, (rho - 16 * r) * (15 * rho - 16 * r) >= 0 * rho**2],
-        so=[16 * r <= rho],
     )
+
+
+@theorem
+def a_pair_within_half_the_size_is_the_nearest():
+    """The other two distances are at least rho - r > r. So `the_nearest_pair_is_very_near` is
+    about this pair, at each moment from then on."""
+    with given(2 * r < rho, r + _other >= rho):
+        return show(_other > r)
 
 
 # --- 4 and 5. The third one is far, and fast. ---
@@ -341,6 +349,7 @@ def if_P_passes_every_bound_one_leaves_with_speed_to_spare():
         and the_nearest_pair_is_very_near()
         and each_distance_is_very_near_or_far()
         and the_near_pair_stays_the_near_pair()
+        and a_pair_within_half_the_size_is_the_nearest()
         and the_size_from_the_pair_and_the_third_along_one_axis()
         and the_two_weights_are_small()
         and the_third_is_far()
