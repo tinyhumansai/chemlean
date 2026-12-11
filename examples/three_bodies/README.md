@@ -66,7 +66,8 @@ uv run chemlean --sorries examples/three_bodies/general_theorem.chem.py
 
 The `fact_*` files show as much of the textbook facts as the prover can say. It has no word for a limit yet. One of them
 needs none: [`fact_the_pair_returns.chem.py`](fact_the_pair_returns.chem.py) shows that once one body has left, it is
-always found out whether the other two ever hit.
+always found out whether the other two ever hit. [`fact_stay_is_true.chem.py`](fact_stay_is_true.chem.py) shows that
+`stay` is right, for both kinds of start that get it.
 
 On 2026-12-11, [`any_start_map.py`](any_start_map.py) asked about 2,000 starts drawn at random, with hits at 1/1000 m,
 no time given, and five minutes for each. It settled 1,805 for ever: 1,156 *leaves*, 423 *hit*, and 226 *part*. All 663
