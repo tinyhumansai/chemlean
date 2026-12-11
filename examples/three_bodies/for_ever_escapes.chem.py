@@ -30,6 +30,7 @@ from chemlean import *
 
 _raw = use("interacting_bodies")
 _rules = use("for_ever_rules")
+_time = use("for_ever_time")
 _grown = use("proof_of_the_ellipsoid")
 
 
@@ -577,6 +578,11 @@ _pace, _least = unknown("pace"), unknown("least", above=0)
 def distances_have_a_floor_up_to_any_time():
     """In a motion without a collision, up to any time, distances have a floor and a ceiling, and
     speeds a ceiling.
+
+    Needed only for the older solver, in `steps_are_neither_short_nor_long`. Where a size d is
+    given at which two bodies hit, as in `general_theorem`, no distance is below d before the
+    hit, so d is the floor, and this is not needed. `a_clean_escape_is_found_by_the_faster_solver`
+    is the claim that takes d as given, and the ceilings from the energy.
     """
     return sorry(
         "known: a continuous function has a least and a greatest value on a closed interval "
@@ -873,6 +879,10 @@ def every_clean_escape_is_found():
     """With `steps=None` and `most_bits=None`, `fate` answers every clean escape after finitely many
     steps, if 3000 digits are enough for its test. The top of this file says with what words.
 
+    **This is about `fate` of `three_body_fates`, the older solver.** `any_start` follows the
+    motion with `three_body_ellipsoid`, so `a_clean_escape_is_found_by_the_faster_solver` below is
+    the claim for it. `general_theorem` should call that one.
+
     Each run ends: with an answer, or for lack of bits. Then the next has more. For enough bits a
     run gets to a try after the time from which on the test holds, with bounds so tight that it
     passes. A run before may answer earlier. Any answer is true (`for_ever_after`), so it is this
@@ -1061,4 +1071,93 @@ def a_step_costs_a_third_of_a_bit():
         and equal_shares_are_the_worst()
         and less_stiff_is_worse()
         and a_body_costs_at_most_this()
+    )
+
+
+# --- 9. The same for the faster solver, with the size of a hit given. ---
+#
+# `any_start` uses `three_body_ellipsoid` (through `settled_by`), and not `fate`. Nothing of
+# `for_ever_rules` is on its way: that file is about the series of `fate`. The faster solver
+# follows a polynomial that it holds, and bounds what it gets wrong in `for_ever_step`.
+
+
+@theorem
+def a_distance_has_a_ceiling_up_to_any_time():
+    """A distance that changes by at most V a second is at most r0 + V t at the time t.
+
+    `throughout` is the assumption: r' <= V. It is so for the distance of each pair, as `V` bounds
+    the speed of a pair (`for_ever_time.energy_bounds_the_speeds`, and `settled_by_proof` for the
+    case that the run is off by d / 2) and no distance changes faster than the speed
+    (`settled_by_proof.a_rate_is_at_most_the_speed`). The leaver's distance R from the centre of the
+    pair is a distance of an arrow that is a sum of such, so it has a V of its own, and the sizes
+    of the speeds are bounded by V too. Which V is joined by hand. With it, a ceiling up to any
+    time T is r0 + V T: nothing about a closed stretch (Weierstrass) is used.
+    """
+    time, far, rate = unknown("t"), unknown("r"), unknown("r'")
+    start, fast = unknown("r0"), unknown("V")
+    return lasts(
+        [(time, 1), (far, rate)],
+        always=[far <= start + fast * time],
+        never_falls=[start + fast * time - far >= 0],
+        throughout=[rate <= fast],
+    )
+
+
+@theorem
+def a_try_comes_within_four_steps():
+    """`any_start` tries `leaves_sooner` after each 4 steps. One try is between T and T + 4 `long`.
+
+    As `a_try_comes_within_eight_steps`, for 4. `time` starts at that of the first step that ends
+    at T or later. The step before ended before T, so it is below T + `long`. Of this step and the
+    3 after it, one has a number that 4 divides. A step is at most `long`, which is a number of
+    the start up to T, by `for_ever_time.a_taken_step_has_a_greatest_length` and the ceiling above.
+    """
+    time, more, length = unknown("time"), unknown("i"), unknown("length")
+    late, long, first = unknown("T", above=0), unknown("long", above=0), unknown("first")
+    with given(first >= late, first <= late + long):
+        goes = repeats(
+            [(time, time + length), (more, more + 1)],
+            start=[(time, first), (more, 0)],
+            keeps=[time >= late, time <= late + (1 + more) * long],
+            new=[length],
+            each=[length >= 0, length <= long],
+        )
+    with given(time <= late + (1 + more) * long, more <= 3):
+        near = show(time <= late + 4 * long)
+    return goes and near and all(any((k + i) % 4 == 0 for i in range(4)) for k in range(4))
+
+
+@theorem
+def a_clean_escape_is_found_by_the_faster_solver():
+    """In a clean escape, with d the size of a hit, the faster solver finds the leaver some day.
+
+    The claim: if no two bodies ever come within d, and the three are a clean escape (the top of
+    this file), then for enough bits, one try of `leaves_sooner` after the time from which the test
+    holds has bounds so tight that it says yes. A hit within d (1 + 1/100) is an answer too, and
+    ends the run earlier. **No floor is taken from Weierstrass: d is the floor.**
+
+    Parts, and how they join (by hand, as the unknowns are private to each theorem):
+
+    1. `the_test_holds_from_some_time_on`: the test holds with room at every time from some T0 on.
+       This is about the exact motion, and not about a solver.
+    2. `a_distance_has_a_ceiling_up_to_any_time`, and the floor d: the B and b of
+       `the_test_passes_on_tight_bounds` are from d and from V and r0 + V T.
+    3. `for_ever_time.steps_reach_every_time_when_the_floor_is_given`: the run gets past T0, and a
+       step is at most `long`, and so `a_try_comes_within_four_steps` gives a try before
+       T0 + 4 `long`, where the test holds. More bits are asked for, and the bounds there are as
+       tight as asked (`settled_by_proof.enough_bits_keep_every_error_below_any_margin`).
+    4. `the_test_passes_on_tight_bounds`: bounds that tight give a yes, as a fixed number of sums,
+       products, quotients and roots.
+
+    Left to the callers: that the bounds of the solver are the `w` of part 4 (read in the code, as
+    in `settled_by_proof`) and that the motion exists for ever (`a_motion_goes_on_while_it_stays_apart`
+    of `settled_by_proof`, from `fact_the_motion_goes_on`). 3000 digits do not limit it: the faster
+    solver has no such limit on its bits.
+    """
+    return (
+        the_test_holds_from_some_time_on()
+        and a_distance_has_a_ceiling_up_to_any_time()
+        and a_try_comes_within_four_steps()
+        and _time.steps_reach_every_time_when_the_floor_is_given()
+        and the_test_passes_on_tight_bounds()
     )
