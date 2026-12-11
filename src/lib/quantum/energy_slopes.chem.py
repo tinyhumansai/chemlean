@@ -393,7 +393,7 @@ def the_slope_of_a_level_in_l_is_the_average_of_one_over_r_squared():
     """Treat l as a setting: the slope is (2 l + 1) <1/r^2> / 2, also for a fraction as l.
 
     The slope comes from levels at l to each side and at half of that, which leaves an estimated
-    error. The average with the wrong factor, <1/r^2> alone, is not the slope.
+    error. The average without the half, (2 l + 1) <1/r^2>, is not the slope.
     """
     cases = [(0, exact("1/2"), 1), (1, exact("3/2"), 1), (0, 1, 2)]
     slopes = [
@@ -402,7 +402,7 @@ def the_slope_of_a_level_in_l_is_the_average_of_one_over_r_squared():
     ]
     return all(
         agrees(slope, (2 * state[1] + 1) / 2 * radial_average(*state, -2))
-        and not agrees(slope, radial_average(*state, -2))
+        and not agrees(slope, (2 * state[1] + 1) * radial_average(*state, -2))
         for slope, state in zip(slopes, cases, strict=True)
     )
 
