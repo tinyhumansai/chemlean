@@ -95,13 +95,13 @@ def _t(label, f):
 _case = [
     _q == quantity("1 m^3 kg^-1 s^-2"),
     *[m == quantity("1 kg") for m in _masses],
-    _a == quantity("0.1 m"), _b == quantity("3 m"), _s == quantity("3 m"), _far == quantity("3 m"),
+    _a == quantity("0.25 m"), _b == quantity("4 m"), _s == quantity("4 m"), _far == quantity("4 m"),
     _kept == quantity("40 kg^3 m^6 s^-4"),
 ]
 
 
 _u, _i = unknown("U", "kg m^2 s^-2"), unknown("I", "kg m^2")
-_case2 = [*_case, _u == quantity("10 kg m^2 s^-2"), _i == quantity("6 kg m^2")]
+_case2 = [*_case, _u == quantity("4.5 kg m^2 s^-2"), _i == quantity("10.6875 kg m^2")]
 
 
 @theorem
