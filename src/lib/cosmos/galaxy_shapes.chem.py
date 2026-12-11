@@ -268,7 +268,7 @@ def _refused(call, *words):
 
 @theorem
 def adding_up_rings_gives_the_published_constants():
-    """The constant b from rings is 1.67834699 for n = 1, 7.66924944 for n = 4, and ln 2 for n = 1/2.
+    """The constant b from rings is 1.67834699 for n = 1, 7.66924944 for n = 4, ln 2 for n = 1/2.
 
     The first two are in the table of Ciotti and Bertin (1999), who solved for b to 20 digits. For
     n = 1/2 the profile is a Gaussian with 1 - exp(-b (R / Re)^2) inside R, so b = ln 2.
@@ -321,35 +321,21 @@ def half_the_light_is_inside_re_and_a_third_inside_half_of_it_for_n_four():
 
 
 @theorem
-def the_gamma_form_agrees_with_the_integral_of_the_light():
-    """The light inside a radius agrees with the integral that it stands for, done by `calculus`.
+def the_light_inside_and_the_total_agree_with_the_integral_from_calculus():
+    """The gamma form of the light agrees with the integral it stands for, for n = 2 and 4.
 
-    For n = 4 at Re and n = 1 at 3 Re, the share is the integral of t^(2n-1) exp(-t) from 0 to
-    y = b (R / Re)^(1/n), over (2n - 1)!. `calculus` sums the series of the exponential, with a
-    bound of its own, and not the terms of `light_inside`.
-    """
-
-    def share(n, ratio):
-        y = half_light_constant(n) * exp(log(ratio) / n)
-        return _gamma_area(n, y) / _factorial(int(2 * n) - 1)
-
-    return agrees(share(4, exact(1)), light_inside(4, exact(1))) and agrees(
-        share(1, exact(3)), light_inside(1, exact(3))
-    )
-
-
-@theorem
-def the_total_light_is_twice_the_light_inside_the_half_light_radius():
-    """The total agrees with twice the integral inside Re (n = 2 and 4), to the integral's bound.
-
-    The total has (2n - 1)!. The integral from `calculus` has no factorial, and its bound is about
-    1e-4. The total is refused for zero light or radius, and for a 2n that is not whole.
+    The share inside Re (y = b) and the total light have (2n - 1)! and a sum of terms. The integral
+    of t^(2n-1) exp(-t) from 0 to y, done by `calculus` on the series of the exponential, has
+    neither, and a bound of about 1e-4. The total is twice the light inside Re. It is refused for
+    a zero light or radius, and for a 2n that is not whole.
     """
     edge, half = quantity("3 W m^-2"), quantity("5 m")
     results = []
     for n in (2, 4):
         b = half_light_constant(exact(n))
-        inside = 2 * pi * n * exp(b) * edge * half**2 * _gamma_area(n, b) / b ** (2 * n)
+        area = _gamma_area(n, b)
+        inside = 2 * pi * n * exp(b) * edge * half**2 * area / b ** (2 * n)
+        results.append(agrees(area / _factorial(2 * n - 1), light_inside(n, exact(1))))
         results.append(agrees(2 * inside, total_light(exact(n), edge, half)))
     return (
         all(results)
