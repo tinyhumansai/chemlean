@@ -237,10 +237,7 @@ def test_a_limit_is_not_there_because_something_is_assumed_of_it() -> None:
 
 
 def test_what_is_assumed_of_a_limit_counts_once_it_is_there() -> None:
-    with_w = "with given(w > 1):"
-    assert join(f"[slows], A, always=[v > 1], {NEEDS}", with_w).ok
-    starts = f"[slows], A, always=[w >= n], start=[w >= n], {NEEDS}"
-    assert "cannot show" in why(join(starts))  # That was at the start, and is not kept.
+    assert join(f"[slows], A, always=[v > 1], {NEEDS}", "with given(w > 1):").ok
 
 
 def test_one_name_does_not_stand_for_two_limits() -> None:
@@ -336,6 +333,66 @@ def test_a_theorem_about_a_limit_is_not_one_about_numbers() -> None:
     assert "is about a motion, so use it in `joined`" in why(
         run("@theorem\ndef whole():\n    return show(w >= 0, using=[slows])\n")
     )
+
+
+ALSO = """
+@theorem
+def speeds_up():
+    return settles(v, A, at=w, within=e, never_above=1, throughout=[v <= 1, a >= 0])
+
+@theorem
+def other_slows():
+    return settles(u, [(u, b)], at=w, within=e, never_below=0, throughout=[u >= 0, b <= 0])
+"""
+
+
+def test_one_claim_does_not_use_one_name_for_two_limits() -> None:
+    """Each is so by itself. Together they would say that v and u settle at the same number."""
+    message = "'w' is already the number at which 'v' settles here, so give another name"
+    for both in (
+        "slows() and other_slows()",
+        "joined([slows], A, always=[v >= w], throughout=[v >= 0, a <= 0]) and other_slows()",
+    ):
+        assert message in why(run(ALSO + f"\n@theorem\ndef whole():\n    return {both}\n"))
+    inside = """
+        @theorem
+        def whole():
+            return settles(
+                v, both, at=w, within=e, never_below=0, throughout=[v >= 0, a <= 0]
+            ) and settles(u, both, at=w, within=e, never_below=0, throughout=[u >= 0, b <= 0])
+        """
+    assert message in why(run(inside))
+    assert run(ALSO + "\n@theorem\ndef whole():\n    return slows() and speeds_up()\n").ok
+
+
+def test_what_is_assumed_of_a_limit_has_to_be_possible() -> None:
+    """It settles at 0 or above, so from w < 0 anything would follow."""
+    for around, more in (("with given(w < 0):", ""), ("", ", w == 5, v <= 3")):
+        result = join(f"[slows], A, always=[v == 7], throughout=[v >= 0, a <= 0{more}]", around)
+        assert "no state was found in which what is assumed of w fits what was shown" in why(result)
+
+
+def test_a_start_says_nothing_of_a_limit() -> None:
+    """What settles is near its limit only later, and what was so at the start is then forgotten."""
+    result = join(f"[slows], A, always=[v > 0], start=[w > 0], {NEEDS}")
+    assert "'w > 0' is about where something settles, so say it in `given`" in why(result)
+
+
+def test_says_to_put_first_what_shows_that_a_limit_is_there() -> None:
+    body = f"""
+        @theorem
+        def fast():
+            with given(w > 2):
+                return joined([slows], A, always=[v > 2], {NEEDS})
+
+        @theorem
+        def whole():
+            with given(w > 2):
+                return joined([{{}}], A, always=[v > 2], {NEEDS})
+        """
+    message = "What is assumed of w counts only after a theorem that shows that there is such a num"
+    assert message in why(run(body.format("fast")))
+    assert run(body.format("slows, fast")).ok
 
 
 # --- The second checker. ---
