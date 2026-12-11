@@ -23,8 +23,9 @@ _waves = use("waves")
 
 air = exact("7/5")
 
-_BEN_DOR = "Ben-Dor, Ivanov, Vasilev, Elperin, Progress in Aerospace Sciences 38 (2002) 347-387"
-_NACA = "NACA Report 1135 (Ames Research Staff, 1953), Table II, gamma = 7/5"
+# Ben-Dor, Ivanov, Vasilev, Elperin, "Hysteresis processes in the regular reflection - Mach
+# reflection transition in steady flows", Progress in Aerospace Sciences 38 (2002) 347-387.
+_BEN_DOR = "Ben-Dor et al., Progress in Aerospace Sciences 38 (2002) 347, page 351 and Fig. 3"
 
 
 def _need_air(ratio):
@@ -487,17 +488,17 @@ def _slope_between(slope, low, high):
     return _slope_of(exact(low)) < slope < _slope_of(exact(high))
 
 
-_BEN_DOR_ANGLES = _BEN_DOR + ", page 351 (Fig. 3 and text)"
-_GAP = _BEN_DOR + ", page 351: the experiment of Chpoun et al. at Mach 4.96"
+_GAP = _BEN_DOR + " (experiment of Chpoun et al. at Mach 4.96)"
 
 
 @theorem
 def a_normal_shock_matches_the_table_of_ames():
     """At Mach 2.2, 2.5, and 3, to the digits that the table prints.
 
-    The table was worked out from these same equations, so it shows that they are written down
-    correctly, and not that gas obeys them. Printed in `_NACA`: Mach 3 gives M2 = .4752,
-    p2/p1 = 10.33, density 3.857, temperature 2.679.
+    The table is NACA Report 1135 (Ames Research Staff, 1953), Table II, for a ratio of 7/5, read
+    from the page: Mach 3 gives M2 = .4752, p2/p1 = 10.33, density 3.857, and temperature 2.679.
+    It was worked out from these same equations, so it shows that they are written down
+    correctly, and not that gas obeys them.
     """
     rows = [
         ("2.2", ".5471", "5.480", "2.951", "1.857", "0.0005"),
