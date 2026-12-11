@@ -963,9 +963,9 @@ def _turned(
 ) -> None:
     """Whether new tubes hold all that old ones do, with new errors e1, e2, ... in place of the old.
 
-    These are the last of s1, s2, ..., one for each unknown x that moves. In its new tube, x is A +
-    the sum of B e, with numbers B and with no e in A. Any numbers C are given in `back`. Let w be x -
-    A, which the old tube knows, and take for e the sum of C w. Two things are left to show:
+    These are the last of s1, s2, ..., one for each unknown x that moves. In its new tube, x is A
+    + the sum of B e, with numbers B and with no e in A. Any numbers C are given in `back`. Let w be
+    x - A, which the old tube knows, and take for e the sum of C w. Two things are left to show:
 
     - Each e is from -1 to 1.
     - x is as near to A + B e as its tube says. That is w - B C w, so it is small if C undoes B.
@@ -1019,8 +1019,8 @@ def _solves(what: Atom, tube: Tube, tubes: Sequence[Tube], most: Sequence[int]) 
     """Whether the tube of a root, or of one over something, holds it, if the others are right.
 
     It has to solve its equation nearly, and then is near the right number: for i = 1 / D and a
-    guess g, |i - g| is |1 - g D| / |D|. For r = sqrt(p) and a guess g > 0, |r - g| is |p - g^2| / (r
-    + g).
+    guess g, |i - g| is |1 - g D| / |D|. For r = sqrt(p) and a guess g > 0, |r - g| is |p - g^2|
+    over r + g.
     """
     one = tube.one
     guess, of = Tube(tube.terms, 0, one), _value(what.of, tubes, most)
@@ -1041,7 +1041,6 @@ def _check_start(s: Statement, tubes: Sequence[Tube], most: Sequence[int]) -> No
     Each unknown is between two numbers, with an s of its own for where, or is said to be equal to a
     formula in others. See `_solves` for a root, or one over something.
     """
-    one = tubes[0].one
     known = [*s.given, *s.start]
     taken: set[int] = set()
     settled: set[int] = set()

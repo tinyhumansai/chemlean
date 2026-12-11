@@ -718,6 +718,8 @@ class Stride:
     """What holds each atom, if its width were still that of the first moment."""
     grow: list[int]
     """How much wider each tube may get during the step."""
+    turned: list[list[int]] | None = None
+    """How to find the errors in these tubes from the end of the step before, if they are new."""
 
     def tubes(self) -> list[Tube]:
         """What holds each atom during all of the step."""
@@ -732,8 +734,8 @@ class Path:
     """The steps in which a motion was followed, for the atoms that `atoms_to_follow` gives."""
 
     many: int
-    """How many unknowns start anywhere between two numbers."""
-    most: tuple[int, int]
+    """How many unknowns start anywhere between two numbers, and how many errors there are."""
+    most: tuple[int, int, int]
     bits: int
     steps: list[Stride]
 
@@ -763,6 +765,7 @@ def _write_reaches(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
             "time": str(step.time),
             "grow": step.grow,
             "tubes": [[[[list(p), n] for p, n in t.terms.items()], t.off] for t in step.start],
+            **({} if step.turned is None else {"turned": step.turned}),
         }
         for step in path.steps
     ]

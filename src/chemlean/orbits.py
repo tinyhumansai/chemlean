@@ -7,7 +7,11 @@ steps of time, and each number on the way has a bound on its error.
 within a step and in the places of the start within its box. Around it is a tube, which holds the
 number itself. The polynomials come from the law of motion, one power of time after the other, as
 Taylor did it. As they keep where in the box a motion began, a box that is stretched and turned does
-not have to grow for that, and only what is bent too much for the polynomials goes into the tube.
+not have to grow for that, and only what is bent too much for the polynomials is an error.
+
+Errors are stretched and turned too. If each number had its own bound, the box around them would have
+to grow with each turn. So there is a second box for the errors, which turns with them. After each
+step `_turn` lays it along the directions in which they grew most, as Lohner did it.
 
 **Nothing here is trusted.** It guesses polynomials, steps, and widths. `_check_reaches` in
 `certificates.py` then goes through every step with whole numbers, and says why a step is right.
@@ -267,8 +271,11 @@ class _Guess:
     known: list[tuple[str, Polynomial]]
     """What is known of the start."""
     many: int = 0
+    """How many unknowns start anywhere between two numbers."""
     bits: int = 0
     order: int = 0
+    moving: frozenset[int] = frozenset()
+    """Which atoms are unknowns that have a rate."""
     products: list[tuple[int, ...]] = field(default_factory=list)
     """All products of atoms that the rates need, each after the one that is shorter by one."""
 
@@ -278,13 +285,18 @@ class _Guess:
         return int(2**self.bits)
 
     @property
-    def most(self) -> tuple[int, int]:
-        """The highest powers of time and of the places that are kept."""
-        return self.order, self.motion.bends
+    def most(self) -> tuple[int, int, int]:
+        """What is kept of a product, as `Tube.times` takes it."""
+        return self.order, self.motion.bends, self.many
 
-    def constant(self, number: Fraction) -> _Coefficient:
-        """A number that is the same wherever the motion began."""
-        return {(0,) * self.many: round(number * self.one)}
+    @property
+    def nothing(self) -> tuple[int, ...]:
+        """No power of time, of any place, or of any error."""
+        return (0,) * (1 + self.many + len(self.motion.rates))
+
+    def degree(self, powers: tuple[int, ...]) -> int:
+        """The degree of a term without time. Errors count so much that they stay alone."""
+        return sum(powers[: self.many]) + self.motion.bends * sum(powers[self.many :])
 
 
 def _follow(
@@ -308,9 +320,12 @@ def _follow(
     }
     guess.products = sorted(prefixes, key=lambda atoms: (len(atoms), atoms))
     guess.order = motion.digits + 4
+    guess.moving = frozenset(table.name(_names[number]) for number in motion.rates)
     texts = [atom.name for atom in table.atoms]
     tubes = _begin(guess, texts)
-    path = Path(guess.many, guess.most, guess.bits, [])
+    path = Path(len(guess.nothing) - 1, guess.most, guess.bits, [])
+    back: list[list[int]] | None = None
+    scale: list[int] = []
     crossed = next((formula for kind, formula in wanted if kind == "=="), None)
     others = [one for one in wanted if one[0] != "=="]
     time, long = Fraction(0), motion.within / 16
@@ -320,12 +335,15 @@ def _follow(
             break
         long = min(_short(long), motion.within - time)
         step = _step(guess, tubes, long)
+        if step is not None and back is not None:
+            step = replace(step, turned=back)
         if step is None:
             raise ChemError(
                 f"lost track of the motions after {_about(time)} of the time in `rates`: "
                 "their tube grew too wide, or they came close to where something has no value. "
                 "Begin in a smaller box, or ask for more digits or bends"
             )
+        scale = scale or [max(1, tube.size()) for tube in step.start]
         if crossed is None:
             ready = [tube.at(1) for tube in step.tubes()]
             if all(_is_shown(kind, _value(of, ready, guess.most)) for kind, of in others):
@@ -336,17 +354,17 @@ def _follow(
             if last:
                 whole = last[-1].tubes()
                 if all(_is_shown(kind, _value(of, whole, guess.most)) for kind, of in others):
-                    path.steps.extend(last)
+                    path.steps.extend([replace(last[0], turned=back), *last[1:]])
                     return path, _bounds(guess, formulas, whole)
                 missed = " The equality came true, but not all of the rest was shown there."
             if sooner:
-                path.steps.append(sooner)
-                tubes = [tube.at(1) for tube in sooner.tubes()]
+                path.steps.append(replace(sooner, turned=back))
+                tubes, back = _turn(guess, [tube.at(1) for tube in sooner.tubes()], scale)
                 time += sooner.time
                 long = step.time
                 continue
         path.steps.append(step)
-        tubes = [tube.at(1) for tube in step.tubes()]
+        tubes, back = _turn(guess, [tube.at(1) for tube in step.tubes()], scale)
         time += step.time
         long = step.time * 5 / 4
     raise ChemError(
@@ -431,10 +449,10 @@ def _begin(guess: _Guess, names: Sequence[str]) -> list[Tube]:
             kind, of = guess.kinds[atom]
             if atom in boxes:
                 low, high = boxes[atom]
-                terms = {(0,) * (guess.many + 1): round((low + high) / 2 * guess.one)}
+                terms = {guess.nothing: round((low + high) / 2 * guess.one)}
                 if low < high:
                     place = wide.index(atom) + 1
-                    powers = tuple(int(n == place) for n in range(guess.many + 1))
+                    powers = tuple(int(n == place) for n in range(len(guess.nothing)))
                     terms[powers] = ((high - low) / 2 * guess.one).__ceil__()
                 exact = ((low + high) / 2 * guess.one).denominator == 1
                 tubes[atom] = Tube(terms, 0 if exact else 1, guess.one)
@@ -454,7 +472,7 @@ def _begin(guess: _Guess, names: Sequence[str]) -> list[Tube]:
 
 
 def _in_order(tubes: Mapping[int, Tube], many: int, guess: _Guess) -> list[Tube]:
-    nothing = Tube({(0,) * (guess.many + 1): 0}, 0, guess.one)
+    nothing = Tube({guess.nothing: 0}, 0, guess.one)
     return [tubes.get(atom, nothing) for atom in range(many)]
 
 
@@ -487,7 +505,7 @@ def _between(
 def _solve(guess: _Guess, kind: str, of: Tube) -> Tube:
     """The root of something, or one over it, for every place in the box, as Newton did it."""
     one, most = guess.one, guess.most
-    nothing = (0,) * (guess.many + 1)
+    nothing = guess.nothing
     middle = of.terms.get(nothing, 0)
     unit, plain = Tube({nothing: one}, 0, one), Tube(of.terms, 0, one)
     if not middle or (kind == "root" and middle < 0):
@@ -548,17 +566,24 @@ def _series(guess: _Guess, tubes: Sequence[Tube], long: Fraction) -> list[list[_
     for product in guess.products:
         products.setdefault(product, [])
     bends = guess.motion.bends
+
+    def lowest_first(one: _Coefficient) -> list[tuple[tuple[int, ...], int]]:
+        return sorted(one.items(), key=lambda term: guess.degree(term[0]))
+
+    sorted_by = [[lowest_first(one) for one in found] for found in series]
     for power in range(guess.order):
         for product in guess.products:
             if len(product) > 1:
-                some, other = products[product[:-1]], series[product[-1]]
+                some = products[product[:-1]]
                 total: _Coefficient = {}
                 for n in range(power + 1):
                     for p, a in some[n].items():
-                        for q, b in other[power - n].items():
+                        left = bends - guess.degree(p)
+                        for q, b in sorted_by[product[-1]][power - n]:
+                            if guess.degree(q) > left:
+                                break
                             powers = tuple(map(int.__add__, p, q))
-                            if sum(powers) <= bends:
-                                total[powers] = total.get(powers, 0) + a * b
+                            total[powers] = total.get(powers, 0) + a * b
                 products[product].append({powers: n // one for powers, n in total.items()})
         for atom, change in enumerate(guess.changes):
             sums: dict[tuple[int, ...], Fraction] = {}
@@ -568,9 +593,10 @@ def _series(guess: _Guess, tubes: Sequence[Tube], long: Fraction) -> list[list[_
                     for powers, n in products[tuple(_spread(monomial))][power].items():
                         sums[powers] = sums.get(powers, Fraction(0)) + scale * n
                 elif not power:
-                    nothing = (0,) * guess.many
+                    nothing = guess.nothing[1:]
                     sums[nothing] = sums.get(nothing, Fraction(0)) + scale * one
             series[atom].append({powers: round(n) for powers, n in sums.items() if round(n)})
+            sorted_by[atom].append(lowest_first(series[atom][-1]))
     return series
 
 
@@ -612,7 +638,7 @@ def _tried(
                 for p, n in c.items()
                 if n or not power
             }
-            or {(0,) * (guess.many + 1): 0},
+            or {guess.nothing: 0},
             tube.off,
             one,
         )
@@ -660,6 +686,108 @@ def _tried(
         ):
             return None
     return None
+
+
+# --- The box of the errors. ---
+
+
+_FINE = 1 << 80
+
+
+def _turn(
+    guess: _Guess, old: Sequence[Tube], scale: Sequence[int]
+) -> tuple[list[Tube], list[list[int]]]:
+    """New tubes that hold the old ones, with all errors in a box that lies along them.
+
+    See `_turned` in `certificates.py` for why that is enough. `scale` has a usual size of each atom,
+    so that metres and kilograms can be compared.
+    """
+    one, first = guess.one, 1 + guess.many
+    moving = sorted(guess.moving)
+    size = len(moving)
+    plain = [{p: n for p, n in tube.terms.items() if not any(p[first:])} for tube in old]
+    gaps = [
+        Tube({p: n for p, n in old[atom].terms.items() if any(p[first:])}, old[atom].off, one)
+        for atom in moving
+    ]
+    places = sorted({powers for gap in gaps for powers in gap.terms})
+    columns = [
+        [gap.terms.get(p, 0) * _FINE // scale[a] for a, gap in zip(moving, gaps, strict=True)]
+        for p in places
+    ]
+    along = _directions(columns, size)
+    # Each error is what is left along its direction, over the most that this can be.
+    wide = []
+    for row in along:
+        sums = [
+            abs(
+                sum(
+                    q * gap.terms.get(p, 0) * one // scale[a]
+                    for q, a, gap in zip(row, moving, gaps, strict=True)
+                )
+            )
+            for p in places
+        ]
+        sums += [
+            abs(q) * gap.off * one // scale[a] + 1
+            for q, a, gap in zip(row, moving, gaps, strict=True)
+        ]
+        # A little more for what is rounded here, and enough to have some digits.
+        wide.append(max(sum(sums) // _FINE * 1001 // 1000 + 2, 1 << 20))
+    back = [
+        [q * one * one * one // (_FINE * scale[a] * w) for q, a in zip(row, moving, strict=True)]
+        for row, w in zip(along, wide, strict=True)
+    ]
+    times = [
+        [row[at] * w * scale[a] // (_FINE * one) for row, w in zip(along, wide, strict=True)]
+        for at, a in enumerate(moving)
+    ]
+    tubes: dict[int, Tube] = {}
+    for atom, (kind, _) in enumerate(guess.kinds):
+        if kind != "unknown":
+            continue
+        tubes[atom] = Tube(plain[atom], old[atom].off, one)
+        if atom in moving:
+            at = moving.index(atom)
+            errors = {
+                tuple(int(n == first + e) for n in range(len(guess.nothing))): number
+                for e, number in enumerate(times[at])
+                if number
+            }
+            missed = 0
+            for n, gap in enumerate(gaps):
+                product = sum(b * row[n] for b, row in zip(times[at], back, strict=True))
+                missed += abs(one * one * (at == n) - product) * (gap.size() + gap.off)
+            tubes[atom] = Tube({**plain[atom], **errors}, -(-missed // (one * one)), one)
+    for atom, (kind, of) in enumerate(guess.kinds):  # Each comes after those that it is made of.
+        if kind != "unknown":
+            value = _value(of, _in_order(tubes, len(guess.kinds), guess), guess.most)
+            tubes[atom] = _solve(guess, kind, value)
+    return _in_order(tubes, len(guess.kinds), guess), back
+
+
+def _directions(columns: Sequence[Sequence[int]], size: int) -> list[list[int]]:
+    """As many directions as there are unknowns, each at a right angle to the others.
+
+    They come from the columns, the longest first, as Gram and Schmidt did it. All have length 1, in
+    units of 1 / `_FINE`.
+    """
+    found: list[list[int]] = []
+    units = [[_FINE * (n == at) for n in range(size)] for at in range(size)]
+    for column in [*sorted(columns, key=lambda c: -sum(x * x for x in c)), *units]:
+        one = _of_length_one(column)
+        for _ in range(2):  # Once more for what was rounded.
+            for other in found:
+                share = sum(x * y for x, y in zip(one, other, strict=True)) // _FINE
+                one = [x - share * y // _FINE for x, y in zip(one, other, strict=True)]
+        if sum(x * x for x in one) > _FINE * _FINE >> 40 and len(found) < size:
+            found.append(_of_length_one(one))
+    return found
+
+
+def _of_length_one(column: Sequence[int]) -> list[int]:
+    length = isqrt(sum(x * x for x in column))
+    return [x * _FINE // length if length else 0 for x in column]
 
 
 # --- The moment at which something is zero. ---
