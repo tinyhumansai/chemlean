@@ -41,7 +41,6 @@ on its own, and the spin of the pair.
 
 from chemlean import *
 
-_after = use("for_ever_after")
 _fates = use("three_body_fates")
 
 # --- The test, as code. ---
