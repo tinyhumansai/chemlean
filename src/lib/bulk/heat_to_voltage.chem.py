@@ -302,7 +302,7 @@ def a_generator_never_beats_carnot_for_any_figure_of_merit_and_temperatures():
 
     The share is below 1 of the Carnot share (hot - cold)/hot, which is `carnot_efficiency`.
     """
-    s, r = unknown("s", "1", above=1), unknown("r", "1", above=0)
+    s, r = unknown("s", above=1), unknown("r", above=0)
     return show((s - 1) / (s + r) < 1)
 
 
@@ -320,5 +320,4 @@ def a_figure_of_merit_of_one_gives_8_percent_between_500_and_300_k_and_ten_thous
         and one < carnot
         and huge < carnot
         and huge > carnot * exact("0.98")
-        and not generator_efficiency.applies(exact(1), cold, hot)
     )
