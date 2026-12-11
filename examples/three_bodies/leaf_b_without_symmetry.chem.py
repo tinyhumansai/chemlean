@@ -14,7 +14,7 @@ with those numbers as S and d. E < 0 for both.
                          near Lagrange's triangle           three alike
 masses                   100, 2, 1                          3, 4, 5
 distances, for all t     0.82 to 1.17                       0.69 to 2.9
-ever in one line?        never                              yes
+ever in one line?        never (proved)                     yes (seen, not proved)
 its own mirror?          no (proved)                        yes, in time (seen, not proved)
 ```
 
@@ -770,7 +770,7 @@ def near_the_triangle_there_is_no_symmetry():
 @theorem
 def three_alike_come_back_turned():
     """Masses 3, 4, 5. Some start in the box `ALIKE` is back at itself, turned, after a time of at
-    most 47360 / 16384."""
+    most 47363 / 16384."""
     return (
         a_cube_that_is_mapped_into_itself_has_a_fixed_point()
         and a_motion_follows_its_start()
@@ -793,15 +793,13 @@ def three_alike_stay_and_never_hit():
 @theorem
 def three_alike_have_no_symmetry_that_the_motion_keeps():
     """The masses differ and the spin is not 0. So no swap of two bodies, no mirror image, and no
-    run backwards takes this motion to itself. The three do come into one line, so this does not
-    rule out the mirror image run backwards, and the float search says that it is one."""
+    run backwards takes this motion to itself: the last two turn the spin round.
+
+    This does not rule out the mirror image run backwards. The boxes do not say whether the three
+    come into one line. The float search says that they do, with all three distances at rest
+    then, and that is such a symmetry, at two moments of each round."""
     got = _closed("alike")
-    return (
-        three_alike_come_back_turned()
-        and len(set(ALIKE.masses)) == 3
-        and got.spin != 0
-        and got.sense == 0
-    )
+    return three_alike_come_back_turned() and len(set(ALIKE.masses)) == 3 and got.spin != 0
 
 
 # --- 6. What this does for leaf B. ---
@@ -809,10 +807,11 @@ def three_alike_have_no_symmetry_that_the_motion_keeps():
 
 @theorem
 def the_three_leaves_are_closed_for_one_closed_motion():
-    """With J the states of one closed motion: B holds, as the motion carries J to itself. C holds,
-    as on J the distances are between two numbers (`near_the_triangle_they_stay_and_never_hit`).
-    The far body never passes the size S1 of `fact_what_is_left`, as S1 is above 16 G P / W and
-    the three never part by more than 3. A holds for the start x* of that motion.
+    """With J the states of one closed motion: B holds, as the motion carries J to itself, to
+    each turn of the far body and to every other moment. C holds: on J no two are nearer than a
+    named d, and none is farther than a named S, which is STAY. The margin of the pair at a turn
+    then follows from `at_a_turn_the_pair_keeps_back` of `what_staying_rests_on`, and is not
+    shown again here. A holds for the start x* of that motion.
 
     x* is not a start in fractions: four of its numbers are known to within `_EPS` only."""
     return (
