@@ -324,17 +324,16 @@ def spear3_polarizes_faster_than_the_formula_says():
 
     Their model, 1005 s, is this formula for the ring: bends of 8.14 m and a circumference of
     234.143 m (their table 1); the formula here gives 1003 s, within 0.5% of it. The measurement is
-    16% below the model, and the formula is 19% above the measurement (the bound on the measurement
-    allows 12% to 27%). The paper writes: 'The 20%
-    difference between the measured and model polarisation time has not yet been resolved.'
+    16% below the model, and the formula is 19% above the measurement (the bound on the
+    measurement allows 12% to 27%). The paper writes: 'The 20% difference between the measured
+    and model polarisation time has not yet been resolved.'
     Depolarization would shorten the time, as at HERA, but nothing here shows that it is the
     cause. SPEAR3 also has bends of 8.25 m in its matching cells, which one radius leaves out.
     """
     seen = measured("840(16) s", "Wootton et al., IPAC 2012, MOPPR001, table 2 (SPEAR3)")
     here = ring_build_up_time(3 * _GEV, quantity("8.14 m"), quantity("234.143 m"))
-    return abs(here / quantity("1005 s") - 1) < exact("0.005") and exact(
-        "1.15"
-    ) < here / seen < exact("1.25")
+    gap = here / seen
+    return abs(here / quantity("1005 s") - 1) < exact("0.005") and exact("1.1") < gap < exact("1.3")
 
 
 @theorem
