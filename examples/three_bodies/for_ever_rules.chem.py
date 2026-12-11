@@ -87,7 +87,8 @@ def a_product_is_within_twice_its_error():
 def a_sum_of_products_is_within_twice_its_error():
     """`_dot`, with `most` = 1, and the sum of `_later`, with `most` = 3 k. Any number of terms.
 
-    In `_later` term j has the factor -3 (k - j) - 2 j, which is between -3 k and 0.
+    `wrong` is how far one product is off. In `_later` term j has the factor -3 (k - j) - 2 j, which
+    is between -3 k and 0. So there `factor` is that with its sign turned, and so is `wrong`.
     """
     gap, total, most = unknown("gap"), unknown("total"), unknown("most")
     factor, wrong, off = unknown("factor"), unknown("wrong"), unknown("e_j")
@@ -97,14 +98,10 @@ def a_sum_of_products_is_within_twice_its_error():
             start=[(gap, 0), (total, 0)],
             keeps=[gap <= 2 * most * total, -gap <= 2 * most * total],
             new=[factor, wrong, off],
-            each=[
-                *[factor <= most, -factor <= most, wrong <= 2 * off, -wrong <= 2 * off, off >= 0],
-            ],
+            each=[factor >= 0, factor <= most, off >= 0, wrong <= 2 * off, -wrong <= 2 * off],
             using=[
-                (most - factor) * (2 * off + wrong) >= 0,
-                (most + factor) * (2 * off - wrong) >= 0,
-                (most - factor) * (2 * off - wrong) >= 0,
-                (most + factor) * (2 * off + wrong) >= 0,
+                *[factor * wrong <= 2 * factor * off, -factor * wrong <= 2 * factor * off],
+                factor * off <= most * off,
             ],
         )
 
@@ -252,17 +249,24 @@ def no_arrow_changes_by_more_than_a_quarter():
     Here `gone` is the size of the change of an arrow, and `pace` of its rate, less v. `throughout`
     has what is assumed: the time is before `reach`, and the pulls add up to at most a. That is so
     while no arrow has changed by over d / 4 (`the_pull_is_at_most_this`), and so up to the first
-    time that one has. As this shows that there is none, that is always. It starts at t = 0.
+    time that one has. As this shows that there is none, that is always. It starts at t = 0. The
+    `room` can be as small as one likes, and that nothing of it is needed is by hand.
     """
     time, gone, pace = unknown("t"), unknown("gone"), unknown("pace")
-    rate, turn = unknown("gone'"), unknown("pace'")
+    rate, turn, room = unknown("gone'"), unknown("pace'"), unknown("room", above=0)
     start, pull, apart = unknown("v"), unknown("a"), unknown("d", above=0)
-    return lasts(
-        [(time, 1), (gone, rate), (pace, turn)],
+    slow = lasts(
+        [(time, 1), (pace, turn)],
+        always=[pace < pull * time + room],
+        never_falls=[pull * time - pace >= 0],
+        throughout=[turn <= pull],
+    )
+    return slow and lasts(
+        [(time, 1), (gone, rate)],
         always=[gone < apart / 4],
-        never_falls=[start * time + pull * time**2 / 2 - gone >= 0, pull * time - pace >= 0],
+        never_falls=[start * time + pull * time**2 / 2 - gone >= 0],
         throughout=[
-            *[rate <= start + pace, turn <= pull],
+            *[rate <= start + pull * time],
             start * time + pull * time**2 / 2 < apart / 4,
         ],
     )
@@ -346,9 +350,11 @@ def a_size_is_little_more_than_the_truth():
     """
     size, cut, largest = unknown("size"), unknown("2^drop", above=0), unknown("largest")
     most, at_most = unknown("K", above=0), unknown("K q")
+    example = [size == 1, cut == 1, largest == 2**31, most == 2**31, at_most == 1, _found == 1]
     with given(
         *[size <= _found + cut, _found <= at_most + _off, _off <= cut],
         *[cut <= largest / 2**31, largest <= 2 * most],
+        example=[*example, _off == 0],
     ):
         return show(size <= at_most + _FINE * most)
 
@@ -406,10 +412,7 @@ def the_first_cube_follows_its_rule():
     g, low, high = unknown("g", above=0), unknown("A", above=0), unknown("B", above=0)
     most, least = unknown("most"), unknown("least")
     floor, above = unknown("floor"), unknown("above")
-    with given(
-        *[low == a - _UNIT, floor > low, most < 1 / low**3 + _UNIT],
-        *[above <= high, above > 0, high == b + _UNIT, b > 0],
-    ):
+    with given(low == a - _UNIT, floor > low, high == b + _UNIT, b > 0, above <= high, above > 0):
         # What is rounded: 1 / (a^2 floor) < 1 / A^3, and 1 / (b^2 above) >= 1 / B^3.
         rounds = show(a**2 * floor >= low**3, using=[a >= low, a**2 >= low**2]) and show(
             b**2 * above <= high**3, using=[b**2 <= high**2, b**2 * above <= b**2 * high]
