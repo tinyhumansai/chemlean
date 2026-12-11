@@ -338,6 +338,61 @@ on. This is *proof by induction*. All the steps in the list happen at once.
 - A true claim is refused if one step alone does not keep it. Then `keeps` has to say more. To show that
   `(x.y)^2` is at most `|x|^2 |y|^2`, it has to say too that both of those are at least 0.
 
+### One induction that rests on others
+
+A claim that one step alone does not keep may follow from invariants that were shown before, over the same steps.
+Put those theorems in `using`. A ball dropped from `top` rises after each bounce to a share `r` of the height
+before. Its way, down and up, is never more than `top (1 + r) / (1 - r)`, after any number of bounces:
+
+```python
+from chemlean import *
+
+top, r = unknown("top", "m", above=0), unknown("r")
+h, way = unknown("h", "m"), unknown("way", "m")
+bounce = [(h, r * h), (way, way + 2 * h)]
+dropped = [(h, r * top), (way, top)]
+
+
+@theorem
+def the_next_rise_is_never_below_the_floor():
+    with given(r >= 0, r < 1):
+        return repeats(bounce, start=dropped, keeps=[h >= 0])
+
+
+@theorem
+def the_way_and_what_is_left_add_up_to_the_sum():
+    with given(r >= 0, r < 1):
+        return repeats(bounce, start=dropped, keeps=[(1 - r) * way + 2 * h == top * (1 + r)])
+
+
+@theorem
+def the_way_never_goes_past_the_sum():
+    with given(r >= 0, r < 1):
+        return repeats(
+            bounce,
+            start=dropped,
+            keeps=[(1 - r) * way <= top * (1 + r)],
+            using=[
+                the_next_rise_is_never_below_the_floor,
+                the_way_and_what_is_left_add_up_to_the_sum,
+            ],
+        )
+```
+
+Without `using`, the last is refused: `way <= sum` alone does not say that `h` is not below zero, and a step from
+`h = 5`, `way = 1/1000` would break it. [`bounces_add_up.chem.py`](../../examples/bounces_add_up.chem.py) is this
+program. What an earlier induction keeps is given at the start, before each step, and after it.
+
+- Each unknown that changes there has to change here, from the same start by the same step. What is fixed there
+  has to be fixed here. Its `new` may be anything here. Each mismatch is refused with the unknown that does not fit.
+- What it was given is shown here. At each step, so is all of its `each`, from what is true before the step, and not
+  from what it keeps. Otherwise its `each` could rest on what it keeps after that very step.
+- **Why that is enough.** The steps here pass through the states that its steps pass through. What it keeps holds in
+  each of them, as its `each` held at every step before, and that was shown at each step from what held then.
+- For now it has to be plain: its steps and its claims are polynomials, without roots and without dividing by an
+  unknown. It is used as it is, without `where`. And `show` cannot use it, as it is not true of every number, only
+  of the states that the steps reach. The [ADR](../adr/0025-let-one-induction-rest-on-another.md) says why.
+
 ## What it assumes
 
 `chemlean --evidence` lists what each claim assumes: what is given, what has to be true at the start, what is
