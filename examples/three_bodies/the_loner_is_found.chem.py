@@ -53,10 +53,13 @@ def loner_names_the_leaver_of_a_bound_pair():
         pair <= size, far >= speed * time, off >= far - pair, speed * time > 3 * (size + error)
     ):
         clear = show(off - error > 2 * (pair + error))
-        return show(
-            (off - error) ** 2 > 4 * (pair + error) ** 2,
-            using=[(off - error - 2 * (pair + error)) * (off - error + 2 * (pair + error)) > 0],
-        ) and clear
+        return (
+            show(
+                (off - error) ** 2 > 4 * (pair + error) ** 2,
+                using=[(off - error - 2 * (pair + error)) * (off - error + 2 * (pair + error)) > 0],
+            )
+            and clear
+        )
 
 
 @theorem
@@ -72,10 +75,15 @@ def loner_names_the_leaver_of_a_loose_pair():
     with given(pair <= speed * time / 6, far >= speed * time, off >= far - pair):
         with given(speed * time > 6 * error):
             clear = show(off - error > 2 * (pair + error))
-            return show(
-                (off - error) ** 2 > 4 * (pair + error) ** 2,
-                using=[(off - error - 2 * (pair + error)) * (off - error + 2 * (pair + error)) > 0],
-            ) and clear
+            return (
+                show(
+                    (off - error) ** 2 > 4 * (pair + error) ** 2,
+                    using=[
+                        (off - error - 2 * (pair + error)) * (off - error + 2 * (pair + error)) > 0
+                    ],
+                )
+                and clear
+            )
 
 
 @theorem
