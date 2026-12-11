@@ -61,7 +61,7 @@ def d_alembert(masses, forces, accelerations, rows, shift):
     """Along a shift that the constraints allow, force - mass x acceleration does no work.
 
     `forces` are all but the forces of constraint, and `rows` are the constraints. Friction on a
-    surface that the body slides on is not one of those: list it among the forces, or the law is false.
+    surface is not one of those: list it among the forces, or the law is false.
     """
     work = virtual_work(masses, forces, accelerations, shift)
     return agrees(work, 0 * work)
@@ -103,7 +103,7 @@ def wedge_accelerations(block, wedge, sine, cosine, gravity):
 
 
 def _wedge_by_newton(block, wedge, sine, cosine, gravity):
-    """The same from Newton's second law for each body, with the push between them as a third unknown."""
+    """The same from Newton's second law for each body, with the push between them unknown."""
     return _solve(
         [
             [wedge, 0, sine, 0],
@@ -120,7 +120,7 @@ _TOGETHER, _ALONE = (1, 1, 0), (0, _COSINE, -_SINE)  # shifts of (wedge x, block
 def _wedge_case(along, slide):
     """The 1 kg block on the 3 kg wedge with a 3-4-5 face, g = 9.8, and these accelerations.
 
-    The directions are the wedge x, the block x and the block y. Only gravity on the block is a force.
+    The directions are the wedge x, the block x and the block y. Only gravity pulls the block.
     """
     masses = (_WEDGE * _KG, _BLOCK * _KG, _BLOCK * _KG)
     forces = (0 * _FORCE, 0 * _FORCE, -_BLOCK * _G * _FORCE)
@@ -170,15 +170,17 @@ def lagranges_equations_give_the_same_wedge():
 
 @theorem
 def a_pendulum_obeys_the_principle_without_its_rod():
-    """A 2 kg bob 3 m across and 4 m below its pivot moves at 2 m/s. Its acceleration is gravity along
-    the arc, 3/5 g towards the lowest point, and v^2 / L = 4/5 m/s^2 towards the pivot.
+    """A 2 kg bob 3 m across and 4 m below its pivot moves at 2 m/s on a rod.
+
+    Its acceleration is 3/5 g along the arc towards the lowest point, and v^2 / L = 4/5 m/s^2
+    towards the pivot.
 
     Along the arc the work is zero. Along the rod it is not, so that shift is refused. An
     acceleration that is a fifth too large fails.
     """
     mass_, g = 2 * _KG, _g
     arc, out = (exact("-4/5"), exact("-3/5")), (exact("3/5"), exact("-4/5"))
-    along, centripetal = g * exact("3/5"), quantity("4/5 m s^-2")
+    along, centripetal = g * exact("3/5"), exact("4/5") * _ACC
     acceleration = tuple(along * a - centripetal * o for a, o in zip(arc, out, strict=True))
     masses, forces = (mass_, mass_), (0 * _FORCE, -mass_ * g)
     rod, tangent = [(3, -4)], (4 * _CM, 3 * _CM)
@@ -258,7 +260,7 @@ def friction_is_not_a_constraint_that_the_principle_can_drop():
 
 @theorem
 def a_wire_that_is_moved_does_work_on_the_bead_along_the_real_path():
-    """A bead on a straight wire turning at 2 rad/s, 3 m out and sliding out at 1 m/s, with no force.
+    """A bead on a wire turning at 2 rad/s, 3 m out and sliding out at 1 m/s, with no force on it.
 
     Its acceleration is 4 m/s^2 across the wire. The shift along the wire at a fixed moment is
     allowed, and gives zero. The real motion in 10 ms goes across the wire too, so it is refused,
@@ -279,7 +281,7 @@ def a_wire_that_is_moved_does_work_on_the_bead_along_the_real_path():
 
 @theorem
 def it_refuses_what_it_cannot_read():
-    """Lists of different lengths are refused with a message, and a shift of nothing is not a shift."""
+    """Lists of different lengths are refused, and a shift of nothing is not a shift."""
     try:
         d_alembert((_KG,), (0 * _FORCE, 0 * _FORCE), (0 * _ACC,), [], (_CM,))
     except ChemError as problem:
@@ -302,7 +304,7 @@ def _in_range(first, second, time):
     """
     heavy, light = (first, second) if first > second else (second, first)
     return (
-        _KG / 20 <= light
+        light >= _KG / 20
         and heavy <= 2 * _KG
         and heavy <= 10 * light
         and 10 * (heavy - light) >= heavy + light
@@ -311,7 +313,7 @@ def _in_range(first, second, time):
 
 
 def _let_go_on_a_stiff_string(first, second, time):
-    """Let go, follow both masses on a stretchy string over a pulley, and say how far the first fell.
+    """Let go, follow both masses on a stretchy string over a pulley: how far did the first fall?
 
     The string pulls by its stretch times a stiffness, chosen so that it stretches by 0.2 mm under
     the weight of both masses. The masses ring a little, and the string goes slack nowhere. The

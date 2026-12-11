@@ -209,8 +209,8 @@ def _front_is_clear(s, D, omega, meniscus, bottom, time):
 _BOUNDARIES = [
     tuple(quantity(x) for x in case)
     for case in [
-        ("3 ps", "4e-10 m^2/s", "5000 s^-1", "6 cm", "7 cm", "1300 s"),
-        ("1 ps", "3e-10 m^2/s", "8000 s^-1", "6 cm", "7 cm", "1200 s"),
+        ("3 ps", "4e-10 m^2/s", "5000 s^-1", "6 cm", "7 cm", "900 s"),
+        ("1 ps", "3e-10 m^2/s", "8000 s^-1", "6 cm", "7 cm", "800 s"),
     ]
 ]
 
