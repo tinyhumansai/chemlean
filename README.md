@@ -370,34 +370,35 @@ says where we looked, and how the search fooled us.
 
 The same laws reach the sky. In a white dwarf, the rest of a star like the Sun, only electrons that
 refuse to share a state hold up the weight, and it comes out about as large as the Earth. Light that
-comes too close to a black hole is caught, which gives the shadow in the pictures of 2019 and 2022:
+comes too close to a black hole is caught, which gives the shadow in the pictures of 2019 and 2022.
+A star like the Sun gets 94% of the real power, once one number is set to give it the right size:
 
 ```python
 from chemlean import *
 
-dead_stars, paths = use("compact_stars"), use("black_hole_paths")
-solar_mass, solar_radius = use("stars").solar_mass, use("orbits").sun.radius
+dead_stars, paths, stars = use("compact_stars"), use("black_hole_paths"), use("ageing_stars")
 
 # This one weighs 0.573 suns, as much as 40 Eridani B, a white dwarf near us.
-dwarf = dead_stars.white_dwarf_of(exact("0.573") * solar_mass)
-assert abs(dwarf.radius / solar_radius - exact("0.0130")) < exact("0.0003")
+dwarf = dead_stars.white_dwarf_of(exact("0.573") * use("stars").solar_mass)
+assert abs(dwarf.radius / use("orbits").sun.radius - exact("0.0130")) < exact("0.0003")
 
 # How far to the side of the hole light is aimed. The unit is half the radius of the hole.
-assert paths.is_caught(exact("5.19"))
-assert not paths.is_caught(exact("5.20"))
+assert paths.is_caught(exact("5.19")) and not paths.is_caught(exact("5.20"))
+
+young = stars.new_star(1)
+for star in (young, stars.older(young, stars.sun_age)):  # at birth, and today
+    print(stars.look(star).power, "suns")  # 0.6716474599 suns, and then 0.9395577095 suns
 ```
 
 With the force between neutrons taken from experiments on nuclei, the heaviest neutron star has 1.5
-to 2.1 suns. The heaviest pulsar weighed by radio timing has 2.08(7), and one weighed by the light of
-its partner has 2.35(17), which would ask for stiffer matter. The
+to 2.1 suns. The heaviest pulsar weighed by radio timing has 2.08(7), and one weighed by the light
+of its partner has 2.35(17), which would ask for stiffer matter. The
 [planets](https://github.com/tinyhumansai/chemlean/blob/main/src/lib/astronomy/solar_system.chem.py)
 turn each other's orbits a little, and leave 42 arcseconds a century of Mercury's to Einstein.
 [Eleven nuclear reactions](https://github.com/tinyhumansai/chemlean/blob/main/src/lib/cosmos/light_nuclei.chem.py)
-in the first minutes of the universe leave the helium and deuterium that telescopes see, and three
-times too much lithium, which nobody can explain.
+leave the young universe with the helium that is seen, and with three times too much lithium.
 [Experiments](https://github.com/tinyhumansai/chemlean/blob/main/examples/experiments/README.md)
-draw a black hole, find the first planet of another star, and read from the galaxies of 1929 that the
-universe grows.
+draw a black hole, find a planet of another star, and see in the galaxies of 1929 that space grows.
 
 ## Famous experiments
 
