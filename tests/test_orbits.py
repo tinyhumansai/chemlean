@@ -148,7 +148,7 @@ def test_others_can_build_on_it() -> None:
         @theorem
         def so_it_does():
             return joined(
-                RATES, [gets_there, it_stays_on_the_circle], start=[x == 1, v == 0, t == 0],
+                [gets_there, it_stays_on_the_circle], RATES, start=[x == 1, v == 0, t == 0],
                 always=[x**2 + v**2 >= 1], once=[x > 0.5],
             )
         """).replace("0.5", 'exact("0.5")'),
