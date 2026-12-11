@@ -82,5 +82,10 @@ def the_scaled_kinetic_energy_is_P_over_t_squared_plus_the_pull():
     Written without a division: S t^2 = U t^2 + P. So W = S - U = P / t^2, the kinetic energy of
     the scaled places less the pull.
     """
-    with given(_t > 0, _ss * _t**2 == _tk * _t**2 - _jj * _t + _i, _tk == _e + _u):
+    with given(
+        _t > 0,
+        _ss * _t**2 == _tk * _t**2 - _jj * _t + _i,
+        _tk == _e + _u,
+        example=[_t == 1, _tk == 3, _jj == 1, _i == 1, _ss == 3, _e == 1, _u == 2],
+    ):
         return show(_ss * _t**2 == _u * _t**2 + _e * _t**2 - _t * _jj + _i)
