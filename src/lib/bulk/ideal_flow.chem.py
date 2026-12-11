@@ -214,12 +214,15 @@ def kutta_joukowski(lift, density, speed, circulation, sound_speed):
     The push is per length of a long body, and the same for any shape. The circulation is that of
     the speed along any loop around the body, and it is what makes the pressure higher on one side.
     Approximate: friction and the squeezing of the fluid are left out, and the flow must be steady.
+    The lift must be within a thousandth of that: no real measurement is nearer than that, and a
+    wrong factor, even 1.01, is far outside it. Held against sums over panels to 1e-9 as a reduction.
     """
     _need("N/m", floor="none", lift=lift)
     _need("kg/m^3", density=density)
     _need("m/s", speed=speed)
     _need("m^2/s", floor="none", circulation=circulation)
-    return agrees(lift, density * speed * circulation)
+    wanted = density * speed * circulation
+    return abs(lift - wanted) <= abs(wanted) / 1000
 
 
 def _refused(rule, *case):
@@ -539,16 +542,17 @@ def lift_is_the_density_times_speed_times_circulation_for_any_shape():
 
 @theorem
 def a_wrong_lift_or_a_fast_flow_is_refused():
-    """A lift of twice or half the pressure sum fails, and a flow at 150 m/s is too fast.
+    """The pressure sum passes, one that is 1% more, twice or half fails, and 150 m/s is too fast.
 
     The lift is the sum over the panels of one body, and not the formula, so the law is not fed
-    its own answer. (A sum over panels is exact to 1e-9, but not to the bounds that `agrees` asks
-    for, so the law is held against it by `lift_from_circulation`, which is the reduction.)
+    its own answer.
     """
     circulation = quantity("6 m^2/s")
     lift = pressure_lift(_AIR, _WIND, circulation, _shapes[0], exact("1/10"))
     return (
-        not kutta_joukowski(2 * lift, _AIR, _WIND, circulation, _sound)
+        kutta_joukowski(lift, _AIR, _WIND, circulation, _sound)
+        and not kutta_joukowski(exact("1.01") * lift, _AIR, _WIND, circulation, _sound)
+        and not kutta_joukowski(2 * lift, _AIR, _WIND, circulation, _sound)
         and not kutta_joukowski(lift / 2, _AIR, _WIND, circulation, _sound)
         and not kutta_joukowski.applies(lift, _AIR, quantity("150 m/s"), circulation, _sound)
         and d_alembert(quantity("0 N/m"), _AIR, _WIND, quantity("2 m"), _sound, _NO_FRICTION)
