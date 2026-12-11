@@ -55,7 +55,7 @@ from functools import cache
 from math import isqrt
 from pathlib import Path
 
-BITS = 120
+BITS = 160
 ONE = 1 << BITS
 _K_PART = 20  # k = 1 / 20, as M / (2 m) with M = 1/10 and m = 1.
 
@@ -767,19 +767,41 @@ def return_time(centre: tuple[Fraction, Fraction], setting: Setting) -> Fraction
     return Fraction(math.floor((early + Fraction(when.c[0], ONE)) * 256) - 1, 256)
 
 
+def _ball_of(q: object) -> tuple[int, int]:
+    """A ball that holds a chemlean Quantity with bounds."""
+    least, most = q.least, q.most  # type: ignore[attr-defined]
+    return ball((least + most) / 2, (most - least) / 2)
+
+
+def rotation() -> tuple[tuple[int, int], tuple[int, int]]:
+    """Balls for cos and sin of 2 pi w, with w = (5 + sqrt(5)) / 10, from chemlean's bounds."""
+    from chemlean import cos, digits, pi, quantity, sin, sqrt
+
+    one = quantity("1")
+    with digits(60):
+        angle = 2 * pi * (5 + sqrt(5 * one)) / 10
+        return _ball_of(cos(angle)), _ball_of(sin(angle))
+
+
 @dataclass(frozen=True)
 class Disc:
     """What one disc of starts shows. All bounds are in units of 2^-BITS of x and Y.
 
-    `x`, `y` are the models of the return. `turn` bounds |a' - e^(2 pi i w) a| with a = x - i Y,
-    and the same for b = x + i Y. `size` bounds |x'^2 + Y'^2 - x^2 - Y^2|. `first` and `second` bound
-    DP and D2P, entry by entry, on the disc of a quarter of the radius.
+    `x`, `y` are the models of the return, and `u`, `v`, `growth` those of what the theorem asks
+    about: a' - e^(2 pi i w) a = u - i v with a = x - i Y, b' - e^(-2 pi i w) b = u + i v with
+    b = x + i Y, and growth = x'^2 + Y'^2 - x^2 - Y^2 = 2 unit (J' - J). All are folded: their
+    rest bounds them less their polynomial in xi. `turn` and `size` bound |u| + |v| and |growth| over
+    the whole polydisc. `first` and `second` bound DP and D2P, entry by entry, on the polydisc of a
+    quarter of the radius.
     """
 
     centre: tuple[Fraction, Fraction]
     radius: Fraction
     x: Model
     y: Model
+    u: Model
+    v: Model
+    growth: Model
     turn: int
     size: int
     first: int
@@ -851,4 +873,18 @@ def disc(
         for m in (x_end, y_end):
             a, b = _cauchy(m, radius, Fraction(1, 4))
             first, second = max(first, a), max(second, b)
-    return Disc(centre, radius, x_end, y_end, u.norm() + v.norm(), size.norm(), first, second, len(steps))
+    u, v, size = u.folded(), v.folded(), size.folded()
+    return Disc(
+        centre,
+        radius,
+        x_end.folded(),
+        y_end.folded(),
+        u,
+        v,
+        size,
+        u.norm() + v.norm(),
+        size.norm(),
+        first,
+        second,
+        len(steps),
+    )
