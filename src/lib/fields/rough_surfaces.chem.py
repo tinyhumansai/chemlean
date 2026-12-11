@@ -349,10 +349,9 @@ def slope_albedo(albedo, slope):
     spread of the 15 asteroids that the line was fitted to (Table 3 of the paper: their albedos
     from the line are 0.61 to 1.40 times the published ones), and Pallas is the outlier at 0.61.
     """
-    predicted = line_albedo(slope)
-    return agrees(predicted * _MISS, albedo, within=exact(1)) and agrees(
-        predicted / _MISS, albedo, within=exact(1)
-    ) and (albedo < predicted * _MISS) and (albedo > predicted / _MISS)
+    # The albedo lies between predicted / _MISS and predicted * _MISS: a factor with that bound.
+    factor = _errors.bound((_MISS + 1 / _MISS) / 2, (_MISS - 1 / _MISS) / 6)
+    return agrees(line_albedo(slope) * factor, albedo, within=exact(1))
 
 
 # ----- Theorems -----
