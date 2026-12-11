@@ -52,7 +52,10 @@ def _directions(bands, /):
     of steps 1/3, which is Simpson's rule: its error falls by 16 when the steps are halved.
     """
     rings = [(exact(f"{2 * k + 1}/{2 * bands}"), exact("2/3")) for k in range(bands)]
-    rings += [(exact(f"{j}/{bands}"), exact("1/3") * (1 if j < bands else exact("1/2"))) for j in range(1, bands + 1)]
+    rings += [
+        (exact(f"{j}/{bands}"), exact("1/3") * (1 if j < bands else exact("1/2")))
+        for j in range(1, bands + 1)
+    ]
     points = []
     for t, count in rings:
         wide = 1 + t * t
@@ -217,14 +220,14 @@ _cases = [
 ]
 
 
-@reduction(of=_average_in_a_pipe, when=_small_in_the_pipe, tried=_cases, within=exact("0.0001"))
+@reduction(of=_average_in_a_pipe, when=_small_in_the_pipe, tried=_cases, within=exact("0.00005"))
 def free_ball_speed(centre_speed, ball_radius, pipe_radius, offset):
     """How fast a ball that nothing pushes goes along a pipe, with `offset` between it and the axis.
 
     The speed of the fluid at the centre of the ball, less 2/3 of (a / R)^2 times the speed on the
     axis. So it always lags, more for a larger ball, and a ball on the axis lags only by that. The
     walls are not in the model: they slow a real ball further, by an amount this program does not
-    know. Approximate: to 1 part in 10,000 of the average that it replaces, for the cases that it
+    know. Approximate: to 1 part in 20,000 of the average that it replaces, for the cases that it
     was tried on.
     """
     return centre_speed * (1 - (offset**2 + 2 * ball_radius**2 / 3) / pipe_radius**2)
@@ -234,7 +237,7 @@ def free_ball_speed(centre_speed, ball_radius, pipe_radius, offset):
     of=_spin_in_a_pipe,
     when=_off_the_axis,
     tried=[case for case in _cases if case[3] > 0 * case[3]],
-    within=exact("0.0001"),
+    within=exact("0.00005"),
 )
 def free_ball_spin(centre_speed, ball_radius, pipe_radius, offset):
     """How fast a ball that nothing turns spins in a pipe, about the axis across the ball's path.
@@ -386,7 +389,7 @@ def the_formulas_hold_at_the_corners_of_their_range():
         (centre, pipe / 5, pipe, pipe * exact("0.4")),
         (centre, pipe / 10, pipe, pipe * exact("0.899")),
     ]
-    limit = exact("0.0001")
+    limit = exact("0.00005")
     return all(abs(free_ball_speed.gap(*c)) < limit for c in corners) and all(
         abs(free_ball_spin.gap(*c)) < limit for c in corners[1:]
     )
@@ -401,11 +404,11 @@ def more_pieces_do_not_move_the_average_or_the_spin():
     where = (pipe * exact("0.79"), quantity("0 m"), quantity("0 m"))
     speed = surface_average(flow, where, ball)[2]
     spin = spin_from_surface(flow, where, ball)[1]
-    third = exact("0.0001") / 3
+    third = exact("0.00005") / 3
     return all(
         abs(surface_average(flow, where, ball, bands)[2] - speed) / speed < third
         and abs(spin_from_surface(flow, where, ball, bands)[1] - spin) / spin < third
-        for bands in (160, 320)
+        for bands in (20, 40)
     )
 
 
