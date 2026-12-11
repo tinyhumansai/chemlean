@@ -338,6 +338,11 @@ def only_the_photon_and_gluon_of_the_table_are_inside_the_range_of_the_stress_te
 
 
 @theorem
+def the_formula_for_the_top_helicity_has_a_range_of_two_ranks():
+    return top_helicity.applies(2) and not top_helicity.applies(3) and top_helicity(1) == _half
+
+
+@theorem
 def a_current_or_tensor_that_is_not_one_is_refused():
     try:
         survives(3, 1)
@@ -364,9 +369,8 @@ photon_charge_limit = exact("0.5e-46") * _below  # in units of e; mixed charge, 
 
 @theorem
 def the_photon_is_as_neutral_and_massless_as_measured():
-    """The Particle Data Group limits are below 1e-18 eV and 1e-46 e, so nature agrees with the range.
+    """The limits are below 1e-18 eV and 1e-46 e: no sign that the photon leaves the range.
 
-    A limit is not a zero, so this is the theorem's premise and not proof that the photon is
-    massless. The theorem excludes a charge at helicity 1 only if the mass is exactly zero.
+    A limit is not a zero, so this is no proof that the photon is massless and neutral.
     """
     return photon_mass_limit < quantity("2e-18 eV") / _c**2 and photon_charge_limit < exact("2e-46")
