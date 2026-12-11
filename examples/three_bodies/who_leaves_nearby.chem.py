@@ -13,8 +13,9 @@ then J does not hold the box of half-width delta round x0. A J for x0 has to lea
 start by -delta, 0, or +delta, for delta = 1/1000, 1/10^6, and 1/10^9, and keeps the masses. A
 float run guesses which of these neighbours end soonest, and `any_start.what_happens_to` then
 follows those with exact bounds. Its `leaves` and `hit` are proved, up to what `any_start` and
-`general_theorem` say they rest on. They are in [`data/who_leaves_nearby.csv`](data/who_leaves_nearby.csv),
-and the exact numbers of each such neighbour, beside those of its start, in
+`general_theorem` say they rest on. They are in
+[`data/who_leaves_nearby.csv`](data/who_leaves_nearby.csv), and the exact numbers of each such
+neighbour, beside those of its start, in
 [`data/who_leaves_nearby/witnesses.csv`](data/who_leaves_nearby/witnesses.csv).
 
 - `each_neighbour_is_within_its_delta`: exact, from the numbers in the table.
@@ -68,7 +69,7 @@ def proved():
 
 
 def tried():
-    """How many neighbours were followed with exact bounds, and how many of those ran out of time."""
+    """How many neighbours were followed with exact bounds, and how many ran out of time."""
     with (_HERE / "data" / "who_leaves_nearby.csv").open(newline="") as file:
         rows = list(csv.DictReader(file))
     return len(rows), sum(r["answer"] == "late" for r in rows)
@@ -189,8 +190,8 @@ def table():
     runs, late = tried()
     kinds = Counter(r["answer"] for r in rows.values())
     lines = [
-        f"{len(still)} starts not settled; {runs} neighbours followed with exact bounds:"
-        f" {kinds['leaves']} leave, {kinds['hit']} hit, {late} ran out of time"
+        f"{len(still)} starts not settled; {runs} neighbours followed with exact bounds:",
+        f"    {kinds['leaves']} leave, {kinds['hit']} hit, {late} ran out of time",
     ]
     for delta in DELTAS:
         some = sorted(n for n in still if n in least and least[n] == delta)
@@ -220,7 +221,8 @@ def table():
 
 # Prints:
 #
-#     94 starts not settled; 160 neighbours followed with exact bounds: 67 leave, 56 hit, 37 ran out of time
+#     94 starts not settled; 160 neighbours followed with exact bounds:
+#         67 leave, 56 hit, 37 ran out of time
 #     delta 1/1000: a neighbour proved for 31 starts; the least delta of 9
 #         98 100 292 300 306 1149 1769 1799 1965
 #     delta 1/1000000: a neighbour proved for 28 starts; the least delta of 9
