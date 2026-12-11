@@ -1,11 +1,11 @@
 """Rough surfaces: why a matte wall looks equally bright from every side, and why dark ground polarizes.
 
-A rough surface sends light out in all directions. A matte one sends out as much light along a slant as
-its tilt allows: a patch seen at an angle from its normal looks smaller by the cosine, and so sends the
-cosine of the light (Lambert), yet its brightness per area of what you see is the same from every side.
-Dark rough ground polarizes the light it reflects more than bright ground does, in inverse proportion
-to its albedo (Umov): the light that bounces once off a grain keeps its polarization, and the light that
-wanders between grains first loses it. The Moon, and asteroids, are tested against both.
+A matte patch sends light along a slant in proportion to the cosine of the angle from its normal, and
+looks smaller by that same cosine, so it is equally bright from every side (Lambert). Dark rough ground
+polarizes its reflected light more than bright ground does, in inverse proportion to its albedo (Umov),
+because light that bounces once off a grain stays polarized and light that wanders between grains does
+not. Photons counted at a hole and thrown at grains test both, and the Moon and asteroids are measured
+against them. The Moon is not matte.
 """
 
 from fractions import Fraction as _F
@@ -200,22 +200,22 @@ def _stream(chances, seed):
 
 
 @_cache
-def _photons_in_grains(first, absorb, leave, /):
+def _photons_in_grains(first, absorb, leave, seed, /):
     """Throw photons at ground of grains, and count those that come out, and how.
 
     Each photon meets a grain. With chance `first` it bounces off the surface and goes. Else it goes
     in, and at each bounce inside it is absorbed with chance `absorb`, leaves with chance `leave`
     if not absorbed, and otherwise bounces again. Returns the photons thrown, the photons that left,
-    and those of them that left at first touch.
+    and those of them that left at first touch. The dice have the seed.
     """
-    touches = sample({"off": first, "in": 1 - first}, _PHOTONS, 1)
+    touches = sample({"off": first, "in": 1 - first}, _PHOTONS, seed)
     bounces = _stream(
         {
             "absorbed": absorb,
             "leaves": (1 - absorb) * leave,
             "again": (1 - absorb) * (1 - leave),
         },
-        2,
+        seed + 1000,
     )
     left, off_the_top = 0, 0
     for touch in touches:
@@ -231,7 +231,7 @@ def _photons_in_grains(first, absorb, leave, /):
     return _PHOTONS, left, off_the_top
 
 
-def _polarized_by_dice(first, absorb, leave, p1):
+def _polarized_by_dice(first, absorb, leave, p1, seed=1):
     """The share of the light that comes out polarized, found by throwing photons at grains.
 
     The Stokes numbers of light that does not interfere add up photon by photon. A photon that left at
@@ -240,13 +240,13 @@ def _polarized_by_dice(first, absorb, leave, p1):
     their sum over the number that left. Dice make this exact only to about 1 in the square root of
     the number that left at first touch.
     """
-    _, left, off_the_top = _photons_in_grains(first, absorb, leave)
+    _, left, off_the_top = _photons_in_grains(first, absorb, leave, seed)
     return p1 * off_the_top / left
 
 
-def _albedo_by_dice(first, absorb, leave):
+def _albedo_by_dice(first, absorb, leave, seed=1):
     """The share of the photons that come out, found by throwing them."""
-    thrown, left, _ = _photons_in_grains(first, absorb, leave)
+    thrown, left, _ = _photons_in_grains(first, absorb, leave, seed)
     return left / thrown
 
 
@@ -275,8 +275,9 @@ def polarized_share(first, absorb, leave, p1):
     """Light that comes out of grains is polarized by p1 times the share that bounced once (Umov).
 
     Approximate: the dice give it to about 1 in the square root of the photons that bounced once,
-    which is 3% or less with 1300 or more of them, and it was within 2% at the edges tried. Real grains also scatter at the first touch with a polarization that changes
-    with the angle, and `p1` is that for one angle.
+    which is 3% or less with 1300 or more of them, and it was within 2% at the edges tried. Real
+    grains also scatter at the first touch with a polarization that changes with the angle, and
+    `p1` is that for one angle.
     """
     return p1 * first / albedo(first, absorb, leave)
 
@@ -290,10 +291,11 @@ def _same_ground(polarization_a, albedo_a, polarization_b, albedo_b):
 def umov(polarization_a, albedo_a, polarization_b, albedo_b):
     """On ground of one kind, the polarization times the albedo is the same everywhere (Umov).
 
-    Approximate, and only for grains that differ in colour alone, so that the first touch is
-    the same on both. It is exact in the model of grains and dice to the dice's 5%; the Moon
-    follows an exponent of 1.36 and not 1, and asteroids lie 60% to 140% of the line, as the
-    theorems below say. Here two products agree if they differ by at most a fifth of their mean.
+    Approximate, and only for ground that differs in colour alone, so that the first touch is the
+    same on both. It is exact in the model of grains, up to the dice. For the Moon the product is
+    not constant: the polarization follows the albedo to the power -1.36, so doubling the albedo
+    changes the product by 28%. Here two products agree if they differ by at most a fifth of
+    their mean.
     """
     one, other = polarization_a * albedo_a, polarization_b * albedo_b
     return abs(one - other) <= (one + other) / 10
@@ -321,8 +323,8 @@ def slope_albedo(albedo, slope):
 
     The slope h is that of the polarization against the phase angle, at the angle where it
     changes sign, in per cent per degree. C1 = -1.111, C2 = -1.781 (Cellino 2015). This is the
-    asteroid form of Umov's law. Approximate: of the 15 asteroids that it was fitted to, the
-    albedos that it gives are from 0.61 to 1.40 times the published ones, and (2) Pallas is the
+    asteroid form of Umov's law. Approximate: for the 15 asteroids that it was fitted to, Table 3
+    of the paper gives albedos from 0.61 to 1.40 times the published ones, and (2) Pallas is the
     outlier at 0.61. Here the line is taken to be good to a half of its value (the bound is
     three spreads of a sixth), and the albedo must lie within that.
     """
@@ -401,10 +403,10 @@ def the_moon_is_not_matte_in_its_albedos():
 
 
 @theorem
-def a_matte_surface_that_sends_back_all_it_does_not_absorb_glows_as_it_absorbs():
-    """Kirchhoff: the Moon's Bond albedo of 0.11, taken as exact here, leaves 0.89 to absorb and to glow.
+def kirchhoff_ties_the_glow_of_dark_ground_to_what_it_absorbs():
+    """A surface with Bond albedo 0.11 (the Moon's, taken as exact) absorbs 0.89 and glows with 0.89.
 
-    Both are for one colour, 10 um, and so the heat_flow law applies.
+    This checks the law of heat_flow on that pair, at one colour, 10 um. It does not test Kirchhoff.
     """
     colour = quantity("10 um")
     absorbed = 1 - exact("0.11")
@@ -429,31 +431,31 @@ def glass_grains_at_brewster_throw_back_4_percent_fully_polarized():
 
 @theorem
 def dark_grains_polarize_more_and_the_product_stays_put():
-    """Throw 12000 photons at grains with a bounce-once share of 49/1250.
+    """Throw 40000 photons at grains that bounce 49/1250 of them off the surface, with other dice for each.
 
-    Grains that absorb 3/4 of what they meet send back a quarter of the light; those that absorb 1/4,
-    more than twice that. The polarization times the albedo is the same to 20%, and the dark ones
-    polarize at least twice as much. Making the dark ones as bright, a first touch that is 8 times
-    stronger, does not leave the product the same: the law refuses.
+    Dark grains (absorbing 3/4 per bounce) send back 0.13 of the light, polarized 0.30. Pale ones
+    (absorbing 1/4) send back 0.51, polarized 0.075. The products agree to 20%. A ground whose first touch
+    is 8 times stronger, and so is brighter, polarizes more, and the law refuses the pair.
     """
     first, leave = exact("49/1250"), exact("1/3")
     dark = (
-        _albedo_by_dice(first, exact("3/4"), leave),
-        _polarized_by_dice(first, exact("3/4"), leave, exact(1)),
+        _albedo_by_dice(first, exact("3/4"), leave, 11),
+        _polarized_by_dice(first, exact("3/4"), leave, exact(1), 11),
     )
     pale = (
-        _albedo_by_dice(first, exact("1/4"), leave),
-        _polarized_by_dice(first, exact("1/4"), leave, exact(1)),
+        _albedo_by_dice(first, exact("1/4"), leave, 22),
+        _polarized_by_dice(first, exact("1/4"), leave, exact(1), 22),
     )
     stronger = (
-        _albedo_by_dice(8 * first, exact("3/4"), leave),
-        _polarized_by_dice(8 * first, exact("3/4"), leave, exact(1)),
+        _albedo_by_dice(8 * first, exact("3/4"), leave, 33),
+        _polarized_by_dice(8 * first, exact("3/4"), leave, exact(1), 33),
     )
     return (
         dark[0] < pale[0] / 2
         and dark[1] > 2 * pale[1]
         and umov(dark[1], dark[0], pale[1], pale[0])
         and not umov(dark[1], dark[0], stronger[1], stronger[0])
+        and not umov.applies(exact("1/2"), exact(2), exact("1/2"), exact("1/2"))
     )
 
 
@@ -476,9 +478,10 @@ def polarization_is_the_first_touch_share_over_the_albedo_for_every_ground():
 def the_moon_follows_an_exponent_of_1_36_and_not_1():
     """Dollfus (1998) as quoted by Bhatt et al. (A&A 674, A82, 2023): Pmax = C1 A^-C2, with C2 = 1.36.
 
-    Umov's own law has 1. Two lunar sites with an albedo 2 apart would then differ in polarization by
+    The pair of sites is made from that exponent, not measured, so this says what the exponent
+    means for the law. Umov's own law has 1. Two lunar sites with an albedo 2 apart would then differ in polarization by
     2^1.36, and the law of the product refuses them, as 2^0.36 is 1.28 and the law allows 1.2.
-    Over a smaller step, of 10%, the product moves by 3.5%, which the law allows: so the law is
+    Over a smaller step, of 10%, the product moves by 3.4%, which the law allows: so the law is
     good over a few per cent, and not over a factor of 2.
     """
     c2 = exact("1.36")
@@ -514,9 +517,9 @@ def the_slope_albedo_line_holds_for_nine_measured_asteroids_with_pallas_at_its_e
     """Nine asteroids, from 0.05 to 0.35 in albedo, lie within a half of the line of Cellino 2015.
 
     Pallas is the one they call discrepant: for it the line alone, without the half, does not
-    agree. These nine are among the 15 that the line was fitted to, so this is not independent,
-    except for Vesta, whose albedo of 0.35 comes from the size that the Dawn probe measured.
-    The line fails for a Vesta twice as bright, and it is not used outside its slopes.
+    agree. All nine are among the 15 that the line was fitted to, so this shows how well a line
+    fits them and is not an independent test. The line fails for a Vesta twice as bright, and it
+    is not used outside the slopes that it was fitted to.
     """
     rocks = _measured_asteroids()
     pallas_h, pallas_albedo = rocks[2]
