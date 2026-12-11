@@ -505,3 +505,76 @@ def whirls_keep_their_circulation_weighted_centre_for_every_circulation_and_dist
     return every_case and all(
         abs(a - b) < tiny for a, b in zip(weighted(states[0]), weighted(states[-1]), strict=True)
     )
+
+
+@theorem
+def a_loop_that_moves_with_the_fluid_keeps_its_circulation_and_a_fixed_one_does_not():
+    """Kelvin's circulation theorem, for a loop of 32 fluid points around one of two whirls.
+
+    The whirls are 3 and 1 m^2/s a metre apart, and the loop starts a quarter of a metre around
+    the first. After 2.5 s the pair has turned a good way, and the loop has been carried along
+    and bent. Its circulation is still the 3 of the whirl inside, to 2%. The same loop held at its
+    first place now has the whirls outside it, and counts less than a tenth of that. The error
+    at the start, 0.6%, comes from the loop being a polygon of 32 sides.
+    """
+    strengths = [_THREE, quantity("1 m^2/s")]
+    places = [(0 * _METRE, 0 * _METRE), (_METRE, 0 * _METRE)]
+    sides = 32
+    loop = [
+        (cos(2 * pi * k / sides) * _METRE / 4, sin(2 * pi * k / sides) * _METRE / 4)
+        for k in range(sides)
+    ]
+    states = follow_whirls(strengths, places, _SECOND / 10, 25, loop)
+    first, last = states[0], states[-1]
+    held = [*last[:4], *first[4:]]
+    width = max(last[4::2]) - min(last[4::2])
+    return (
+        abs(loop_circulation(first, strengths) - _THREE) < _THREE / 100
+        and abs(loop_circulation(last, strengths) - _THREE) < _THREE / 50
+        and abs(loop_circulation(held, strengths)) < _THREE / 10
+        and width > _METRE * exact("0.6")
+    )
+
+
+@theorem
+def vortex_lines_close_for_any_flow_but_not_for_an_invented_vorticity():
+    """The vorticity of a speed field has no divergence, however odd the field is.
+
+    The speed is (x y z, sin(x z) + x y^2, e^y z^2), which nobody chose to be nice. A field of
+    vorticity (x, 0, 0) has a source, so it is not the vorticity of any flow, and the law refuses it.
+    """
+
+    def odd(x, y, z):
+        return x * y * z, _calculus.sine(x * z) + x * y * y, _calculus.exponential(y) * z * z
+
+    def invented(x, y, z):
+        return x, 0 * x, 0 * x
+
+    point = (exact("3/10"), exact("1/2"), exact("-1/5"))
+    return vortex_lines_do_not_end(curl(odd), point) and not vortex_lines_do_not_end(
+        invented, point
+    )
+
+
+@theorem
+def a_stretched_tube_spins_faster_by_as_much_as_it_gets_longer_for_every_tube():
+    """A tube of fluid keeps its volume and its strength, so its vorticity grows with its length.
+
+    Given both, the vorticity after over the one before is the length after over the length before.
+    This is shown for every tube. A concrete one is stretched to twice its length in water.
+    """
+    w1, w2 = unknown("w1", "s^-1", above=0), unknown("w2", "s^-1", above=0)
+    a1, a2 = unknown("a1", "m^2", above=0), unknown("a2", "m^2", above=0)
+    l1, l2 = unknown("l1", "m", above=0), unknown("l2", "m", above=0)
+    with given(a1 * l1 == a2 * l2, w1 * a1 == w2 * a2):
+        every = show(w2 * l1 == w1 * l2)
+    spin, area = quantity("4 s^-1"), quantity("2 cm^2")
+    water = _fluids.water_viscosity / _fluids.water_density
+    here, there = (spin, area), (2 * spin, area / 2)
+    radius, soon, late = quantity("1 cm"), quantity("1 s"), quantity("1 h")
+    return (
+        every
+        and helmholtz_tube(here, there, radius, soon, water)
+        and not helmholtz_tube(here, (spin, area / 2), radius, soon, water)
+        and not helmholtz_tube.applies(here, there, radius, late, water)
+    )

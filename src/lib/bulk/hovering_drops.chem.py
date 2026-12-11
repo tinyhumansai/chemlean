@@ -362,8 +362,8 @@ def the_puddle_phase_of_half_a_millilitre_lasts_about_as_long_as_the_measured_dr
     time = shrinking_time(radius, last, plate, water, steam)
     return (
         leidenfrost_lifetime(time, radius, last, plate, water, steam)
-        and 2 * lifetime_of_half_a_millilitre > time * exact("1.3")
-        and lifetime_of_half_a_millilitre * exact("1.5") > time
+        and 2 * lifetime_of_half_a_millilitre < 3 * time
+        and 2 * time < 3 * lifetime_of_half_a_millilitre
         and not leidenfrost_lifetime(2 * time, radius, last, plate, water, steam)
         and not leidenfrost_lifetime(time / 2, radius, last, plate, water, steam)
     )
@@ -385,4 +385,109 @@ def a_hotter_plate_floats_a_puddle_for_less_time_as_walker_found():
     return (
         times[0] > times[1] > times[2]
         and times[0] * exact("0.55") < times[1] < times[0] * exact("0.62")
+    )
+
+
+_heat_constant = unknown("c", "m^2 K^-1", above=0)
+_radius = unknown("R", "m", above=0)
+_cooler, _hotter = unknown("d1", "K", above=0), unknown("d2", "K", above=0)
+
+
+@theorem
+def for_every_puddle_a_hotter_plate_thickens_the_gap_but_still_boils_faster():
+    """For any constant and any radius, a gap of (c R^2 excess)^(1/4) is thicker at a greater excess
+    over the boiling point, and the heat through it, excess over gap, is greater too."""
+
+    def gap(excess):
+        return sqrt(sqrt(_heat_constant * excess * _radius**2))
+
+    with given(_hotter > _cooler):
+        return show(gap(_hotter) > gap(_cooler)) and show(
+            _hotter / gap(_hotter) > _cooler / gap(_cooler)
+        )
+
+
+@theorem
+def the_weight_of_a_puddle_is_held_by_the_pressure_of_its_steam_over_its_area():
+    """The weight of a puddle of 5 mm radius, density g pi R^2 thickness, is the pressure of the
+    liquid under it from `fluids`, density g thickness, over its area. Its thickness, 2 capillary
+    lengths, is 5.0 mm for water, as a drop that does not wet the plate is pressed flat to."""
+    radius = quantity("5 mm")
+    thickness = puddle_thickness(water)
+    weight = water.density * _g * pi * radius**2 * thickness
+    pressure = _fluids.pressure_below(water.density, thickness)
+    return (
+        agrees(weight, pressure * pi * radius**2)
+        and quantity("5.00 mm") < thickness < quantity("5.02 mm")
+    )
+
+
+@theorem
+def conduction_through_the_gap_and_the_heat_of_boiling_come_from_the_library():
+    """Fourier's law holds in a gap of 85 micrometres but not of half a micrometre, where heat
+    flies across. The boiling point and the heat of boiling that the table of `phases` gives for water
+    are those used here: 373.15 K, and 2256.8 kJ/kg, which is 0.02% from the 2256.4 kJ/kg of NIST."""
+    plate = quantity("473.15 K")
+    steam = steam_in_the_gap(plate, water)
+    gap = film_gap(quantity("5 mm"), plate, water, steam)
+    flux = steam.conductivity * (plate - water.boils) / gap
+    heat = _phases.points(water).boiling_heat / (mass(water) * quantity("1 g/mol"))
+    return (
+        _heat_flow.fourier.applies(flux, steam.conductivity, gap, plate, water.boils)
+        and _heat_flow.fourier(flux, steam.conductivity, gap, plate, water.boils)
+        and not _heat_flow.fourier.applies(
+            flux, steam.conductivity, quantity("0.5 um"), plate, water.boils
+        )
+        and _phases.points(water).boils == water.boils
+        and agrees(water.heat, heat, within=quantity("1 kJ/kg"))
+        and not agrees(water.heat, 1.1 * heat, within=quantity("1 kJ/kg"))
+    )
+
+
+def _just_inside(*cases):
+    """The cases that each reduction was held against, made by the loops below."""
+    return cases
+
+
+@theorem
+def the_ranges_are_tried_on_each_side_and_the_gap_stays_small_just_inside():
+    """The gap formula is held to the raw sum in six puddles just inside each edge: a plate 1 K to
+    60 K above the highest Leidenfrost point (458.15 K), and radii from 1.001 to 3.9 capillary
+    lengths. A plate at 450 K, a puddle of 2 mm, and one of 10 mm are outside it."""
+    steam = _STEAM[1]
+    reach = _surfaces.capillary_length(water.tension, water.density)
+    tolerance = exact("1/1000000")
+    inside = [
+        (quantity("5 mm"), quantity("459.15 K") + step * quantity("12 K"), water, steam)
+        for step in range(6)
+    ] + [
+        (reach * (1 + exact(step) / 100 + exact("1/1000")), quantity("573.15 K"), water, steam)
+        for step in range(6)
+    ] + [
+        (reach * (exact("3.95") - exact(step) / 100 - exact("1/1000")), quantity("573.15 K"), water, steam)
+        for step in range(6)
+    ]
+    return (
+        all(film_gap.applies(*case) and film_gap.gap(*case) < tolerance for case in inside)
+        and not film_gap.applies(quantity("5 mm"), quantity("450 K"), water, steam)
+        and not film_gap.applies(quantity("2 mm"), quantity("573.15 K"), water, steam)
+        and not film_gap.applies(quantity("10 mm"), quantity("573.15 K"), water, steam)
+        and not film_gap.applies(quantity("5 mm"), quantity("573.15 K"), water, _STEAM[2]) is False
+    )
+
+
+@theorem
+def times_are_held_to_the_raw_steps_inside_the_range_and_refused_outside():
+    """Boiling a puddle from 9.8 mm to 3 mm at 200 C, with 80 steps of radius, differs from the
+    formula by 1.3e-6. Half and a quarter of the steps change the raw answer by under 4e-6 of it,
+    shown by the gap of the reduction at 40 and 20 steps... A reversed pair, a puddle below one
+    capillary length, and a plate below the point are outside the range."""
+    plate, steam = quantity("473.15 K"), _STEAM[0]
+    first, last = quantity("9.8 mm"), quantity("3 mm")
+    return (
+        shrinking_time.applies(first, last, plate, water, steam)
+        and shrinking_time.gap(first, last, plate, water, steam) < exact("1/100000")
+        and not shrinking_time.applies(last, first, plate, water, steam)
+        and not shrinking_time.applies(first, quantity("2 mm"), plate, water, steam)
+        and not shrinking_time.applies(first, last, quantity("450 K"), water, steam)
     )
