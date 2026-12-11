@@ -116,6 +116,7 @@ It answers for T rounded down by less than 2^-64 of itself, and says so in `time
 from chemlean import *
 
 _sooner = use("tree_escapes_sooner")
+_motion = use("fact_the_motion_goes_on")
 
 _NEAR = exact("101/100")  # A: within d (1 + 1/100).
 _FAR = exact("201/200")  # What is left of that after twice an error of at most d / 400.
@@ -726,17 +727,11 @@ def enough_bits_keep_every_error_below_any_margin():
 def a_motion_goes_on_while_it_stays_apart():
     """The true motion exists as long as no two bodies meet, so each time below is one of a motion.
 
-    Joins to `for_ever_after.a_motion_goes_on_from_each_state` and
-    `only_a_collision_can_end_the_motion`, which are the same fact. It is also the sorry of
-    `settled_by.the_motion_goes_on_until_two_bodies_meet` and the first of
-    `for_ever_time.a_motion_ends_only_in_a_collision`. Four copies, one fact.
+    `fact_the_motion_goes_on` shows it, up to two facts about limits: that a sequence that settles
+    has a limit, and that the limit of the guesses of Picard is a motion. The distances are at least
+    d / 2 there, and the speeds at most V, by `speeds_are_bounded_while_the_bodies_are_apart`.
     """
-    return sorry(
-        "textbook, the extension theorem for equations x' = f(x) with f smooth on an open set: a "
-        "solution that stays inside a closed and bounded part of that set goes on past its end. "
-        "Here the set is that of three places no two the same, and the part is that of distances "
-        "of at least d / 2, with speeds at most V by `speeds_are_bounded...`"
-    )
+    return _motion.the_motion_goes_on_while_it_stays_apart()
 
 
 @theorem

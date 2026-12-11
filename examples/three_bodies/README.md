@@ -29,15 +29,39 @@ docstrings, and [`for_ever_step.chem.py`](for_ever_step.chem.py) shows them for 
 
 ## One function for any start
 
-[`any_start.chem.py`](any_start.chem.py) joins the rest. It takes any exact start, a time, and how near is a hit.
-The masses need not be alike, and nothing has to be lined up.
+[`any_start.chem.py`](any_start.chem.py) joins the rest. It takes any exact start and how near is a hit. The masses
+need not be alike, and nothing has to be lined up.
 
-- `what_happens_to(rows, time, size)` always gives one of: *stay* (for ever), *hit*, *leaves* (for good, unless the
-  other two hit), or *together* (up to that time, and no longer).
-- `places_at(rows, time, size, within)` gives where the three are then, as near as asked.
+- `what_happens_to(rows, size)` goes on until the answer is **for ever**: *stay*, *part* (all three), *leaves* (one,
+  and the two that are left are never that near), or *hit*. It may go on for ever itself: see below.
+- `what_happens_to(rows, size, time)` always ends. It can also say *together*: up to that time, and no longer. Or
+  that one *leaves* for good, unless two of them hit later.
+- `places_at(rows, size, time, within)` gives where the three are then, as near as asked.
 
-It is complete for every start **and every time**. It is not a method for ever: *together* can change with a longer
-time. [`any_start_map.py`](any_start_map.py) asks it about starts drawn at random.
+[`general_theorem.chem.py`](general_theorem.chem.py) says when it ends with no time given:
+
+| Start | Does it end? |
+| --- | --- |
+| Energy above 0 | Yes, unless two of them part with exactly no speed to spare. Who leaves is known there too. |
+| Any energy, and two hit | Yes. |
+| Any energy, and one leaves two that are bound, with speed to spare | Yes. |
+| Energy of 0 or below, and none of these | Only if `stay` finds it. **Whether any method can is open.** |
+
+That theorem is **not finished**. It rests on facts that the prover was not shown, such as that someone always leaves
+above zero energy (Chazy 1922; Marchal and Saari 1976). Others are arguments in words. To list them all:
+
+```sh
+uv run chemlean --sorries examples/three_bodies/general_theorem.chem.py
+```
+
+The `fact_*` files show as much of the textbook facts as the prover can say. It has no word for a limit yet.
+
+On 2026-12-11, [`any_start_map.py`](any_start_map.py) asked about 2,000 starts drawn at random, with hits at 1/1000 m,
+no time given, and five minutes for each. It settled 1,805 for ever: 1,156 *leaves*, 423 *hit*, and 226 *part*. All 663
+with energy above 0 are among them. The other 195 have energy below 0.
+[`tree_what_is_left.chem.py`](tree_what_is_left.chem.py) sends those down a tree of questions. For 176 of them the three
+are at about the same distance from each other at the start. Many need only more time: see
+[the longer runs](data/any_start_longer.csv), with two hours for each.
 
 ## A yes or a no for every start
 
@@ -52,7 +76,7 @@ a question about for ever can stay open. A question about a time T can not.
 | C, together at T | No two came within d, and the distances at T are between reported numbers. | Up to T, and **no longer**. |
 
 [`settled_by_proof.chem.py`](settled_by_proof.chem.py) shows that one of them always comes, after finitely many
-steps, and is true. It rests on two facts from textbooks. It can be slow: starts that magnify small errors need
+steps, and is true. It rests on facts from textbooks. It can be slow: starts that magnify small errors need
 many digits.
 
 [`the_tree.chem.py`](the_tree.chem.py) asks first what can be settled **for ever**, and needs no run for most of
