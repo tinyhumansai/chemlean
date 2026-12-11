@@ -30,7 +30,8 @@ the theorem `every_leaf_names_a_theorem_that_exists` checks the leaf's theorem.
 **What is decided exactly.** Questions 1 to 4 are about the start alone. With K the energy of
 motion about the common centre, a rational number, and the pulls G m m' / r with r a square root of
 a rational, E = K - (sqrt(u1) + sqrt(u2) + sqrt(u3)) with u rational and above 0. `_sign`
-decides the sign of such a number with no rounding: it splits off one root at a time, and compares the two
+decides the sign of such a number with no rounding: it splits off one root at a time, and
+compares the two
 parts by squaring (`2 + sqrt 3` against `sqrt 2 + sqrt 7` takes three squarings, and is not a float
 question). So "is E above 0" and "is E exactly 0" are always answered. Question 4 asks the same of
 `-E` less the least energy that spin leaves, and is answered the same way.
