@@ -84,6 +84,13 @@ def three_bodies_in_a_row_become_a_triangle_with_two_equal_sides():
         )
 
 
+# Prints:
+#
+#     It is let go at 1, and comes to 0 when:
+#       - 6555143885709/5000000000000 + t >= 0
+#       819392985719/625000000000 - t >= 0
+#       10000000000013/10000000000000 + v >= 0
+#       - 9999999999987/10000000000000 - v >= 0
 @main
 def a_stiff_spring():
     print("It is let go at 1, and comes to 0 when:")
