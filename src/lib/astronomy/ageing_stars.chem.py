@@ -428,19 +428,28 @@ def _grown(star, suns):
     return _Star(suns, None, inside, _same(inside, star.hydrogen[0]), states, star.age).settled()
 
 
-def _core(layers, inside):
-    """How much mass boils in the middle.
+def _core(star, layers):
+    """How much mass boils in the middle of a star with these layers.
 
     It ends where light needs the heat to fall exactly as steeply as it can before gas boils. That
-    is between two layers, on a straight line from one to the next.
+    is between two layers, on a straight line from one to the next. It is the gas of the core that
+    has to boil there, so each layer is asked as if it held that gas. The gas further out has more
+    hydrogen, which holds back more light, and would put the end too far out.
     """
     if not layers[0].boils:
         return exact(0)
-    i = next((i for i, layer in enumerate(layers) if not layer.boils), None)
-    if i is None:
-        return inside[-1]
-    low, high = (layer.wanted / layer.most for layer in layers[i - 1 : i + 1])
-    return middle(inside[i - 1] + (low - 1) / (low - high) * (inside[i] - inside[i - 1]))
+    last = None
+    for layer, state, inside, hydrogen in zip(
+        layers, star.states, star.inside, star.hydrogen, strict=True
+    ):
+        if hydrogen != star.hydrogen[0]:
+            layer = _layer(state, inside, star.hydrogen[0])
+        ratio = middle(layer.wanted / layer.most)
+        if not layer.boils:
+            low, below = last
+            return middle(below + (low - 1) / (low - ratio) * (inside - below))
+        last = ratio, inside
+    return star.inside[-1]
 
 
 def _same(inside, hydrogen):
@@ -501,7 +510,8 @@ def older(star, time, careful="0.06"):
             [(low, high, layer.burned) for low, high, _ in pieces]
             for pieces, layer in zip(star.gas, before, strict=True)
         ]
-        burned = _stirred(burned, _core(before, star.inside))
+        core = _core(star, before)
+        burned = _stirred(burned, core)
         fastest = max(middle(x) for pieces in burned for *_, x in pieces)
         # Whole parts of what is left, so that the last one is not a sliver.
         parts = 1
@@ -514,7 +524,7 @@ def older(star, time, careful="0.06"):
                     "the hydrogen in the middle of the star runs out, and it becomes a giant. "
                     "Follow it for less time."
                 )
-            after = _burned(star, before, part)
+            after = _burned(star, before, core, part)
             if after is None:
                 part, parts = middle(part / 2), 2 * parts
         star = after
@@ -522,7 +532,7 @@ def older(star, time, careful="0.06"):
     return star
 
 
-def _burned(star, before, part):
+def _burned(star, before, core, part):
     """One step in time, of `part` billion years. `before` are the layers as they are now.
 
     In the first half the star burns and mixes as it does now, and in the second as it will at the
@@ -531,24 +541,25 @@ def _burned(star, before, part):
     not, or if under 0.02 of hydrogen is left somewhere, the step was too long and gives nothing.
     """
 
-    def half(gas, layers):
+    def half(gas, layers, core):
         left = [
             [(low, high, middle(x - part / 2 * layer.burned)) for low, high, x in pieces]
             for pieces, layer in zip(gas, layers, strict=True)
         ]
-        return _stirred(left, _core(layers, star.inside))
+        return _stirred(left, core)
 
-    def at_the_end(layers, states):
-        gas, age = half(first, layers), middle(star.age + part)
+    def at_the_end(layers, core, states):
+        gas, age = half(first, layers, core), middle(star.age + part)
         return _Star(star.suns, star.boiling, star.inside, gas, states, age)
 
-    first = half(star.gas, before)
-    now = at_the_end(before, star.states)
+    first = half(star.gas, before, core)
+    now = at_the_end(before, core, star.states)
     for _ in range(12):
         if not all(x > exact("0.02") for x in now.hydrogen):
             return None
         now = now.settled()
-        again = at_the_end(now.layers(), now.states)
+        layers = now.layers()
+        again = at_the_end(layers, _core(now, layers), now.states)
         gaps = (abs(x - y) for x, y in zip(now.hydrogen, again.hydrogen, strict=True))
         if max(gaps) < exact("1e-5"):
             return now
@@ -593,7 +604,7 @@ def look(star):
         middle_density=middle(layers[0].density) * _THIN,
         hydrogen_left=star.hydrogen[0],
         stirred_from=edge,
-        stirred_core=middle(_core(layers, star.inside) / star.suns * exact(1)),
+        stirred_core=middle(_core(star, layers) / star.suns * exact(1)),
         age=star.age * _AGE,
     )
 
