@@ -9,12 +9,12 @@ each kind of theorem means.
 """
 
 import sys
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 
 from chemlean.errors import ChemError
-from chemlean.evidence import assume, keep_shown, use_theorem
+from chemlean.evidence import assume, keep_shown, settle, use_theorem
 from chemlean.prover import (
     Claim,
     Link,
@@ -25,7 +25,9 @@ from chemlean.prover import (
     Usable,
     _about_motion,
     _all_that_fit,
+    _alone,
     _as_claims,
+    _as_limits,
     _check_formulas,
     _fitted,
     _has_a_case,
@@ -42,9 +44,11 @@ from chemlean.prover import (
     _rates,
     _replaced,
     _said_of_fixed,
+    _said_of_limits,
     _taken_as_fixed,
     _unknowns_in,
     _use_if_defined,
+    _written_out,
 )
 
 
@@ -60,18 +64,35 @@ class _Told:
     helpers: list[Claim]
     followed: list[Unknown] = field(default_factory=list)
     """Formulas whose change was worked out, so that what has no rate in them has to be fixed."""
+    limits: dict[int, Unknown] = field(default_factory=dict)
+    """The unknowns that stand for where something settles, as far as that was shown."""
+    waiting: set[int] = field(default_factory=set)
+    """Those of which it was not shown yet that there is such a number."""
+
+    def known(self, moment: bool) -> list[Claim]:
+        """What is true at this `moment`, or only what is true at every one.
+
+        What is said of a limit does not count before it was shown that there is one. Otherwise
+        that could rest on what was assumed of it.
+        """
+        found = [*self.ever, *(self.now if moment else [])]
+        if not self.waiting:
+            return found
+        return [claim for claim in found if not _mentions(claim.of, self.waiting)]
 
     @contextmanager
     def at(self, moment: bool) -> Iterator[None]:
         """Take for given what is true at this `moment`, or only what is true at every one."""
         before = _now.given[:]
-        _now.given[:] = [*self.ever, *(self.now if moment else [])]
+        _now.given[:] = self.known(moment)
         try:
             yield
         finally:
             _now.given[:] = before
 
     links: list[Link] = field(default_factory=list)
+    later: bool = False
+    """Whether the moment that we have come to is a later one than the first."""
 
     def need(self, claim: Claim, by: Placed, why: str, moment: bool = False) -> Proof:
         """Show what a theorem rests on, put in terms of this motion."""
@@ -92,7 +113,7 @@ def joined(
     """Put theorems together to one about a motion, and check that each builds on those before it.
 
     `rates` says how the unknowns change, as in `lasts`. `theorems` are gone through in the order
-    given. Each may be one that used `show`, `lasts`, `happens`, or `joined`, and
+    given. Each may be one that used `show`, `lasts`, `happens`, `settles`, or `joined`, and
     `theorem.where([(x, r - a)])` puts formulas in for its unknowns. For each, this shows that:
 
     - its unknowns change here as they do there, and what it takes as fixed is fixed here,
@@ -112,6 +133,12 @@ def joined(
     **Why that is enough.** Each theorem is about every motion that obeys its rates and meets what
     it assumes. From any moment on, this motion is one of those, so what the theorem says is true
     of it.
+
+    After one that used `settles`, the unknown that it names for a limit stands for that number, and
+    for nothing else. So it may not be in the rates, nor stand for where two things settle. What is
+    assumed of it counts only from there on, so that no limit is there only because something was
+    assumed of it. Then some state has to fit all that is assumed and shown, and `example` can name
+    one. Only another unknown, with no bound of its own, can be put in for it.
 
     As with `happens`, the motion may end before the moment comes. The evidence says what it waits
     for.
@@ -148,11 +175,29 @@ def joined(
                 "one, name it with example=[x == 2, ...]"
             )
         told = _Told(changing, ever, _now.given[len(ever) :], _as_claims(using, "using"))
+        told.waiting = {
+            _limit_here(number, one).number
+            for one in placed
+            for shown in one.of.shown
+            if isinstance(shown, Shown)
+            for number in shown.limits
+        }
+        for number in told.waiting:
+            _ask_for_a_limit(number, changing)
+        said = [claim for claim in [*begun, *nature, *fixed] if _mentions(claim.of, told.waiting)]
+        for claim in begun:
+            if any(claim is one for one in said):
+                raise ChemError(
+                    f"'{claim}' is about where something settles, so say it in `given` or "
+                    "`throughout`. What is so at the start is forgotten by then"
+                )
         waited: list[Claim] = []
         for one in placed:
             waited += _follow(told, one)
         # What was reached by waiting is a goal too. It is known, so showing it again is quick.
-        goal = [*told.now, *at_last] if waited else at_last
+        goal = [*told.now, *at_last] if told.later else at_last
+        if told.limits and said:
+            _ask_for_a_case(told, _as_claims(example, "example"))
         proofs = [
             told.need(claim, Placed(Usable()), "it is what is to be shown", moment)
             for claims, moment in ((wanted, False), (goal, True))
@@ -165,7 +210,9 @@ def joined(
     seen = [claim.of for claim in (*begun, *nature, *wanted, *at_last, *fixed)]
     still = _taken_as_fixed(changing, told.followed, seen)
     goes_on = [f"the motion goes on until: '{claim}'" for claim in waited]
-    assume([*_said_of_fixed(still), *goes_on], caller)
+    unnamed = [name for name in still if name.number not in told.limits]
+    assume([*_said_of_fixed(unnamed), *goes_on, *_said_of_limits(told.limits)], caller)
+    settle(_as_limits(told.limits))
     keep_shown(
         _about_motion(
             "joined",
@@ -176,12 +223,74 @@ def joined(
             throughout=nature,
             always=wanted,
             goal=goal,
-            at_once=not waited,
+            at_once=not told.later,
             proofs=proofs,
             links=told.links,
+            limits=told.limits,
         )
     )
     return True
+
+
+def _limit_here(number: int, placed: Placed) -> _Name:
+    """The unknown that stands here for a limit that a theorem speaks of."""
+    value = placed.by.get(number)
+    name = _names[number] if value is None else _alone(value)
+    if name is None:
+        raise ChemError(
+            f"{_names[number].text} is the number at which something settles, and not any number, "
+            f"so only another unknown can be put in for it, and not '{value}'"
+        )
+    return name
+
+
+def _ask_for_a_limit(number: int, changing: Mapping[int, Unknown]) -> None:
+    """An unknown that stands for a limit is one that nothing is known of by itself."""
+    name = _names[number]
+    if name.above is not None:
+        raise ChemError(
+            f"{name.text} is above {name.above} by its own bound, so it cannot stand for the "
+            "number at which something settles"
+        )
+    if number in changing or any(_mentions(rate, {number}) for rate in changing.values()):
+        raise ChemError(
+            f"{name.text} stands for where something settles, so it cannot change, or be in the "
+            "rates"
+        )
+
+
+def _ask_for_a_case(told: _Told, example: list[Claim]) -> None:
+    """Some state has to meet what was assumed of the limits, with all that was shown of them.
+
+    Before they were shown, nothing was known of them, so any assumption fitted. If it says that a
+    limit is below the floor, anything would follow from it.
+    """
+    with told.at(True):
+        if not _has_a_case(example):
+            names = ", ".join(sorted(_names[x].text for x in told.limits))
+            raise ChemError(
+                f"no state was found in which what is assumed of {names} fits what was shown of "
+                "where it settles. If there is one, name it with example=[x == 2, ...]"
+            )
+
+
+def _settled(told: _Told, placed: Placed, limits: Mapping[int, Unknown]) -> dict[int, Unknown]:
+    """What the limits of a theorem stand for here. Each can be told from those before it."""
+    found = dict(told.limits)
+    for number, of in limits.items():
+        name = _limit_here(number, placed)
+        here = _replaced(of, placed.by)
+        early = told.waiting - found.keys()
+        if _mentions(here, early):
+            raise ChemError(f"'{here}' has a limit in it that was not shown to be there before")
+        known = found.get(name.number)
+        if known is not None and _written_out((known - here).top):
+            raise ChemError(
+                f"{name.text} already stands for where '{known}' settles, so give another name to "
+                f"where '{here}' does, as in theorem.where([({name.text}, unknown(...))])"
+            )
+        found[name.number] = here
+    return found
 
 
 def _placed(one: object) -> Placed:
@@ -208,10 +317,15 @@ def _follow(told: _Told, placed: Placed) -> list[Claim]:
     def one(shown: Shown) -> list[Claim]:
         if shown.rule == "numbers":
             return _about_numbers(told, placed, shown)
-        goal, always = _about_this_motion(told, placed, shown)
+        try:
+            goal, always = _about_this_motion(told, placed, shown)
+        except ChemError as error:
+            raise ChemError(f"{error}{_why_so_early(told, placed, shown)}") from error
         if shown.goal and not shown.at_once:
             told.now.clear()  # That was true at an earlier moment.
-            waited.extend(goal)
+            told.later = True
+            if shown.rule != "settles":  # That comes, however soon the motion ends.
+                waited.extend(goal)
         told.now += goal
         told.ever += always
         return [*goal, *always]
@@ -220,10 +334,23 @@ def _follow(told: _Told, placed: Placed) -> list[Claim]:
     if not about:
         raise ChemError(
             f"theorem '{placed.of.name}' keeps nothing to build on; "
-            "state what it shows with `show`, `lasts`, or `happens`"
+            "state what it shows with `show`, `lasts`, `happens`, or `settles`"
         )
     _all_that_fit(placed, about, one)
     return waited
+
+
+def _why_so_early(told: _Told, placed: Placed, shown: Shown) -> str:
+    """A hint, where a theorem needs something of a limit that was not shown to be there yet."""
+    instead = {x for x, value in placed.by.items() if _mentions(value, told.waiting)}
+    needs = [claim.of for claim in (*shown.given, *shown.start, *shown.throughout)]
+    if not any(_mentions(one, told.waiting | instead) for one in needs):
+        return ""
+    names = ", ".join(sorted(_names[x].text for x in told.waiting))
+    return (
+        f". What is assumed of {names} counts only after a theorem that shows that there is such a "
+        "number, so put one first that needs nothing of it"
+    )
 
 
 def _about_numbers(told: _Told, placed: Placed, shown: Shown) -> list[Claim]:
@@ -246,7 +373,7 @@ def _about_this_motion(
     told: _Told, placed: Placed, shown: Shown
 ) -> tuple[list[Claim], list[Claim]]:
     """What a theorem about a motion says of this one: its goal, and what is true from then on."""
-    rates = shown.rates or {}
+    rates, known = shown.rates or {}, tuple(told.known(False))
     claims = (*shown.given, *shown.start, *shown.throughout, *shown.always, *shown.goal)
     inside = _unknowns_in([*rates.values(), *(claim.of for claim in claims)])
     names = {name.number: name for name in (*inside, *(_names[x] for x in (*rates, *shown.fixed)))}
@@ -270,6 +397,10 @@ def _about_this_motion(
     start = [told.need(claim, placed, begins, moment=True) for claim in shown.start]
     goal = _known_from_then_on(told, placed, shown.goal)
     always = _known_from_then_on(told, placed, shown.always)
+    with told.at(False):
+        limits = _settled(told, placed, shown.limits)
+    told.limits = limits
+    told.waiting -= limits.keys()
     told.followed += followed  # Only now is it sure that it fits.
     told.links.append(
         Link(
@@ -282,7 +413,7 @@ def _about_this_motion(
             start=tuple(start),
             always=tuple(always),
             goal=tuple(goal),
-            known=tuple(told.ever),
+            known=known,
         )
     )
     return goal, always

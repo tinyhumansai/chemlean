@@ -19,6 +19,7 @@ One file per area. Tests are deterministic and offline.
 | `test_language.py` | The vocabulary of the language: elements, units, theorems, laws. |
 | `test_library.py` | `use`, and that the whole library of laws in `src/lib/` checks. |
 | `test_library_edges.py` | Library programs at the edges of their range: bounds that must hold, and where they stop. |
+| `test_limits.py` | Where something settles: what is shown of a limit, and what `joined` and the second checker refuse. |
 | `test_many_particles.py` | What the programs on many particles, spins, light, and real qubits refuse, and that estimates carry no bound. |
 | `test_molecules.py` | Common molecules that need no definition. |
 | `test_moving_results.py` | What the programs on errors and lost interference refuse. |

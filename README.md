@@ -464,9 +464,7 @@ Claims are checked by exact computation, or with guaranteed bounds on the error 
 roots, and waves. Hidden rounding never decides one.
 
 There are limits. A theorem is a fact about the molecules and mixtures that it names. It can be about
-[every mass, distance, or speed at once](https://github.com/tinyhumansai/chemlean/blob/main/docs/specs/every-case.md), [any number of steps](https://github.com/tinyhumansai/chemlean/blob/main/docs/specs/every-case.md#any-number-of-steps),
-[motion with sudden changes](https://github.com/tinyhumansai/chemlean/blob/main/docs/specs/every-case.md#through-sudden-changes),
-and [amounts that a reaction never uses up](https://github.com/tinyhumansai/chemlean/blob/main/docs/specs/every-case.md#what-never-runs-out), each with [a proof that a second program can check](https://github.com/tinyhumansai/chemlean/blob/main/docs/specs/certificates.md),
+[every mass, distance, or speed at once](https://github.com/tinyhumansai/chemlean/blob/main/docs/specs/every-case.md), [any number of steps](https://github.com/tinyhumansai/chemlean/blob/main/docs/specs/every-case.md#any-number-of-steps), [motion with sudden changes](https://github.com/tinyhumansai/chemlean/blob/main/docs/specs/every-case.md#through-sudden-changes), [amounts that a reaction never uses up](https://github.com/tinyhumansai/chemlean/blob/main/docs/specs/every-case.md#what-never-runs-out), [speeds that settle](https://github.com/tinyhumansai/chemlean/blob/main/docs/specs/every-case.md#what-it-settles-at), and [every motion from a box](https://github.com/tinyhumansai/chemlean/blob/main/docs/specs/orbits.md), each with [a proof that a second program can check](https://github.com/tinyhumansai/chemlean/blob/main/docs/specs/certificates.md),
 but not about every reaction. It takes the laws of nature as
 given, and tests cases against them without proving them. It also cannot know whether a balanced
 reaction really happens. An
