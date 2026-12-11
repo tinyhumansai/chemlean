@@ -182,3 +182,112 @@ def mach_behind_oblique(ratio, mach, slope):
     """The Mach number behind a leaning shock. Behind a steep one it is below 1."""
     turn_slope(ratio, mach, slope)
     return sqrt(_quick(ratio, mach**2, slope)[1])
+
+
+def _bisect(holds, low, high, steps):
+    """Where `holds` turns from False at `low` to True at `high`, found to (high - low) / 2^steps."""
+    if holds(low) or not holds(high):
+        raise ChemError("the ends of the search must lie on different sides")
+    for _ in range(steps):
+        middle = (low + high) / 2
+        low, high = (low, middle) if holds(middle) else (middle, high)
+    return (low + high) / 2
+
+
+def _largest(ratio, mach_squared):
+    """The square of the sine of the lean, and its cotangent, where one shock turns the most."""
+    g, m = ratio, mach_squared
+    sin_squared = (
+        (g + 1) * m / 4 - 1 + sqrt((g + 1) * ((g + 1) * m**2 / 16 + (g - 1) * m / 2 + 1))
+    ) / (g * m)
+    return sin_squared, sqrt((1 - sin_squared) / sin_squared)
+
+
+def largest_turn(ratio, mach):
+    """The slope of the largest turn that one shock can give to gas at this Mach number."""
+    _need_shock(ratio, mach)
+    sin_squared, cot = _largest(ratio, mach**2)
+    return _turn(ratio, mach**2, sin_squared, cot)
+
+
+def _front_turn(ratio, across, along):
+    """Gas at density 1 and sound speed 1 meets a front, going `across` it and `along` it.
+
+    Mass, momentum, and energy are kept across the front, and the speed along it is not changed.
+    Of the two speeds across that keep the flows, one is the speed before. The other is the
+    speed behind, which is the product of the roots of the energy equation divided by the first.
+    Returns the slope of the turn.
+    """
+    pressure = 1 / ratio
+    heat = ratio / (ratio - 1)
+    energy = heat * pressure + across**2 / 2
+    after = energy / ((heat - exact("1/2")) * across)
+    state = (1, across, pressure), (across / after, after, pressure + across * (across - after))
+    if not rankine_hugoniot(ratio, *state):
+        raise ChemError("the speed behind the front does not keep mass, momentum, and energy")
+    return along * (across - after) / (along**2 + across * after)
+
+
+def _follow_the_gas(ratio, mach, slope):
+    """Send gas of Mach number `mach` at a front that leans at `slope`, and find the turn.
+
+    This works from the three conservation laws alone: it uses neither the formula for the turn
+    nor the relations for a normal shock.
+    """
+    cos_front = 1 / sqrt(1 + slope**2)
+    return _front_turn(ratio, mach * slope * cos_front, mach * cos_front)
+
+
+def _try_every_lean(ratio, mach):
+    """Follow gas at 100 leans, from the lines of sound to a square front, and keep the largest turn."""
+    best = exact(0)
+    for step in range(1, 100):
+        across = 1 + (mach - 1) * step / 100
+        turn = _front_turn(ratio, across, sqrt(mach**2 - across**2))
+        if turn > best:
+            best = turn
+    return best
+
+
+def _there_is_a_shock(ratio, mach, slope):
+    """The shock leans steeper than the lines of sound, and the gas ratio is above 1."""
+    return ratio > 1 and mach > 1 and slope > 0 and _leans(mach**2, slope)
+
+
+_CASES = [
+    (air, exact(2), exact("1/2")),
+    (air, exact(2), exact(3)),
+    (air, exact("3/2"), exact(1)),
+    (air, exact(5), exact("4/5")),
+    (air, exact(5), exact(10)),
+    (exact("5/3"), exact(3), exact(2)),
+]
+
+
+@reduction(of=_follow_the_gas, when=_there_is_a_shock, tried=_CASES, within=exact("1e-9"))
+def oblique_turn(ratio, mach, slope):
+    """The slope of the turn that a leaning shock gives, from the theta-beta-Mach relation.
+
+    The gas that crosses the front is followed through its three conservation laws instead.
+    """
+    return turn_slope(ratio, mach, slope)
+
+
+def _supersonic(ratio, mach):
+    """The ratio of heat capacities is above 1, and the Mach number is above 1."""
+    return ratio > 1 and mach > 1
+
+
+@reduction(
+    of=_try_every_lean,
+    when=_supersonic,
+    tried=[(air, exact("3/2")), (air, exact(2)), (air, exact(5)), (exact("5/3"), exact(3))],
+    within=exact("1e-3"),
+)
+def largest_turn_by_formula(ratio, mach):
+    """The slope of the largest turn, from the closed form for the lean at which it happens.
+
+    A hundred leans are tried instead. The largest turn lies between two of them, so this finds
+    a turn that is a little too small.
+    """
+    return largest_turn(ratio, mach)

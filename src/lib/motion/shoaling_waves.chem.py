@@ -443,7 +443,6 @@ _h1, _h2 = unknown("depth1", "m", above=0), unknown("depth2", "m", above=0)
 _a1, _a2 = unknown("height1", "m", above=0), unknown("height2", "m", above=0)
 _b1, _b2 = unknown("width1", "m", above=0), unknown("width2", "m", above=0)
 _c1, _c2 = unknown("speed1", "m/s", above=0), unknown("speed2", "m/s", above=0)
-_gravity = unknown("gravity", "m/s^2", above=0)
 
 
 @theorem
@@ -451,18 +450,16 @@ def a_steady_energy_flow_gives_height_to_the_fourth_power_times_width_squared_ti
     """For every depth, width, and height: if height^2 width speed is the same at both ends, so is
     height^4 width^2 depth.
 
-    The speed is sqrt(g depth) at each end, so its square is g depth. The energy flow of a long
-    wave is proportional to height^2 times width times speed, and when it stays whole, the fourth
-    power of the height, times the width squared, times the depth, stays whole, which is Green's
-    law with the roots raised away. It assumes that the energy flow does not change, which is
-    what the stepped equations show with no reflection.
+    The speed squared is g depth at each end, so it is in proportion to the depth. The energy flow
+    of a long wave is proportional to height^2 times width times speed, and when it stays whole,
+    the fourth power of the height, times the width squared, times the depth, stays whole, which
+    is Green's law with the roots raised away. It assumes that the energy flow does not change,
+    which is what the stepped equations show when nothing is sent back.
     """
     with given(
-        _c1**2 == _gravity * _h1,
-        _c2**2 == _gravity * _h2,
+        _c1**2 * _h2 == _c2**2 * _h1,
         _a1**2 * _b1 * _c1 == _a2**2 * _b2 * _c2,
         example=[
-            _gravity == quantity("1 m/s^2"),
             _h1 == quantity("4 m"),
             _h2 == quantity("1 m"),
             _c1 == quantity("2 m/s"),
