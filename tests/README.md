@@ -27,6 +27,7 @@ One file per area. Tests are deterministic and offline.
 | `test_density.py` | Molecules from the density of their electrons: against PySCF, where bonds are refused, and what wrong input says. |
 | `test_dynamics.py` | What the programs on states that change in time refuse, and the bounds that they promise. |
 | `test_precision.py` | Keeping more digits than usual, and bounds that stay true when numbers of both kinds meet. |
+| `test_proof_search.py` | The search for proofs: signs, what is not zero or equal, squares of sums, single cases read from what is given, and the exact linear programs. Random claims against exact fractions. |
 | `test_prover.py` | Claims about every case: what is proved, and above all what has to be refused. |
 | `test_branches.py` | Taking cases at an `if` on unknowns: each path is shown, one claim on every path is joined, and what cannot be run again is refused. |
 | `test_quantum.py` | What the quantum programs refuse, rather than answer wrongly. |

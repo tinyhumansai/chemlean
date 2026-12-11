@@ -19,7 +19,8 @@ that nothing can be the first to fail.
   the library and not about a copy.
 - A comparison of unknowns asks for a proof. As with bounds that overlap, what is not settled is an error.
 - A search in exact fractions looks for facts and squares that add up to the claim. It is not trusted. A short
-  function adds them up again, as for `solve` and `graphs.match`.
+  function adds them up again, as for `solve` and `graphs.match`. ([ADR 26](0026-search-further-for-proofs.md)
+  made the search reach further, with no new rule.)
 - There is one rule for motion, `lasts`. (Since [ADR 20](0020-prove-that-something-happens.md) there are two,
   [ADR 23](0023-join-motion-with-events.md) added events to `lasts`, and
   [ADR 24](0024-prove-what-never-runs-out.md) a second way for it to show that an amount stays above zero.

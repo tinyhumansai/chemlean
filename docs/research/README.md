@@ -30,6 +30,7 @@ record what was tried, what worked, where it stopped, and why.
 | [`reaction-networks/`](reaction-networks/README.md) | Chemistry as computation: CRN++, DNA computing, Kappa, rule-based modelling |
 | [`flat-molecules/`](flat-molecules/README.md) | A search of our own: laws about the electron levels of flat molecules, with proofs by an AI that nobody else has checked, open claims, and what went wrong |
 | [`invented-forces/`](invented-forces/README.md) | A search of our own: which made-up forces give two bodies a rhythm, with proofs by an AI that no mathematician has reviewed, open questions, and what went wrong |
+| [`proof-search/`](proof-search/README.md) | A benchmark of our own: claims that the search for proofs refused or was slow on, with times before and after |
 | [`quantum-chemistry/`](quantum-chemistry/README.md) | Computing chemistry from electrons: electronic structure, MD, learned potentials |
 | [`physics/`](physics/README.md) | Physics as a language: Modelica, UFL, units type systems, simulation DSLs |
 | [`quantum-computing/`](quantum-computing/README.md) | States, operators, measurement: QASM, Silq, verified quantum, exact amplitudes |
