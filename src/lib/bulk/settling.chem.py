@@ -468,7 +468,7 @@ def at_rest_nothing_crosses_a_ring():
     s, D, omega = _haemoglobin_s, _haemoglobin_D, _slow
 
     def amount(r):
-        return exp(s * omega**2 * (r**2 - _in**2) / (2 * D))
+        return _calculus.exponential(s * omega**2 * (r**2 - _in**2) / (2 * D))
 
     def balanced_at(r):
         return agrees(D * _calculus.slope(amount, r), s * omega**2 * r * amount(r))

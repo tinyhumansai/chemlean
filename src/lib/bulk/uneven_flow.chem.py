@@ -279,7 +279,10 @@ def a_bead_in_still_water_feels_the_drag_that_stokes_found():
     """Beads 1.54 um wide in water drag at 13.4(2) nN s/m. Then 2/3 or 3/2 of it fail.
 
     The flow is the same everywhere, so the part for curving is not tested. The viscosity of water
-    at 23 C and the width of the bead are the authors' values, good to 2.3%, inside the bound.
+    at 23 C and the width of the bead are the authors' values, taken here as exact. They give the
+    drag 6 pi mu a = 13.5 nN s/m, and the authors put 2.3% on it. The measurement did not use
+    Stokes' law: the authors found the drag from the thermal motion of the bead and its response
+    to a driven stage, then extrapolated to bulk with the wall law of Faxen.
     """
     # Schaffer, Norrelykke and Howard, Langmuir 23, 3654 (2007), arXiv:physics/0603037, Sect. V.A.
     drag = measured("13.4(2) nN s/m", "Schaffer et al. 2007, bulk value, mean of 21 beads")
@@ -534,8 +537,8 @@ def a_ball_held_in_a_pipe_flow_feels_the_faxen_force_and_torque_by_the_reciproca
     surface of (the undisturbed flow x the pull on a ball that moves, or turns, in still fluid)
     is the force along the pipe and the torque across it. They agree with 6 pi mu a (u + a^2/6 times
     its Laplacian) and with 8 pi mu a^3 times half the curl, to 2 parts in 100,000 (the error of
-    the sum over the surface; it is 1 part in 10,000 with a third of the pieces). A force
-    without the curving term, or a torque of 6 pi mu a^3 times half the curl, are far off.
+    the sum over the surface; the torque is off by 1 part in 10,000 with half the pieces). A force
+    without the curving term, or a torque three quarters as large, are far off.
     """
     pipe, speed = quantity("2 cm"), quantity("1 mm/s")
     ball, mu = pipe / 5, quantity("1 Pa s")
