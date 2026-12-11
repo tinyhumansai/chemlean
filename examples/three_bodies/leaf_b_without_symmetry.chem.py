@@ -234,8 +234,8 @@ def a_motion_follows_its_start():
 # --- 2. Forms: a middle, a slope for each free number, and a bound on the rest. ---
 
 _BITS = 256  # A form counts in units of 2**-_BITS.
-_ORDER = 20  # Of the Taylor series in time.
-_REST = 1 << (_BITS - 100)  # The most that a step may leave to the rest of its series.
+_ORDER = 22  # Of the Taylor series in time.
+_REST = 1 << (_BITS - 112)  # The most that a step may leave to the rest of its series.
 
 # A form is (c, a, e): for each s in [-1, 1]^k it stands for one number within e of c + a . s, in
 # units of 2**-_BITS. All of c, a, e are whole numbers, and e >= 0. A form with k = 0 is a ball.
