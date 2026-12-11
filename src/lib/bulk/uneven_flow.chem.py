@@ -118,16 +118,18 @@ def poiseuille(centre_speed, pipe_radius):
     """The flow of a round pipe along z with its axis at x = y = 0, as a function of x, y, and z."""
 
     def flow(x, y, z):
-        return (0 * centre_speed, 0 * centre_speed, centre_speed * (1 - (x**2 + y**2) / pipe_radius**2))
+        return (
+            0 * centre_speed,
+            0 * centre_speed,
+            centre_speed * (1 - (x**2 + y**2) / pipe_radius**2),
+        )
 
     return flow
 
 
 def _creeping(force, density, viscosity, radius, velocity, flow, curving):
     """The ball creeps: the Reynolds number of its speed against the fluid is below 0.1."""
-    seen = tuple(
-        f + radius**2 * c / 6 - v for f, c, v in zip(flow, curving, velocity, strict=True)
-    )
+    seen = tuple(f + radius**2 * c / 6 - v for f, c, v in zip(flow, curving, velocity, strict=True))
     return _fluids.reynolds(density, _size(seen), 2 * radius, viscosity) < exact("0.1")
 
 
@@ -141,9 +143,7 @@ def faxen_force(force, density, viscosity, radius, velocity, flow, curving):
     (a Laplacian that does not change), and off by terms of order (a / size of the flow)^4
     otherwise. No walls near the ball, and a Reynolds number of its speed against the fluid below 0.1.
     """
-    seen = tuple(
-        f + radius**2 * c / 6 - v for f, c, v in zip(flow, curving, velocity, strict=True)
-    )
+    seen = tuple(f + radius**2 * c / 6 - v for f, c, v in zip(flow, curving, velocity, strict=True))
     return _all_agree(force, tuple(6 * pi * viscosity * radius * s for s in seen))
 
 
@@ -175,7 +175,9 @@ def _small_in_the_pipe(centre_speed, ball_radius, pipe_radius, offset):
 
 def _off_the_axis(centre_speed, ball_radius, pipe_radius, offset):
     """As for the speed, and the ball is off the axis, where the flow does not turn."""
-    return _small_in_the_pipe(centre_speed, ball_radius, pipe_radius, offset) and offset > 0 * offset
+    return (
+        _small_in_the_pipe(centre_speed, ball_radius, pipe_radius, offset) and offset > 0 * offset
+    )
 
 
 def _average_in_a_pipe(centre_speed, ball_radius, pipe_radius, offset):
@@ -201,9 +203,7 @@ _cases = [
 ]
 
 
-@reduction(
-    of=_average_in_a_pipe, when=_small_in_the_pipe, tried=_cases, within=exact("0.0001")
-)
+@reduction(of=_average_in_a_pipe, when=_small_in_the_pipe, tried=_cases, within=exact("0.0001"))
 def free_ball_speed(centre_speed, ball_radius, pipe_radius, offset):
     """How fast a ball that nothing pushes goes along a pipe, with `offset` between it and the axis.
 
@@ -278,7 +278,9 @@ def a_ball_in_a_shear_flow_goes_with_the_fluid_but_spins_at_half_the_shear():
         _all_agree(curving, (quantity("0 m^-1 s^-1"),) * 3)
         and faxen_force((_still,) * 3, _water, _mu, _bead, here, here, curving)
         and faxen_torque((quantity("0 N m"),) * 3, _water, _mu, _bead, half, turning)
-        and not faxen_torque((quantity("0 N m"),) * 3, _water, _mu, _bead, (_zero_turn,) * 3, turning)
+        and not faxen_torque(
+            (quantity("0 N m"),) * 3, _water, _mu, _bead, (_zero_turn,) * 3, turning
+        )
         and agrees(half[2], -shear / 2)
     )
 
@@ -377,5 +379,33 @@ def the_formulas_hold_at_the_corners_of_their_range():
 
 @theorem
 def more_pieces_do_not_move_the_average():
-    """Twice and four times as many pieces change the lag by less than a third of the tolerance."""
-    pipe, centre, ball = quantity("1 cm"), quantity("2 cm/s"), pipe_fifth = None, None
+    """Twice and four times as many pieces move the lag by less than a third of the tolerance."""
+    pipe, centre = quantity("1 cm"), quantity("2 cm/s")
+    flow = poiseuille(centre, pipe)
+    ball = pipe / 5
+    where = (pipe * exact("0.79"), quantity("0 m"), quantity("0 m"))
+    base = surface_average(flow, where, ball)[2]
+    return all(
+        abs(surface_average(flow, where, ball, bands)[2] - base) / base < exact("0.0001") / 3
+        for bands in (80, 160)
+    )
+
+
+@theorem
+def a_fast_ball_or_a_ball_in_a_wide_flow_is_outside_the_laws():
+    """A ball at 1 m/s in water has a Reynolds number of thousands, and the law is refused.
+
+    So is a ball as wide as the pipe, or one that sticks out of it, for the formulas of the pipe.
+    """
+    pipe, centre = quantity("1 cm"), quantity("2 cm/s")
+    fast = (_zero_speed, _zero_speed, quantity("1 m/s"))
+    case = ((_still,) * 3, _water, _mu, quantity("0.5 mm"), fast, _none, _none)
+    spin = ((quantity("0 N m"),) * 3, _water, _mu, quantity("0.5 mm"), (quantity("1000 s^-1"),) * 3)
+    return (
+        not faxen_force.applies(*case)
+        and not faxen_torque.applies(*spin, (_zero_turn,) * 3)
+        and not free_ball_speed.applies(centre, pipe, pipe, quantity("0 m"))
+        and not free_ball_speed.applies(centre, pipe / 5, pipe, pipe * exact("0.9"))
+        and not free_ball_spin.applies(centre, pipe / 10, pipe, quantity("0 m"))
+        and free_ball_speed.applies(centre, pipe / 5, pipe, quantity("0 m"))
+    )
