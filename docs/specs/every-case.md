@@ -99,9 +99,10 @@ for ever and never gets to 0.
 
 - `throughout` holds what is true at every moment until then. **It is assumed, and not shown.** Often `lasts`
   shows it, in a theorem of its own.
-- **What has no rate is taken as fixed,** here and in `lasts`. The speed has one above, `push`, which is a number
-  that nobody knows. Without it the theorem would be about speeds that never change. `--evidence` names all that
-  is taken as fixed, so look there for what is not.
+- **Some of what has no rate is taken as fixed,** here and in `lasts`: an unknown in a formula that is followed over
+  time (`counts_down`, `always`, `never_falls`) or in `by`, one that something is given about, and one that is
+  `above` a number. `--evidence` names each of those. If one is not fixed, give it a rate, as the speed has above.
+  A rate that nobody knows is an unknown too, such as `push`. Any other may be another number at each moment.
 - There are two other ways out: the motion ends first, as at a collision, or something in `throughout` stops
   being true first. With a goal that no motion can meet, such as a gap below zero, one of these has to come.
 - It does not say that the goal stays true after that.
@@ -173,7 +174,9 @@ the number is, and is not listed, but for a number that is new at each step.
   tried. Of random motions, `lasts` showed 239, and none failed in 5,917 runs that followed them in small steps.
   Of random sums and steps, `repeats` showed over 1,000, and none failed in about 200,000 exact steps. Versions
   that we broke on purpose were caught in all three ways. Of random motions, `happens` showed over 1,000. None
-  failed in about 9,000 runs, with forces picked to hold it up, and four broken versions were caught. This finds mistakes, and cannot show that there are
+  failed in about 9,000 runs, with forces picked to hold it up, and four broken versions were caught. Of 1,301 claims
+  whose evidence names nothing as fixed, none failed when the unknowns without a rate changed at random. Of those
+  whose evidence names one, 41% failed when that one did. This finds mistakes, and cannot show that there are
   none. Reviews found eight ways to a false theorem, which are now refused. Four of
   them hung on what had been written before: after `abs(sqrt(x))`, the root of `x` was taken to exist for every `x`.
 - **What can never be true is refused.** From `x > 1` and `x < 0` anything follows. So one case has to meet all

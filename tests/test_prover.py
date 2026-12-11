@@ -1,6 +1,7 @@
 """Claims about every case: what is proved, and above all what has to be refused."""
 
 import itertools
+import re
 from collections.abc import Iterator
 from fractions import Fraction
 from textwrap import dedent
@@ -912,10 +913,7 @@ def test_what_is_assumed_until_it_happens_is_listed_and_has_to_be_possible() -> 
     result = check(program)
     assert result.problems == []
     [evidence] = result.evidence
-    assert evidence.assumed == [
-        "at every moment until then: '- 1 - v >= 0'",
-        "taken as fixed, having no rate: v",
-    ]
+    assert evidence.assumed == ["at every moment until then: '- 1 - v >= 0'"]
     x, v = unknown("x"), unknown("v")
     with pytest.raises(ChemError, match="no state was found"):
         happens(x <= 0, [(x, v)], counts_down=x, by=1, throughout=[v <= -1, v >= 1])
@@ -968,30 +966,43 @@ def test_claims_that_are_not_in_a_list_are_refused_with_a_message() -> None:
             repeats(**asked)  # type: ignore[arg-type]
 
 
-def test_the_evidence_names_what_is_taken_as_fixed() -> None:
-    """A bound on a speed that has no rate is a bound on a speed that never changes."""
+@pytest.mark.parametrize(
+    ("claim", "fixed"),
+    [
+        # v is only a rate, and only seen at one moment at a time. It may change as it likes.
+        ("happens(x <= 0, [(x, v)], counts_down=x, by=1, throughout=[v <= -1])", ""),
+        ("lasts([(x, v)], always=[], never_falls=[x >= 0], throughout=[v >= 0])", ""),
+        ("happens(x + v <= 0, [(x, -1)], counts_down=x, by=1, throughout=[v <= 0])", ""),
+        # It is part of what is followed, or of the rate that has to be fixed.
+        ("lasts([(x, v**2)], always=[], never_falls=[x + v >= 0])", "v"),
+        ("happens(x <= 0, [(x, v)], counts_down=x, by=-v, throughout=[v < 0])", "v"),
+        ("happens(v <= 0, [(x, -1)], counts_down=x + v, by=1, throughout=[x + v >= 0])", "v"),
+        ("lasts([(x, 1)], always=[], never_falls=[x + root >= 0])", "area"),
+        # It is above a number, or something is given about it, and that is used at every moment.
+        ("happens(x <= 0, [(x, v)], counts_down=x, by=low, throughout=[v <= -low])", "low"),
+        ("lasts([(x, low)], always=[], never_falls=[x >= 0])", "low"),
+    ],
+)
+def test_the_evidence_names_what_has_to_be_fixed(claim: str, fixed: str) -> None:
     start = dedent(
         """
         from chemlean import *
-        x, v, a = unknown("x"), unknown("v"), unknown("a")
+        x, v = unknown("x"), unknown("v")
         low, root = unknown("low", above=0), sqrt(unknown("area", above=0))
 
 
         @theorem
         def it():
-            return """
+        """
     )
-    fixed = {
-        "lasts([(x, v)], always=[], never_falls=[x + root >= 0], throughout=[v >= 0])": "area, v",
-        "lasts([(x, v), (v, a)], always=[], never_falls=[x >= 0], throughout=[v >= low])": "a, low",
-        "happens(x <= 0, [(x, v)], counts_down=x, by=low, throughout=[v <= -low])": "low, v",
-    }
-    for claim, names in fixed.items():
-        result = check(start + claim + "\n")
-        assert result.problems == []
-        assert f"taken as fixed, having no rate: {names}" in result.evidence[0].assumed
-    [evidence] = check(start + "happens(x <= 0, [(x, -1)], counts_down=x, by=1)\n").evidence
-    assert evidence.assumed == []
+    result = check(f"{start}    return {claim}\n")
+    assert result.problems == []
+    named = [one for one in result.evidence[0].assumed if "fixed" in one]
+    assert named == ([f"taken as fixed, having no rate: {fixed}"] if fixed else [])
+    given = check(f"{start}    with given(v <= -1):\n        return {claim}\n")
+    if given.problems == [] and re.search(r"\bv\b", claim):
+        names = given.evidence[0].assumed[-1].removeprefix("taken as fixed, having no rate: ")
+        assert names.split(", ") == sorted({*fixed.split(", "), "v"} - {""})
 
 
 def test_what_is_known_at_the_start_only_is_refused_once_it_has_a_rate() -> None:

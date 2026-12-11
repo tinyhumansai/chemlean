@@ -1257,13 +1257,36 @@ def _rates(rates: object) -> dict[int, Unknown]:
     return found
 
 
-def _taken_as_fixed(changing: Mapping[int, Unknown], *others: Unknown) -> list[str]:
-    """What a claim about motion says of the unknowns that it was given no rate for."""
-    formulas = [*changing.values(), *others]
-    names = _all_names_in(*(p for one in formulas for p in (one.top, *(k.base for k in one.below))))
-    plain = [one for one in names if one.square is None and one.inverse is None]
-    still = sorted({one.text for one in plain if one.number not in changing})
+def _taken_as_fixed(
+    changing: Mapping[int, Unknown], followed: Sequence[Unknown], seen: Sequence[Unknown]
+) -> list[str]:
+    """What a claim about motion says of the unknowns that have no rate, and have to be fixed.
+
+    `followed` holds the formulas whose change is worked out, and a rate that has to be fixed. An
+    unknown in them without a rate counts as one that never changes. So does one that something is
+    given about, or that is `above` a number, as that is used at every moment.
+
+    Any other is only in the rates, or in what is `seen` at one moment at a time. Each step of the
+    proof is about one moment, and takes the unknown for any number that fits what is said of that
+    moment. So it may be another number at the next, and the claim covers that.
+    """
+    everything = [*changing.values(), *followed, *seen]
+    given_about = {one.number for claim in _now.given for one in _unknowns_in([claim.of])}
+    matters = {one.number for one in _unknowns_in(followed)} | given_about
+    still = sorted(
+        {
+            one.text
+            for one in _unknowns_in(everything)
+            if one.number not in changing and (one.number in matters or one.above is not None)
+        }
+    )
     return ["taken as fixed, having no rate: " + ", ".join(still)] if still else []
+
+
+def _unknowns_in(formulas: Iterable[Unknown]) -> list[_Name]:
+    """Every unknown in some formulas, also inside a root or below a line."""
+    parts = (part for one in formulas for part in (one.top, *(key.base for key in one.below)))
+    return [one for one in _all_names_in(*parts) if one.square is None and one.inverse is None]
 
 
 def change(formula: object, rates: object) -> Unknown:
@@ -1303,7 +1326,9 @@ def lasts(
 
     `throughout` holds what nature makes true at every moment, such as a bound on a force. It is
     assumed, and not shown. An unknown that moves in a way nobody knows needs a rate too, such as
-    `(width, unknown("width'", "m/s"))`, and is taken to change without a jump.
+    `(width, unknown("width'", "m/s"))`, and is taken to change without a jump. One without a rate
+    is taken to be fixed if it is in `always` or `never_falls`, if something is given about it, or
+    if it is `above` a number. Any other may be another number at each moment.
 
     `using` holds claims that help. Each is shown first, wherever it can be, from those before it.
 
@@ -1314,7 +1339,7 @@ def lasts(
     Nor is what such an unknown is `above`. If nature keeps it there, say so in `throughout`.
 
     The evidence of the theorem says what has to be true at the start, what is assumed, and which
-    unknowns have no rate, and so are taken to be fixed.
+    unknowns are taken to be fixed.
     """
     changing = _rates(rates)
     strict, weak = _as_claims(always, "always"), _as_claims(never_falls, "never_falls")
@@ -1325,7 +1350,8 @@ def lasts(
     nature, helpers = _as_claims(throughout, "throughout"), _as_claims(using, "using")
     starts = [f"at the start: '{claim}'" for claim in [*strict, *weak]]
     starts += [f"at every moment: '{claim}'" for claim in nature]
-    starts += _taken_as_fixed(changing, *(claim.of for claim in [*strict, *weak, *nature]))
+    followed = [claim.of for claim in [*strict, *weak]]
+    starts += _taken_as_fixed(changing, followed, [claim.of for claim in nature])
     assume(starts, sys._getframe(1).f_code)
     was_moving = _now.moving
     before = _now.given[:]
@@ -1399,9 +1425,10 @@ def happens(
     `throughout` holds what is true at every moment until then. It is assumed, and not shown. It can
     be what `lasts` showed, or a fact of nature. The evidence of the theorem lists it.
 
-    **An unknown without a rate is taken to be fixed**, and the evidence names each of them. One
-    that moves in a way nobody knows needs a rate too, as in `(speed, unknown("a", "m s^-2"))`.
-    Without it, this is only about motions in which it stays the same.
+    **An unknown without a rate is taken to be fixed** if it is in `counts_down` or `by`, if
+    something is given about it, or if it is `above` a number. The evidence names each of those. If
+    one of them moves in a way nobody knows, it needs a rate too, as in `(v, unknown("a", "m
+    s^-2"))`. Any other without a rate may be another number at each moment.
 
     There are two other ways out. The motion may end first, as at a collision. Or something in
     `throughout` stops being true first. So with a goal that no motion can meet, this says that one
@@ -1420,7 +1447,8 @@ def happens(
         raise ChemError(f"'{rate}' changes with time, and `by` has to be a fixed rate")
     nature, helpers = _as_claims(throughout, "throughout"), _as_claims(using, "using")
     assumed = [f"at every moment until then: '{claim}'" for claim in nature]
-    assumed += _taken_as_fixed(changing, count, rate, goal.of, *(claim.of for claim in nature))
+    seen = [goal.of, *(claim.of for claim in nature)]
+    assumed += _taken_as_fixed(changing, [count, rate], seen)
     assume(assumed, sys._getframe(1).f_code)
     before, was_moving = _now.given[:], _now.moving
     _now.given[:] = [claim for claim in before if not _mentions(claim.of, changing)]

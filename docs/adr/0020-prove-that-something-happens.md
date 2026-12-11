@@ -17,9 +17,11 @@ time that it was asked about. All of these were argued by hand, at the end of a 
 - The rate has to be fixed. A formula that only falls may come near to zero for ever.
 - There are two other ways out: the motion ends first, or something that was assumed for every moment stops being
   true. The docstring and the spec say so. This is also how to show that a motion ends.
-- An unknown without a rate is taken as fixed, as in `lasts`. That is easy to miss: a bound on a speed that has no
-  rate is a bound on a speed that never changes. It was missed in an example of this rule and in two proofs. So
-  `--evidence` now names all that a claim takes as fixed, for both rules.
+- An unknown without a rate is taken as fixed if the proof uses it at more than one moment: if it is in what is
+  followed over time or in `by`, if something is given about it, or if it is `above` a number. Leaving out a rate by
+  mistake then makes a claim about less than it seems to say. So `--evidence` names those, for both rules. Any other
+  is only used at one moment at a time, and may change as it likes. Naming these as well would hide the rest: in the
+  research on three bodies, nearly every proof about motion has some.
 - The goal is one claim. What is assumed at every moment until then is listed by `--evidence`.
 
 ## Consequences
