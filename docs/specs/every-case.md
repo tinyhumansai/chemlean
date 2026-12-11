@@ -62,8 +62,27 @@ It shows two things. While all of `always` is true, nothing in `never_falls` fal
 were only just true, then `never_falls` would make them true with room to spare. So there is no first time at
 which one fails. All of them have to be true at the start, which is for you to check in a case of your own.
 
-What is given about something that moves is not used, as it may be true only at the start. A fact of nature that
-holds at every moment, such as a bound on a force, goes in `throughout=[...]`. **It is assumed, and not shown.**
+What is given about something that moves is not used, and neither is what it is `above`, as both may be true only
+at the start. A fact of nature that holds at every moment, such as a bound on a force, goes in
+`throughout=[...]`. **It is assumed, and not shown.**
+
+## What it assumes
+
+`chemlean --evidence` lists what each claim assumes: what is given, what has to be true at the start, and what is
+said to hold at every moment.
+
+```text
+  theorem 'it_never_comes_back': rests on assumptions
+    given: '- w^2 + c > 0'
+    given: 'R > 0'
+    at the start: 'v - w > 0'
+    at the start: 'R - 1/2 start > 0'
+    at the start: 'R - start >= 0'
+    at the start: '(- 2 G M + R v^2 - R c) / (R) >= 0'
+```
+
+So that nothing goes missing, `given` and `lasts` have to be in the body of the theorem or `assert` itself, and
+not in a helper or a generator. What a number is `above` is part of what the number is, and is not listed.
 
 ## What you have to trust
 

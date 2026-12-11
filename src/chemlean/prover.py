@@ -1088,6 +1088,8 @@ class given:
         last = _now.given[max(first, 0) :]
         if first < 0 or any(a is not b for a, b in zip(last, self._claims, strict=True)):
             _now.given.clear()
+            if failure[0] is not None:
+                return  # What went wrong inside says more.
             raise ChemError(
                 "of several `with given(...):` blocks, the one opened last has to close first"
             )

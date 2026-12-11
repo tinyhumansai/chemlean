@@ -369,7 +369,7 @@ def test_the_evidence_names_what_is_assumed() -> None:
 def test_a_fraction_cannot_be_what_always_holds() -> None:
     """1 / x > 0 says that x is not zero, also at the one moment when x has just reached it."""
     x = unknown("x")
-    with given(x > 0), pytest.raises(ChemError, match="multiply it out"):
+    with given(x > 0), pytest.raises(ChemError, match="come to divide by zero"):
         lasts([(x, -1)], always=[x > 0, 1 / x > 0])
 
 
@@ -389,3 +389,24 @@ def test_another_program_does_not_see_what_is_given() -> None:
     with given(x > 0):
         assert check("from chemlean import *\nassert unknown('y')**2 >= 0\n").problems == []
         assert show(x > 0)
+
+
+def test_a_root_that_moves_has_no_sign_by_its_bound() -> None:
+    """Formulas that were made while x was above zero, and used while it falls through zero."""
+    x, y = unknown("x", above=0), unknown("y")
+    for made in (1 / x, sqrt(1 / x**2), sqrt(x)):
+        with pytest.raises(ChemError, match="divide by zero"):
+            lasts([(x, -1)], always=[made + 1 > 0])
+        with pytest.raises(ChemError, match="cannot show"):
+            lasts(
+                [(x, -1), (y, -1)], always=[y + 1 > 0], never_falls=[y - x >= 0], using=[made > 0]
+            )
+
+
+def test_a_theorem_inside_a_block_says_what_is_wrong() -> None:
+    source = (
+        "from chemlean import *\nx = unknown('x')\n@theorem\ndef outer():\n    with given(x > 0):\n"
+        "        @theorem\n        def inner():\n            return x > 0\n        return inner()\n"
+    )
+    [problem] = check(source).problems
+    assert "starts with nothing given" in problem.message
