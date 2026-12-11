@@ -483,22 +483,39 @@ def absorb(state: list[Model]) -> list[Model]:
             c[cols[k]] = max(m.e, floor)
             out.append(Model(s, tuple(c), 0))
         return out
-    inverse_float = _float_inverse([[x / ONE for x in row] for row in q0])
-    big_m = [[round(x * ONE) for x in row] for row in inverse_float]
-    e = [m.e for m in state]
-    sigma = [-(-sum(abs(big_m[i][k]) * e[k] for k in range(4)) >> BITS) + 1 for i in range(4)]
     plain = [(a, b) for a, b, k in s.powers if k == 0 and a + b <= s.eta_degree]
+    q = {
+        p: [[m.c[s.place[(p[0], p[1], i + 1)]] / ONE for i in range(4)] for m in state]
+        for p in plain
+    }
+    # M(xi) = Q(xi)^-1 as a series in xi, degree by degree: Q0 M_a = -sum_{0 < b <= a} Q_b M_(a-b).
+    first = _float_inverse(q[(0, 0)])
+    guess = {(0, 0): first}
+    for p in plain[1:]:
+        total = [[0.0] * 4 for _ in range(4)]
+        for r in plain[1:]:
+            if r[0] <= p[0] and r[1] <= p[1]:
+                total = _plus(total, _product(q[r], guess[(p[0] - r[0], p[1] - r[1])]))
+        guess[p] = [[-x for x in row] for row in _product(first, total)]
+    big_m = {p: [[round(x * ONE) for x in row] for row in guess[p]] for p in plain}
+    e = [m.e for m in state]
+    most = [[sum(abs(big_m[p][i][k]) for p in plain) for k in range(4)] for i in range(4)]
+    sigma = [-(-sum(most[i][k] * e[k] for k in range(4)) >> BITS) + 1 for i in range(4)]
     out = []
     for k, m in enumerate(state):
         rest = 0
         for j in range(4):
-            size = 0
-            for a, b in plain:
-                total = sum(m.c[s.place[(a, b, i + 1)]] * big_m[i][j] for i in range(4))
-                if a == b == 0 and j == k:
-                    total -= ONE * ONE
-                size += abs(total)
-            rest += size * e[j]
+            terms: dict[tuple[int, int], int] = {(0, 0): -ONE * ONE if j == k else 0}
+            for r in plain:
+                row = [m.c[s.place[(r[0], r[1], i + 1)]] for i in range(4)]
+                if not any(row):
+                    continue
+                for p in plain:
+                    total = sum(row[i] * big_m[p][i][j] for i in range(4))
+                    if total:
+                        key = (r[0] + p[0], r[1] + p[1])
+                        terms[key] = terms.get(key, 0) + total
+            rest += sum(map(abs, terms.values())) * e[j]
         c = list(m.c)
         lost = 0
         for n, (_, _, i) in enumerate(s.powers):
@@ -507,6 +524,14 @@ def absorb(state: list[Model]) -> list[Model]:
                 lost += 1
         out.append(Model(s, tuple(c), (rest >> (2 * BITS)) + 1 + lost))
     return out
+
+
+def _product(a: list[list[float]], b: list[list[float]]) -> list[list[float]]:
+    return [[sum(a[i][k] * b[k][j] for k in range(4)) for j in range(4)] for i in range(4)]
+
+
+def _plus(a: list[list[float]], b: list[list[float]]) -> list[list[float]]:
+    return [[x + y for x, y in zip(r, t)] for r, t in zip(a, b)]
 
 
 def _float_inverse(a: list[list[float]]) -> list[list[float]]:
