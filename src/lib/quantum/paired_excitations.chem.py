@@ -502,7 +502,7 @@ def a_spectrum_of_this_kind_gives_a_gas_a_critical_speed_equal_to_sound():
     critical = _cold.landau_speed(spectrum)
     return (
         abs(critical / speed - 1) < exact("1e-3")
-        and critical < speed * 1.0001
+        and critical < speed * exact("10001/10000")
         and _cold.landau_speed(_cold.free_spectrum(mass)) < speed / 1000
     )
 
