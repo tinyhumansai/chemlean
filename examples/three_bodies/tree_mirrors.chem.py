@@ -579,8 +579,16 @@ def a_speed_over_the_pull_is_at_least_this():
     ):
         show(near <= _ring / 2 + high, using=[(_ring / 2 + high) ** 2 >= near**2, _ring / 2 + high > 0])
         show(near <= room, using=[near <= _ring / 2 + high])
-        show(speed**2 * room >= 2 * _pull, using=[speed**2 * (room - near) >= 0])
-        return show(speed**2 >= least**2, using=[(speed**2 - least**2) * room >= 0])
+        return show(speed**2 * room >= least**2 * room, using=[speed**2 * (room - near) >= 0])
+
+
+@theorem
+def a_square_that_is_larger_has_a_larger_root():
+    """If v >= 0, w > 0, K > 0, and v^2 K >= w^2 K, then v >= w. It ends the theorem before."""
+    speed, least, room = unknown("v", "m/s"), unknown("w", "m/s", above=0), unknown("K", "m", above=0)
+    with given(speed >= 0, speed**2 * room >= least**2 * room):
+        show(speed**2 >= least**2, using=[(speed**2 - least**2) * room >= 0])
+        return show(speed >= least, using=[speed**2 >= least**2, speed + least > 0])
 
 
 @theorem
@@ -604,6 +612,7 @@ def a_third_that_beats_the_ring_gets_away():
         and the_pull_on_the_third_is_at_most_that_of_a_ring()
         and a_third_that_beats_the_ring_keeps_going()
         and a_speed_over_the_pull_is_at_least_this()
+        and a_square_that_is_larger_has_a_larger_root()
         and a_speed_that_is_kept_takes_it_past_any_height()
         and that_speed_passes_the_bound()
         and the_motion_goes_on()
