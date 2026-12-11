@@ -220,17 +220,18 @@ _inner = unknown("G m1 m2", "kg m^3 s^-2", above=0)
 _share, _light = unknown("n", "kg", above=0), unknown("m", "kg", above=0)
 _energy, _more = unknown("E", "kg m^2 s^-2"), unknown("B", "kg m^2 s^-2")
 _speed, _gain = unknown("R'", "m/s"), unknown("R''", "m/s^2")
-_out, _cover = unknown("R", "m"), unknown("z", "m")
+# How far the leaver is ahead of the cover z: R - z, so that R is the sum of the two.
+_ahead, _cover = unknown("R - z", "m"), unknown("z", "m")
 _within, _within_rate = unknown("r", "m"), unknown("r'", "m/s")
 _gap = unknown("e", "m")
 _slow, _spread = unknown("w", "m/s", above=0), unknown("u", "m/s", above=0)
 _reach, _times = unknown("A", "m", above=0), unknown("k", above=0)
-_gap_first = unknown("R - A at the start", "m", above=0)
+_ahead_first = unknown("R - A at the start", "m", above=0)
 _ring_first = unknown("A^2 - r^2 at the start", "m^2", above=0)
 _loose = [
     x == quantity(text)
     for x, text in (
-        (_out, "100 m"),
+        (_ahead, "98 m"),
         (_speed, "3 m/s"),
         (_gain, "0 m/s^2"),
         (_cover, "2 m"),
@@ -242,7 +243,7 @@ _loose = [
         (_reach, "2 m"),
         (_times, "2"),
         (_pull, "1 m^3 s^-2"),
-        (_gap_first, "98 m"),
+        (_ahead_first, "98 m"),
         (_ring_first, "3 m^2"),
     )
 ]
@@ -295,9 +296,8 @@ def a_leaver_outruns_a_loose_pair_for_ever():
     R'^2 >= w^2 + 2 k G M / (R - z) with k >= 1 and e >= R - z make the first three at most
     E - n w^2 / 2, and so at most B. That uses only what is kept here up to that moment.
     """
-    gap = _out - _cover
     with given(
-        gap > 0,
+        _ahead > 0,
         _gap > 0,
         _slow > _spread,
         _times * (_slow - _spread) >= _slow,
@@ -305,31 +305,34 @@ def a_leaver_outruns_a_loose_pair_for_ever():
         example=_loose,
     ):
         return lasts(
-            [(_out, _speed), (_speed, _gain), (_cover, _spread), (_within, _within_rate)],
-            always=[gap > 0, _speed > 0, _within < _cover],
+            [
+                (_ahead, _speed - _spread),
+                (_speed, _gain),
+                (_cover, _spread),
+                (_within, _within_rate),
+            ],
+            always=[_ahead > 0, _speed > _spread, _within < _cover],
             never_falls=[
-                gap >= _gap_first,
-                _speed**2 - 2 * _times * _pull / gap >= _slow**2,
+                _ahead >= _ahead_first,
+                _speed**2 - 2 * _times * _pull / _ahead >= _slow**2,
                 _cover**2 - _within**2 >= _ring_first,
                 _cover >= _reach,
             ],
             throughout=[
                 _within > 0,
-                _gap >= _out - _within,
+                _gap >= _ahead + _cover - _within,
                 _gain + _pull / _gap**2 >= 0,
                 _within * _within_rate <= _cover * _spread,
             ],
             using=[
-                2 * _times * _pull / gap >= 0,
                 _speed**2 >= _slow**2,
                 _speed >= _slow,
-                _speed - _spread >= 0,
                 _times * (_speed - _spread) >= _speed,
-                _times * (_speed - _spread) * (_pull / gap**2) >= _speed * (_pull / gap**2),
-                _gap >= gap,
-                _pull / gap**2 >= _pull / _gap**2,
-                _gain + _pull / gap**2 >= 0,
-                _speed * (_gain + _pull / gap**2) >= 0,
+                _gap >= _ahead,
+                _pull / _ahead**2 >= _pull / _gap**2,
+                _gain + _pull / _ahead**2 >= 0,
+                _speed * (_gain + _pull / _ahead**2) >= 0,
+                _times * (_speed - _spread) * (_pull / _ahead**2) >= _speed * (_pull / _ahead**2),
             ],
             example=_loose,
         )
