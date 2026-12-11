@@ -58,7 +58,7 @@ def _hole_by_counting(slope):
     differs. This counts those going down and sideways by `slope` per unit down, and divides by
     those going straight out. It uses no sine or cosine: the direction is the slope itself.
     """
-    return _arriving(exact(slope).value) / _arriving(0)
+    return _arriving(slope.value) / _arriving(0)
 
 
 def _countable(slope):
@@ -336,7 +336,7 @@ def slope_albedo(albedo, slope):
 
 @theorem
 def a_hole_in_a_box_shines_as_the_cosine():
-    """Photons counted at a slant leave a hole as its cosine: 1/5, 1, 5/4 radian, within 2%.
+    """Photons counted at a slant leave a hole as its cosine: at 14, 45, and 72 degrees, within 1%.
 
     A wrong law fails: the cosine squared, and no cosine at all, do not agree with the count. So
     does an angle past a quarter turn, which the range refuses.
@@ -347,9 +347,9 @@ def a_hole_in_a_box_shines_as_the_cosine():
     return (
         all(lambert_cosine(c, a) for c, a in zip(counted, angles, strict=True))
         and not any(lambert_cosine(c**2, a) for c, a in zip(counted, angles, strict=True))
-        and not lambert_cosine(exact(1), exact(1))
+        and not lambert_cosine(exact(1), angles[1])
         and not lambert_cosine.applies(exact("0.5"), exact(2))
-        and share_sent_along.gap(exact("1/2")) < exact("0.02")
+        and share_sent_along.gap(exact("1/2")) < exact("0.01")
     )
 
 
@@ -357,13 +357,12 @@ def a_hole_in_a_box_shines_as_the_cosine():
 def seen_along_a_slant_the_patch_is_as_bright_as_ever():
     """The count divided by the cosine, which is the patch's apparent size, is the same at every angle.
 
-    So the radiance, the light per apparent area, is equal from every side, to 2% from 0.2 to
-    1.25 radian (71 degrees).
+    So the radiance, the light per apparent area, is equal from every side, to 1% from 14 to 72
+    degrees.
     """
     slopes = [exact("1/4"), exact("1/2"), exact(1), exact(3)]
     return all(
-        abs(_hole_by_counting(t) / cos(_calculus.arctangent(t)) - 1) < exact("0.01")
-        for t in slopes
+        abs(_hole_by_counting(t) / cos(_calculus.arctangent(t)) - 1) < exact("0.01") for t in slopes
     )
 
 
