@@ -548,7 +548,19 @@ def a_row_of_places_keeps_number_momentum_and_energy_and_moves_one_place_a_tick(
         hopped = stream_row(hopped)
     moved = hopped[4][(1, 0)] == 1 and sum(row_totals(hopped)) == sum(row_totals(alone))
     mixed = row[0] != start[0] and row_totals(row)[0] == row_totals(start)[0]
-    return kept and moved and mixed
+    counted = row_totals(
+        ({(1, 0): exact(2), (-1, 0): exact(1), (0, 1): exact(3), (0, -1): exact(0)},)
+    )
+    # Meeting evens out a lopsided place: each east share loses 2/10 of its surplus in one tick.
+    lopsided = {
+        (1, 0): exact("3/8"),
+        (-1, 0): exact("3/8"),
+        (0, 1): exact("1/8"),
+        (0, -1): exact("1/8"),
+    }
+    after = collide_row((lopsided,) * 3, exact("1/10"))
+    evened = all(c[(1, 0)] == exact("1/4") + exact("1/8") * exact("4/5") for c in after)
+    return kept and moved and mixed and counted == (6, 1, 3, 6) and evened
 
 
 @theorem
