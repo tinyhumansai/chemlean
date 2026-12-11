@@ -492,14 +492,14 @@ def a_generator_never_beats_carnot_for_any_figure_of_merit_and_temperatures():
 
 
 @theorem
-def a_merit_of_one_gives_8_percent_between_500_and_300_k_and_ten_gives_more_but_not_carnot():
-    """The formula for ZT = 1: 0.4 (sqrt 2 - 1)/(sqrt 2 + 0.6) = 8.2%, against Carnot 40%; for ZT = 10, 18%."""
+def a_merit_of_one_gives_8_percent_between_500_and_300_k_and_ten_gives_24_percent_which_is_still_not_carnot():
+    """The formula for ZT = 1: 0.4 (sqrt 2 - 1)/(sqrt 2 + 0.6) = 8.2%, against Carnot 40%; for ZT = 10, 23.7%."""
     hot, cold = quantity("500 K"), quantity("300 K")
     carnot = _thermodynamics.carnot_efficiency(hot, cold)
     one, ten = generator_efficiency(exact(1), hot, cold), generator_efficiency(exact(10), hot, cold)
     return (
         exact("0.08") < one < exact("0.083")
-        and exact("0.17") < ten < exact("0.19")
+        and exact("0.23") < ten < exact("0.24")
         and one < ten < carnot
         and not generator_efficiency.applies(exact(1000), hot, cold)
     )
@@ -541,19 +541,20 @@ def _free(metal, scattering):
 
 @theorem
 def sodium_and_potassium_have_the_sign_of_free_electrons_and_a_few_times_the_size():
-    """At 300 K the measured numbers are XX and XX uV/K, against the free-electron XX and XX.
+    """At 300 K the measured numbers are -6.9 and -13.9 uV/K, against free-electron -2.3 to -3.5 and -3.6 to -5.4.
 
     The filling level is the Fermi energy of one electron per atom, from the lattice constant. The
     measured numbers are the page's S against platinum, made absolute with Roberts' -4.92 uV/K for
     platinum, with a bound of 0.4 for the page's rounding (see the constants above). So the formula is
-    right in sign, and its size is too small by XX to XX times. That is all that is claimed.
+    right in sign, and its size is too small by 2.0 to 3.9 times (the ratios of the measured number to the
+    two free-electron ones are 2.0 and 3.0 for sodium, 2.6 and 3.9 for potassium). That is all that is claimed.
     """
     nothing = quantity("0 uV/K")
     for metal, measured_s in _ALKALI.items():
         slow, fast = _free(metal, 1), _free(metal, "3/2")
         if not (slow < nothing and fast < nothing and measured_s < nothing):
             return False
-        if not abs(fast) < abs(measured_s) < 6 * abs(fast):
+        if not abs(fast) < abs(measured_s) < 4 * abs(slow):
             return False
     return True
 
