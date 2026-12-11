@@ -29,12 +29,12 @@ def _number(x, what):
 
 
 def _positive(x, what, unit=None):
-    """Refuse a number that is not above zero, or that has a unit other than `unit`."""
+    """Refuse a number that is not above zero, or that does not have the dimension of `unit`."""
     _number(x, what)
-    dimension = () if unit is None else unit.dimension
-    if tuple(getattr(x, "dimension", (0,) * 7)) != (dimension or (0,) * 7):
+    want = (0,) * 7 if unit is None else unit.dimension
+    if tuple(getattr(x, "dimension", (0,) * 7)) != tuple(want):
         raise ChemError(f"{what} has the wrong unit: {x!r}")
-    if not x > 0 * (unit if unit is not None else 1):
+    if not x > 0 * (1 if unit is None else unit):
         raise ChemError(f"{what} must be above zero, not {x!r}")
     return x
 
@@ -68,8 +68,7 @@ def light_time(stops, indices):
         if not isinstance(stop, list | tuple) or len(stop) != 2:
             raise ChemError(f"a stop is a place (x, y), not {stop!r}")
     for n in indices:
-        if not isinstance(n, Series):
-            _positive(n, "an index")
+        _positive(n, "an index")
     total = 0
     for (xa, ya), (xb, yb), n in zip(stops, stops[1:], indices, strict=False):
         total = total + n * _calculus.root((xb - xa) ** 2 + (yb - ya) ** 2)
