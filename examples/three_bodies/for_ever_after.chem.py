@@ -120,7 +120,7 @@ def the_energy_stays_the_same():
 @theorem
 def the_size_by_pairs_is_that_about_the_centre():
     """I, the sum of m |x|^2 about the common centre, is the sum over pairs of m1 m2 d^2 / M."""
-    centre = [sum(m * x for m, x in zip(_masses, way, strict=True)) / _all for way in zip(*_places)]
+    centre = [sum(m * x for m, x in zip(_masses, way, strict=True)) / _all for way in zip(*_places, strict=True)]
     size = sum(
         m * sum(a**2 for a in _less(x, centre)) for m, x in zip(_masses, _places, strict=True)
     )
@@ -150,7 +150,7 @@ def the_size_bends_up():
         return _adds_up(_bending(bend, total), *squares)
 
 
-_clock, _second = unknown("t", "s"), unknown("one", "")
+_clock = unknown("t", "s")
 _size_now, _growth = unknown("I", "kg m^2"), unknown("I'", "kg m^2 s^-1")
 _bend, _bend_rate = unknown("I''", "kg m^2 s^-2"), unknown("I'''", "kg m^2 s^-3")
 _size_first = unknown("I at the start", "kg m^2", above=0)
@@ -182,8 +182,8 @@ def the_parabola_passes_any_size():
     """It is above any size S from the time 2 |I'(0)| / E + sqrt(2 S / E) on."""
     wanted = unknown("S", "kg m^2", above=0)
     slow, enough = 2 * abs(_growth_first) / _spare_energy, sqrt(2 * wanted / _spare_energy)
-    late, later = unknown("late", "s"), unknown("more", "s")
-    with given(late >= 0, later >= 0):
+    later = unknown("more", "s")
+    with given(later >= 0):
         time = slow + enough + later
         return (
             show(abs(_growth_first) + _growth_first >= 0)
