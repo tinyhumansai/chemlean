@@ -327,12 +327,14 @@ def the_pair_is_bound_by_at_least_this():
 @theorem
 def the_leaver_stays_away_from_both():
     """R is at most r and the distance from either of the pair, so at most r + e."""
-    done, size = True, _size(_s)
+    size = _size(_s)
+    near = _pair * size
     with given(size > 0, *(d > 0 for d in _from_each)):
+        done = show(near == _near)
         for other, way, apart, sign in zip((_m2, _m1), _to_each, _from_each, (-1, 1), strict=True):
             along = [sign * x for x in _s]
             done = done and _adds_up(
-                (apart + _near) ** 2 - _far**2,
+                (apart + near) ** 2 - _far**2,
                 *((2 * other, *some) for some in _short_of(way, along, (apart, size))),
                 (2 * (_pair - other), apart, size),
                 (_pair - other, _pair + other, [size]),
