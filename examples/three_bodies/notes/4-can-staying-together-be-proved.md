@@ -261,7 +261,7 @@ says "leaves": the program's other tests do that.
 | The section is crossed cleanly, and the return map keeps area | **known** in general; here an interval check |
 | A curve that nearly maps to itself has a true one nearby, with explicit constants | **known** for maps: [Figueras, Haro, Luque][fhl]; for flows: [Figueras and Haro][fh] |
 | The curve has exactly our energy | **routine** with the map at fixed energy. The theorem for flows fixes both frequencies, and so does not let us choose the energy |
-| Bounds on the map over complex points | **done** for a third at 1/10, by one bound around the centre. An estimate says it would do up to at least 0.12. At 1/2 it needs bounds around the curve itself |
+| Bounds on the map over complex points | **done** for a third at 1/10, by one bound around the centre. An estimate says it would do up to at least 0.12. At 1/2 it needs bounds around the curve itself: the one around the centre stops at a tenth of the size ([note 9](9-kam-for-leaf-b-on-b2.md)) |
 | The inside is carried to itself, so the start is bounded | **routine** (the map is continuous and one-to-one, and returns take bounded time) |
 | The whole chain, for a real start of three full bodies | **open**. We found no published case |
 
