@@ -259,11 +259,11 @@ def electronic_figure_of_merit(seebeck_coefficient):
 def _best_load_efficiency(merit, hot, cold):
     """The best share of heat that a thermocouple generator turns into current, over all loads.
 
-    One leg pair has a coefficient S, a resistance R, and a heat conductance K, all fixed, with ZT = S^2 T / (R K)
-    at the mean temperature. A load of m times R gives a current I = S (hot - cold) / (R (1 + m)). The power is
-    I^2 m R, and the heat taken from the hot side is K (hot - cold) + S I hot - I^2 R / 2 (conduction, Peltier
-    heat, and half of the Joule heat). Every load m from 1/100 to 15 in steps of 1/100 is tried, and the best share is kept.
-    """
+    One leg pair has a coefficient S, a resistance R, and a heat conductance K, all fixed, with ZT =
+    S^2 T / (R K) at the mean temperature. A load of m times R gives a current I = S (hot - cold) /
+    (R (1 + m)). The power is I^2 m R, and the heat taken from the hot side is K (hot - cold) + S I
+    hot - I^2 R / 2 (conduction, Peltier heat, and half of the Joule heat). Every load m from 1/100
+    to 15 in steps of 1/100 is tried, and the best share is kept."""
     _need(None, merit=merit)
     _need("K", hot=hot, cold=cold)
     ratio = cold / hot  # plain number below 1
@@ -279,7 +279,8 @@ def _best_load_efficiency(merit, hot, cold):
     return best
 
 
-# Loads tried in each unit of the load ratio. Twice and four times as many move the answer by less than 1e-9.
+# Loads tried in each unit of the load ratio. Twice and four times as many move the answer by less
+# than 1e-9.
 _LOADS = 100
 
 
@@ -325,14 +326,16 @@ def generator_efficiency(merit, hot, cold):
     return (hot - cold) / hot * (root - 1) / (root + cold / hot)
 
 
-# Type K and T thermocouples. Each row: the junction temperatures in C, the coefficient S in uV/K at the
-# cold end, halfway, and at the hot end, and the voltage in uV, all read from NIST Monograph 175
+# Type K and T thermocouples. Each row: the junction temperatures in C, the coefficient S in uV/K at
+# the cold end, halfway, and at the hot end, and the voltage in uV, all read from NIST Monograph 175
 # (the tables of E, S, and dS/dT for every C). The voltages were read again in the plain-text tables
-# of NIST SRD 60, https://its90.nist.gov/downloadFiles/type_k.tab.txt and type_t.tab.txt, which print
-# mV to 1 uV: all agree to that (voltages that are differences of two rows were compared as differences).
-# The tables print no uncertainty, so the standard uncertainty is taken as one unit of the last digit, which
-# `measured` triples into the bound: 0.003 uV/K for S and 0.3 uV for a voltage. The monograph's S is the derivative of the same reference function as its E, so the area
-# under S is the voltage by construction: the rows check Simpson's rule on three values, and only that.
+# of NIST SRD 60, https://its90.nist.gov/downloadFiles/type_k.tab.txt and type_t.tab.txt, which
+# print mV to 1 uV: all agree to that (voltages that are differences of two rows were compared as
+# differences). The tables print no uncertainty, so the standard uncertainty is taken as one unit of
+# the last digit, which `measured` triples into the bound: 0.003 uV/K for S and 0.3 uV for a
+# voltage. The monograph's S is the derivative of the same reference function as its E, so the area
+# under S is the voltage by construction: the rows check Simpson's rule on three values, and only
+# that.
 _ZERO = quantity("273.15 K")
 _TABLES = [
     ("K", 0, 100, ("39.450", "41.246", "41.369"), "4096.2"),
@@ -382,7 +385,7 @@ def a_voltage_a_tenth_too_high_or_a_wrong_sign_is_false_and_a_reversed_pair_is_r
 
 
 @theorem
-def over_400_k_the_three_value_rule_is_off_by_1_8_percent_for_type_k_so_the_range_stops_at_200_k():
+def over_400_k_the_three_value_rule_is_off_by_1_8_percent_for_type_k():
     """Type K from 0 C to 400 C is 16.3971 mV; the rule gives 16.10 mV. This is why `seebeck` has a range."""
     volts, *rest = _from_the_table(*_TOO_WIDE)
     rule = pair_voltage(*rest)
@@ -452,17 +455,17 @@ def kelvin_relations_accept_the_coefficients_they_imply_and_refuse_wrong_ones():
 def the_measured_thomson_coefficient_of_platinum_is_300_k_times_the_slope_of_its_absolute_s():
     """Platinum at 300 K: measured tau = -8.6 uV/K, against T dS/dT = -9.2 uV/K from Roberts' scale.
 
-    Amagai and others measured the Thomson heat of a platinum wire directly (ac-dc method): -8.6 uV/K with
-    an expanded uncertainty (2 sigma) of 0.4, so the standard uncertainty is 0.2. The slope is a
-    four-point difference of the absolute S of Roberts' scale at 300, 350, 400, and 450 K, printed to
-    0.01 uV/K, with an error of at most 0.01 at room temperature (Burkov). The two differ by 7%,
-    which is inside their bounds added, 1.0 uV/K at most as asked, but the truncation of a difference over a 50 K table is not in the
-    bounds. Roberts' scale was itself built with the second Kelvin relation, from Thomson heats of
-    lead and copper, so this holds one lab's direct Thomson heat against another lab's scale: it tests
-    the relation only if that scale is trusted. A Thomson coefficient with T left out (-0.03 uV/K) or a
-    factor 2 (-18 uV/K) is false. Their S of -4.8 uV/K at 300 K (also 2 sigma 0.2) agrees with Roberts' -4.92.
-    There is no measured Peltier coefficient here: the first relation is shown by the algebra above only.
-    """
+    Amagai and others measured the Thomson heat of a platinum wire directly (ac-dc method): -8.6
+    uV/K with an expanded uncertainty (2 sigma) of 0.4, so the standard uncertainty is 0.2. The
+    slope is a four-point difference of the absolute S of Roberts' scale at 300, 350, 400, and 450
+    K, printed to 0.01 uV/K, with an error of at most 0.01 at room temperature (Burkov). The two
+    differ by 7%, which is inside their bounds added, 1.0 uV/K at most as asked, but the truncation
+    of a difference over a 50 K table is not in the bounds. Roberts' scale was itself built with the
+    second Kelvin relation, from Thomson heats of lead and copper, so this holds one lab's direct
+    Thomson heat against another lab's scale: it tests the relation only if that scale is trusted. A
+    Thomson coefficient with T left out (-0.03 uV/K) or a factor 2 (-18 uV/K) is false. Their S of
+    -4.8 uV/K at 300 K (also 2 sigma 0.2) agrees with Roberts' -4.92. There is no measured Peltier
+    coefficient here: the first relation is shown by the algebra above only."""
     # Roberts' error of at most 0.01 uV/K is the bound, so the standard uncertainty is 0.0033.
     table = [
         measured(f"{x}(3) uV/K", _BURKOV + ", platinum, Roberts")
@@ -492,7 +495,7 @@ def a_generator_never_beats_carnot_for_any_figure_of_merit_and_temperatures():
 
 
 @theorem
-def a_merit_of_one_gives_8_percent_between_500_and_300_k_and_ten_gives_24_percent_which_is_still_not_carnot():
+def a_merit_of_one_gives_8_percent_between_500_and_300_k_and_ten_gives_24_percent():
     """The formula for ZT = 1: 0.4 (sqrt 2 - 1)/(sqrt 2 + 0.6) = 8.2%, against Carnot 40%; for ZT = 10, 23.7%."""
     hot, cold = quantity("500 K"), quantity("300 K")
     carnot = _thermodynamics.carnot_efficiency(hot, cold)
@@ -516,17 +519,20 @@ _METALS = {  # electrons per cubic metre: one per atom, two atoms in a body-cent
     "Ag": 4 / measured("408.60(1) pm", _LATTICE) ** 3,
     "Au": 4 / measured("407.86(1) pm", _LATTICE) ** 3,
 }
-# The page prints S relative to platinum, to one decimal, for room temperature without saying which. For
-# copper it prints 6.5, and Roberts' scale gives 1.94 + 4.92 = 6.86, so the page is off by 0.4 for that
-# one. The standard uncertainty is taken as 0.13, which `measured` triples to that 0.4. The numbers are
-# written with a second decimal only to carry it. Silver is on the same row of the page as copper and gold.
+# The page prints S relative to platinum, to one decimal, for room temperature without saying which.
+# For copper it prints 6.5, and Roberts' scale gives 1.94 + 4.92 = 6.86, so the page is off by 0.4
+# for that one. The standard uncertainty is taken as 0.13, which `measured` triples to that 0.4. The
+# numbers are written with a second decimal only to carry it. Silver is on the same row of the page
+# as copper and gold.
 _ALKALI = {  # absolute, as the page's S against platinum plus platinum's own
     "Na": measured("-2.00(13) uV/K", _WIKI) + _PLATINUM,
     "K": measured("-9.00(13) uV/K", _WIKI) + _PLATINUM,
 }
-# Copper at 300 K on Roberts' scale. Burkov gives its error as 0.1 uV/K from 70 K to 900 K: standard uncertainty 0.033.
+# Copper at 300 K on Roberts' scale. Burkov gives its error as 0.1 uV/K from 70 K to 900 K: standard
+# uncertainty 0.033.
 _COPPER = measured("1.94(3) uV/K", _BURKOV + ", copper at 300 K")
-# Gold at 27 C, from the older Cusack and Kendall scale, which for copper gives 1.84, 0.1 under Roberts. The same bound.
+# Gold at 27 C, from the older Cusack and Kendall scale, which for copper gives 1.84, 0.1 under
+# Roberts. The same bound.
 _GOLD = measured("1.94(3) uV/K", _KASAP + ", gold at 27 C")
 _SILVER = measured("6.50(13) uV/K", _WIKI + ", gold, silver, copper") + _PLATINUM
 _NOBLE = {"Cu": _COPPER, "Ag": _SILVER, "Au": _GOLD}
@@ -545,10 +551,10 @@ def sodium_and_potassium_have_the_sign_of_free_electrons_and_a_few_times_the_siz
 
     The filling level is the Fermi energy of one electron per atom, from the lattice constant. The
     measured numbers are the page's S against platinum, made absolute with Roberts' -4.92 uV/K for
-    platinum, with a bound of 0.4 for the page's rounding (see the constants above). So the formula is
-    right in sign, and its size is too small by 2.0 to 3.9 times (the ratios of the measured number to the
-    two free-electron ones are 2.0 and 3.0 for sodium, 2.6 and 3.9 for potassium). That is all that is claimed.
-    """
+    platinum, with a bound of 0.4 for the page's rounding (see the constants above). So the formula
+    is right in sign, and its size is too small by 2.0 to 3.9 times (the ratios of the measured
+    number to the two free-electron ones are 2.0 and 3.0 for sodium, 2.6 and 3.9 for potassium).
+    That is all that is claimed."""
     nothing = quantity("0 uV/K")
     for metal, measured_s in _ALKALI.items():
         slow, fast = _free(metal, 1), _free(metal, "3/2")
