@@ -250,10 +250,10 @@ def _follow_the_gas(ratio, mach, slope):
 
 
 def _try_every_lean(ratio, mach):
-    """Follow gas at 100 leans, from the lines of sound to a square front, and keep the largest turn."""
+    """Follow gas at 300 leans, from the lines of sound to a square front, and keep the largest turn."""
     best = exact(0)
-    for step in range(1, 100):
-        across = 1 + (mach - 1) * step / 100
+    for step in range(1, 300):
+        across = 1 + (mach - 1) * step / 300
         turn = _front_turn(ratio, across, sqrt(mach**2 - across**2))
         if turn > best:
             best = turn
@@ -288,12 +288,12 @@ def _supersonic(ratio, mach):
     of=_try_every_lean,
     when=_supersonic,
     tried=[(air, exact("3/2")), (air, exact(2)), (air, exact(5)), (exact("5/3"), exact(3))],
-    within=exact("3e-4"),
+    within=exact("1e-4"),
 )
 def largest_turn_by_formula(ratio, mach):
     """The slope of the largest turn, from the closed form for the lean at which it happens.
 
-    A hundred leans are tried instead. The largest turn lies between two of them, so this finds
+    Three hundred leans are tried instead. The largest turn lies between two of them, so this finds
     a turn that is a little too small.
     """
     return largest_turn(ratio, mach)

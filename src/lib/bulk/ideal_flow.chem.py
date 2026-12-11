@@ -60,6 +60,10 @@ def panel_force(shape, density, speed, circulation, incidence, panels):
     sum of pressure times panel. A pressure that is the same everywhere adds up to nothing on a
     closed body, so it is left out: the pressures are those above the far-away one.
     """
+    if not (speed > 0 * speed and density > 0 * density):
+        raise ChemError("the flow needs a speed and a density above zero")
+    if panels < 8:
+        raise ChemError("at least 8 panels are needed to add up the pressure on a body")
     a, c = shape.radius, shape.focus / shape.radius
     middle_ = amplitude(shape.centre[0] / a, shape.centre[1] / a)
     flow_in, flow_out = phase(incidence), phase(-incidence)
@@ -449,9 +453,9 @@ def _whirls_at(*places, strengths):
 def two_equal_whirls_circle_each_other_at_circulation_over_pi_distance_squared():
     """Two whirls of 2 m^2/s a metre apart turn about their middle at 2 / pi radians a second.
 
-    That is the circulation over pi x distance squared (Helmholtz, 1858). The sum of the speeds of
-    each from the other is followed for a second in 20 steps, and lands within a micrometre of the
-    circle. Each whirl is carried by the other, as Helmholtz's third theorem says of whirls.
+    That is the circulation over pi x distance squared (Helmholtz, 1858). Each whirl is carried by
+    the flow of the other, and is followed for a second in 20 steps. It lands within a micrometre of
+    the circle, which is far above the error of the steps, about 6 nm.
     """
     strength = quantity("2 m^2/s")
     places = [(0 * _METRE, 0 * _METRE), (_METRE, 0 * _METRE)]
