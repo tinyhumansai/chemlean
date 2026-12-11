@@ -330,7 +330,8 @@ def polarized_share(first, absorb, leave, p1):
     """Light that comes out of grains is polarized by p1 times the share that bounced once (Umov).
 
     Approximate: the dice give it to about 1 in the square root of the photons that bounced once,
-    which is 3% or less with 1300 or more of them, and it was within 2% at the edges tried. Real
+    which is 3% or less with 1300 or more of them, and it was within 2.5% on a grid of cases at the
+    edges of its range. Real
     grains also scatter at the first touch with a polarization that changes with the angle, and
     `p1` is that for one angle.
     """
@@ -391,6 +392,7 @@ def line_albedo(slope):
     It is 10^C2 times the slope to the power C1, the slope in per cent per degree, taken at the
     middle values of C1, C2, and the slope. The errors of those three are not carried here: the
     law below gives the line a factor of 1.65 that was seen in data with all such errors in it.
+    It is the line of the fit, from 0.04 to 0.31 per cent per degree, and is not checked outside.
     """
     _plain(slope, "the slope")
     if slope <= 0 * slope:
