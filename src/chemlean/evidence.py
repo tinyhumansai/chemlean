@@ -45,12 +45,17 @@ class Evidence:
     sorry: list[Sorry] = field(default_factory=list)
     """Steps that were left out, here or in a theorem that this claim uses."""
 
+    assumed: list[str] = field(default_factory=list)
+    """What a proof for every case takes for true, so that it holds only where that is so."""
+
     def __str__(self) -> str:
         relied = ["measurements"] * self.measured + ["agreement"] * self.agreement
         relied += ["reductions"] * self.reduction
         relied += ["steps in time"] * self.steps
         relied += ["sorry"] * bool(self.sorry)
-        return f"{self.claim}: rests on {_listed(relied) or 'nothing but its own numbers'}"
+        relied += ["assumptions"] * bool(self.assumed)
+        text = f"{self.claim}: rests on {_listed(relied) or 'nothing but its own numbers'}"
+        return "\n    ".join([text, *self.assumed])
 
 
 def _listed(words: list[str]) -> str:
@@ -93,9 +98,10 @@ def gather(claim: str, body: CodeType | None = None) -> Iterator[Evidence]:
     finally:
         _open.pop()
         # A claim that is made inside another is a part of how that one is argued. Nobody can tell
-        # whether it mattered, so its gaps are passed on.
+        # whether it mattered, so its gaps and what it assumes are passed on.
         if _open:
             _add(evidence.sorry, _open[-1].evidence.sorry)
+            _add(evidence.assumed, _open[-1].evidence.assumed)
 
 
 def note(
@@ -168,6 +174,16 @@ def rest_on(other: Evidence) -> None:
     )
     if _open:
         _add(other.sorry, _open[-1].evidence.sorry)
+        _add(other.assumed, _open[-1].evidence.assumed)
+
+
+def assume(what: list[str], caller: CodeType) -> None:
+    """Record what the claim being checked takes for true, in words."""
+    if not _open:
+        # A True that rests on it could be kept, and used later without its mark.
+        raise ChemError("write `given` and `lasts` inside a theorem or an assert")
+    _refuse_helper("`given` and `lasts` say what one claim assumes", caller)
+    _add(what, _open[-1].evidence.assumed)
 
 
 def _refuse_helper(what: str, caller: CodeType) -> None:
@@ -190,5 +206,5 @@ def _inside(code: CodeType, body: CodeType) -> bool:
     )
 
 
-def _add(gaps: list[Sorry], to: list[Sorry]) -> None:
-    to += [gap for gap in gaps if gap not in to]
+def _add[T](some: list[T], to: list[T]) -> None:
+    to += [one for one in some if one not in to]

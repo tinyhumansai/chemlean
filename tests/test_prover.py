@@ -10,8 +10,16 @@ import pytest
 
 from chemlean import ChemError, change, given, lasts, quantity, show, sqrt, unknown, use
 from chemlean.checker import check
+from chemlean.evidence import gather
 from chemlean.polynomials import Polynomial
-from chemlean.prover import Claim, _adds_up, _Fact
+from chemlean.prover import Claim, _adds_up, _Fact, nothing_given
+
+
+@pytest.fixture(autouse=True)
+def _inside_a_claim(request: pytest.FixtureRequest) -> Iterator[None]:
+    """`given` and `lasts` are refused outside a claim, so each test is the body of one."""
+    with gather("a test", request.function.__code__), nothing_given():
+        yield
 
 
 def test_a_claim_covers_every_mass() -> None:
@@ -352,3 +360,28 @@ def test_the_evidence_names_what_is_assumed() -> None:
         assert "at the start: 'x > 0'" in text
         assert "at the start: 'x - p >= 0'" in text
     assert "nothing but its own numbers" in str(result.assertions[0])
+
+
+def test_a_fraction_cannot_be_what_always_holds() -> None:
+    """1 / x > 0 says that x is not zero, also at the one moment when x has just reached it."""
+    x = unknown("x")
+    with given(x > 0), pytest.raises(ChemError, match="multiply it out"):
+        lasts([(x, -1)], always=[x > 0, 1 / x > 0])
+
+
+def test_a_helper_cannot_hide_what_is_assumed() -> None:
+    start = "from chemlean import *\nfrom functools import lru_cache\nx = unknown('x')\n"
+    helper = "@lru_cache\ndef helper():\n    with given(x > 1):\n        return show(x > 0)\n"
+    [problem] = check(start + helper + "@theorem\ndef it():\n    return helper()\n").problems
+    assert "and not in a helper" in problem.message
+    [problem] = check(start + "with given(x > 1):\n    kept = show(x > 0)\nassert kept\n").problems[
+        :1
+    ]
+    assert "inside a theorem or an assert" in problem.message
+
+
+def test_another_program_does_not_see_what_is_given() -> None:
+    x = unknown("x")
+    with given(x > 0):
+        assert check("from chemlean import *\nassert unknown('y')**2 >= 0\n").problems == []
+        assert show(x > 0)
