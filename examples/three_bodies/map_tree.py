@@ -1,6 +1,6 @@
 """Count how many starts of some simple families end at each leaf of the tree in `the_tree.chem.py`.
 
-Three families, all of masses and gravity that are exact numbers, each on a grid of cell middles
+Four families, all of masses and gravity that are exact numbers, each on a grid of cell middles
 (so each start stands for the same area). `n` is the number of cells along each side:
 
 - `plane`: the family of `map_fates.py`: masses 1 at (-1, 0), (1, 0), (0, 0); the first two move
@@ -11,6 +11,9 @@ Three families, all of masses and gravity that are exact numbers, each on a grid
 - `mirror`: masses 1 at (1, 0, 0) and (-1, 0, 0) with velocities (0, w, 0) and (0, -w, 0), and a
   third body of mass 1 at (0, 0, h), at rest, in three directions. It has a spin w, with
   0 < w < 1, and the height h is between 0 and 3. Question 4 is about this case.
+- `far`: a pair of masses 1 at (-1/2, 0) and (1/2, 0) with velocities (0, -7/10) and (0, 7/10),
+  which is almost a circle, and a third body of mass 1 at (d, 0) with velocity (0, u). The distance
+  d is between 2 and 18, and u is between 0 and 1. Question 9 is about this case.
 
 Every start goes down `the_tree.chem.py` with `walk`. Question 6 runs `fate` for `--steps` steps,
 and gives up on a start after `--seconds` seconds, which is counted apart as "open, out of time".
@@ -103,6 +106,13 @@ def mirror(w, h):
     return LOADED["tree"].start(rows)
 
 
+def far(d, u):
+    """A close pair that turns, and a third body of the same mass at a distance d."""
+    half, speed = Fraction(1, 2), Fraction(7, 10)
+    rows = [(1, (-half, 0), (0, -speed)), (1, (half, 0), (0, speed)), (1, (d, 0), (0, u))]
+    return LOADED["tree"].start(rows)
+
+
 def starts(grid):
     """Every start: its family, its two numbers, and a function that builds it."""
     half = [Fraction(2 * n + 1, 2 * grid) - Fraction(1, 2) for n in range(grid)]
@@ -115,9 +125,12 @@ def starts(grid):
     for w in cells(grid):
         for h in (3 * x for x in cells(grid)):
             yield "mirror", w, h
+    for d in (2 + 16 * x for x in cells(grid)):
+        for u in cells(grid):
+            yield "far", d, u
 
 
-BUILD = {"plane": plane, "triangle": triangle, "mirror": mirror}
+BUILD = {"plane": plane, "triangle": triangle, "mirror": mirror, "far": far}
 
 
 class Late(Exception):

@@ -561,10 +561,10 @@ def draw(questions=None):
         row = f"{one.id:>3}. {one.text}"
         for word, target in (("yes", one.yes), ("no", one.no), ("not found", one.unknown)):
             if target != "next":
-                where = target.title
+                row += f"\n       {word}: {target.title}"
                 if target.theorem:
-                    where += f" [{target.file.removesuffix('.chem.py')}.{target.theorem}]"
-                row += f"\n       {word}: {where}"
+                    file = target.file.removesuffix(".chem.py")
+                    row += f"\n            {file}.{target.theorem}"
         lines.append(row)
     return "\n".join(lines)
 
@@ -824,29 +824,38 @@ def every_leaf_names_a_theorem_that_exists():
 # Prints:
 #
 #       1. Is E above 0?
-#            yes: parts or collides [for_ever_cases.with_energy_to_spare_they_part]
+#            yes: parts or collides
+#                 for_ever_cases.with_energy_to_spare_they_part
 #       2. Is E exactly 0?
-#            yes: no size holds them [for_ever_cases.with_no_energy_they_do_not_stay_together]
+#            yes: no size holds them
+#                 for_ever_cases.with_no_energy_they_do_not_stay_together
 #       3. Do all places and speeds lie on one line?
-#            yes: collide on a line [for_ever_cases.on_a_line_with_energy_below_zero_they_collide]
+#            yes: collide on a line
+#                 for_ever_cases.on_a_line_with_energy_below_zero_they_collide
 #      3a. Do two equal ones mirror each other in a plane that the third never leaves?
-#            yes: collide in a mirror [tree_mirrors.without_spin_the_two_collide_if_the_energy_is_below_zero]
+#            yes: collide in a mirror
+#                 tree_mirrors.without_spin_the_two_collide_if_the_energy_is_below_zero
 #      3b. Does their shape stay the same, until all three meet?
-#            yes: all three meet [tree_shapes_that_stay.an_exact_start_gets_its_answer]
+#            yes: all three meet
+#                 tree_shapes_that_stay.an_exact_start_gets_its_answer
 #      3c. Does their shape stay the same for ever?
-#            yes: keep their shape [tree_shapes_that_stay.an_exact_start_gets_its_answer]
+#            yes: keep their shape
+#                 tree_shapes_that_stay.an_exact_start_gets_its_answer
 #       4. Do two equal ones mirror each other, with spin, and too little energy to part?
-#            yes: stay together [for_ever_after.stays_together_is_right]
+#            yes: stay together
+#                 for_ever_after.stays_together_is_right
 #       5. Do two of them ever collide?
 #            yes: collision
 #       6. Does one ever leave with speed to spare?
-#            yes: thrown out [for_ever_after.thrown_out_is_right]
+#            yes: thrown out
+#                 for_ever_after.thrown_out_is_right
 #       7. Is there a size that they never get past?
 #            yes: stay together, open
 #       8. Does one get farther than any size, and stay away for good?
 #            yes: leaves with no speed to spare
 #       9. Are there two that can never leave?
-#            yes: open, but two never leave [tree_who_can_leave.the_sharp_test_keeps_the_closest_pair]
+#            yes: open, but two never leave
+#                 tree_who_can_leave.the_sharp_test_keeps_the_closest_pair
 #
 #     too fast: parts or collides
 #       1. yes: E is above 0

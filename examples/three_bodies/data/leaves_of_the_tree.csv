@@ -1,20 +1,20 @@
 family,p,q,leaf,last question,note,seconds
 mirror,1/16,3/16,"open, out of time",,more than 120 s,120
-mirror,1/16,9/16,thrown out,6,"body 2 leaves, after 100 steps",2
-mirror,1/16,15/16,thrown out,6,"body 2 leaves, after 160 steps",3
-mirror,1/16,21/16,open,8,a run shows neither yes nor no,24
-mirror,1/16,27/16,thrown out,6,"body 2 leaves, after 216 steps",3
-mirror,1/16,33/16,open,8,a run shows neither yes nor no,23
-mirror,1/16,39/16,open,8,a run shows neither yes nor no,23
-mirror,1/16,45/16,open,8,a run shows neither yes nor no,22
+mirror,1/16,9/16,thrown out,6,"body 2 leaves, after 100 steps",1
+mirror,1/16,15/16,thrown out,6,"body 2 leaves, after 160 steps",1
+mirror,1/16,21/16,open,9,"there is no spin, or no closest pair",13
+mirror,1/16,27/16,thrown out,6,"body 2 leaves, after 216 steps",2
+mirror,1/16,33/16,open,9,the spin and the energy let the closest pair change,12
+mirror,1/16,39/16,open,9,the spin and the energy let the closest pair change,12
+mirror,1/16,45/16,open,9,the spin and the energy let the closest pair change,12
 mirror,3/16,3/16,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
 mirror,3/16,9/16,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
 mirror,3/16,15/16,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
-mirror,3/16,21/16,open,8,a run shows neither yes nor no,20
-mirror,3/16,27/16,open,8,a run shows neither yes nor no,20
-mirror,3/16,33/16,open,8,a run shows neither yes nor no,22
-mirror,3/16,39/16,open,8,a run shows neither yes nor no,15
-mirror,3/16,45/16,open,8,a run shows neither yes nor no,21
+mirror,3/16,21/16,open,9,"there is no spin, or no closest pair",11
+mirror,3/16,27/16,open,9,"there is no spin, or no closest pair",11
+mirror,3/16,33/16,open,9,the spin and the energy let the closest pair change,12
+mirror,3/16,39/16,open,9,the spin and the energy let the closest pair change,11
+mirror,3/16,45/16,open,9,the spin and the energy let the closest pair change,11
 mirror,5/16,3/16,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
 mirror,5/16,9/16,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
 mirror,5/16,15/16,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
@@ -63,57 +63,57 @@ mirror,15/16,27/16,stay together,4,"bodies 0 and 1 mirror each other, with spin,
 mirror,15/16,33/16,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
 mirror,15/16,39/16,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
 mirror,15/16,45/16,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
-plane,1/16,1/16,open,8,a run shows neither yes nor no,15
-plane,1/16,3/16,open,8,a run shows neither yes nor no,15
-plane,1/16,5/16,open,8,a run shows neither yes nor no,13
-plane,1/16,7/16,thrown out,6,"body 2 leaves, after 956 steps",9
-plane,1/16,9/16,open,8,a run shows neither yes nor no,14
-plane,1/16,11/16,thrown out,6,"body 2 leaves, after 1332 steps",12
-plane,1/16,13/16,open,8,a run shows neither yes nor no,38
+plane,1/16,1/16,open,9,"there is no spin, or no closest pair",8
+plane,1/16,3/16,open,9,"there is no spin, or no closest pair",8
+plane,1/16,5/16,open,9,"there is no spin, or no closest pair",8
+plane,1/16,7/16,thrown out,6,"body 2 leaves, after 956 steps",5
+plane,1/16,9/16,open,9,"there is no spin, or no closest pair",7
+plane,1/16,11/16,thrown out,6,"body 2 leaves, after 1332 steps",7
+plane,1/16,13/16,open,9,"there is no spin, or no closest pair",20
 plane,1/16,15/16,parts or collides,1,E is above 0,0
-plane,3/16,1/16,open,8,a run shows neither yes nor no,14
-plane,3/16,3/16,open,8,a run shows neither yes nor no,15
-plane,3/16,5/16,open,8,a run shows neither yes nor no,15
-plane,3/16,7/16,open,8,a run shows neither yes nor no,15
-plane,3/16,9/16,open,8,a run shows neither yes nor no,14
-plane,3/16,11/16,open,8,a run shows neither yes nor no,15
-plane,3/16,13/16,open,8,a run shows neither yes nor no,15
+plane,3/16,1/16,open,9,"there is no spin, or no closest pair",8
+plane,3/16,3/16,open,9,"there is no spin, or no closest pair",8
+plane,3/16,5/16,open,9,"there is no spin, or no closest pair",8
+plane,3/16,7/16,open,9,"there is no spin, or no closest pair",8
+plane,3/16,9/16,open,9,"there is no spin, or no closest pair",8
+plane,3/16,11/16,open,9,"there is no spin, or no closest pair",8
+plane,3/16,13/16,open,9,"there is no spin, or no closest pair",8
 plane,3/16,15/16,parts or collides,1,E is above 0,0
-plane,5/16,1/16,open,8,a run shows neither yes nor no,15
-plane,5/16,3/16,open,8,a run shows neither yes nor no,15
-plane,5/16,5/16,open,8,a run shows neither yes nor no,14
-plane,5/16,7/16,open,8,a run shows neither yes nor no,16
-plane,5/16,9/16,open,8,a run shows neither yes nor no,15
-plane,5/16,11/16,open,8,a run shows neither yes nor no,13
+plane,5/16,1/16,open,9,"there is no spin, or no closest pair",8
+plane,5/16,3/16,open,9,"there is no spin, or no closest pair",8
+plane,5/16,5/16,open,9,"there is no spin, or no closest pair",8
+plane,5/16,7/16,open,9,"there is no spin, or no closest pair",8
+plane,5/16,9/16,open,9,"there is no spin, or no closest pair",8
+plane,5/16,11/16,open,9,"there is no spin, or no closest pair",7
 plane,5/16,13/16,thrown out,6,"body 2 leaves, after 156 steps",1
 plane,5/16,15/16,parts or collides,1,E is above 0,0
-plane,7/16,1/16,open,8,a run shows neither yes nor no,14
-plane,7/16,3/16,open,8,a run shows neither yes nor no,14
-plane,7/16,5/16,open,8,a run shows neither yes nor no,12
-plane,7/16,7/16,open,8,a run shows neither yes nor no,16
-plane,7/16,9/16,open,8,a run shows neither yes nor no,14
-plane,7/16,11/16,open,8,a run shows neither yes nor no,15
+plane,7/16,1/16,open,9,"there is no spin, or no closest pair",8
+plane,7/16,3/16,open,9,"there is no spin, or no closest pair",8
+plane,7/16,5/16,open,9,"there is no spin, or no closest pair",7
+plane,7/16,7/16,open,9,"there is no spin, or no closest pair",8
+plane,7/16,9/16,open,9,"there is no spin, or no closest pair",8
+plane,7/16,11/16,open,9,"there is no spin, or no closest pair",8
 plane,7/16,13/16,parts or collides,1,E is above 0,0
 plane,7/16,15/16,parts or collides,1,E is above 0,0
-plane,9/16,1/16,open,8,a run shows neither yes nor no,13
-plane,9/16,3/16,open,8,a run shows neither yes nor no,16
-plane,9/16,5/16,open,8,a run shows neither yes nor no,13
-plane,9/16,7/16,open,8,a run shows neither yes nor no,15
-plane,9/16,9/16,thrown out,6,"body 0 leaves, after 368 steps",4
+plane,9/16,1/16,open,9,"there is no spin, or no closest pair",7
+plane,9/16,3/16,open,9,"there is no spin, or no closest pair",8
+plane,9/16,5/16,open,9,"there is no spin, or no closest pair",7
+plane,9/16,7/16,open,9,"there is no spin, or no closest pair",8
+plane,9/16,9/16,thrown out,6,"body 0 leaves, after 368 steps",2
 plane,9/16,11/16,thrown out,6,"body 2 leaves, after 100 steps",1
 plane,9/16,13/16,parts or collides,1,E is above 0,0
 plane,9/16,15/16,parts or collides,1,E is above 0,0
-plane,11/16,1/16,open,8,a run shows neither yes nor no,11
-plane,11/16,3/16,open,8,a run shows neither yes nor no,14
-plane,11/16,5/16,open,8,a run shows neither yes nor no,16
-plane,11/16,7/16,open,8,a run shows neither yes nor no,14
-plane,11/16,9/16,thrown out,6,"body 2 leaves, after 80 steps",1
+plane,11/16,1/16,open,9,"there is no spin, or no closest pair",7
+plane,11/16,3/16,open,9,"there is no spin, or no closest pair",8
+plane,11/16,5/16,open,9,"there is no spin, or no closest pair",8
+plane,11/16,7/16,open,9,"there is no spin, or no closest pair",8
+plane,11/16,9/16,thrown out,6,"body 2 leaves, after 80 steps",0
 plane,11/16,11/16,parts or collides,1,E is above 0,0
 plane,11/16,13/16,parts or collides,1,E is above 0,0
 plane,11/16,15/16,parts or collides,1,E is above 0,0
-plane,13/16,1/16,thrown out,6,"body 0 leaves, after 232 steps",2
-plane,13/16,3/16,thrown out,6,"body 0 leaves, after 232 steps",3
-plane,13/16,5/16,open,8,a run shows neither yes nor no,15
+plane,13/16,1/16,thrown out,6,"body 0 leaves, after 232 steps",1
+plane,13/16,3/16,thrown out,6,"body 0 leaves, after 232 steps",1
+plane,13/16,5/16,open,9,"there is no spin, or no closest pair",8
 plane,13/16,7/16,parts or collides,1,E is above 0,0
 plane,13/16,9/16,parts or collides,1,E is above 0,0
 plane,13/16,11/16,parts or collides,1,E is above 0,0
@@ -127,66 +127,66 @@ plane,15/16,9/16,parts or collides,1,E is above 0,0
 plane,15/16,11/16,parts or collides,1,E is above 0,0
 plane,15/16,13/16,parts or collides,1,E is above 0,0
 plane,15/16,15/16,parts or collides,1,E is above 0,0
-triangle,1/16,-7/16,thrown out,6,"body 2 leaves, after 240 steps",2
-triangle,1/16,-5/16,thrown out,6,"body 2 leaves, after 276 steps",3
-triangle,1/16,-3/16,thrown out,6,"body 2 leaves, after 380 steps",4
-triangle,1/16,-1/16,open,8,a run shows neither yes nor no,15
-triangle,1/16,1/16,open,8,a run shows neither yes nor no,16
-triangle,1/16,3/16,open,8,a run shows neither yes nor no,41
-triangle,1/16,5/16,open,8,a run shows neither yes nor no,11
-triangle,1/16,7/16,thrown out,6,"body 0 leaves, after 424 steps",5
+triangle,1/16,-7/16,thrown out,6,"body 2 leaves, after 240 steps",1
+triangle,1/16,-5/16,thrown out,6,"body 2 leaves, after 276 steps",1
+triangle,1/16,-3/16,thrown out,6,"body 2 leaves, after 380 steps",2
+triangle,1/16,-1/16,open,9,"there is no spin, or no closest pair",8
+triangle,1/16,1/16,open,9,"there is no spin, or no closest pair",8
+triangle,1/16,3/16,open,9,"there is no spin, or no closest pair",23
+triangle,1/16,5/16,open,9,"there is no spin, or no closest pair",8
+triangle,1/16,7/16,thrown out,6,"body 0 leaves, after 424 steps",2
 triangle,3/16,-7/16,thrown out,6,"body 2 leaves, after 136 steps",1
-triangle,3/16,-5/16,thrown out,6,"body 2 leaves, after 152 steps",2
-triangle,3/16,-3/16,thrown out,6,"body 2 leaves, after 208 steps",2
-triangle,3/16,-1/16,thrown out,6,"body 2 leaves, after 328 steps",4
-triangle,3/16,1/16,thrown out,6,"body 2 leaves, after 348 steps",3
-triangle,3/16,3/16,open,8,a run shows neither yes nor no,14
-triangle,3/16,5/16,open,8,a run shows neither yes nor no,12
-triangle,3/16,7/16,thrown out,6,"body 0 leaves, after 852 steps",8
+triangle,3/16,-5/16,thrown out,6,"body 2 leaves, after 152 steps",1
+triangle,3/16,-3/16,thrown out,6,"body 2 leaves, after 208 steps",1
+triangle,3/16,-1/16,thrown out,6,"body 2 leaves, after 328 steps",2
+triangle,3/16,1/16,thrown out,6,"body 2 leaves, after 348 steps",2
+triangle,3/16,3/16,open,9,"there is no spin, or no closest pair",8
+triangle,3/16,5/16,open,9,"there is no spin, or no closest pair",7
+triangle,3/16,7/16,thrown out,6,"body 0 leaves, after 852 steps",5
 triangle,5/16,-7/16,thrown out,6,"body 2 leaves, after 140 steps",1
-triangle,5/16,-5/16,thrown out,6,"body 2 leaves, after 160 steps",2
-triangle,5/16,-3/16,thrown out,6,"body 2 leaves, after 172 steps",2
-triangle,5/16,-1/16,thrown out,6,"body 2 leaves, after 1472 steps",14
-triangle,5/16,1/16,open,8,a run shows neither yes nor no,13
-triangle,5/16,3/16,open,8,a run shows neither yes nor no,16
-triangle,5/16,5/16,open,8,a run shows neither yes nor no,15
-triangle,5/16,7/16,thrown out,6,"body 2 leaves, after 1460 steps",31
+triangle,5/16,-5/16,thrown out,6,"body 2 leaves, after 160 steps",1
+triangle,5/16,-3/16,thrown out,6,"body 2 leaves, after 172 steps",1
+triangle,5/16,-1/16,thrown out,6,"body 2 leaves, after 1472 steps",9
+triangle,5/16,1/16,open,9,"there is no spin, or no closest pair",8
+triangle,5/16,3/16,open,9,"there is no spin, or no closest pair",9
+triangle,5/16,5/16,open,9,"there is no spin, or no closest pair",9
+triangle,5/16,7/16,thrown out,6,"body 2 leaves, after 1460 steps",19
 triangle,7/16,-7/16,thrown out,6,"body 2 leaves, after 96 steps",1
 triangle,7/16,-5/16,thrown out,6,"body 2 leaves, after 104 steps",1
 triangle,7/16,-3/16,thrown out,6,"body 2 leaves, after 120 steps",1
 triangle,7/16,-1/16,thrown out,6,"body 2 leaves, after 156 steps",1
-triangle,7/16,1/16,thrown out,6,"body 2 leaves, after 216 steps",2
-triangle,7/16,3/16,open,8,a run shows neither yes nor no,13
-triangle,7/16,5/16,open,8,a run shows neither yes nor no,16
-triangle,7/16,7/16,open,8,a run shows neither yes nor no,12
-triangle,9/16,-7/16,thrown out,6,"body 1 leaves, after 1400 steps",15
-triangle,9/16,-5/16,thrown out,6,"body 2 leaves, after 400 steps",4
-triangle,9/16,-3/16,thrown out,6,"body 0 leaves, after 524 steps",6
-triangle,9/16,-1/16,thrown out,6,"body 2 leaves, after 1348 steps",14
-triangle,9/16,1/16,open,8,a run shows neither yes nor no,15
-triangle,9/16,3/16,open,8,a run shows neither yes nor no,14
+triangle,7/16,1/16,thrown out,6,"body 2 leaves, after 216 steps",1
+triangle,7/16,3/16,open,9,"there is no spin, or no closest pair",8
+triangle,7/16,5/16,open,9,"there is no spin, or no closest pair",9
+triangle,7/16,7/16,open,9,"there is no spin, or no closest pair",8
+triangle,9/16,-7/16,thrown out,6,"body 1 leaves, after 1400 steps",8
+triangle,9/16,-5/16,thrown out,6,"body 2 leaves, after 400 steps",2
+triangle,9/16,-3/16,thrown out,6,"body 0 leaves, after 524 steps",3
+triangle,9/16,-1/16,thrown out,6,"body 2 leaves, after 1348 steps",8
+triangle,9/16,1/16,open,9,"there is no spin, or no closest pair",9
+triangle,9/16,3/16,open,9,"there is no spin, or no closest pair",9
 triangle,9/16,5/16,thrown out,6,"body 0 leaves, after 456 steps",3
-triangle,9/16,7/16,open,8,a run shows neither yes nor no,13
+triangle,9/16,7/16,open,9,"there is no spin, or no closest pair",8
 triangle,11/16,-7/16,thrown out,6,"body 2 leaves, after 476 steps",3
-triangle,11/16,-5/16,thrown out,6,"body 2 leaves, after 1352 steps",12
-triangle,11/16,-3/16,open,8,a run shows neither yes nor no,16
-triangle,11/16,-1/16,open,8,a run shows neither yes nor no,14
-triangle,11/16,1/16,open,8,a run shows neither yes nor no,13
-triangle,11/16,3/16,open,8,a run shows neither yes nor no,15
-triangle,11/16,5/16,open,8,a run shows neither yes nor no,17
+triangle,11/16,-5/16,thrown out,6,"body 2 leaves, after 1352 steps",8
+triangle,11/16,-3/16,open,9,"there is no spin, or no closest pair",9
+triangle,11/16,-1/16,open,9,"there is no spin, or no closest pair",9
+triangle,11/16,1/16,open,9,"there is no spin, or no closest pair",9
+triangle,11/16,3/16,open,9,"there is no spin, or no closest pair",9
+triangle,11/16,5/16,open,9,"there is no spin, or no closest pair",11
 triangle,11/16,7/16,thrown out,6,"body 0 leaves, after 264 steps",2
-triangle,13/16,-7/16,open,8,a run shows neither yes nor no,35
-triangle,13/16,-5/16,open,8,a run shows neither yes nor no,15
-triangle,13/16,-3/16,open,8,a run shows neither yes nor no,16
-triangle,13/16,-1/16,open,8,a run shows neither yes nor no,39
-triangle,13/16,1/16,open,8,a run shows neither yes nor no,14
-triangle,13/16,3/16,open,8,a run shows neither yes nor no,15
-triangle,13/16,5/16,thrown out,6,"body 2 leaves, after 988 steps",10
-triangle,13/16,7/16,open,8,a run shows neither yes nor no,16
+triangle,13/16,-7/16,open,9,"there is no spin, or no closest pair",20
+triangle,13/16,-5/16,open,9,"there is no spin, or no closest pair",9
+triangle,13/16,-3/16,open,9,"there is no spin, or no closest pair",9
+triangle,13/16,-1/16,open,9,"there is no spin, or no closest pair",25
+triangle,13/16,1/16,open,9,"there is no spin, or no closest pair",8
+triangle,13/16,3/16,open,9,"there is no spin, or no closest pair",8
+triangle,13/16,5/16,thrown out,6,"body 2 leaves, after 988 steps",6
+triangle,13/16,7/16,open,9,"there is no spin, or no closest pair",9
 triangle,15/16,-7/16,parts or collides,1,E is above 0,0
 triangle,15/16,-5/16,parts or collides,1,E is above 0,0
-triangle,15/16,-3/16,thrown out,6,"body 1 leaves, after 80 steps",1
-triangle,15/16,-1/16,thrown out,6,"body 1 leaves, after 148 steps",2
+triangle,15/16,-3/16,thrown out,6,"body 1 leaves, after 80 steps",0
+triangle,15/16,-1/16,thrown out,6,"body 1 leaves, after 148 steps",1
 triangle,15/16,1/16,thrown out,6,"body 1 leaves, after 104 steps",1
 triangle,15/16,3/16,thrown out,6,"body 1 leaves, after 92 steps",1
 triangle,15/16,5/16,parts or collides,1,E is above 0,0
