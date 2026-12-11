@@ -120,30 +120,37 @@ _edge = unknown("a", "m", above=0)
 
 
 @theorem
-def a_scaled_triangle_is_pulled_straight_at_its_centre_by_kappa_over_lambda_squared():
-    """Corners c + L ((a, 0, 0) - c), and the same for (0, a, 0) and (0, 0, a); c is the centre of mass.
+def an_equilateral_triangle_is_pulled_straight_at_its_centre():
+    """Corners (a, 0, 0), (0, a, 0), (0, 0, a): each is pulled to the centre of mass c by G M / D^3.
 
-    Each is pulled to c: a(i) = -(G M / (L D)^3) (x(i) - c), where D = sqrt(2 a^2) is the side
-    for L = 1 and M is the whole mass. As x(i) - c = L (x(i)(0) - c), the pull is
-    -(G M / (D^3 L^2)) (x(i)(0) - c). So each corner stays on its line through c, and the scale L
-    obeys L'' = -kappa / L^2 with kappa = G M / D^3. This is by hand: that x(i) = c + L (x(i)(0) - c)
-    then follows Newton's law whenever L does.
+    D = sqrt(2 a^2) is the side, and M is the whole mass. So a(i) = -(G M / D^3) (x(i) - c) for
+    every i, whatever the three masses. Any equilateral triangle is a rotated copy of this one.
     """
     zero = 0 * _edge
-    start = [[_edge, zero, zero], [zero, _edge, zero], [zero, zero, _edge]]
+    places = [[_edge, zero, zero], [zero, _edge, zero], [zero, zero, _edge]]
     masses = [_a, _b, _c]
-    whole = _a + _b + _c
-    centre = [sum(m * p[k] for m, p in zip(masses, start, strict=True)) / whole for k in range(3)]
-    scale = unknown("L", above=0)
-    places = [[centre[k] + scale * (p[k] - centre[k]) for k in range(3)] for p in start]
     still = [quantity("0 m/s")] * 3
     bodies = [_raw.body(m, p, still) for m, p in zip(masses, places, strict=True)]
+    whole = _a + _b + _c
     pull = _raw.gravity(_g)
     side = sqrt(2 * _edge**2)
+    centre = [sum(m * p[k] for m, p in zip(masses, places, strict=True)) / whole for k in range(3)]
     claims = []
-    for one, p0 in zip(bodies, start, strict=True):
+    for one, place in zip(bodies, places, strict=True):
         others = [x for x in bodies if x is not one]
         force = [sum(pull(one, o)[k] for o in others) / one.mass for k in range(3)]
-        want = [-_g * whole / (side**3 * scale**2) * (p0[k] - centre[k]) for k in range(3)]
+        want = [-_g * whole / side**3 * (place[k] - centre[k]) for k in range(3)]
         claims += [show(f == w) for f, w in zip(force, want, strict=True)]
     return all(claims)
+
+
+@theorem
+def a_scale_below_one_is_pulled_in_at_least_as_hard_as_at_one():
+    """If 0 < L <= 1 then -kappa / L^2 <= -kappa, for kappa = G M / D^3 above 0.
+
+    The scaled triangle c + L (x(i) - c) has side L D, and the pull on each corner there is
+    kappa / L^2 times that at L = 1. This is by hand: a pull is G m / d^2 over a distance d.
+    """
+    scale, kappa = unknown("L", above=0), unknown("kappa", above=0)
+    with given(scale <= 1):
+        return show(-kappa / scale**2 <= -kappa, using=[scale**2 <= 1])
