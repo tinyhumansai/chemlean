@@ -241,12 +241,16 @@ def a_ratio_that_does_not_fall_does_not_fall_much():
 @theorem
 def r_over_t_stays_near():
     """r >= r1 + (r1' - K / t1) (t - t1) and r1' t1 >= r1 give r / t >= r1 / t1 - K / t1."""
-    with given(_t1 > 0, _t >= _t1, _p1 * _t1 >= _r1):
-        with given(_rr >= _r1 + (_p1 - _k / _t1) * (_t - _t1)):
-            return show(
-                _rr * _t1 >= (_r1 - _k) * _t,
-                using=[(_p1 * _t1 - _r1) * (_t - _t1) >= 0],
-            )
+    with given(
+        _t1 > 0,
+        _t >= _t1,
+        _p1 * _t1 >= _r1,
+        _rr * _t1 >= _r1 * _t1 + (_p1 * _t1 - _k) * (_t - _t1),
+    ):
+        return show(
+            _rr * _t1 >= (_r1 - _k) * _t,
+            using=[(_p1 * _t1 - _r1) * (_t - _t1) >= 0],
+        )
 
 
 # --- 4. What the pair that is left does, when two are near and the third is far. ---
