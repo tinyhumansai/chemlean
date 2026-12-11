@@ -132,7 +132,7 @@ def third_mass(ratio, first, middle):
 
 
 def the_shape(bodies, strength):
-    """The shape that three bodies keep, or `None`: `kind`, `kappa_squared`, `alpha`, `spin_squared`.
+    """What three bodies keep, or `None`. It has `kind`, `kappa_squared`, `alpha`, `spin_squared`.
 
     The bodies have a mass, a place, and a velocity with three parts, all exact. The answer is
     `None` unless the places are an equilateral triangle, or on a line with Euler's ratio, and the
@@ -444,7 +444,8 @@ def the_shape_stays():
     and zeta from `the_reduced_motion_exists`. Then this obeys the law of gravity: the first
     theorem here gives each pull, and `a_copy_that_is_moved_by_a_turning_size_obeys_the_pull`
     says z'' = pull, with -k u_i the pull at the shape, from the two theorems on pulls. Its start
-    is the start, as zeta'(0) u_i = (alpha + i h) u_i is v_i. By `for_ever_after.a_start_has_one_motion`
+    is the start, as zeta'(0) u_i = (alpha + i h) u_i is v_i. By
+    `for_ever_after.a_start_has_one_motion`
     the true motion is this one for as long as both last, and by
     `for_ever_after.only_a_collision_can_end_the_motion` the true one lasts while |zeta| is
     above 0. This file does not call those two, and so does not rest on their open step; the
@@ -515,7 +516,7 @@ def the_energy_of_the_size_stays():
 
 @theorem
 def the_size_stays_between_the_roots_of_its_energy():
-    """If s^2 v^2 + h^2 - 2 k s + 2 `lost` s^2 = 0, then (k - w) / (2 lost) <= s <= (k + w) / (2 lost).
+    """If s^2 v^2 + h^2 - 2 k s + 2 `lost` s^2 = 0, then s is between (k -+ w) / (2 lost).
 
     w^2 = k^2 - 2 lost h^2. The equation is e = -lost, times 2 s^2. The roots are those of
     2 e s^2 + 2 k s - h^2, and w is real: the radicand is at least (2 lost s - k)^2 less ... 0.
@@ -558,7 +559,7 @@ def the_roots_are_reached():
 
 @theorem
 def with_no_spin_and_energy_below_zero_the_size_bends_in_by_a_fixed_amount():
-    """For h = 0, s^2 v^2 = 2 k s - 2 lost s^2, so s <= k / lost, and s'' = -k / s^2 <= -lost^2 / k."""
+    """For h = 0, s^2 v^2 = 2 k s - 2 lost s^2, so s <= k / lost and s'' <= -lost^2 / k."""
     with given(_big > 0, _big**2 * _speed**2 - 2 * _pull * _big + 2 * _lost * _big**2 == 0):
         near = show(_big * _lost <= _pull, using=[_big * _speed])
         return show(_pull / _big**2 >= _lost**2 / _pull, using=[near])
@@ -651,7 +652,7 @@ def the_square_of_the_size_bends_up_by_four_e_and_two_k_over_s():
 
 @theorem
 def a_size_that_bends_up_passes_its_bound():
-    """If s <= B, e >= 0, then S'' >= 2 `least` with least = k / B, and S >= S0 + S0' t + least t^2."""
+    """If s <= B, e >= 0, then S'' >= 2 `least`, least = k / B, so S >= S0 + S0' t + least t^2."""
     clock, size_, rate, bend = unknown("t"), unknown("S"), unknown("S'"), unknown("S''")
     first, pace, least = unknown("S0"), unknown("S0'"), unknown("least", above=0)
     return lasts(
@@ -706,9 +707,8 @@ def with_no_energy_the_speed_is_the_escape_speed():
     p, q = unknown("p"), unknown("q")
     big_p, big_q = unknown("P", "s^-1"), unknown("Q", "s^-1")
     n = sqrt(p**2 + q**2)
-    with given(n > 0):
-        with given((big_p**2 + big_q**2) / 2 - _pull / n == 0):
-            return show(big_p**2 + big_q**2 == 2 * _pull / n)
+    with given(n * (big_p**2 + big_q**2) == 2 * _pull, n > 0):
+        return show(big_p**2 + big_q**2 == 2 * _pull / n, using=[big_p**2 + big_q**2])
 
 
 @theorem
@@ -763,7 +763,7 @@ def turning_and_stretching_make_the_motion_energy_in_proportion_to_the_size():
     """|alpha x + w x x|^2 = (alpha^2 + |w|^2) |x|^2 - (w.x)^2, and w.x = 0 for the shapes.
 
     `the_shape` tests w.x = 0 for each place. So T = (alpha^2 + h^2) I / 2, E = T - U = I e, with
-    e = (alpha^2 + h^2) / 2 - k, as the theorem before gives U = k I. I > 0, so E and e have one sign.
+    e = (alpha^2 + h^2) / 2 - k, as the theorem before gives U = k I. I > 0, so E and e agree in sign.
     """
     x = [unknown(f"x{way}", "m") for way in "xyz"]
     w = [unknown(f"w{way}", "s^-1") for way in "xyz"]
@@ -841,7 +841,7 @@ def eulers_line_with_exactly_no_energy_leaves_with_no_speed_to_spare():
 
 @theorem
 def a_start_that_drifts_or_leaves_the_shape_gets_the_answer_of_its_shape_or_none():
-    """A drift of the whole changes nothing. A third body that moves up out of the plane is no shape."""
+    """A drift of the whole changes nothing. A third body moved out of the plane is no shape."""
     drifted = what_happens(_line(0, (0, 0, 1), drift=(3, 1, 0)), _G)
     lifted = _line(0, (0, 0, 1))
     top = lifted[2]
