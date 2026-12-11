@@ -413,7 +413,8 @@ def _line(name, run):
 
 # Prints:
 #
-#     At every turn that the run placed. 1 to 5 are the candidates, `all` is any J at all:
+#     1: the least u seen; 2: the spin; 3: what went both ways; 4, 5, all: fails or -
+#     At every turn that the run placed:
 #      start turns       1     2     3     4     5   all
 #     mirror    45   0.385  kept    uR     - fails     -
 #         71     0   no turn placed
@@ -470,7 +471,8 @@ def _line(name, run):
 @main
 def judge_the_candidates():
     names = sorted((p.stem for p in _DATA.glob("*.csv") if p.stem != "starts"), key=_order)
-    print("At every turn that the run placed. 1 to 5 are the candidates, `all` is any J at all:")
+    print("1: the least u seen; 2: the spin; 3: what went both ways; 4, 5, all: fails or -")
+    print("At every turn that the run placed:")
     print(
         f"{'start':>6} {'turns':>5}   "
         + " ".join(f"{k:>5}" for k in ("1", "2", "3", "4", "5", "all"))
