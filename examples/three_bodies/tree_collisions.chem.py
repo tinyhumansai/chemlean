@@ -181,17 +181,19 @@ def a_body_has_a_dot_and_a_cross_that_make_its_size():
 
 
 @theorem
-def four_numbers_obey_cauchy_and_schwarz():
-    """p.q <= |p| |q| for p and q of four numbers each."""
+def the_dot_of_four_numbers_squared_is_at_most_the_product_of_their_squares():
+    """(p.q)^2 <= (p.p) (q.q), as the difference is the sum of the squares of p(i) q(j) - p(j) q(i)."""
     p = [unknown(f"p{i}") for i in range(4)]
     q = [unknown(f"q{i}") for i in range(4)]
-    size_p, size_q = sqrt(_dot(p, p)), sqrt(_dot(q, q))
     turns = [p[i] * q[j] - p[j] * q[i] for i in range(4) for j in range(i + 1, 4)]
-    return show(
-        _dot(p, q) <= size_p * size_q,
-        using=[
-            _dot(p, p) * _dot(q, q) - _dot(p, q) ** 2 == sum(t**2 for t in turns),
-            _dot(p, q) ** 2 <= _dot(p, p) * _dot(q, q),
-            size_p * size_q >= 0,
-        ],
+    return show(_dot(p, p) * _dot(q, q) - _dot(p, q) ** 2 == sum(t**2 for t in turns)) and show(
+        _dot(p, q) ** 2 <= _dot(p, p) * _dot(q, q), using=[t**2 >= 0 for t in turns]
     )
+
+
+@theorem
+def a_number_whose_square_is_small_is_small():
+    """If d^2 <= (n n')^2 and n, n' >= 0, then d <= n n'."""
+    size, other, dot = unknown("n"), unknown("n'"), unknown("d")
+    with given(size >= 0, other >= 0, dot**2 <= (size * other) ** 2):
+        return show(dot <= size * other, using=[size * other >= 0])

@@ -698,8 +698,9 @@ def with_no_energy_the_speed_is_the_escape_speed():
     p, q = unknown("p"), unknown("q")
     big_p, big_q = unknown("P", "s^-1"), unknown("Q", "s^-1")
     n = sqrt(p**2 + q**2)
-    with given(n > 0, (big_p**2 + big_q**2) / 2 - _pull / n == 0):
-        return show(big_p**2 + big_q**2 == 2 * _pull / n)
+    with given(n > 0):
+        with given((big_p**2 + big_q**2) / 2 - _pull / n == 0):
+            return show(big_p**2 + big_q**2 == 2 * _pull / n)
 
 
 @theorem
