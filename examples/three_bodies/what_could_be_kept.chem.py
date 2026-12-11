@@ -304,6 +304,89 @@ def four_that_fill_space(run, tries=30):
 # --- 4. What was checked. ---
 
 
+def _between(turn, after, before):
+    """Whether the window of this turn lies within the two times given, in s."""
+    return exact(after) <= turn["after"] and turn["before"] <= exact(before)
+
+
+@theorem
+def the_spin_is_not_kept_where_the_third_is_far():
+    """Candidate 2 fails on start 179, at turns where R >= 8 r: the spin was there, and went.
+
+    At a turn between 266.78 s and 267.02 s, R is about 37 and r at most 1.24: v is between 0.0193
+    and 0.0195. At a turn between 1260.57 s and 1260.84 s, R is about 38 and r at most 1.35: v is
+    between -0.0062 and -0.0061. So "v > 0" was true at a turn and false at a later one.
+    """
+    run = hierarchical_turns("179", 8)
+    found = spin_lost(run)
+    return (
+        found is not None
+        and _between(run[found[0]], "266.7", "267.1")
+        and _between(run[found[1]], "1260.5", "1260.9")
+        and spin_to_spare_is_energy_to_spare()
+    )
+
+
+@theorem
+def the_pair_energy_rises_and_falls_where_the_third_is_far():
+    """Candidate 3 fails for u on start 1505, whose far body is at least 9.7 r away at every turn.
+
+    u is 0.4100 to 0.4104 at the first turn (7.33 s), 0.4118 to 0.4124 at the second (17.0 s), and
+    0.4105 to 0.4112 at the third (26.6 s). Over its 30 turns to 280 s, u stays between 0.4100 and
+    0.4265: slow, as averaging says, but it goes both ways.
+    """
+    run = hierarchical_turns("1505", 8)
+    return len(run) == len(turns("1505")) and both_ways(run, "u") == ((0, 1), (1, 2))
+
+
+@theorem
+def no_mix_of_energy_spin_and_reach_never_falls_where_the_third_is_far():
+    """Candidate 4 fails on start 237, at its 21 turns with R >= 8 r.
+
+    The changes from turn 1 to 2, 4 to 5, 8 to 9, and 16 to 17 of those fill space, surely.
+    """
+    run = hierarchical_turns("237", 8)
+    return (
+        space_filled(run, ((1, 2), (4, 5), (8, 9), (16, 17)))
+        and changes_that_fill_space_leave_no_mix_that_never_falls()
+    )
+
+
+@theorem
+def the_band_of_averaging_is_left_by_a_start_that_stays():
+    """Candidate 5 fails on `mirror`, which `any_start` shows to stay, with no run.
+
+    u is 0.3615 to 0.4120 at the first turn that the run placed (18.8 s to 19.1 s), and 1.3938 to
+    1.6052 at a turn between 24.96 s and 25.02 s, more than twice as much. So averaging is not what
+    keeps this start together: at turns where R is near r nothing is slow.
+    """
+    run = turns("mirror")
+    k = band_left(run)
+    return k is not None and _between(run[k], "24.9", "25.1")
+
+
+@theorem
+def the_spin_of_the_mirror_fits_one_number():
+    """The bounds on v at all 45 turns of `mirror` have a number in common: from 0.4869 to 0.5982.
+
+    That agrees with the spin of the pair being kept exactly, as the third, on the axis, pulls the
+    two along the line between them. It is no proof of that (note 8 has the step in words).
+    """
+    run = turns("mirror")
+    return max(turn["v"].least for turn in run) <= min(turn["v"].most for turn in run)
+
+
+@theorem
+def no_J_at_all_is_kept_by_a_start_that_leaves():
+    """Start 1400 turns at R >= 16 rho0 (from 2374.95 s to 2376.35 s, R about 106), and leaves.
+
+    `any_start` says, final, that one body of 1400 leaves (`data/any_start_longer.csv`). So every J
+    that holds at that turn fails, as `any_turn_on_a_start_that_leaves` says. There u is 0.0031.
+    """
+    run = far_turns("1400", 16)
+    return len(run) == 1 and any_turn_on_a_start_that_leaves("1400", run)
+
+
 def _time(turn):
     return f"{float(turn['after']):.4g} to {float(turn['before']):.4g} s"
 
