@@ -410,29 +410,36 @@ def hopkinson_is_refused_near_saturation_and_ferrite_n27_shows_why():
 
 # Gapped pot cores: (name, area, length, relative permeability of the ungapped set, window height,
 # then the inductance factor and the total gap of each core set). The sheets give no bound on the
-# sizes and the gaps, so one unit in the last digit is taken as their standard uncertainty (the
-# bound is three times that); the factors carry the sheets' own tolerances (3%, 5%) as a bound.
+# sizes and the gaps, so one unit in the last digit is taken as their bound (a standard uncertainty of a third of it); the factors carry the sheets' own tolerances (3%, 5%) as a bound.
 # The permeability is the sheet's mu_e of the ungapped set, which is derived from its inductance
 # factor, and is a whole number as the law asks.
-_P22_SETS = [("1000(17) nH", "85(1) um"), ("630(6) nH", "145(1) um"), ("400(4) nH", "250(1) um")]
-_P22_SETS += [("315(3) nH", "320(1) um"), ("250(3) nH", "420(1) um")]
-_P18_SETS = [("630(10) nH", "80(1) um"), ("400(4) nH", "140(1) um"), ("315(3) nH", "180(1) um")]
-_P18_SETS += [("250(3) nH", "240(1) um"), ("160(2) nH", "400(1) um")]
+_P22_SETS = [
+    ("1000(17) nH", "85.0(3) um"),
+    ("630(6) nH", "145.0(3) um"),
+    ("400(4) nH", "250.0(3) um"),
+]
+_P22_SETS += [("315(3) nH", "320.0(3) um"), ("250(3) nH", "420.0(3) um")]
+_P18_SETS = [
+    ("630(10) nH", "80.0(3) um"),
+    ("400(4) nH", "140.0(3) um"),
+    ("315(3) nH", "180.0(3) um"),
+]
+_P18_SETS += [("250(3) nH", "240.0(3) um"), ("160(2) nH", "400.0(3) um")]
 _CORES = [
     (
         _P22 + ", grade 3F3",
-        "73.4(1) mm^2",
-        "33.3(1) mm",
+        "73.40(3) mm^2",
+        "33.30(3) mm",
         1470,
-        "9.2(1) mm",
+        "9.20(3) mm",
         _P22_SETS,
     ),
     (
         _P18 + ", grade 3H3",
-        "43.3(1) mm^2",
-        "25.8(1) mm",
+        "43.30(3) mm^2",
+        "25.80(3) mm",
         1470,
-        "7.2(1) mm",
+        "7.20(3) mm",
         _P18_SETS,
     ),
 ]
@@ -457,7 +464,7 @@ def real_ferrite_cores_hold_more_flux_than_the_gapped_ring_law_says_and_fringing
     the law (85, 145 and 80 um): 17%, 15% and 13% more, and the law holds them to 20%, and not
     to half or twice. Multiplying by McLyman's factor takes the eight with gaps over 130 um to
     within 6% of the sheets, and the two smallest gaps to within 11%. The sheets give their gaps only as nominal values, taken here as known to 3 um,
-    which is 3% to 4% of the smallest, so at 80 and 85 um the ratio is only known to 11%.
+    which is 1% of the smallest.
     """
     one, wide = quantity("1 A"), quantity("130 um")
     inside, wide_sets = [], []
