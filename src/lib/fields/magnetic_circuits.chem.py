@@ -465,7 +465,7 @@ def real_ferrite_cores_hold_more_flux_than_the_gapped_ring_law_says_and_fringing
     13% more. The law holds the last two to 20%, and not to half or twice; the first, with a
     sheet tolerance of 5% on its factor, is too uncertain (17% +-7%) to say. The eight with gaps
     over 130 um have more than 10% more flux than the law, and multiplying by McLyman's factor
-    leaves under 10% (middle values: 1% to 6%); the two smallest gaps are left with 11% and 6%
+    leaves under 10% (middle values: 1% to 6%), and no case is more than 5% over-corrected; the two smallest gaps are left with 11% and 6%
     (+-7%). The sheets give their gaps only as nominal values, taken here as known to 1 um.
     """
     one, wide = quantity("1 A"), quantity("130 um")
@@ -478,7 +478,7 @@ def real_ferrite_cores_hold_more_flux_than_the_gapped_ring_law_says_and_fringing
             flux = henries * one
             ideal = 1 / gapped_ring_reluctance(length, mu_r, gap, area)
             left = henries / (_fringing(gap, area, window) * ideal)
-            if not henries > ideal:
+            if not (henries > ideal and left > exact("0.95")):
                 return False
             if gap > wide:
                 wide_sets.append(henries > exact("1.1") * ideal and left < exact("1.1"))

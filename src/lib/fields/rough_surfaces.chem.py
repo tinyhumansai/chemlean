@@ -168,6 +168,15 @@ def lambert_total(exitance, radiance):
 
     Approximate: to 1%, which is how well adding over rings of directions can be done by counting.
     """
+    for x, what in ((exitance, "the exitance"), (radiance, "the radiance")):
+        if isinstance(x, bool) or not isinstance(x, int | _F | _QUANTITY):
+            raise ChemError(f'{what} must be a number or a quantity, such as quantity("1 W m^-2")')
+    if isinstance(exitance, _QUANTITY) != isinstance(radiance, _QUANTITY) or (
+        isinstance(exitance, _QUANTITY) and exitance.dimension != radiance.dimension
+    ):
+        raise ChemError("the exitance and the radiance must have the same unit")
+    if radiance < 0 * radiance:
+        raise ChemError("a radiance cannot be below zero")
     return abs(exitance - pi * radiance) <= pi * radiance / 100
 
 
@@ -175,8 +184,13 @@ def ball_phase(angle):
     """How bright a ball of matte ground looks, against full, when the Sun is `angle` behind it.
 
     Zero is full, and a quarter turn is half lit. A matte ball gives
-    (sin angle + (pi - angle) cos angle) / pi.
+    (sin angle + (pi - angle) cos angle) / pi. The angle is from 0 to a half turn.
     """
+    _plain(angle, "the angle")
+    if not 0 <= angle <= pi:
+        raise ChemError(
+            "the angle behind the ball is from 0 (full) to pi (new): it is " + str(angle)
+        )
     return (sin(angle) + (pi - angle) * cos(angle)) / pi
 
 
@@ -187,6 +201,10 @@ def lambert_ball(geometric, bond):
     The geometric albedo is the brightness at full against a flat matte disc; the Bond albedo is the
     share of all sunlight that the ball sends away.
     """
+    for x, what in ((geometric, "the geometric albedo"), (bond, "the Bond albedo")):
+        _plain(x, what)
+        if x < 0 * x:
+            raise ChemError(f"{what} cannot be below zero")
     return agrees(geometric, 2 * bond / 3)
 
 
@@ -210,6 +228,8 @@ def _bouncing(first, absorb, leave, p1):
 
     That keeps 1300 or more photons bouncing once, and the walks short.
     """
+    if not all(_is_plain(x) for x in (first, absorb, leave, p1)):
+        return False
     return (
         all(0 < x < 1 for x in (first, absorb, leave))
         and first >= exact("1/30")
@@ -286,6 +306,12 @@ def albedo(first, absorb, leave):
     grains it is absorbed with chance `absorb`, or else leaves with chance `leave`. Adding over
     every number of bounces is a geometric sum, in which `absorb + (1 - absorb) * leave` ends it.
     """
+    for x, what in ((first, "first"), (absorb, "absorb"), (leave, "leave")):
+        _share(x, f"the chance `{what}`")
+    if absorb + (1 - absorb) * leave == 0:
+        raise ChemError(
+            "light must be able to leave or be absorbed: `absorb` or `leave` is above 0"
+        )
     diffuse = (1 - first) * (1 - absorb) * leave / (absorb + (1 - absorb) * leave)
     return first + diffuse
 
@@ -313,7 +339,8 @@ def polarized_share(first, absorb, leave, p1):
 
 def _same_ground(polarization_a, albedo_a, polarization_b, albedo_b):
     """The albedos are within a quarter, and all four numbers are above 0 and at most 1."""
-    if not all(0 < x <= 1 for x in (polarization_a, albedo_a, polarization_b, albedo_b)):
+    shares = (polarization_a, albedo_a, polarization_b, albedo_b)
+    if not all(_is_plain(x) for x in shares) or not all(0 < x <= 1 for x in shares):
         return False
     return max(albedo_a, albedo_b) <= exact("5/4") * min(albedo_a, albedo_b)
 
@@ -353,6 +380,8 @@ def _calibrated(albedo, slope):
 
     Its middle value is used, as the range is about where the line was fitted.
     """
+    if not (_is_plain(albedo) and _is_plain(slope)):
+        return False
     return albedo > 0 * albedo and exact("0.04") <= middle(slope) <= exact("0.31")
 
 
@@ -363,6 +392,9 @@ def line_albedo(slope):
     middle values of C1, C2, and the slope. The errors of those three are not carried here: the
     law below gives the line a factor of 1.65 that was seen in data with all such errors in it.
     """
+    _plain(slope, "the slope")
+    if slope <= 0 * slope:
+        raise ChemError("the polarimetric slope must be above zero, in per cent per degree")
     return exp(middle(_C2) * log(10) + middle(_C1) * log(middle(slope)))
 
 
