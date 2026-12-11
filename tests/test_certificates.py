@@ -732,7 +732,7 @@ def kept_steps(data: dict[str, Any]) -> list[list[Any]]:
 def test_takes_an_induction_that_rests_on_earlier_ones() -> None:
     data = written(BOUNCES, theorem="most")
     assert [one["rule"] for one in data["statements"]] == ["repeats"] * 3
-    assert {step[3] for step in kept_steps(data)} == {"next"}
+    assert {step[3] for step in kept_steps(data)} == {"now"}
     assert words(certificates.check(data))[-1] == (
         "so, after any number of steps: x * way + x * top - way + top >= 0"
     )
@@ -741,7 +741,7 @@ def test_takes_an_induction_that_rests_on_earlier_ones() -> None:
 def test_refuses_what_an_earlier_induction_keeps_at_another_state() -> None:
     data = written(BOUNCES, theorem="most")
     for step in kept_steps(data):
-        step[3] = "now"
+        step[3] = "next"
     assert why(data) == "most: a proof shows something else"
     for step in kept_steps(data):
         step[3] = "later"
