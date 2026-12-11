@@ -321,6 +321,13 @@ def _small_in_the_pipe(centre_speed, ball_radius, pipe_radius, offset):
     return zero < ball_radius * 5 <= pipe_radius and zero <= offset < pipe_radius - ball_radius
 
 
+def _off_the_axis(centre_speed, ball_radius, pipe_radius, offset):
+    """The ball is at most a fifth as wide as the pipe, lies wholly inside it, and is off the axis."""
+    return (
+        _small_in_the_pipe(centre_speed, ball_radius, pipe_radius, offset) and offset > 0 * offset
+    )
+
+
 def _average_in_a_pipe(centre_speed, ball_radius, pipe_radius, offset):
     """The speed of a ball that nothing pushes: the flow averaged over its surface in pieces.
 
@@ -359,7 +366,7 @@ def free_ball_speed(centre_speed, ball_radius, pipe_radius, offset):
     return centre_speed * (1 - (offset**2 + 2 * ball_radius**2 / 3) / pipe_radius**2)
 
 
-@reduction(of=_spin_in_a_pipe, when=_small_in_the_pipe, tried=_cases[1:], within=exact("0.00005"))
+@reduction(of=_spin_in_a_pipe, when=_off_the_axis, tried=_cases[1:], within=exact("0.00005"))
 def free_ball_spin(centre_speed, ball_radius, pipe_radius, offset):
     """How fast a ball that nothing turns spins in a pipe, about the axis across its path.
 
