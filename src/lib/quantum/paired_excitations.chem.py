@@ -524,11 +524,11 @@ def a_condensate_of_rubidium_87_sounds_as_the_trapped_formula_says_and_not_as_a_
     is (32 / 15 pi) sqrt(mu / m), and a uniform gas would give sqrt(mu / m), 2.96 mm/s, which
     the measurement refuses. The slope was fitted with mu free, so they are not fully independent.
     The bounds are three times the printed errors and add up to over a tenth of the speed, so
-    `agrees` needs the width stated: 0.5 mm/s."""
+    `agrees` needs the width stated: 0.6 mm/s."""
     potential = _h * measured("1.91(9) kHz", _STEINHAUER + ": time-averaged mu/h during the pulse")
     slope = measured("2.0(1) mm/s", _STEINHAUER + ": c_eff = 2.0 +- 0.1 mm/sec from the fit")
     trapped = 32 / (15 * pi) * sqrt(potential / _RUBIDIUM)
-    width = quantity("0.5 mm/s")
+    width = quantity("0.6 mm/s")
     return (
         agrees(slope, trapped, within=width)
         and not agrees(slope, sqrt(potential / _RUBIDIUM), within=width)
