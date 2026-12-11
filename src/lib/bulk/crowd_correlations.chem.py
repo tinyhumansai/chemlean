@@ -472,10 +472,11 @@ _CROWDS = {
 
 @theorem
 def the_equation_holds_for_every_quantity_tried_in_every_crowd():
-    """For 10 polynomials (5 of one particle, 5 of two), 6 crowds of 3, 4 and 5 particles (two
-    of them alike, the others not), and every choice of one or two particles that fits (6
-    crowds x 5 x 1 to 4 choices, 112 cases), the rate along the whole crowd equals the rate from
-    the reduced distributions: exactly, with no time step."""
+    """5 polynomials of one particle (v, x v, v^2, x^2 v, 3 x - v^2 + 2 x^3 v) and 5 of two (v0 v1,
+    x0 v1, x0 v0 x1 v1, x0^2 v1, (v0 - v1)^2), in 6 crowds of 3, 4 and 5 particles (two of them
+    of alike particles, which use the (N - s) form), for every one particle or pair that they fit:
+    265 cases. In each the rate along the whole crowd equals the rate from the reduced
+    distributions exactly, with no time step."""
     count = 0
     for ensemble, alike in _CROWDS.values():
         n = len(ensemble[0][1])
@@ -487,15 +488,15 @@ def the_equation_holds_for_every_quantity_tried_in_every_crowd():
                 if not bbgky_equation(ensemble, q, who, _PULL, _KG, alike):
                     return False
                 count += 1
-    return count > 100
+    return count == 265
 
 
 @theorem
 def leaving_out_the_next_distribution_fails_for_each_crowd():
-    """Without the pull of the other particles, which needs the distribution one level up, the
-    reduced rate differs from the followed one for every quantity that depends on a speed whose pull
-    comes from outside (every quantity here with an outside pull). Checked for the quantities of
-    particle 0 in all six crowds, and of particles 0 and 1 in the four crowds of four and five."""
+    """The same 265 cases with the term of the next distribution left out: in 188 of them the
+    rate is then wrong, and in each of the 6 crowds and for each of one and of two particles at
+    least one quantity is wrong. In the other 77 the pull of the others averages to nothing
+    (for instance by symmetry), so that nothing is lost."""
     failed = 0
     for ensemble, alike in _CROWDS.values():
         n = len(ensemble[0][1])

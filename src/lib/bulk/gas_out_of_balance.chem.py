@@ -367,9 +367,9 @@ def prandtl_two_thirds(fluid):
     Chapman and Enskog's first step from Boltzmann's equation. Approximate: argon is 0.664 to
     0.668 from 200 K to 400 K, and the bound on the numbers is 7.5% (see the note above the
     tables), so no gap is seen. Those numbers come from fitted correlations (Lemmon and
-    Jacobsen), not from a direct reading of the ratio. It could not be read whether the correlation ties heat conductivity to viscosity by
-    kinetic theory, which would give 2/3 by construction, so the match is not shown to be
-    independent of the theory.
+    Jacobsen), not from a direct reading of the ratio. It could not be read whether the
+    correlation ties heat conductivity to viscosity by kinetic theory, which would give 2/3 by
+    construction, so the match is not shown to be independent of the theory.
     """
     return agrees(fluid.prandtl, exact("2/3"))
 
