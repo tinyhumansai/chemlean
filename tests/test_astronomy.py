@@ -1,6 +1,7 @@
 """Stars and black holes on cases that the library does not try, and what they refuse."""
 
 from fractions import Fraction
+from itertools import pairwise
 from typing import Any
 
 import pytest
@@ -538,6 +539,238 @@ def test_without_helpers_carbon_gives_no_power_at_any_heat() -> None:
     assert star > quantity("0 W")
     with pytest.raises(ChemError, match="a mass and a radius above zero"):
         fusion.whole_star(0 * solar_mass(), use("orbits").sun.radius, *mix, 0)
+
+
+def test_a_star_is_refused_where_no_rule_fits_it() -> None:
+    stars = use("ageing_stars")
+    for suns in ("0", "-1", "0.5", "1.3", "7"):
+        with pytest.raises(ChemError, match=r"0\.9 to 1\.2 suns, or 1\.5 to 6"):
+            stars.new_star(exact(suns))
+    for hydrogen in ("0", "0.5", "0.9"):
+        with pytest.raises(ChemError, match=r"0\.6 to 0\.75 hydrogen"):
+            stars.new_star(1, exact(hydrogen))
+    for layers in (0, -3, 10, 1000, exact("60.5")):
+        with pytest.raises(ChemError, match="30 to 240 layers"):
+            stars.new_star(1, layers=layers)
+
+
+def test_a_star_only_gets_older_and_only_while_it_has_hydrogen() -> None:
+    stars = use("ageing_stars")
+    star = stars.new_star(1)
+    for time in ("0 yr", "-1e9 yr"):
+        with pytest.raises(ChemError, match="only gets older"):
+            stars.older(star, quantity(time))
+    for careful in ("0", "-1", "0.2"):
+        with pytest.raises(ChemError, match="`careful` is a share"):
+            stars.older(star, quantity("1e9 yr"), careful)
+    with pytest.raises(ChemError, match="becomes a giant"):
+        stars.older(star, quantity("5e10 yr"))
+
+
+def test_the_age_of_a_star_does_not_depend_on_the_steps() -> None:
+    """One step for all of that time left 0.283 hydrogen in the middle, and not 0.155."""
+    stars = use("ageing_stars")
+    young, time = stars.new_star(1), quantity("8e9 yr")
+    few, many = (
+        stars.look(star) for star in (stars.older(young, time), stars.older(young, time, "0.02"))
+    )
+    assert few.age == many.age
+    for of, near in (("power", "0.002"), ("radius", "0.001"), ("hydrogen_left", "0.01")):
+        assert abs(getattr(few, of) / getattr(many, of) - 1) < exact(near), of
+
+
+def test_a_star_that_has_run_out_is_refused_whatever_the_steps() -> None:
+    """Here 5 suns burn for 80 million years. A single long step once went past the end."""
+    stars = use("ageing_stars")
+    for careful in ("0.1", "0.03"):
+        with pytest.raises(ChemError, match="becomes a giant"):
+            stars.older(stars.new_star(5), quantity("8.5e7 yr"), careful)
+
+
+def test_a_star_with_more_helium_is_brighter() -> None:
+    """The docstring says that one error of the helium, 0.006, moves the power by 6%."""
+    stars = use("ageing_stars")
+    usual, rich = (
+        stars.look(stars.new_star(1, x)).power
+        for x in (stars.hydrogen_at_birth, stars.hydrogen_at_birth - exact("0.006"))
+    )
+    assert exact("1.03") < rich / usual < exact("1.08")
+
+
+def test_a_heavy_star_mixes_its_middle_as_it_burns() -> None:
+    """Twice the Sun boils in the middle, so all of that has lost the same share of hydrogen."""
+    stars = use("ageing_stars")
+    star = stars.older(stars.new_star(2), quantity("2e8 yr"))
+    assert star.hydrogen[0] == star.hydrogen[5] < star.hydrogen[-1]
+    assert stars.look(star).stirred_core > exact("0.05")
+
+
+def test_opacity_is_read_back_from_the_table() -> None:
+    """At log T = 7.0 and log R = -3.0, GN93hz has -0.266 and -0.356 for 0.7 and 0.35 hydrogen."""
+    opacity = use("star_opacity")
+    found, _, _ = opacity.read(exact(7), exact(-3), exact("0.7"))
+    assert found == exact("-0.266")
+    found, _, _ = opacity.read(exact(7), exact(-3), exact("0.35"))
+    assert found == exact("-0.356")
+    with pytest.raises(ChemError, match="the tables do not have this gas"):
+        opacity.opacity(quantity("1 g/cm^3"), quantity("1e5 K"), exact("0.7"))
+
+
+@pytest.mark.parametrize(("suns", "time"), [("2", "6e8 yr"), ("5", "6e7 yr")])
+def test_stars_with_a_mixed_core_age_the_same_in_steps_half_as_long(suns: str, time: str) -> None:
+    """The core ended at whole layers, and 5 suns had 0.192 or 0.222 of hydrogen left in it."""
+    stars = use("ageing_stars")
+    young = stars.new_star(exact(suns))
+    few, many = (
+        stars.look(stars.older(young, quantity(time), careful)) for careful in ("0.06", "0.03")
+    )
+    for of, near in (("hydrogen_left", "0.02"), ("stirred_core", "0.02"), ("radius", "0.005")):
+        share: Any = middle(getattr(few, of) / getattr(many, of))
+        assert abs(share - 1) < exact(near), of
+
+
+def test_a_mixed_core_ends_between_two_layers() -> None:
+    """It was 0.120 for 2 suns at birth and 400 million years later, where the layers change."""
+    stars = use("ageing_stars")
+    young = stars.new_star(2)
+    before, after = (
+        stars.look(x).stirred_core for x in (young, stars.older(young, quantity("4e8 yr")))
+    )
+    assert before not in [middle(inside / 2) for inside in young.inside]
+    assert after < exact("0.99") * before
+
+
+def test_a_mixed_core_keeps_count_of_its_hydrogen() -> None:
+    """What is gone is what burned. For 5 suns 2.1% was missing, at the edge of the core."""
+    stars = use("ageing_stars")
+    young = stars.new_star(5)
+    ages = [young]
+    for _ in range(4):
+        ages.append(stars.older(ages[-1], quantity("15e6 yr")))
+    edges = [0, *((a + b) / 2 for a, b in pairwise(young.inside)), young.inside[-1]]
+    thick = [b - a for a, b in pairwise(edges)]
+    gone = sum(
+        t * (a - b) for t, a, b in zip(thick, young.hydrogen, ages[-1].hydrogen, strict=True)
+    )
+    pace = [sum(t * x.burned for t, x in zip(thick, star.layers(), strict=True)) for star in ages]
+    burned = (pace[0] + 4 * pace[1] + 2 * pace[2] + 4 * pace[3] + pace[4]) / 12 * ages[-1].age
+    share: Any = middle(gone / burned)
+    assert abs(share - 1) < exact("0.005")
+
+
+@pytest.mark.parametrize("layers", [150, 240])
+def test_a_heavy_star_can_be_cut_into_many_layers(layers: int) -> None:
+    """It failed with a division that could be by zero, as bounds grew from layer to layer."""
+    stars = use("ageing_stars")
+    rough, fine = (stars.look(stars.new_star(6, layers=n)) for n in (60, layers))
+    for of in ("power", "radius", "middle_heat"):
+        share: Any = middle(getattr(fine, of) / getattr(rough, of))
+        assert abs(share - 1) < exact("0.02"), of
+
+
+def test_a_star_refuses_what_is_not_a_number() -> None:
+    stars = use("ageing_stars")
+    star = stars.new_star(1)
+    asks: list[tuple[Any, tuple[Any, ...]]] = [
+        (stars.new_star, ("x",)),
+        (stars.new_star, (1, "x")),
+        (stars.older, (star, "x")),
+        (stars.older, (star, quantity("1e9 yr"), "x")),
+    ]
+    for ask, given in asks:
+        with pytest.raises(ChemError, match="must be"):
+            ask(*given)
+
+
+@pytest.mark.parametrize("time", ["1 s", "1e5 yr", "1e7 yr"])
+def test_a_star_can_be_followed_for_a_short_time(time: str) -> None:
+    """Less than a thousandth of its hydrogen burns. No step was tried, and no star was found."""
+    stars = use("ageing_stars")
+    young = stars.new_star(1)
+    after = stars.older(young, quantity(time))
+    assert after.age == middle(quantity(time) / quantity("1e9 yr"))
+    assert after.hydrogen[0] < young.hydrogen[0]
+    share: Any = middle(after.states[-1][3] / young.states[-1][3])
+    assert abs(share - 1) < exact("0.001")
+
+
+def test_numbers_for_a_star_may_be_text() -> None:
+    """Text that is a number was let through, and then compared as text."""
+    stars = use("ageing_stars")
+    assert stars.new_star("1", "0.70") is stars.new_star(1, exact("0.7"))
+    with pytest.raises(ChemError, match=r"0\.6 to 0\.75 hydrogen"):
+        stars.new_star(1, "0.9")
+
+
+def test_a_star_cannot_be_changed_from_outside() -> None:
+    """New stars are kept for the next time, so a change to one would reach every later one."""
+    stars = use("ageing_stars")
+    young = stars.new_star(1)
+    for star in (young, stars.older(young, quantity("1e8 yr"))):
+        for rows in (star.inside, star.hydrogen, star.gas, star.gas[0], star.states):
+            with pytest.raises(TypeError):
+                rows[0] = exact("0.5")
+        for row in (star.gas[0][0], star.states[0]):
+            with pytest.raises(TypeError):
+                row[0] = exact("0.5")
+        for name in ("suns", "boiling", "inside", "gas", "states", "age", "hydrogen"):
+            with pytest.raises(AttributeError):
+                setattr(star, name, None)
+    assert stars.new_star(1).hydrogen[0] == stars.hydrogen_at_birth
+
+
+def test_a_star_followed_for_far_too_long_is_refused_at_once() -> None:
+    """The steps were counted one at a time, and here that would be 10^29 of them."""
+    stars = use("ageing_stars")
+    with pytest.raises(ChemError, match="becomes a giant"):
+        stars.older(stars.new_star(5), quantity("1e36 yr"), "0.1")
+
+
+def test_a_step_is_halved_if_no_star_fits_at_its_end(monkeypatch: pytest.MonkeyPatch) -> None:
+    """No star is known for which that happens, so here a long step starts from a guess far off."""
+    stars = use("ageing_stars")
+    kind = stars.older.__globals__["_Star"]
+    settled, young, tried = kind.settled, stars.new_star(1), []
+
+    def astray(star: Any) -> Any:
+        tried.append(star.age)
+        if star.age > exact("0.3"):
+            states = [(away, push, heat + 1, power) for away, push, heat, power in star.states]
+            star = kind(star.suns, star.boiling, star.inside, star.gas, states, star.age)
+        return settled(star)
+
+    monkeypatch.setattr(kind, "settled", astray)
+    time = quantity("4e8 yr")
+    with pytest.raises(ChemError, match=r"follows the one 0\.3 billion years old"):
+        stars.older(young, time)
+    assert exact("0.4") in tried
+    assert exact("0.2") in tried
+
+
+def test_other_problems_in_a_step_are_not_taken_for_a_long_step(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    stars = use("ageing_stars")
+    young = stars.new_star(1)
+
+    def broken(star: Any) -> Any:
+        raise ChemError("something else is wrong")
+
+    monkeypatch.setattr(type(young), "settled", broken)
+    with pytest.raises(ChemError, match="something else is wrong"):
+        stars.older(young, quantity("4e8 yr"))
+
+
+def test_a_star_outside_the_opacity_tables_is_refused() -> None:
+    """The message says where. It failed with a `TypeError` outside of the innermost layers."""
+    young = use("ageing_stars").new_star(1)
+    for layer, inside in ((0, "0.0002"), (30, "0.51"), (59, "0.997")):
+        states = list(young.states)
+        away, push, _, power = states[layer]
+        states[layer] = (away, push, exact(-5), power)
+        star = type(young)(young.suns, young.boiling, young.inside, young.gas, states, young.age)
+        with pytest.raises(ChemError, match=f"not known where {inside} suns are inside"):
+            star.in_the_tables()
 
 
 @pytest.mark.parametrize("stiffness", ["220", "260"])
