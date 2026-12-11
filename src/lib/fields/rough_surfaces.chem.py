@@ -1,11 +1,11 @@
-"""Rough surfaces: why a matte wall looks equally bright from every side, and why dark ground polarizes.
+"""Rough surfaces: why a matte wall is equally bright from every side, and why dark ground polarizes.
 
-A matte patch sends light along a slant in proportion to the cosine of the angle from its normal, and
-looks smaller by that same cosine, so it is equally bright from every side (Lambert). Dark rough ground
-polarizes its reflected light more than bright ground does, in inverse proportion to its albedo (Umov),
-because light that bounces once off a grain stays polarized and light that wanders between grains does
-not. Photons counted at a hole and thrown at grains test both, and the Moon and asteroids are measured
-against them. The Moon is not matte.
+A matte patch sends light along a slant in proportion to the cosine of the angle from its normal,
+and looks smaller by that same cosine, so it is equally bright from every side (Lambert). Dark
+rough ground polarizes its reflected light more than bright ground does, in inverse proportion to
+its albedo (Umov), because light that bounces once off a grain stays polarized and light that
+wanders between grains does not. Photons counted at a hole and thrown at grains test both, and
+the Moon and asteroids are measured against them. The Moon is not matte.
 """
 
 from fractions import Fraction as _F
@@ -94,7 +94,7 @@ def _seen_at(share, angle):
 
 @law(when=_seen_at)
 def lambert_cosine(share, angle):
-    """The light that a matte patch sends along a slant is the cosine of its angle from the normal (Lambert).
+    """A matte patch sends along a slant the cosine of its angle from the normal, in light (Lambert).
 
     Approximate: it holds to 1% of the cosine. That is the size of the steps of the count of
     photons that tests it, which has 1000 rows of them. It is exact for the opening of a box of
@@ -104,7 +104,7 @@ def lambert_cosine(share, angle):
 
 
 def _rings_by_counting(rings):
-    """Add up what leaves a hole in a box over rings of equal solid angle, from straight out to flat.
+    """Add up what leaves a hole in a box, over rings of equal solid angle from straight out to flat.
 
     Ring k holds the directions whose cosine lies in a band of width 1 / rings, and its solid angle
     is 2 pi / rings. Each ring is counted at the middle of its band. The answer is all the photons
@@ -234,8 +234,8 @@ def _photons_in_grains(first, absorb, leave, seed, /):
 def _polarized_by_dice(first, absorb, leave, p1, seed=1):
     """The share of the light that comes out polarized, found by throwing photons at grains.
 
-    The Stokes numbers of light that does not interfere add up photon by photon. A photon that left at
-    first touch carries a polarization `p1`. One that went in and out between grains has had its
+    The Stokes numbers of light that does not interfere add up photon by photon. A photon that
+    left at first touch carries a polarization `p1`. One that went in and out between grains has had its
     scattering plane turned at every bounce, so it carries 0 on average. The share polarized is
     their sum over the number that left. Dice make this exact only to about 1 in the square root of
     the number that left at first touch.
@@ -253,8 +253,8 @@ def _albedo_by_dice(first, absorb, leave, seed=1):
 def albedo(first, absorb, leave):
     """The share of light that comes back out of ground of grains.
 
-    A share `first` is thrown back at first touch. The rest goes in, and at each bounce between grains it is
-    absorbed with chance `absorb`, or else leaves with chance `leave`. Their geometric sum is
+    A share `first` is thrown back at first touch. The rest goes in, and at each bounce between
+    grains it is absorbed with chance `absorb`, or else leaves with chance `leave`. Their geometric sum is
     absorbed + (1 - absorb) leave per bounce.
     """
     diffuse = (1 - first) * (1 - absorb) * leave / (absorb + (1 - absorb) * leave)
@@ -310,7 +310,7 @@ _CELLINO = "Cellino et al. 2015, MNRAS 451, 3473, Table 4 (h), Table 3 (albedo)"
 
 
 def _calibrated(albedo, slope):
-    """The slope is from 0.04 to 0.31 per cent per degree, as for the asteroids that it was fitted to.
+    """The slope is from 0.04 to 0.31 per cent per degree, as for the asteroids it was fitted to.
 
     Its middle value is used, as the range is about where the line was fitted.
     """
@@ -357,7 +357,7 @@ def a_hole_in_a_box_shines_as_the_cosine():
 
 @theorem
 def seen_along_a_slant_the_patch_is_as_bright_as_ever():
-    """The count divided by the cosine, which is the patch's apparent size, is the same at every angle.
+    """The count divided by the cosine, the patch's apparent size, is the same at every angle.
 
     So the radiance, the light per apparent area, is equal from every side, to 1% from 14 to 72
     degrees.
@@ -383,7 +383,7 @@ def everything_out_of_the_hole_is_pi_times_what_goes_straight_out():
 
 @theorem
 def a_matte_ball_at_quarter_is_a_third_as_bright_as_full():
-    """For a ball of matte ground, half lit is 1/pi of full, from the formula that is exact for it."""
+    """A ball of matte ground, half lit, is 1/pi of full, by the formula that is exact for it."""
     return agrees(ball_phase(exact(0)), 1) and agrees(ball_phase(pi / 2), 1 / pi)
 
 
@@ -404,9 +404,9 @@ def the_moon_is_not_matte_in_its_albedos():
 
 @theorem
 def kirchhoff_ties_the_glow_of_dark_ground_to_what_it_absorbs():
-    """A surface with Bond albedo 0.11 (the Moon's, taken as exact) absorbs 0.89 and glows with 0.89.
+    """A surface of Bond albedo 0.11 (the Moon's, taken as exact) absorbs 0.89 and glows with 0.89.
 
-    This checks the law of heat_flow on that pair, at one colour, 10 um. It does not test Kirchhoff.
+    This only runs the law of heat_flow on that pair, at one colour, 10 um.
     """
     colour = quantity("10 um")
     absorbed = 1 - exact("0.11")
@@ -431,11 +431,11 @@ def glass_grains_at_brewster_throw_back_4_percent_fully_polarized():
 
 @theorem
 def dark_grains_polarize_more_and_the_product_stays_put():
-    """Throw 40000 photons at grains that bounce 49/1250 of them off the surface, with other dice for each.
+    """Throw 40000 photons at grains that bounce 49/1250 of them off the top, with fresh dice each time.
 
     Dark grains (absorbing 3/4 per bounce) send back 0.13 of the light, polarized 0.30. Pale ones
-    (absorbing 1/4) send back 0.51, polarized 0.075. The products agree to 20%. A ground whose first touch
-    is 8 times stronger, and so is brighter, polarizes more, and the law refuses the pair.
+    (absorbing 1/4) send back 0.51, polarized 0.075. The products agree to 20%. Ground whose
+    first touch is 8 times stronger polarizes more at the same darkness, and the law refuses it.
     """
     first, leave = exact("49/1250"), exact("1/3")
     dark = (
@@ -461,10 +461,10 @@ def dark_grains_polarize_more_and_the_product_stays_put():
 
 @theorem
 def polarization_is_the_first_touch_share_over_the_albedo_for_every_ground():
-    """For any first-touch share s and diffuse share d, with P = p1 s / (s + d): the product P (s + d) is p1 s.
+    """With P = p1 s / (s + d), brighter ground (larger d) polarizes less, and P (s + d) is p1 s.
 
-    So with the same s, brighter ground (a larger d) polarizes less, and the dark ones more. This
-    is proved for every s, d, and p1 above zero, not tried.
+    Here s is the share that bounced once and d the share that wandered. This is proved for every
+    s, d, and p1 above zero, not tried.
     """
     s, d1, d2 = (unknown(name, "", above=0) for name in ("s", "d1", "d2"))
     p1 = unknown("p1", "", above=0)
@@ -476,11 +476,11 @@ def polarization_is_the_first_touch_share_over_the_albedo_for_every_ground():
 
 @theorem
 def the_moon_follows_an_exponent_of_1_36_and_not_1():
-    """Dollfus (1998) as quoted by Bhatt et al. (A&A 674, A82, 2023): Pmax = C1 A^-C2, with C2 = 1.36.
+    """Dollfus (1998), quoted by Bhatt et al. (A&A 674, A82): Pmax = C1 A^-C2, with C2 = 1.36 for the Moon.
 
     The pair of sites is made from that exponent, not measured, so this says what the exponent
-    means for the law. Umov's own law has 1. Two lunar sites with an albedo 2 apart would then differ in polarization by
-    2^1.36, and the law of the product refuses them, as 2^0.36 is 1.28 and the law allows 1.2.
+    means for the law. Umov's own law has 1. Two lunar sites with an albedo 2 apart would then
+    differ in polarization by 2^1.36, and the law of the product refuses them, as 2^0.36 is 1.28 and the law allows 1.2.
     Over a smaller step, of 10%, the product moves by 3.4%, which the law allows: so the law is
     good over a few per cent, and not over a factor of 2.
     """
