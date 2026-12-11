@@ -656,11 +656,11 @@ def _cases_of_the_relation():
 def the_turn_follows_from_the_lean_and_the_gas():
     """Weak and strong leans at Mach 2, 3, and 5 for two gases, a wrong turn, and a flat shock.
 
-    The reduction for the largest turn is held against the search only up to Mach 100.
+    The relation is held against gas that is followed through the three conservation laws (the
+    reduction `oblique_turn`), which does not use it. The turn that it gives is not the same as
+    a turn that is twice as large. The reduction for the largest turn is held against the search only up to Mach 100.
     """
-    right = all(
-        theta_beta_mach(r, m, t, turn_slope(r, m, t)) for r, m, t in _cases_of_the_relation()
-    )
+    right = all(oblique_turn.gap(r, m, t) < exact("1e-9") for r, m, t in _cases_of_the_relation())
     wrong = all(
         not theta_beta_mach(r, m, t, 2 * turn_slope(r, m, t))
         for r, m, t in _cases_of_the_relation()
