@@ -27,6 +27,18 @@ follows the shape of the error, and not only its size. Masses of 3, 4, and 5 at 
 took it 8 to 14 seconds, where the first program took 806. Its bounds are argued in its
 docstrings, and [`for_ever_step.chem.py`](for_ever_step.chem.py) shows them for every case.
 
+## One function for any start
+
+[`any_start.chem.py`](any_start.chem.py) joins the rest. It takes any exact start, a time, and how near is a hit.
+The masses need not be alike, and nothing has to be lined up.
+
+- `what_happens_to(rows, time, size)` always gives one of: *stay* (for ever), *hit*, *leaves* (for good, unless the
+  other two hit), or *together* (up to that time, and no longer).
+- `places_at(rows, time, size, within)` gives where the three are then, as near as asked.
+
+It is complete for every start **and every time**. It is not a method for ever: *together* can change with a longer
+time. [`any_start_map.py`](any_start_map.py) asks it about starts drawn at random.
+
 ## A yes or a no for every start
 
 "It leaves" shows up after finitely many steps. "It never leaves" does not, as one can always run a bit longer. So
@@ -48,7 +60,8 @@ it. The `tree_*` files show what its answers mean. New there: a mirror without s
 starts whose shape never changes, and two bodies of the three that can never leave.
 
 Of 256 starts in four families, on 2026-12-11, with T = 100 s and d = 1/100 m: 245 got A, B, or C within two
-minutes each. The other 11 are mirror starts that the tree shows to stay together for ever. Among those that the
+minutes each. The other 11 are mirror starts that the tree shows to stay together for ever. `any_start` answers
+those with no run. Among those that the
 tree leaves open for ever, all got an answer up to T.
 
 Whether "never leaves" can be shown for ordinary starts is an open problem.
