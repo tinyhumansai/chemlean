@@ -489,8 +489,8 @@ def a_safe_step_has_a_good_linear_part():
     Everything is in terms of the distance at the start. An arrow has a sum of |a_k| 8^k of at most
     17/16, |a|^2 at most 1 + 33/256, |a|^-3 at most 5/4, and |a|^-5 at most 3/2, as shown above.
     What is left out of one of these, or of a product, starts at order 2 or later. So it is at most
-    1/64 of the sum of its orders past 0. The numbers follow `_bound_pulls`, `_tides`, and `_solve` line
-    by line. `tiny` is more than all rounding, with enough bits. Each number grows with those it is
+    1/64 of the sum of its orders past 0. The numbers follow `_bound_pulls`, `_tides`, and `_solve`
+    line by line. `tiny` is more than all rounding, with enough bits. Each number grows with those it is
     made of. So one case, the largest, is enough.
     """
     tiny, two = exact("1/10000"), exact("3/2")  # more than the root of 2
