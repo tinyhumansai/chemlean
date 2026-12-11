@@ -315,3 +315,76 @@ def it_refuses_what_it_cannot_read():
     else:
         lengths = False
     return lengths and not d_alembert.applies((mass_,), (0 * _FORCE,), (0 * _ACC,), [], (0 * _CM,))
+
+
+_ONE = pi / pi  # As near to one as the digits kept: it stops exact fractions from growing.
+_STRING = 100000 * _STIFF
+
+
+def _in_range(first, second, time):
+    """Each mass is between 50 g and 2 kg, and the fall lasts between 0.2 and 0.6 seconds."""
+    kilo = _KG
+    return all(kilo / 20 <= m <= 2 * kilo for m in (first, second)) and _S / 5 <= time <= _S * 3 / 5
+
+
+def _let_go_on_a_stiff_string(first, second, time):
+    """Let go, and follow both masses on a stretchy string over a pulley, and say how far the first fell.
+
+    The string pulls by 100,000 N/m times its stretch, and goes slack nowhere in this fall.
+    It makes the masses ring a little. The pulley and the string have no mass and no friction.
+    Each step changes the speeds for half a step, then the places, then the speeds again.
+    """
+    reduced = first * second / (first + second)
+    steps = 100
+    while time > steps * sqrt(reduced / _STRING) / 5:
+        steps += 50
+    step = time / steps
+    x, y, u, v = (0 * _M * _ONE, 0 * _M * _ONE, 0 * _M / _S * _ONE, 0 * _M / _S * _ONE)
+
+    def pulls(x, y):
+        tension = _STRING * (x + y)
+        return _g - tension / first, _g - tension / second
+
+    one, two = pulls(x, y)
+    for _ in range(steps):
+        u, v = u + one * step / 2, v + two * step / 2
+        x, y = x + u * step, y + v * step
+        one, two = pulls(x, y)
+        u, v = u + one * step / 2, v + two * step / 2
+    return x
+
+
+@reduction(
+    of=_let_go_on_a_stiff_string,
+    when=_in_range,
+    tried=[
+        (quantity("0.5 kg"), quantity("0.3 kg"), quantity("0.4 s")),
+        (quantity("0.3 kg"), quantity("0.5 kg"), quantity("0.4 s")),
+        (quantity("1 kg"), quantity("50 g"), quantity("0.2 s")),
+        (quantity("2 kg"), quantity("1.9 kg"), quantity("0.6 s")),
+        (quantity("60 g"), quantity("50 g"), quantity("0.3 s")),
+    ],
+    within=exact("0.01"),
+)
+def atwood_fall(first, second, time):
+    """How far the first mass falls from rest in a given time (upwards if it is the lighter).
+
+    Half the acceleration of the principle times the time squared.
+    """
+    return atwood_acceleration(first, second, _g) * time**2 / 2
+
+
+@theorem
+def a_real_machine_is_a_little_slower_than_the_ideal_one():
+    """Masses of 149.1 g and 169.7 g were let go, and a fit to the heights gave 0.619 m/s^2 (a lab report).
+
+    The ideal answer is 0.6336 m/s^2. The measured one is 2.3% lower, as it is when the pulley turns and
+    drags. A formula that left out one of the masses would be 14% off, and one that added the
+    masses' weights, wrong by far more. The report gives no uncertainty.
+    """
+    light, heavy = measured("0.1491(1) kg", _PAPER), measured("0.1697(1) kg", _PAPER)
+    seen = measured("0.619(1) m s^-2", _PAPER)
+    ideal = atwood_acceleration(heavy, light, _g)
+    lost = (ideal - seen) / ideal
+    wrong = (heavy - light) * _g / heavy
+    return exact("0.015") < lost < exact("0.03") and not wrong * exact("0.97") < seen < wrong * 1.03
