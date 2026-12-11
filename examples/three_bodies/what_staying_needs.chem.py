@@ -60,36 +60,36 @@ _action = "kg m^2 s^-1"
 # --- 1. The set, and that it is bounded. ---
 
 _weights = [unknown(f"n{p}", "kg^2", above=0) for p in ("12", "13", "23")]
-_P = sum(_weights)
-_M = unknown("M", "kg", above=0)
-_G = unknown("G", "m^3 kg^-1 s^-2", above=0)
-_d, _S = unknown("d", "m", above=0), unknown("S", "m", above=0)
-_W = unknown("W", _joule, above=0)
-_T, _U = unknown("T", _joule), unknown("U", _joule)
+_products = sum(_weights)
+_mass = unknown("M", "kg", above=0)
+_strength = unknown("G", "m^3 kg^-1 s^-2", above=0)
+_d, _most = unknown("d", "m", above=0), unknown("S", "m", above=0)
+_lost = unknown("W", _joule, above=0)
+_moving, _pull = unknown("T", _joule), unknown("U", _joule)
 _r = [unknown(f"r{p}", "m", above=0) for p in ("12", "13", "23")]
-_stored = sum(_G * n / r for n, r in zip(_weights, _r, strict=True))
-_size = sum(n * r**2 for n, r in zip(_weights, _r, strict=True)) / _M
+_stored = sum(_strength * n / r for n, r in zip(_weights, _r, strict=True))
+_size = sum(n * r**2 for n, r in zip(_weights, _r, strict=True)) / _mass
 
 
 @theorem
 def speeds_have_a_bound_in_the_set():
     """In K(d, S): G P / S <= U <= G P / d, I <= P S^2 / M, and T = U - W <= G P / d - W."""
-    apart = [r >= _d for r in _r] + [r <= _S for r in _r]
+    apart = [r >= _d for r in _r] + [r <= _most for r in _r]
     with given(*apart):
         low = show(
-            _stored >= _G * _P / _S,
-            using=[_G * n / r >= _G * n / _S for n, r in zip(_weights, _r, strict=True)],
+            _stored >= _strength * _products / _most,
+            using=[_strength * n / r >= _strength * n / _most for n, r in zip(_weights, _r, strict=True)],
         )
         high = show(
-            _stored <= _G * _P / _d,
-            using=[_G * n / r <= _G * n / _d for n, r in zip(_weights, _r, strict=True)],
+            _stored <= _strength * _products / _d,
+            using=[_strength * n / r <= _strength * n / _d for n, r in zip(_weights, _r, strict=True)],
         )
         wide = show(
-            _size <= _P * _S**2 / _M,
-            using=[n * r**2 / _M <= n * _S**2 / _M for n, r in zip(_weights, _r, strict=True)],
+            _size <= _products * _most**2 / _mass,
+            using=[n * r**2 / _mass <= n * _most**2 / _mass for n, r in zip(_weights, _r, strict=True)],
         )
-    with given(_T == _U - _W, _U <= _G * _P / _d):
-        motion = show(_T <= _G * _P / _d - _W)
+    with given(_moving == _pull - _lost, _pull <= _strength * _products / _d):
+        motion = show(_moving <= _strength * _products / _d - _lost)
     return low and high and wide and motion
 
 
@@ -131,7 +131,7 @@ _PAIRS = ((0, 1), (0, 2), (1, 2))
 def _motion():
     """Newton's law for the three, with the pulls of the library, as rates."""
     three = [_raw.body(m, x, v) for m, x, v in zip(_masses, _places, _speeds, strict=True)]
-    pull = _raw.gravity(_G)
+    pull = _raw.gravity(_strength)
     rates = []
     for one in three:
         pulls = [pull(one, other) for other in three if other is not one]
@@ -157,12 +157,12 @@ def the_size_is_pushed_by_the_motion_and_held_by_the_pull():
     with given(*(far > 0 for far in apart)):
         rates = _motion()
         stored = sum(
-            _G * _masses[i] * _masses[j] / far for (i, j), far in zip(_PAIRS, apart, strict=True)
+            _strength * _masses[i] * _masses[j] / far for (i, j), far in zip(_PAIRS, apart, strict=True)
         )
         return show(change(size, rates) == 2 * lean) and show(change(lean, rates) == twice - stored)
 
 
-_J, _I = unknown("J", _action), unknown("I", "kg m^2", above=0)
+_lean, _room = unknown("J", _action), unknown("I", "kg m^2", above=0)
 _c2 = unknown("c^2", "kg^2 m^4 s^-2", above=0)
 _lean = [unknown(f"r.v {p}", "m^2/s") for p in ("12", "13", "23")]
 _v2 = [unknown(f"v^2 {p}", "m^2 s^-2") for p in ("12", "13", "23")]
@@ -171,8 +171,8 @@ _v2 = [unknown(f"v^2 {p}", "m^2 s^-2") for p in ("12", "13", "23")]
 @theorem
 def the_push_is_also_this():
     """With T = U - W: 2 T - U is T - W, and it is U - 2 W."""
-    with given(_T == _U - _W):
-        return show(2 * _T - _U == _T - _W) and show(2 * _T - _U == _U - 2 * _W)
+    with given(_moving == _pull - _lost):
+        return show(2 * _moving - _pull == _moving - _lost) and show(2 * _moving - _pull == _pull - 2 * _lost)
 
 
 @theorem
@@ -184,15 +184,15 @@ def the_lean_is_at_most_this():
     `speeds_have_a_bound_in_the_set`, J is between -B and B for as long as the three are in K(d, S).
     """
     a = unknown("a", "s", above=0)
-    size = sum(n * r**2 for n, r in zip(_weights, _r, strict=True)) / _M
-    motion = sum(n * v for n, v in zip(_weights, _v2, strict=True)) / _M / 2
+    size = sum(n * r**2 for n, r in zip(_weights, _r, strict=True)) / _mass
+    motion = sum(n * v for n, v in zip(_weights, _v2, strict=True)) / _mass / 2
     shown = []
     for sign in (1, -1):
-        lean = sign * sum(n * x for n, x in zip(_weights, _lean, strict=True)) / _M
+        lean = sign * sum(n * x for n, x in zip(_weights, _lean, strict=True)) / _mass
         each = [2 * a * sign * x <= r**2 + a**2 * v for x, r, v in zip(_lean, _r, _v2, strict=True)]
         with given(*each):
             parts = [
-                n * (r**2 + a**2 * v - 2 * a * sign * x) / _M >= 0 * _size
+                n * (r**2 + a**2 * v - 2 * a * sign * x) / _mass >= 0 * _size
                 for n, x, r, v in zip(_weights, _lean, _r, _v2, strict=True)
             ]
             twice = show(2 * a * lean <= size + 2 * a**2 * motion, using=parts)
@@ -209,25 +209,25 @@ def the_lean_is_at_most_this():
 # --- 3. One idea: a bounded number cannot keep rising. ---
 
 _clock = unknown("clock", "s")
-_F, _f = unknown("F", _action), unknown("f", _joule)
+_number, _rate = unknown("F", _action), unknown("f", _joule)
 _sum = unknown("sum of f", _action)
-_B = unknown("B", _action, above=0)
-_F0 = unknown("F at the start", _action)
-_still = 0 * _F
-_course = [(_clock, quantity("1")), (_F, _f), (_sum, _f)]
+_bound = unknown("B", _action, above=0)
+_number0 = unknown("F at the start", _action)
+_still = 0 * _number
+_course = [(_clock, quantity("1")), (_number, _rate), (_sum, _rate)]
 
 
 @theorem
 def _what_is_added_up_is_what_it_rose():
     """F less the sum of its rate stays what it was."""
-    return lasts(_course, always=[], never_falls=[_F - _sum >= _F0, _sum - _F >= -_F0])
+    return lasts(_course, always=[], never_falls=[_number - _sum >= _number0, _sum - _number >= -_number0])
 
 
 @theorem
 def _so_the_sum_is_small():
     """If F starts and stays between -B and B, it rose by at most 2 B."""
-    with given(_F - _sum >= _F0, _sum - _F >= -_F0, _F <= _B, _F >= -_B, _F0 <= _B, _F0 >= -_B):
-        return show(_sum <= 2 * _B) and show(_sum >= -2 * _B)
+    with given(_number - _sum >= _number0, _sum - _number >= -_number0, _number <= _bound, _number >= -_bound, _number0 <= _bound, _number0 >= -_bound):
+        return show(_sum <= 2 * _bound) and show(_sum >= -2 * _bound)
 
 
 @theorem
@@ -236,13 +236,13 @@ def the_rate_of_a_bounded_number_averages_to_nothing():
 
     So the mean of f over any time t is within 2 B / t of 0. F may be any number of the state.
     """
-    with given(_F0 <= _B, _F0 >= -_B):
+    with given(_number0 <= _bound, _number0 >= -_bound):
         return joined(
             [_what_is_added_up_is_what_it_rose, _so_the_sum_is_small],
             _course,
-            always=[_sum <= 2 * _B, _sum >= -2 * _B],
-            start=[_F == _F0, _sum == _still],
-            throughout=[_F <= _B, _F >= -_B],
+            always=[_sum <= 2 * _bound, _sum >= -2 * _bound],
+            start=[_number == _number0, _sum == _still],
+            throughout=[_number <= _bound, _number >= -_bound],
         )
 
 
@@ -256,15 +256,15 @@ def a_bounded_number_cannot_keep_rising():
     From F >= -B that is 2 B / g at most. The same for a number that falls, with -F for F. This is
     how each test below says no: it names a number that has to rise, and the time when it is too big.
     """
-    return happens(_F > _B, _course, counts_down=_B - _F, by=_least, throughout=[_f >= _least])
+    return happens(_number > _bound, _course, counts_down=_bound - _number, by=_least, throughout=[_rate >= _least])
 
 
 # --- 4. The tests that come from J. ---
 
 _heat, _store = unknown("sum of T", _action), unknown("sum of U", _action)
-_with_heat = [(_clock, quantity("1")), (_J, _T - _W), (_heat, _T)]
-_with_store = [(_clock, quantity("1")), (_J, _U - 2 * _W), (_store, _U)]
-_J0 = unknown("J at the start", _action)
+_with_heat = [(_clock, quantity("1")), (_lean, _moving - _lost), (_heat, _moving)]
+_with_store = [(_clock, quantity("1")), (_lean, _pull - 2 * _lost), (_store, _pull)]
+_lean0 = unknown("J at the start", _action)
 _none = 0 * _clock
 
 
@@ -274,34 +274,34 @@ def the_mean_motion_is_near_W():
 
     J' = T - W is `the_push_is_also_this`, and the bound B is `the_lean_is_at_most_this`.
     """
-    with given(_J0 <= _B, _J0 >= -_B):
+    with given(_lean0 <= _bound, _lean0 >= -_bound):
         return joined(
             [
                 the_rate_of_a_bounded_number_averages_to_nothing.where(
-                    [(_F, _J), (_f, _T - _W), (_sum, _heat - _W * _clock), (_F0, _J0)]
+                    [(_number, _lean), (_rate, _moving - _lost), (_sum, _heat - _lost * _clock), (_number0, _lean0)]
                 )
             ],
             _with_heat,
-            always=[_heat <= _W * _clock + 2 * _B, _heat >= _W * _clock - 2 * _B],
-            start=[_J == _J0, _heat == _still, _clock == _none],
-            throughout=[_J <= _B, _J >= -_B],
+            always=[_heat <= _lost * _clock + 2 * _bound, _heat >= _lost * _clock - 2 * _bound],
+            start=[_lean == _lean0, _heat == _still, _clock == _none],
+            throughout=[_lean <= _bound, _lean >= -_bound],
         )
 
 
 @theorem
 def the_mean_pull_is_near_two_W():
     """For as long as J stays between -B and B: |sum of U - 2 W t| <= 2 B."""
-    with given(_J0 <= _B, _J0 >= -_B):
+    with given(_lean0 <= _bound, _lean0 >= -_bound):
         return joined(
             [
                 the_rate_of_a_bounded_number_averages_to_nothing.where(
-                    [(_F, _J), (_f, _U - 2 * _W), (_sum, _store - 2 * _W * _clock), (_F0, _J0)]
+                    [(_number, _lean), (_rate, _pull - 2 * _lost), (_sum, _store - 2 * _lost * _clock), (_number0, _lean0)]
                 )
             ],
             _with_store,
-            always=[_store <= 2 * _W * _clock + 2 * _B, _store >= 2 * _W * _clock - 2 * _B],
-            start=[_J == _J0, _store == _still, _clock == _none],
-            throughout=[_J <= _B, _J >= -_B],
+            always=[_store <= 2 * _lost * _clock + 2 * _bound, _store >= 2 * _lost * _clock - 2 * _bound],
+            start=[_lean == _lean0, _store == _still, _clock == _none],
+            throughout=[_lean <= _bound, _lean >= -_bound],
         )
 
 
@@ -312,14 +312,14 @@ def a_size_below_G_P_over_2_W_is_passed():
     Within S, U >= G P / S, by `speeds_have_a_bound_in_the_set`. Within d and S, J <= B. So one of
     the two is broken by then. **S >= G P / (2 W) for every start that stays within S.**
     """
-    with given(_S * (2 * _W + _least) <= _G * _P):
-        show(_G * _P / _S >= 2 * _W + _least)
+    with given(_most * (2 * _lost + _least) <= _strength * _products):
+        show(_strength * _products / _most >= 2 * _lost + _least)
         return joined(
-            [a_bounded_number_cannot_keep_rising.where([(_F, _J), (_f, _U - 2 * _W), (_sum, _J)])],
+            [a_bounded_number_cannot_keep_rising.where([(_number, _lean), (_rate, _pull - 2 * _lost), (_sum, _lean)])],
             _with_store,
-            once=[_J > _B],
+            once=[_lean > _bound],
             start=[],
-            throughout=[_U >= 2 * _W + _least],
+            throughout=[_pull >= 2 * _lost + _least],
         )
 
 
@@ -331,15 +331,15 @@ def the_nearest_two_come_within_G_P_over_2_W():
     that length the nearest two come within n.
     """
     return joined(
-        [a_bounded_number_cannot_keep_rising.where([(_F, -_J), (_f, 2 * _W - _U), (_sum, -_J)])],
+        [a_bounded_number_cannot_keep_rising.where([(_number, -_lean), (_rate, 2 * _lost - _pull), (_sum, -_lean)])],
         _with_store,
-        once=[-_J > _B],
+        once=[-_lean > _bound],
         start=[],
-        throughout=[_U <= 2 * _W - _least],
+        throughout=[_pull <= 2 * _lost - _least],
     )
 
 
-_Q = unknown("Q", "kg m^2", above=0)
+_room_most = unknown("Q", "kg m^2", above=0)
 
 
 @theorem
@@ -350,14 +350,14 @@ def a_spin_needs_room():
     `tree_who_can_leave`), and I <= Q within S. So T >= W + g at every time.
     **S^2 >= M c^2 / (2 P W) for every start that stays within S.**
     """
-    with given(_c2 <= 2 * _I * _T, _I <= _Q, _T >= 0 * _T, _c2 >= 2 * _Q * (_W + _least)):
-        fast = show(_T >= _W + _least, using=[(_Q - _I) * _T >= 0, _Q * _T >= _Q * (_W + _least)])
+    with given(_c2 <= 2 * _room * _moving, _room <= _room_most, _moving >= 0 * _moving, _c2 >= 2 * _room_most * (_lost + _least)):
+        fast = show(_moving >= _lost + _least, using=[(_room_most - _room) * _moving >= 0, _room_most * _moving >= _room_most * (_lost + _least)])
     return fast and joined(
-        [a_bounded_number_cannot_keep_rising.where([(_F, _J), (_f, _T - _W), (_sum, _J)])],
+        [a_bounded_number_cannot_keep_rising.where([(_number, _lean), (_rate, _moving - _lost), (_sum, _lean)])],
         _with_heat,
-        once=[_J > _B],
+        once=[_lean > _bound],
         start=[],
-        throughout=[_T >= _W + _least],
+        throughout=[_moving >= _lost + _least],
     )
 
 
@@ -369,8 +369,8 @@ def _the_pull_adds_up_to_at_most_this():
     return lasts(
         [*_with_store, (_inverses, _inverse)],
         always=[],
-        never_falls=[_G * _P * _inverses - _store >= _still],
-        throughout=[_U <= _G * _P * _inverse],
+        never_falls=[_strength * _products * _inverses - _store >= _still],
+        throughout=[_pull <= _strength * _products * _inverse],
     )
 
 
@@ -381,13 +381,13 @@ def how_near_the_nearest_two_are_on_average():
     U <= G P / nearest at each moment (`the_pull_is_at_most_its_sum_over_the_nearest` in
     `fact_what_is_left`).
     """
-    with given(_J0 <= _B, _J0 >= -_B):
+    with given(_lean0 <= _bound, _lean0 >= -_bound):
         return joined(
             [_the_pull_adds_up_to_at_most_this, the_mean_pull_is_near_two_W],
             [*_with_store, (_inverses, _inverse)],
-            always=[_G * _P * _inverses >= 2 * _W * _clock - 2 * _B],
-            start=[_J == _J0, _store == _still, _clock == _none, _inverses == 0 * _inverses],
-            throughout=[_J <= _B, _J >= -_B, _U <= _G * _P * _inverse],
+            always=[_strength * _products * _inverses >= 2 * _lost * _clock - 2 * _bound],
+            start=[_lean == _lean0, _store == _still, _clock == _none, _inverses == 0 * _inverses],
+            throughout=[_lean <= _bound, _lean >= -_bound, _pull <= _strength * _products * _inverse],
         )
 
 
@@ -397,7 +397,7 @@ _m = unknown("m", "kg", above=0)
 _way, _pace, _gain = _arrow("q", "m"), _arrow("q'", "m/s"), _arrow("q''", "m s^-2")
 _one_pair = [*zip(_way, _pace, strict=True), *zip(_pace, _gain, strict=True)]
 _balance = unknown("sum of |q'|^2 + q.q''", "m^2/s")
-_K0 = unknown("q.q' at the start", "m^2/s")
+_along0 = unknown("q.q' at the start", "m^2/s")
 
 
 @theorem
@@ -410,55 +410,66 @@ def each_pair_has_a_balance_of_its_own():
     in the mean is not balanced, also if the whole is.
     """
     push = _dot(_pace, _pace) + _dot(_way, _gain)
-    with given(_m * _K0 <= _B, _m * _K0 >= -_B):
+    with given(_m * _along0 <= _bound, _m * _along0 >= -_bound):
         return joined(
             [
                 the_rate_of_a_bounded_number_averages_to_nothing.where(
                     [
-                        (_F, _m * _dot(_way, _pace)),
-                        (_f, _m * push),
+                        (_number, _m * _dot(_way, _pace)),
+                        (_rate, _m * push),
                         (_sum, _m * _balance),
-                        (_F0, _m * _K0),
+                        (_number0, _m * _along0),
                     ]
                 )
             ],
             [(_clock, quantity("1")), *_one_pair, (_balance, push)],
-            always=[_m * _balance <= 2 * _B, _m * _balance >= -2 * _B],
-            start=[_dot(_way, _pace) == _K0, _balance == 0 * _balance],
-            throughout=[_m * _dot(_way, _pace) <= _B, _m * _dot(_way, _pace) >= -_B],
+            always=[_m * _balance <= 2 * _bound, _m * _balance >= -2 * _bound],
+            start=[_dot(_way, _pace) == _along0, _balance == 0 * _balance],
+            throughout=[_m * _dot(_way, _pace) <= _bound, _m * _dot(_way, _pace) >= -_bound],
         )
 
 
 # --- 6. What each swing of a far body needs. ---
 
 _k = unknown("k", "m^3 s^-2", above=0)
-_R, _v = unknown("R", "m"), unknown("R'", "m/s")
+_away, _v = unknown("R", "m"), unknown("R'", "m/s")
 _a = unknown("R''", "m s^-2")
 _wide = unknown("a", "m", above=0)
 _level = unknown("q at the start", "m^2 s^-2")
 _slowest = unknown("w", "m/s", above=0)
-_R0 = unknown("R at the start", "m")
-_out = [(_clock, quantity("1")), (_R, _v), (_v, _a)]
+_out0 = unknown("R at the start", "m")
+_out = [(_clock, quantity("1")), (_away, _v), (_v, _a)]
 
 
 @theorem
 def _a_swing_that_is_too_fast_goes_on():
     with (
-        given(_R > _wide, _R0 > _wide, _S > _wide),
-        given(_slowest**2 < 2 * (_level + _k / (_S - _wide))),
+        given(_away > _wide, _out0 > _wide, _most > _wide),
+        given(_slowest**2 < 2 * (_level + _k / (_most - _wide))),
     ):
         return lasts(
             _out,
-            always=[_v > _slowest, _R > _wide],
-            never_falls=[_v**2 / 2 - _k / (_R - _wide) >= _level, _R >= _R0],
-            throughout=[_a >= -_k / (_R - _wide) ** 2, _R <= _S],
+            always=[_v > _slowest, _away > _wide],
+            never_falls=[_v**2 / 2 - _k / (_away - _wide) >= _level, _away >= _out0],
+            throughout=[_a >= -_k / (_away - _wide) ** 2, _away <= _most],
+            example=[
+                _wide == quantity("1 m"),
+                _out0 == quantity("2 m"),
+                _away == quantity("2 m"),
+                _most == quantity("4 m"),
+                _k == quantity("1 m^3 s^-2"),
+                _level == quantity("1 m^2 s^-2"),
+                _slowest == quantity("1 m/s"),
+                _v == quantity("2 m/s"),
+                _a == quantity("0 m s^-2"),
+            ],
         )
 
 
 @theorem
 def _and_passes_the_size():
     return happens(
-        _R > _S, _out, counts_down=_S - _R, by=_slowest, throughout=[_v >= _slowest, _R <= _S]
+        _away > _most, _out, counts_down=_most - _away, by=_slowest, throughout=[_v >= _slowest, _away <= _most]
     )
 
 
@@ -477,7 +488,7 @@ def a_swing_that_is_too_fast_for_S_passes_S():
     return _a_swing_that_is_too_fast_goes_on() and _and_passes_the_size()
 
 
-_S1, _V = unknown("S1", "m", above=0), unknown("V", "m/s", above=0)
+_core, _pace_most = unknown("S1", "m", above=0), unknown("V", "m/s", above=0)
 _bend = unknown("b", "m s^-2", above=0)
 
 
@@ -491,15 +502,15 @@ def each_trip_is_short():
     back in one and the same bounded set, where no distance is above S1 + G P / W, at least once in
     each stretch of 4 V S^2 / k.
     """
-    path = _S1 + _V * _clock - _bend * _clock**2 / 2
+    path = _core + _pace_most * _clock - _bend * _clock**2 / 2
     kept = lasts(
         _out,
         always=[],
-        never_falls=[_clock >= _none, _V - _bend * _clock - _v >= 0 * _v, path - _R >= 0 * _R],
+        never_falls=[_clock >= _none, _pace_most - _bend * _clock - _v >= 0 * _v, path - _away >= 0 * _away],
         throughout=[_a <= -_bend],
     )
-    with given(_clock * _bend >= 2 * _V, _R <= path):
-        back = show(_R <= _S1, using=[_clock * (_bend * _clock - 2 * _V) >= 0 * _R * _v * _clock])
+    with given(_clock * _bend >= 2 * _pace_most, _away <= path):
+        back = show(_away <= _core, using=[_clock * (_bend * _clock - 2 * _pace_most) >= 0 * _away])
     return kept and back
 
 
