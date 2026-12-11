@@ -11,14 +11,18 @@ Electric and magnetic fields and light: Maxwell's equations, static fields, the 
 | [`electromagnetism`](electromagnetism.chem.py) | Electric and magnetic fields as Maxwell's equations describe them: Gauss, Faraday, and Ampere-Maxwell laws, and light as a wave. |
 | [`electrostatics`](electrostatics.chem.py) | Electric charges at rest: Coulomb's law, and the field of charges and shells. |
 | [`lasers`](lasers.chem.py) | How atoms glow and how light makes more light: balance with heat, and why lasers need an upside-down gas. |
+| [`least_time`](least_time.chem.py) | Light takes a path whose time is stationary, which gives reflection, Snell's law, an ellipse mirror, a lens, and a mirage, and is what the sum of the waves of all paths leaves. |
 | [`light`](light.chem.py) | Light and its energy: wave speed, and the photoelectric effect. |
+| [`magnetic_circuits`](magnetic_circuits.chem.py) | Hopkinson's law, magnetomotive force equals flux times reluctance, for rings of iron with gaps, with its range below saturation: a plain lower bound and a fringed law held to 12% against gapped ferrite pot-core data sheets, and the plain formula against a flat grid solution of the magnetic potential. |
 | [`magnetism`](magnetism.chem.py) | Steady currents and their magnetic fields: the Lorentz force and induction. |
 | [`maxwell`](maxwell.chem.py) | All of Maxwell's equations, checked by differentiating fields at points in space and time. |
 | [`noise`](noise.chem.py) | What makes readings tremble: thermal noise, shot noise, the luck of counting, and hum, which is not noise. |
 | [`optics`](optics.chem.py) | Light at surfaces, lenses, slits, and gratings: reflection, Snell's law, the thin lens, and gratings. |
+| [`photocurrents`](photocurrents.chem.py) | The saturation photocurrent is proportional to the light power and to its wavelength (Stoletov), vanishes below the threshold, and leaves the stopping voltage alone, checked against a silicon detector calibrated by a cryogenic radiometer, lead in vacuum, and Millikan's sodium slope; the space-charge limit is held against Poisson's equation. |
 | [`photon_scattering`](photon_scattering.chem.py) | A photon meets matter: Compton and Rayleigh scattering. |
 | [`polarization`](polarization.chem.py) | Which way light shakes, and how filters and crystals change it: Malus's law, and filters only take away. |
 | [`radiating_charges`](radiating_charges.chem.py) | A charge that accelerates radiates the power q^2 a^2 / (6 pi eps0 c^3) when slow and gamma^4 or gamma^6 times that when fast, which gives antennas, a classical atom that would collapse in 16 ps, synchrotron loss, and Thomson scattering. |
+| [`rough_surfaces`](rough_surfaces.chem.py) | A matte patch sends light as the cosine of the angle and so looks equally bright from every side (Lambert), and dark rough ground polarizes in inverse proportion to its albedo for ground of one kind (Umov); photons counted at a hole and thrown at grains test both, and the Moon, which is not matte and follows a steeper exponent, and asteroids are held against them. |
 
 ## How to check
 

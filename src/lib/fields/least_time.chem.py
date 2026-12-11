@@ -23,7 +23,7 @@ _s = quantity("1 s")
 
 def _number(x, what):
     """Refuse what is not an exact number or a quantity, and truth values."""
-    if not isinstance(x, Quantity | Fraction) or isinstance(x, bool):
+    if not isinstance(x, Quantity | int | Fraction) or isinstance(x, bool):
         raise ChemError(f"{what} must be a number or a quantity, not {x!r}")
     return x
 
@@ -106,7 +106,7 @@ def fermat(wavelength, size, time_of_path, places):
 
 def _is_place(x):
     """Whether `x` is a quantity or an exact number, and not a truth value."""
-    return isinstance(x, Quantity | Fraction) and not isinstance(x, bool)
+    return isinstance(x, Quantity | int | Fraction) and not isinstance(x, bool)
 
 
 def _blur(time, place, size):

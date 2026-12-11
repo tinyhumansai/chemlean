@@ -5,7 +5,7 @@
 
 Wikipedia lists scientific laws
 [named after people](https://en.wikipedia.org/wiki/List_of_scientific_laws_named_after_people). Of
-these, 101 entries are about physics or chemistry: **60 are covered, 11 in part, and 30 not at all**.
+these, 101 entries are about physics or chemistry: **82 are covered, 11 in part, and 8 not at all**.
 
 The list is a yardstick that nobody here chose, and not a fair one. It leaves out laws without a
 name on them, and counts Bernoulli and Umov alike. Left out of the count are mathematics, computing,
@@ -22,9 +22,11 @@ The program named holds the law or a theorem that shows it.
 | Archimedes' principle | `fluids` |
 | Arrhenius equation | `kinetics` |
 | Avogadro's law | `gases` |
+| BBGKY hierarchy | `crowd_correlations` |
 | Bell's theorem | `spin` |
 | Bernoulli's principle | `fluids` |
 | Biot-Savart law | `currents` |
+| Boltzmann equation | `gas_out_of_balance` |
 | Born's law | `superposition` |
 | Boyle's law | `gases` |
 | Bragg's law | `solids` |
@@ -34,29 +36,44 @@ The program named holds the law or a theorem that shows it.
 | Coulomb's law | `electrostatics` |
 | Curie's law | `magnetic_materials` |
 | Curie-Weiss law | `magnetic_materials` |
+| D'Alembert's paradox and principle | `ideal_flow`, `guided_motion` |
 | Dalton's law | `gases` |
+| Darcy's law | `seeping_flow` |
 | Dirac equation | `dirac` |
 | Doppler effect | `waves` |
 | Ehrenfest's theorem | `time_evolution` |
 | Einstein's relativity | `einstein_equations` |
+| El-Sayed rule | `glowing_molecules` |
 | Faraday's laws | `electromagnetism` |
+| Faxén's law | `uneven_flow` |
+| Fermat's principle | `least_time` |
 | Fermi's golden rule | `time_evolution` |
 | Fick's law | `diffusion` |
 | Fourier's law | `heat_flow` |
 | Gauss's law | `electromagnetism` |
+| Graham's law | `escaping_gas` |
+| Green's law | `shoaling_waves` |
 | Heisenberg's uncertainty principle | `matter_waves` |
+| Helmholtz's theorems | `ideal_flow` |
 | Henry's law | `solutions` |
 | Hess's law | `thermodynamics` |
+| Hollomon, Ludwik, Swift, Voce, Zener-Hollomon, and Basquin (bending and breaking of metals) | `bent_metals` |
 | Hooke's law | `solids` |
+| Hopkinson's law | `magnetic_circuits` |
 | Hubble's law | `expansion` |
 | Hund's rules | `many_electrons` |
 | Jurin's law | `surfaces` |
+| Kasha's rule | `glowing_molecules` |
 | Kepler's laws | `orbits` |
 | Kirchhoff's laws | `circuits`, `heat_flow` |
 | Lagrangian points | `tides` |
+| Lambert's cosine law | `rough_surfaces` |
+| Lamm equation | `settling` |
 | Langmuir equation | `catalysts` |
 | Larmor formula | `radiating_charges` |
+| Leidenfrost effect | `hovering_drops` |
 | Lenz's law | `electromagnetism` |
+| Mach reflection | `leaning_shocks` |
 | MSW effect | `neutrino_oscillation` |
 | Nernst equation | `electrochemistry` |
 | Newton's laws | `mechanics`, `heat_flow` |
@@ -70,14 +87,43 @@ The program named holds the law or a theorem that shows it.
 | Raoult's law | `solutions` |
 | Saha equation | `statistical_mechanics`, `starlight`, `plasma`, `oldest_light` |
 | Schrödinger equation | `schrodinger` |
+| Seebeck effect | `heat_to_voltage` |
+| Sérsic's law | `galaxy_shapes` |
 | Snell's law | `optics` |
 | Stefan-Boltzmann law | `statistical_mechanics` |
 | Stokes' law | `viscous_flow` |
+| Stoletov's law | `photocurrents` |
 | Torricelli's law | `fluids` |
+| Umov effect | `rough_surfaces` |
 | Van der Waals equation | `gases` |
+| Vlasov equation | `charged_crowds` |
 | Von Neumann entropy | `mixed_states` |
 | Wien's law | `statistical_mechanics` |
 | Young-Laplace equation | `surfaces` |
+
+Covered does not mean held as firmly as the rest. Some stand in a narrower form than their name says:
+
+- **Leidenfrost effect:** the gap under a drop and its lifetime come out of the right size only.
+- **Faxén's law:** the drag in even flow was measured. The part from a flow that curves is shown by
+  algebra and by sums over the ball, and no measurement of it was found.
+- **Lamm equation:** Svedberg's mass was measured on two proteins. The moving boundary is held only
+  against cells that count every particle.
+- **Boltzmann equation:** for gases with four or nine velocities. Of a real gas, only argon's
+  ratio of viscosity to heat flow was compared, from tables that may lean on the same theory.
+- **BBGKY hierarchy:** exact for averages of powers of the places and speeds of one and two
+  particles, in small made-up crowds. Nothing measured.
+- **Vlasov equation:** the waves and how they die are held against sheets of charge and a published
+  calculation, and not against a measured plasma.
+- **Graham's law:** his own runs of 1846 were jets, outside the range. Inside it the law is held
+  against molecules drawn at random.
+- **Metals:** the curves are fits. Their range is the test that each constant came from.
+- **Umov effect:** only for ground of one kind whose albedos are within a quarter of each other. The
+  Moon follows a steeper rule across a wider range.
+- **Fermat's principle:** of the laws that follow from it, refraction was compared with a
+  measurement only in which material bends light more.
+- **Kasha's and El-Sayed's rules:** rules of thumb, with a size put on them. The second leans on
+  published calculations for one of its molecules.
+- **Sérsic's law:** a fit, which fails in the core of a large galaxy.
 
 ## In part
 
@@ -97,33 +143,11 @@ The program named holds the law or a theorem that shows it.
 
 ## Missing
 
-- BBGKY hierarchy
 - Bogoliubov transformation
-- Boltzmann equation
-- D'Alembert's paradox and principle
-- Darcy's law
-- El-Sayed rule
-- Faxén's law
-- Fermat's principle
-- Graham's law
-- Green's law
 - Haüy's law
 - Hellmann-Feynman theorem
-- Helmholtz's theorems
-- Hollomon, Ludwik, Swift, Voce, Zener-Hollomon, and Basquin (bending and breaking of metals)
-- Hopkinson's law
-- Kasha's rule
 - Kopp's law
-- Lambert's cosine law
-- Lamm equation
-- Leidenfrost effect
-- Mach reflection
 - Mitscherlich's law
-- Seebeck effect
 - Sokolov-Ternov effect
 - Sommerfeld-Kossel law
-- Stoletov's law
-- Sérsic's law
-- Umov effect
-- Vlasov equation
 - Weinberg-Witten theorem
