@@ -114,6 +114,7 @@ _shapes = [
     body(quantity("2 m"), quantity("1.2 m"), (quantity("-0.2 m"), quantity("-0.1 m"))),
 ]
 _AIR, _WIND = quantity("1.2 kg/m^3"), quantity("10 m/s")
+_NO_FRICTION = quantity("0 Pa s")
 
 
 @reduction(
@@ -150,16 +151,28 @@ def kutta_joukowski(lift, density, speed, circulation, sound_speed):
     return agrees(lift, density * speed * circulation)
 
 
-@law(when=_not_squeezed)
-def d_alembert(drag, density, speed, size, sound_speed):
-    """A body in a steady flow with no friction, without whirls, feels no force along the flow.
+def _without_friction(drag, density, speed, size, sound_speed, viscosity):
+    """The fluid has no friction at all, a viscosity of exactly 0, and the flow is slower than 0.3 of sound.
 
-    `size` is the width of the body for one of unit length, or its frontal area, so that density x
-    speed squared x size is a force of the same kind as the drag. Approximate: the paradox is that
-    nature disagrees, as the next programs and the theorems here show. The flow has to stay
-    attached to the body, and no whirls may leave it.
+    No real fluid is in this range: air and water have friction, however small, and then the law
+    is refused. That is the paradox, and the reason is in the boundary layer.
     """
-    return agrees(drag, 0 * density * speed**2 * size)
+    return viscosity == 0 * viscosity and 10 * speed < 3 * sound_speed
+
+
+@law(when=_without_friction)
+def d_alembert(drag, density, speed, size, sound_speed, viscosity):
+    """A body in a steady flow with NO FRICTION feels no force along the flow (d'Alembert's paradox).
+
+    Nature breaks this law, and so it is only for a fluid whose `viscosity` is 0: for any real
+    fluid the call is refused, and a real ball feels drag (see the theorems below). `size` is the
+    width of the body for one of unit length, or its frontal area, so that density x speed squared
+    x size is a force of the same kind as the drag. Approximate: the drag must be below a millionth
+    of that, which is all that the sums over panels of this program leave over, and a drag from
+    friction or from a wake is thousands of times larger. The flow has to stay attached to the
+    body, with no whirls leaving it.
+    """
+    return abs(drag) < density * speed**2 * size / 10**6
 
 
 def sphere_pressure_force(radius, density, speed):
@@ -355,7 +368,7 @@ def the_pressure_of_a_ball_pulls_its_front_half_and_cancels_overall():
     return (
         abs(whole) < _AIR * speed**2 * size / 10**9
         and abs(front + _AIR * speed**2 * size / 16) < _AIR * speed**2 * size / 1600
-        and d_alembert(whole, _AIR, speed, size, _sound)
+        and d_alembert(whole, _AIR, speed, size, _sound, _NO_FRICTION)
     )
 
 
