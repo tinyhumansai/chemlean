@@ -34,6 +34,8 @@ Run it from the root of the repository:
 
     nice -n 10 uv run python examples/three_bodies/who_leaves_nearby_map.py --guess --processes 30
     nice -n 10 uv run python examples/three_bodies/who_leaves_nearby_map.py --prove --processes 30
+
+`--guesses` names another table of guesses, and `--add` keeps the proofs that the table has.
 """
 
 import argparse
@@ -261,6 +263,7 @@ def main():
     parser.add_argument("--each", type=int, default=1, help="how many to prove for each delta")
     parser.add_argument("--seconds", type=int, default=1800, help="longest time for one proof")
     parser.add_argument("--starts", type=int, nargs="+", help="only these starts")
+    parser.add_argument("--add", action="store_true", help="keep the rows that the table has")
     parser.add_argument("--itself", action="store_true", help="prove the starts, not neighbours")
     parser.add_argument("--processes", type=int, default=8)
     parser.add_argument("--guesses", type=Path, default=GUESSES, help="the table of guesses")
@@ -300,6 +303,10 @@ def main():
             for row in pool.imap_unordered(_proved, jobs, chunksize=1):
                 rows.append(row)
                 print(f"{len(rows)}/{len(jobs)}", *row, flush=True)
+        if given.add:
+            with given.table.open(newline="") as file:
+                old = [[int(r[0]), r[1], int(r[2]), *r[3:]] for r in list(csv.reader(file))[1:]]
+            rows = old + [row for row in rows if row[:3] not in [one[:3] for one in old]]
         with given.table.open("w", newline="") as file:
             table = csv.writer(file, lineterminator="\n")
             names = ["number", "delta", "k", "guess", "answer", "who", "sure at (s)", "steps"]
