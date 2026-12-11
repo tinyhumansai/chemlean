@@ -12,6 +12,7 @@ import pytest
 from chemlean import (
     ChemError,
     change,
+    exact,
     given,
     lasts,
     prover,
@@ -585,9 +586,9 @@ def test_a_root_of_a_root_does_not_make_it_a_root_of_anything(spoil: Any) -> Non
     with given(x > 0, y > 0):
         root = sqrt(x)
         spoil(x, y)
-    with pytest.raises(ChemError):
+    with pytest.raises(ChemError, match="cannot help"):
         show(x >= -5000, using=[root])
-    with pytest.raises(ChemError):
+    with pytest.raises(ChemError, match="could be below"):
         show(root >= 0)
 
 
@@ -598,7 +599,7 @@ def test_a_root_over_a_root_is_not_sure_either() -> None:
     for made in (root, larger):
         with pytest.raises(ChemError, match="could be below"):
             show(made >= 0)
-    with pytest.raises(ChemError):
+    with pytest.raises(ChemError, match="cannot help"):
         show(x + y**2 >= -5, using=[larger])
 
 
@@ -624,10 +625,31 @@ def test_a_size_that_was_divided_by_does_not_make_a_root_sure(spoil: Any) -> Non
     with given(y > 0):
         spoil(y)
         root = sqrt(2 * y)
-    with pytest.raises(ChemError):
+    with pytest.raises(ChemError, match="could be below"):
         show(root >= 0)
-    with pytest.raises(ChemError):
+    with pytest.raises(ChemError, match="cannot help"):
         show(y >= 0, using=[root])
+
+
+@pytest.mark.parametrize(
+    "spoil",
+    [
+        lambda root: sqrt(1 - 0 / root),
+        lambda root: sqrt(1 / sqrt(1 / root**4)),
+        lambda root: sqrt(2 + sqrt(1 / root**4)),
+    ],
+)
+def test_a_root_that_was_divided_by_is_not_sure_either(spoil: Any) -> None:
+    """Nothing is left on top that shows the root, but the formula still has no value without it."""
+    x = unknown("x")
+    with given(x > 0):
+        root = sqrt(x)
+        with given(root > 0):
+            spoil(root)
+    with pytest.raises(ChemError, match="could be below"):
+        show(root >= 0)
+    with pytest.raises(ChemError, match="cannot help"):
+        show(x >= -5000, using=[root])
 
 
 def test_a_sure_root_has_a_value_whatever_the_unknown_is() -> None:
@@ -643,6 +665,8 @@ def test_a_sure_root_has_a_value_whatever_the_unknown_is() -> None:
             sqrt(y) ** 2,
             1 / sqrt(y),
             1 + sqrt(2 * y) ** 2,
+            1 - 0 / sqrt(y),
+            sqrt(1 / sqrt(y) ** 4),
         ]
         for a, b in itertools.product(parts, parts):
             for made in (a * b, a + b, a / b):
@@ -650,19 +674,22 @@ def test_a_sure_root_has_a_value_whatever_the_unknown_is() -> None:
     for name in prover._names[number + 1 :]:
         if name.square is not None and name.sure:
             sure += 1
-            for at in (-50, -2, -1, Fraction(-1, 9), 0, Fraction(1, 9), 1, 50):
-                assert _value(name.square, {number: float(at)}) >= 0, f"{name.text} at {at}"
+            for at in ("-50", "-2", "-1", "-1/9", "0", "1/9", "1", "50"):
+                assert _value(name.square, {number: exact(at)}) >= 0, f"{name.text} at {at}"
     assert sure > 5
 
 
-def _value(polynomial: Any, at: dict[int, float]) -> float:
-    """A polynomial worked out, with the root of each name that is one."""
-    total = 0.0
+def _value(polynomial: Any, at: dict[int, Any]) -> Any:
+    """A polynomial worked out, with the root of each name that is one.
+
+    Roots carry a bound on their error, so a comparison that rounding could decide is refused.
+    """
+    total = exact("0")
     for monomial, number in polynomial.items():
-        part = float(number)
+        part = exact(str(number))
         for name, power in monomial:
             square = prover._names[name].square
-            part *= (at[name] if square is None else _value(square, at) ** 0.5) ** power
+            part *= (at[name] if square is None else sqrt(_value(square, at))) ** power
         total += part
     return total
 

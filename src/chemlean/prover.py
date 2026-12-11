@@ -162,11 +162,12 @@ class Unknown(OwnArithmetic):
         says that it is so for every value of every unknown, wherever nothing is divided by zero,
         and that each root in it has a value for all of them. It is so for numbers that are not
         below zero, for even powers of what has only such roots, and for what is added, multiplied,
-        or divided from these.
+        or divided from these. The part about roots is checked here, whoever asks for the mark: a
+        root may be left only in what the formula is divided by.
         """
         self.top, self.below, self.dimension = top, below, dimension
         self.never_negative = never_negative
-        self.everywhere = everywhere
+        self.everywhere = everywhere and self._has_sure_roots()
         # The same formula as the sum that it was written as, which shows a search what belongs
         # together: 1 / a - 1 / b rather than (b - a) / (a b).
         self.pieces: _Pieces = {frozenset(below.items()): top} if pieces is None else pieces
@@ -255,7 +256,7 @@ class Unknown(OwnArithmetic):
         pieces: _Pieces = {frozenset(): constant(1)}
         for _ in range(power):
             pieces = _times(pieces, self.pieces)
-        everywhere = self.everywhere or (power % 2 == 0 and self._has_sure_roots())
+        everywhere = self.everywhere or power % 2 == 0
         result = Unknown(_power(self.top, power), below, dimension, good, pieces, everywhere)
         result.made_of = (self, power) if power > 1 else None
         return result
