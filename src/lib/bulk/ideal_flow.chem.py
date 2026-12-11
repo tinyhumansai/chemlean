@@ -22,6 +22,38 @@ _PANELS = 256
 _METRE, _SECOND = quantity("1 m"), quantity("1 s")
 
 
+def _is(value, unit):
+    """Whether this is a quantity of the unit given, or of a unit of its kind."""
+    return isinstance(value, Quantity) and value.dimension == quantity(f"1 {unit}").dimension
+
+
+def _need(unit, below=False, **values):
+    """Refuse a value that is not a quantity in `unit`, and one that is not above zero.
+
+    With `below` true, zero is let through as well, so that only a negative one is refused.
+    """
+    for name, x in values.items():
+        if not _is(x, unit):
+            raise ChemError(f"the {name} must be a quantity in {unit}, or its kind: it is {x!r}")
+        if not (x >= 0 * x if below else x > 0 * x):
+            raise ChemError(f"the {name} must be above zero: it is {x}")
+
+
+def _plain(name, value):
+    """Refuse a value that is not a plain number: a whole number, a fraction, or a unitless quantity."""
+    if isinstance(value, bool) or not (
+        isinstance(value, (int, type(exact(1)))) or _is(value, "1")
+    ):
+        raise ChemError(f"the {name} must be a plain number: it is {value!r}")
+
+
+def _place(name, place):
+    """Refuse anything but a place in the plane: two lengths, `(x, y)`."""
+    if not (isinstance(place, (tuple, list)) and len(place) == 2):
+        raise ChemError(f"the {name} must be two lengths (x, y): it is {place!r}")
+    _need("m", below=True, **{name + " x": place[0]})
+
+
 # Flow past a body, with the pressure added up over its surface.
 
 
