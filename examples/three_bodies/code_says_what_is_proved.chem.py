@@ -51,6 +51,7 @@ checked here as `energy_is_the_energy_seen_from_the_centre`).
 import inspect
 import linecache
 import sys
+from fractions import Fraction
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -468,6 +469,46 @@ a_test_with_half_the_loss_is_refused = _by_path(
     [_grows],
     refused=("does not hold in every case", "cannot show"),
 )
+
+
+@theorem
+def a_test_with_half_the_loss_says_yes_where_the_theorem_does_not_hold():
+    """A check on numbers, and not a proof: the copy with half the loss is wrong at a start.
+
+    Three bodies of 30 kg on a line, at 0, 10, and 25 m, at -3, 4, and 9 m/s, with G = 1. The real
+    `all_part` says no. The copy says yes, and gives w = s / 2 for each pair. With those w, the
+    quantity of the growth theorem, s - G (m + m') / (w r) - the other two pulls, is below w for
+    some pair, so the theorem has not got what it needs. That is what the control above is for, and
+    this is the same fact on one start. The sum is done with exact fractions, apart from the code.
+    """
+    spots, speeds, mass = (0, 10, 25), (-3, 4, 9), 30
+    bodies = [
+        SimpleNamespace(
+            mass=quantity(f"{mass} kg"), place=[quantity(f"{x} m")], velocity=[quantity(f"{v} m/s")]
+        )
+        for x, v in zip(spots, speeds, strict=True)
+    ]
+    strength = quantity("1 m^3 kg^-1 s^-2")
+    real, fake = _parting.all_part(bodies, strength), _halved(bodies, strength)
+    if real is not None or fake is None:
+        return False
+    rates = {}
+    for k, (i, j) in enumerate(_PAIRS):
+        apart = abs(spots[j] - spots[i])
+        rates[k] = (
+            Fraction(apart),
+            Fraction((spots[j] - spots[i]) * (speeds[j] - speeds[i]), apart),
+        )
+    low = False
+    for k in range(3):
+        r, s = rates[k]
+        w = [rates[n][1] / 2 for n in range(3)]
+        lost = Fraction(2 * mass) / (w[k] * r) + sum(
+            Fraction(mass) / (w[n] * rates[n][0]) for n in range(3) if n != k
+        )
+        low = low or s - lost < w[k]
+    return low
+
 
 # --- 2. energy. ---
 
