@@ -413,20 +413,59 @@ def more_pieces_do_not_move_the_average_or_the_spin():
 
 
 @theorem
-def a_fast_ball_or_a_ball_in_a_wide_flow_is_outside_the_laws():
-    """A ball at 1 m/s in water has a Reynolds number of thousands, and the law is refused.
+def a_ball_spinning_in_still_water_is_slowed_by_a_torque_of_8_pi_mu_a_cubed():
+    """The torque on a ball that turns in still fluid is 8 pi mu a^3 times its spin, against it.
 
-    So is a ball as wide as the pipe, or one that sticks out of it, for the formulas of the pipe.
+    This is Kirchhoff's old result for a turning ball, which the law gives when the flow is at rest.
+    A ball held still in a shear flow of g feels the same torque, with g / 2 as the spin of the flow.
     """
-    pipe, centre = quantity("1 cm"), quantity("2 cm/s")
-    fast = (_zero_speed, _zero_speed, quantity("1 m/s"))
-    case = ((_still,) * 3, _water, _mu, quantity("0.5 mm"), fast, _none, _flat)
-    spin = ((quantity("0 N m"),) * 3, _water, _mu, quantity("0.5 mm"), (quantity("1000 s^-1"),) * 3)
+    spin = quantity("0.0002 s^-1")
+    turn = (_zero_turn, _zero_turn, spin)
+    still = (_zero_turn,) * 3
+    torque = 8 * pi * _mu * _bead**3 * spin
+    zero = quantity("0 N m")
+    against = (zero, zero, -torque)
+    pushed = (zero, zero, torque)
     return (
-        not faxen_force.applies(*case)
-        and not faxen_torque.applies(*spin, (_zero_turn,) * 3)
-        and not free_ball_speed.applies(centre, pipe, pipe, quantity("0 m"))
-        and not free_ball_speed.applies(centre, pipe / 5, pipe, pipe * exact("0.9"))
-        and not free_ball_spin.applies(centre, pipe / 10, pipe, quantity("0 m"))
-        and free_ball_speed.applies(centre, pipe / 5, pipe, quantity("0 m"))
+        faxen_torque(against, _water, _mu, _bead, turn, still)
+        and faxen_torque(pushed, _water, _mu, _bead, still, (_zero_turn, _zero_turn, 2 * spin))
+        and not faxen_torque(pushed, _water, _mu, _bead, turn, still)
+        and not faxen_torque((zero, zero, -torque * 3 / 4), _water, _mu, _bead, turn, still)
+    )
+
+
+@theorem
+def a_fast_ball_is_outside_the_laws_and_a_slow_one_inside():
+    """A ball 0.5 mm wide in water creeps below a speed of about 0.09 mm/s, and a spin of 0.0004 / s."""
+    ball = quantity("0.5 mm")
+    nothing = (quantity("0 N"),) * 3
+
+    def force_case(speed):
+        return (nothing, _water, _mu, ball, (_zero_speed, _zero_speed, speed), _none, _flat)
+
+    def torque_case(spin):
+        return ((quantity("0 N m"),) * 3, _water, _mu, ball, (_zero_turn, _zero_turn, spin))
+
+    return (
+        faxen_force.applies(*force_case(quantity("90 um/s")))
+        and not faxen_force.applies(*force_case(quantity("100 um/s")))
+        and not faxen_force.applies(*force_case(quantity("1 m/s")))
+        and faxen_torque.applies(*torque_case(quantity("0.0003 s^-1")), (_zero_turn,) * 3)
+        and not faxen_torque.applies(*torque_case(quantity("0.00045 s^-1")), (_zero_turn,) * 3)
+    )
+
+
+@theorem
+def a_ball_too_wide_or_too_near_the_wall_is_outside_the_pipe_formulas():
+    """A fifth of the pipe is the widest ball; one that touches the wall, or sticks out, is out."""
+    pipe, centre, zero = quantity("1 cm"), quantity("2 cm/s"), quantity("0 m")
+    return (
+        free_ball_speed.applies(centre, pipe / 5, pipe, zero)
+        and not free_ball_speed.applies(centre, pipe * exact("0.21"), pipe, zero)
+        and not free_ball_speed.applies(centre, pipe, pipe, zero)
+        and not free_ball_speed.applies(centre, pipe / 5, pipe, pipe * exact("0.8"))
+        and not free_ball_speed.applies(centre, pipe / 5, pipe, -pipe / 10)
+        and not free_ball_speed.applies(centre, zero, pipe, zero)
+        and free_ball_spin.applies(centre, pipe / 10, pipe, pipe / 2)
+        and not free_ball_spin.applies(centre, pipe / 10, pipe, zero)
     )
