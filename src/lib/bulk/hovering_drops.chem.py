@@ -372,13 +372,17 @@ def the_puddle_phase_of_half_a_millilitre_lasts_about_as_long_as_the_measured_dr
 @theorem
 def a_hotter_plate_floats_a_puddle_for_less_time_as_walker_found():
     """Above its peak, a drop lasts less on a hotter plate: Walker's drops "did not survive quite as
-    long" at higher plate temperatures (Am. J. Phys.-style article "Boiling and the Leidenfrost
-    Effect", Fig. 3). The time for a puddle to shrink from 5 mm to 3 mm is 301 s at 200 C, 176 s at
-    300 C, and 128 s at 400 C. A hotter plate boils the film faster than the film thickens, which
-    is as its fourth root, so the heat through it grows as the 3/4 power of the excess."""
+    long" at higher plate temperatures (J. Walker, "Boiling and the Leidenfrost Effect", Fig. 3;
+    the paper has no numbers to check). The time for a puddle to shrink from 5 mm to 3 mm is 301 s
+    at 200 C, 176 s at 300 C, and 128 s at 400 C. The gap thickens as the fourth root of the excess
+    over the boiling point, so the heat through it grows as the 3/4 power. Going from 100 K above
+    boiling to 200 K cuts the time to 0.55 to 0.62 of it, as (1/2)^(3/4) = 0.59 would."""
     first, last = quantity("5 mm"), quantity("3 mm")
     times = []
     for plate in (quantity("473.15 K"), quantity("573.15 K"), quantity("673.15 K")):
         steam = steam_in_the_gap(plate, water)
         times.append(shrinking_time(first, last, plate, water, steam))
-    return times[0] > times[1] > times[2] and times[2] * 2 > times[0] * exact("0.8") * 2 / 2.5
+    return (
+        times[0] > times[1] > times[2]
+        and times[0] * exact("0.55") < times[1] < times[0] * exact("0.62")
+    )
