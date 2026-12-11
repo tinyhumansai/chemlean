@@ -622,6 +622,7 @@ def a_circle_makes_the_value_a_square():
     pull, whole = -2 * _limit * _center, -2 * _limit * _center**2
     with given(
         _limit < 0,
+        _r > 0,
         _r <= _reach,
         _level - _limit <= _eta,
         _spin2 - whole >= -_eta2,
