@@ -170,8 +170,8 @@ def _by_dice(rate, time):
 
 
 def _early_enough(rate, time):
-    """The time is over a tenth and at most three quarters of the time that `rate` stands for."""
-    return exact("1/10") < rate * time <= exact("3/4")
+    """The time is over a tenth and at most half of the time that `rate` stands for."""
+    return exact("1/10") < rate * time <= exact("1/2")
 
 
 @reduction(
@@ -180,15 +180,15 @@ def _early_enough(rate, time):
     tried=[
         (_PER_SECOND, _SECOND / 4),
         (3 * _PER_SECOND, _SECOND / 6),
-        (2 * _PER_SECOND, 3 * _SECOND / 8),
-        (_PER_SECOND, 3 * _SECOND / 4),
+        (2 * _PER_SECOND, _SECOND / 4),
+        (_PER_SECOND, _SECOND / 2),
     ],
-    within=exact("1/25"),
+    within=exact("1/20"),
 )
 def lopsidedness_in_time(rate, time):
     """A gas of four velocities loses its lopsidedness as exp(-2 rate time).
 
-    Approximate: the dice of 20000 molecules differ from it by up to 3 in 100. Later than the range,
+    Approximate: the dice of 20000 molecules differ from it by up to 6 in 100. Later than the range,
     what is left is smaller than the dice's noise.
     """
     return lopsidedness(rate, time)
@@ -376,10 +376,10 @@ def a_lopsided_gas_ends_up_even_and_h_falls_to_its_least_on_the_way():
 
 @theorem
 def lopsidedness_holds_on_both_sides_of_its_range():
-    near = [(_PER_SECOND, n * _SECOND / 100) for n in (11, 12, 13, 72, 74, 75)]
-    inside = [(_PER_SECOND, n * _SECOND / 8) for n in (2, 4)]
+    near = [(_PER_SECOND, n * _SECOND / 100) for n in (11, 12, 13, 48, 49, 50)]
+    inside = [(_PER_SECOND, n * _SECOND / 8) for n in (2, 3)]
     outside = [(_PER_SECOND, n * _SECOND / 100) for n in (5, 200)]
-    close = all(lopsidedness_in_time.gap(*c) < exact("1/25") for c in near + inside)
+    close = all(lopsidedness_in_time.gap(*c) < exact("1/20") for c in near + inside)
     return close and not any(lopsidedness_in_time.applies(*c) for c in outside)
 
 

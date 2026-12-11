@@ -241,3 +241,84 @@ def a_voltage_a_tenth_too_high_or_a_wrong_sign_is_false_and_a_reversed_pair_is_r
         and not seebeck.applies(volts, *rest[:3], hot, cold)
         and not seebeck.applies(volts, *rest[:3], _ZERO, _ZERO + quantity("1500 K"))
     )
+
+
+@theorem
+def a_loop_of_one_metal_gives_nothing_whatever_the_coefficients_and_temperatures():
+    """Where both wires are one metal, S of the pair is 0 all along, so the voltage is 0."""
+    s0, s1, s2 = (unknown(name, "V/K") for name in ("S0", "S1", "S2"))
+    cold, hot = unknown("cold", "K", above=0), unknown("hot", "K", above=0)
+    with given(hot > cold):
+        return show(pair_voltage(s0 - s0, s1 - s1, s2 - s2, cold, hot) == 0 * quantity("1 V"))
+
+
+@theorem
+def swapping_the_metals_reverses_the_voltage_and_a_third_metal_cancels():
+    """For every case: V(A,B) = -V(B,A), and V(A,B) + V(B,C) = V(A,C) (Magnus, intermediate metals).
+
+    S of a pair is S of the second metal minus S of the first, so this is algebra of the sum.
+    """
+    a, b, c = ([unknown(f"{m}{i}", "V/K") for i in range(3)] for m in "abc")
+    cold, hot = unknown("cold", "K", above=0), unknown("hot", "K", above=0)
+
+    def pair(first, second):
+        return pair_voltage(*(y - x for x, y in zip(first, second, strict=True)), cold, hot)
+
+    with given(hot > cold):
+        return show(pair(a, b) == -pair(b, a)) and show(pair(a, b) + pair(b, c) == pair(a, c))
+
+
+@theorem
+def kelvin_relations_keep_energy_and_entropy_for_every_case():
+    """A current I round a thermocouple with S, dS/dT: dPi/dT - tau = S (energy), d(Pi/T)/dT = tau/T (entropy).
+
+    With Pi = S T and tau = T dS/dT, the change of S T with T is S + T dS/dT, so the energy
+    balance holds, and Pi / T = S changes at tau / T. Each side is worked from the coefficients.
+    """
+    s, slope, t = unknown("S", "V/K"), unknown("dS/dT", "V/K^2"), unknown("T", "K", above=0)
+    peltier_slope = s + t * slope  # d(S T)/dT, with S changing at `slope`
+    tau = thomson_coefficient(slope, t)
+    return show(peltier_slope - tau == s) and show(slope == tau / t)
+
+
+@theorem
+def kelvin_relations_hold_for_type_k_at_0_c_and_are_false_for_a_wrong_peltier_coefficient():
+    """S = 39.450 uV/K and dS/dT = 48.85 nV/K^2 at 273.15 K give 10.78 mV and 13.34 uV/K."""
+    s = measured("39.450(1) uV/K", _NIST + ", table 7.3.2, ice melting point")
+    slope = measured("48.85(1) nV/K^2", _NIST + ", table 7.3.2, ice melting point")
+    pi, tau = peltier_coefficient(s, _ZERO), thomson_coefficient(slope, _ZERO)
+    return (
+        kelvin_relations(pi, tau, s, slope, _ZERO)
+        and not kelvin_relations(2 * pi, tau, s, slope, _ZERO)
+        and not kelvin_relations(pi, tau / 2, s, slope, _ZERO)
+        and quantity("10.7 mV") < pi < quantity("10.9 mV")
+        and quantity("13.2 uV/K") < tau < quantity("13.5 uV/K")
+    )
+
+
+@theorem
+def a_generator_never_beats_carnot_for_any_figure_of_merit_and_temperatures():
+    """For every ZT and temperatures: s = sqrt(1 + ZT) is over 1, so (s - 1)/(s + r) < 1.
+
+    The share is below 1 of the Carnot share (hot - cold)/hot, which is `carnot_efficiency`.
+    """
+    s, r = unknown("s", "1", above=1), unknown("r", "1", above=0)
+    return show((s - 1) / (s + r) < 1)
+
+
+@theorem
+def a_figure_of_merit_of_one_gives_8_percent_between_500_and_300_k_and_ten_thousand_is_near_carnot():
+    """The formula for ZT = 1: 0.4 (sqrt 2 - 1)/(sqrt 2 + 0.6) = 8.2%, against Carnot 40%."""
+    hot, cold = quantity("500 K"), quantity("300 K")
+    carnot = _thermodynamics.carnot_efficiency(hot, cold)
+    one, huge = (
+        generator_efficiency(exact(1), hot, cold),
+        generator_efficiency(exact(10000), hot, cold),
+    )
+    return (
+        exact("0.08") < one < exact("0.083")
+        and one < carnot
+        and huge < carnot
+        and huge > carnot * exact("0.98")
+        and not generator_efficiency.applies(exact(1), cold, hot)
+    )
