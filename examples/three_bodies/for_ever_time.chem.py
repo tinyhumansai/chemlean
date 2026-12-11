@@ -166,11 +166,11 @@ def the_program_keeps_every_step_in_check():
     same steps on 3 starts, of up to 200 steps. With 64 bits one run got 6 steps further.
     """
     return sorry(
-        "changes in three_body_ellipsoid: `step` makes 40 + self.bits // 16 tries, and raises `_Lost` "
-        "if self.steps >= self.guard << 16. `_one` works out `pulls`, the first argument of `_tune`, "
-        "right after `_bound_pulls`. If self.orders is None and pulls > self.guard // 2, it sets "
-        "self.later to at least 7 * bits // 24 and raises `_Long`. After `_solve` it raises `_Long` "
-        "unless linear_place + linear_pace < 1"
+        "changes in three_body_ellipsoid: `step` makes 40 + self.bits // 16 tries, and raises "
+        "`_Lost` if self.steps >= self.guard << 16. `_one` works out `pulls`, the first argument of "
+        "`_tune`, right after `_bound_pulls`. If self.orders is None and pulls > self.guard // 2, "
+        "it sets self.later to at least 7 * bits // 24 and raises `_Long`. After `_solve` it raises "
+        "`_Long` unless linear_place + linear_pace < 1"
     )
 
 
@@ -487,8 +487,8 @@ def a_safe_step_has_a_good_linear_part():
     """`linear_place + linear_pace` is below 1/4 for a safe step, so it is not refused for that.
 
     Everything is in terms of the distance at the start. An arrow has a sum of |a_k| 8^k of at most
-    17/16, |a|^2 at most 1 + 33/256, |a|^-3 at most 5/4, and |a|^-5 at most 3/2, as shown above. What
-    is left out of one of these, or of a product, starts at order 2 or later. So it is at most 1/64
+    17/16, |a|^2 at most 1 + 33/256, |a|^-3 at most 5/4, and |a|^-5 at most 3/2, as shown above.
+    What is left out of one of these, or of a product, starts at order 2 or later. So it is at most 1/64
     of the sum of its orders past 0. The numbers follow `_bound_pulls`, `_tides`, and `_solve` line
     by line. `tiny` is more than all rounding, with enough bits. Each number grows with those it is
     made of. So one case, the largest, is enough.
@@ -515,7 +515,7 @@ def a_safe_step_has_a_good_linear_part():
     tops = 2 + 12 * sizes
     return (
         the_linear_part_fits_its_room()
-        and (arrow**2, 2 * 8**2 < 12**2) == (square, True)
+        and arrow**2 == square
         and 1 - exact("33/2048") - square_gap - gap - tiny >= 1 / exact("1.08")
         and 1 + exact("33/2048") + gap + tiny <= longest**2
         and 2 * tiny + sizes * tops + whole * tops < exact("1/4")
@@ -530,7 +530,8 @@ def a_safe_step_has_a_small_gap():
     past those add up to at most `tail`, which is 2^(b/8) units. So the gap is made of `tail` and of
     n orders of rounding. Both are counted as `e` here: tail + n units. In units of its own pair, an
     order of an arrow is off by at most 16 units, over all directions and with the length of at
-    least 1/2. From `rounding_stays_below_two_units`, one of |a|^2 is off by 88, and one of W by 420.
+    least 1/2. From `rounding_stays_below_two_units`, one of |a|^2 is off by 88, and one of W by
+    420.
     The sums are those of the theorem before, and now nothing is left of the part 1 in 64.
 
     The result is at most 4 e for the three pairs, as h^2 M / r^3 is at most 1/4096. `force` is at
@@ -626,12 +627,12 @@ def a_safe_step_is_followed_by_a_longer_try():
 def no_step_is_shorter_than_a_floor():
     """`floor` is the first guess, or `safe` - 256 if that is less. No step is below it by over 160.
 
-    `log` is where the tries start, and `taken` the one that was taken. There are three cases. Each
-    keeps the same claim, so any mix of them does.
+    `log` is where the tries start, and `taken` the one that was taken. There are four cases, two
+    of them under 2. Each keeps the same claim, so any mix of them does.
 
     1. The first try was taken, and was safe. The next one starts higher.
-    2. A safe try was taken after one that was refused. That one was too long and not safe, or it was
-       safe and had too few orders. This happens once in a step, by `a_safe_step_is_never_too_long`.
+    2. A safe try was taken after one that was refused. That one was too long and not safe, or it
+       was safe and had too few orders. This happens once in a step, by `a_safe_step_is_never_too_long`.
        So `taken` is at least log - 160, or safe - 320. The next tries start 168 above it.
     3. The one that was taken was not safe. `_rate` may cut it by half.
 
@@ -800,7 +801,8 @@ def the_bend_of_a_taken_step_has_a_bound():
 def what_a_taken_step_adds_has_a_bound():
     """`_grown(in_place, in_pace, stiff)` is at most 15561 (s + q), over both of its parts.
 
-    s is `place` + `pace`, and q all that is new, as in `the_gap_of_a_taken_step_falls_with_the_bits`.
+    s is `place` + `pace`, and q all that is new, which is `new` in
+    `the_gap_of_a_taken_step_falls_with_the_bits`.
     `reach` is at most 247 (s + q). The linear part adds at most s, and the bend reach / 4.
     """
     s, q = unknown("s", above=0), unknown("q", above=0)
@@ -843,11 +845,12 @@ def a_taken_step_makes_the_ellipsoid_larger_by_a_factor():
 def no_digits_are_dropped_while_the_error_is_small():
     """`_shorten` drops nothing while the error is below 2^(-3 b / 4) `unit`. So a unit stays 2^-b.
 
-    Here `size` and `unit` are `bits` of these, so `size` is at most unit - 3 b / 4 + 2. `less` has
-    to be 8 for anything to be dropped. `guard` is b // 4.
+    Here `size` and `unit` are `bits` of these. With c = b / 8 rounded down, `place` + `pace` is at
+    most 7 `unit` / 2^(6 c), so `size` is at most unit - 3 b / 4 + 10. `less` has to be 8 for
+    anything to be dropped. `guard` is b // 4.
     """
     bits, guard, unit, size = (unknown(x) for x in ("b", "guard", "unit", "size"))
-    with given(guard >= bits / 4 - 1, size <= unit - 3 * bits / 4 + 6):
+    with given(guard >= bits / 4 - 1, size <= unit - 3 * bits / 4 + 10):
         return show(bits - (guard + 8 + unit - size) < 8)
 
 
@@ -977,8 +980,8 @@ def a_small_error_passes_the_checks():
 
     `reach` is at most 247 (s + q), which falls with the bits. `root` squared is at least `light`,
     and `low` squared at most `least`, by the theorems before. `_expand` raises `_Lost` unless an
-    arrow has 16 bits, so 2^b has to be 2^16 / d. This is for any step, safe or not. So a try that is
-    too long raises `_Long`, and never `_Lost`.
+    arrow has 16 bits, so 2^b has to be 2^16 / d. This is for any step, safe or not. So a try that
+    is too long raises `_Long`, and never `_Lost`.
     """
     reach, root, low = unknown("reach", above=0), unknown("root", above=0), unknown("low", above=0)
     least, light, far = unknown("least"), unknown("light"), unknown("far")
@@ -1054,8 +1057,8 @@ def steps_reach_every_time():
 
     This is for the program with the changes of `the_program_keeps_every_step_in_check`. Take d from
     the first theorem, then V and the greatest distance, then `safe`, then the least and the
-    greatest step, then n = T / least + 1, then G = (2 B)^n, and last the bits. None of these depends
-    on one that comes later. While the error is small all of this holds for the next step, and the
+    greatest step, then n = T / least + 1, then G = (2 B)^n, and last the bits. None of these
+    depends on one that comes later. While the error is small all of this holds for the next step, and the
     bits keep it small for n steps.
     """
     return (

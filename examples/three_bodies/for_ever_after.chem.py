@@ -593,9 +593,7 @@ def _numbered():
 
 def _others_apart(again):
     """The second body and the third are apart too, in both motions."""
-    return (
-        _size(_less(three[2].place, three[1].place)) > 0 for three in (_three, again)
-    )
+    return (_size(_less(three[2].place, three[1].place)) > 0 for three in (_three, again))
 
 
 @theorem
@@ -655,8 +653,12 @@ def two_motions_part_no_faster_than_this():
         for arrows, times in ((gaps, _beat), (paces, 1 / _beat)):
             a, b, c = arrows[i], arrows[j], arrows[3 - i - j]
             parts += [(both * rate * times, [x + y]) for x, y in zip(a, b, strict=True)]
-            parts += [(2 * _strength * rate * times * _masses[i] * (_masses[i] + third), [x]) for x in a]
-            parts += [(2 * _strength * rate * times * _masses[j] * (_masses[j] + third), [x]) for x in b]
+            parts += [
+                (2 * _strength * rate * times * _masses[i] * (_masses[i] + third), [x]) for x in a
+            ]
+            parts += [
+                (2 * _strength * rate * times * _masses[j] * (_masses[j] + third), [x]) for x in b
+            ]
             parts += [(2 * _strength * rate * times * _all * third, [x]) for x in c]
     return _adds_up(left, *parts)
 
@@ -789,7 +791,8 @@ _flat = [_way[0], _way[1], 0 * _way[2]], [_turn[0], _turn[1], 0 * _turn[2]]
 _steep = [0 * _rise[0], 0 * _rise[1], _rise[2]], [0 * _lift[0], 0 * _lift[1], _lift[2]]
 _mirrored = _even(*_flat, *_steep)
 _wide, _side = _size(_flat[0]), _size(_less(_mirrored[2].place, _mirrored[0].place))
-_spin = _m * (_way[0] * _turn[1] - _way[1] * _turn[0]) / 2
+_area = _way[0] * _turn[1] - _way[1] * _turn[0]
+_spin = _m * _area / 2
 
 
 def _not_turning():
@@ -812,7 +815,7 @@ def the_same_distance_to_both():
 @theorem
 def the_energy_is_above_the_floor_and_the_pull_of_the_third():
     """E + G^2 m^5 / (4 c^2) + 2 G m m3 / d >= 0, for any places and speeds with the mirror."""
-    with given(_wide > 0, _side > 0, _spin != 0):
+    with given(_wide > 0, _side > 0, _area != 0):
         # The root of c^2 / (m r^2) less the root of the floor, squared. Both are over root m.
         turning = _spin / _wide - _strength * _m**3 / (2 * _spin)
         return _adds_up(
@@ -849,7 +852,10 @@ def the_third_cannot_get_away():
 
     `room` is the difference, and this is what `longest_reach` gives back.
     """
-    room, pull = unknown("room", "kg m^2 s^-2", above=0), unknown("2 G m m3", "kg m^3 s^-2", above=0)
+    room, pull = (
+        unknown("room", "kg m^2 s^-2", above=0),
+        unknown("2 G m m3", "kg m^3 s^-2", above=0),
+    )
     with given(pull / _side_now - room >= 0):
         return show(_side_now <= pull / room)
 
@@ -892,3 +898,167 @@ def longest_reach_works_out_these_formulas():
     return agrees(reach, exact("96/65") * quantity("1 m")) and agrees(
         _fates.longest_reach(start, _sun), reach
     )
+
+
+@theorem
+def a_third_at_rest_in_the_middle_stays():
+    """With the mirror, a third that rests in the middle stays there (Euler's motion).
+
+    S is k^2 h^2 + h'^2 here, with h the z of `rise`, and S' <= K S with K = k + G (2 m + m3) / (k
+    d^3). S starts at 0, so it stays 0, as in `the_mirror_stays`. Then `rise` is 0, and d is r / 2.
+    So with E < 0 and some spin all three stay together, even where `longest_reach` finds nothing.
+    """
+    with given(_wide > 0, _side > 0):
+        fall = _even_gains(_mirrored)[1][2]
+        high, climb, pull = _rise[2], _lift[2], _strength * _every / _side**3
+        odds = _beat**2 * high**2 + climb**2
+        rate = change(odds, [(high, climb), (climb, fall)])
+        return (
+            _adds_up(
+                (_beat + pull / _beat) * odds - rate,
+                (_beat, [_beat * high - climb]),
+                (pull / _beat, [_beat * high + climb]),
+            )
+            and what_starts_at_zero_stays_at_zero()
+            and with_energy_below_zero_the_two_stay_between_these()
+        )
+
+
+# --- For ever: how a motion can end. ---
+
+
+@theorem
+def speeds_have_a_ceiling_while_the_bodies_are_apart():
+    """If all distances are at least f, then T <= E + G (m1 m2 + m1 m3 + m2 m3) / f.
+
+    T is the sum over pairs of m1 m2 |difference of velocities|^2 / (2 M), so it bounds them all.
+    """
+    least = unknown("f", "m", above=0)
+    with given(*(d >= least for d in _apart)):
+        both = [_strength * _masses[i] * _masses[j] for i, j in _PAIRS]
+        return _adds_up(
+            _fates.energy(_three, _strength) + sum(both) / least - _by_pairs(_speeds) / 2,
+            *((b / (least * d), d - least) for b, d in zip(both, _apart, strict=True)),
+        )
+
+
+@theorem
+def steps_of_one_length_pass_any_time():
+    """After n steps of at least h each, the time is at least n h."""
+    time, count = unknown("time", "s"), unknown("n")
+    step, least = unknown("step", "s"), unknown("h", "s", above=0)
+    return repeats(
+        [(time, time + step), (count, count + 1)],
+        start=[(time, quantity("0 s")), (count, 0)],
+        keeps=[time >= count * least],
+        new=[step],
+        each=[step >= least],
+    )
+
+
+@theorem
+def a_motion_goes_on_from_each_state():
+    """The one open step. It is a known theorem about equations of motion whose rates are smooth."""
+    return sorry(
+        "for G, the masses, and any f > 0 and V there is one h > 0 such that each state with all "
+        "distances at least f and all differences of velocities at most V has a motion that obeys "
+        "the gravity of the library for a time h (Picard and Lindelof; Teschl, Ordinary Differential "
+        "Equations and Dynamical Systems, 2012, theorem 2.2); the prover has no words for 'there is"
+        " a motion'"
+    )
+
+
+@theorem
+def only_a_collision_can_end_the_motion():
+    """If a motion cannot go on past a time T, two bodies come as near as one likes before T.
+
+    Suppose not. Then all distances stay above some f > 0, the energy stays the same, and so the
+    speeds have a ceiling V. From each state there is a motion for the same time h, so it can be
+    followed on from less than h before T, and past it. If the distances stay above f for ever, the
+    steps pass any time.
+
+    This says less than Painleve did in 1895. He showed that the distance of some two goes to 0 at
+    T, and so ruled out that they come near again and again and part in between. It is all that the
+    answers need, with "collide" read in this sense.
+    """
+    return (
+        the_energy_stays_the_same()
+        and speeds_have_a_ceiling_while_the_bodies_are_apart()
+        and steps_of_one_length_pass_any_time()
+        and a_motion_goes_on_from_each_state()
+    )
+
+
+# --- The three answers. ---
+
+
+@theorem
+def thrown_out_is_right():
+    """A body for which `least_speed` gives w leaves faster than w for ever, or the pair collides.
+
+    R grows by at least w t in any time t. Both of the pair stay over R(0) - A away from the leaver.
+    So if the motion ends, it is the pair that comes as near as one likes.
+    """
+    return (
+        the_energy_stays_the_same()
+        and the_pull_on_the_leaver_is_bounded()
+        and the_pair_is_bound_by_at_least_this()
+        and the_leaver_stays_away_from_both()
+        and a_larger_square_is_of_a_larger_length()
+        and least_speed_works_out_these_formulas()
+        and the_tests_of_least_speed_are_enough()
+        and thrown_out_lasts()
+        and the_leaver_is_faster_than_w_and_never_collides()
+        and the_leaver_gets_further_at_least_at_w()
+        and only_a_collision_can_end_the_motion()
+    )
+
+
+@theorem
+def flies_apart_is_right():
+    """If `energy` is above 0, then for any length L some two are farther apart than L in the end.
+
+    That is so at every moment from some time on, unless two bodies collide before. I passes any
+    size and stays above it, and a large I needs a large distance. It may be another two at another
+    time, so this does not say which of them leaves, or that one leaves both of the others.
+    """
+    return (
+        the_energy_stays_the_same()
+        and the_size_by_pairs_is_that_about_the_centre()
+        and the_size_bends_up()
+        and the_size_outgrows_a_parabola()
+        and the_parabola_passes_any_size()
+        and a_large_size_needs_a_large_distance()
+        and only_a_collision_can_end_the_motion()
+    )
+
+
+@theorem
+def stays_together_is_right():
+    """A start for which `longest_reach` gives a length keeps the third within it, for ever.
+
+    The mirror stays, so c and E stay, and they bound d at each moment. The two are then within
+    twice that of each other, as r <= 2 d. Nothing collides, so nothing ends the motion.
+    """
+    return (
+        the_mirror_stays()
+        and the_spin_stays()
+        and the_energy_stays_the_same()
+        and the_same_distance_to_both()
+        and the_energy_is_above_the_floor_and_the_pull_of_the_third()
+        and the_third_cannot_get_away()
+        and the_energy_is_high_up_close()
+        and the_two_never_meet()
+        and longest_reach_works_out_these_formulas()
+        and only_a_collision_can_end_the_motion()
+    )
+
+
+@theorem
+def an_answer_holds_for_ever():
+    """Thrown out, flies apart, and stays together are true from then on, until a collision.
+
+    This is about the true bodies at the moment of the answer. That the bounds of the run hold them
+    is for `for_ever_step` to show.
+    """
+    return thrown_out_is_right() and flies_apart_is_right() and stays_together_is_right()
