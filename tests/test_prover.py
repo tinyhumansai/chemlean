@@ -14,6 +14,7 @@ from chemlean import (
     change,
     exact,
     given,
+    happens,
     lasts,
     prover,
     quantity,
@@ -823,3 +824,116 @@ def test_a_zero_with_another_unit_is_not_a_plain_zero() -> None:
     assert show(change(length, [(time, quantity("1")), (length, 0)]) == 0)
     still = [(time, quantity("1")), (length, quantity("0 m/s"))]
     assert show(change(length, still) == quantity("0 m/s"))
+
+
+def test_what_falls_at_a_fixed_rate_gets_there() -> None:
+    place, pace = unknown("x", "m"), unknown("v", "m/s")
+    slowest = unknown("w", "m/s", above=0)
+    assert happens(
+        place <= quantity("0 m"),
+        [(place, pace)],
+        counts_down=place,
+        by=slowest,
+        throughout=[pace <= -slowest],
+    )
+
+
+def test_a_gap_that_bends_in_closes_in_two_parts() -> None:
+    """First it comes to shrink by at least 1 m/s, and then it closes."""
+    gap, pace, bend = unknown("s", "m"), unknown("v", "m/s"), unknown("s''", "m s^-2")
+    least, one = unknown("k", "m s^-2", above=0), quantity("1 m/s")
+    motion = [(gap, pace), (pace, bend), (bend, unknown("s'''", "m s^-3"))]
+    assert happens(
+        pace <= -one, motion, counts_down=pace + one, by=least, throughout=[bend <= -least]
+    )
+    assert happens(
+        gap <= quantity("0 m"), motion, counts_down=gap, by=one, throughout=[pace <= -one]
+    )
+
+
+def test_something_that_slows_down_for_ever_need_not_get_there() -> None:
+    """x' = -x falls all the time, and never reaches 0. The rate has to be a fixed number."""
+    x, rate = unknown("x"), unknown("k", above=0)
+    with pytest.raises(ChemError, match="may fall more slowly"):
+        happens(x <= 0, [(x, -x)], counts_down=x, by=rate)
+    with pytest.raises(ChemError, match="changes with time"):
+        happens(x <= 0, [(x, -x)], counts_down=x, by=x)
+    assert happens(x <= 1, [(x, -x)], counts_down=x, by=1)
+
+
+def test_a_count_that_has_no_end_shows_nothing() -> None:
+    x, y = unknown("x"), unknown("y")
+    with pytest.raises(ChemError, match="may be below zero"):
+        happens(y <= 0, [(x, -1), (y, 0)], counts_down=x, by=1)
+
+
+def test_a_rate_has_to_be_above_zero() -> None:
+    x = unknown("x")
+    for by in (0, unknown("k")):
+        with pytest.raises(ChemError, match="above zero"):
+            happens(x <= 0, [(x, 0)], counts_down=x, by=by)
+
+
+def test_what_is_given_at_the_start_does_not_help_it_happen() -> None:
+    """The speed is at least 1 at the start only, and then nobody knows."""
+    x, pace = unknown("x"), unknown("v")
+    with given(pace <= -1), pytest.raises(ChemError, match="may fall more slowly"):
+        happens(x <= 0, [(x, pace), (pace, unknown("a"))], counts_down=x, by=1)
+    below = unknown("u", above=0)
+    with pytest.raises(ChemError, match="may be below zero"):
+        happens(below >= 5, [(below, -1)], counts_down=below, by=1)
+
+
+def test_a_count_without_a_value_is_refused() -> None:
+    """It had one where it was written down, and that may have been true at the start only."""
+    x = unknown("x")
+    with given(x > 0):
+        part = 1 / x
+    with pytest.raises(ChemError, match="may have no value"):
+        happens(x <= -1, [(x, -1)], counts_down=part, by=1)
+    with given(x >= 0):
+        root = sqrt(x)
+    with pytest.raises(ChemError, match="may have no value"):
+        happens(x <= -1, [(x, -1)], counts_down=root, by=1)
+
+
+def test_what_is_assumed_until_it_happens_is_listed_and_has_to_be_possible() -> None:
+    program = dedent(
+        """
+        from chemlean import *
+        x, v = unknown("x"), unknown("v")
+
+
+        @theorem
+        def it_gets_there():
+            return happens(x <= 0, [(x, v)], counts_down=x, by=1, throughout=[v <= -1])
+        """
+    )
+    result = check(program)
+    assert result.problems == []
+    [evidence] = result.evidence
+    assert evidence.assumed == ["at every moment until then: '- 1 - v >= 0'"]
+    x, v = unknown("x"), unknown("v")
+    with pytest.raises(ChemError, match="no state was found"):
+        happens(x <= 0, [(x, v)], counts_down=x, by=1, throughout=[v <= -1, v >= 1])
+
+
+def test_units_of_a_count_and_its_rate_have_to_fit() -> None:
+    x = unknown("x", "m")
+    with pytest.raises(ChemError, match="units"):
+        happens(x <= quantity("0 m"), [(x, quantity("-1 m/s"))], counts_down=x, by=quantity("1 m"))
+
+
+def test_a_goal_is_one_claim() -> None:
+    x = unknown("x")
+    for goal in (True, [x <= 0], x):
+        with pytest.raises(ChemError, match="goal"):
+            happens(goal, [(x, -1)], counts_down=x, by=1)
+
+
+def test_what_is_taken_for_true_is_put_back_after_a_failure() -> None:
+    x = unknown("x")
+    with pytest.raises(ChemError):
+        happens(x <= 0, [(x, 1)], counts_down=x, by=1, throughout=[x >= 3])
+    with pytest.raises(ChemError):
+        show(x >= 3)
