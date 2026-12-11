@@ -376,7 +376,9 @@ def a_search_over_a_measured_index_bends_violet_more_than_red():
     """Searching with each end of the measured index puts violet past yellow, and red before.
 
     A larger index leaves the crossing further out, and a smaller angle in the water. The three
-    ranges of crossings do not touch, so that the colours of the table are told apart.
+    ranges of crossings do not touch, so that the colours of the table are told apart. Nature
+    enters only through the three measured indices, and the check is of their order. No measured
+    angle of refraction is compared with the search, so the size of a bend is not tested here.
     """
 
     def crossing(n):

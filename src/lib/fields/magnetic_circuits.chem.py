@@ -409,10 +409,11 @@ def hopkinson_is_refused_near_saturation_and_ferrite_n27_shows_why():
 
 
 # Gapped pot cores: (name, area, length, relative permeability of the ungapped set, window height,
-# then the inductance factor and the total gap of each core set). The sheets give no bound on
-# the sizes and the gaps, so one unit in the last digit is taken as their standard uncertainty
-# (the bound is three times that); the factors carry the sheets' own tolerances (3%, 5%) as a bound. The permeability is the sheet's mu_e of the ungapped set, which is derived
-# from its inductance factor, and is a whole number as the law asks.
+# then the inductance factor and the total gap of each core set). The sheets give no bound on the
+# sizes and the gaps, so one unit in the last digit is taken as their standard uncertainty (the
+# bound is three times that); the factors carry the sheets' own tolerances (3%, 5%) as a bound.
+# The permeability is the sheet's mu_e of the ungapped set, which is derived from its inductance
+# factor, and is a whole number as the law asks.
 _P22_SETS = [("1000(17) nH", "85(1) um"), ("630(6) nH", "145(1) um"), ("400(4) nH", "250(1) um")]
 _P22_SETS += [("315(3) nH", "320(1) um"), ("250(3) nH", "420(1) um")]
 _P18_SETS = [("630(10) nH", "80(1) um"), ("400(4) nH", "140(1) um"), ("315(3) nH", "180(1) um")]
