@@ -439,16 +439,18 @@ _level = unknown("q at the start", "m^2 s^-2")
 _slowest = unknown("w", "m/s", above=0)
 _R0 = unknown("R at the start", "m")
 _out = [(_clock, quantity("1")), (_R, _v), (_v, _a)]
-_spare = _v**2 / 2 - _k / (_R - _wide)
 
 
 @theorem
 def _a_swing_that_is_too_fast_goes_on():
-    with given(_R > _wide, _R0 > _wide, _S > _wide, _slowest**2 < 2 * (_level + _k / (_S - _wide))):
+    with (
+        given(_R > _wide, _R0 > _wide, _S > _wide),
+        given(_slowest**2 < 2 * (_level + _k / (_S - _wide))),
+    ):
         return lasts(
             _out,
             always=[_v > _slowest, _R > _wide],
-            never_falls=[_spare >= _level, _R >= _R0],
+            never_falls=[_v**2 / 2 - _k / (_R - _wide) >= _level, _R >= _R0],
             throughout=[_a >= -_k / (_R - _wide) ** 2, _R <= _S],
         )
 
