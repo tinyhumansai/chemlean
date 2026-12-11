@@ -2,8 +2,9 @@
 
 A part of `general_theorem.chem.py`. It is the one step of Picard and Lindelof for the one equation
 that we need, with every constant written out. It stands for three of the steps that were open:
-`settled_by_proof.a_motion_goes_on_while_it_stays_apart`, `for_ever_after.a_motion_goes_on_from_each_state`,
-and the two facts about limits that `fact_the_motion_goes_on` named. They are now one fact,
+the step of `settled_by_proof.a_motion_goes_on_while_it_stays_apart`, of
+`for_ever_after.a_motion_goes_on_from_each_state`, and the two facts that
+`fact_the_motion_goes_on` named. They are now one fact,
 `one_step_exists`, and it rests on one `sorry`, `a_uniform_limit_of_paths_is_a_path`, which says
 nothing about gravity. This file uses no other file, so that `for_ever_after` and
 `fact_the_motion_goes_on` can both use it.
@@ -367,8 +368,9 @@ def picard_guesses_stay_apart_and_come_closer():
     moved. For the gaps, r' <= h s and s' <= h L r. The pulls are at most A, and change by at most L
     for each unit of place, if both guesses are where all distances are at least d / 2. They are,
     as rho <= d / 2 puts each distance at least d - rho >= d / 2, by the keeps below for guess n,
-    and by rho' <= d / 2 for guess n + 1, shown in the same step. These are **assumed**, and not
-    shown: they use functions of time. See `a_picard_guess_is_a_motion_in_the_limit`.
+    and by rho' <= d / 2 for guess n + 1, shown in the same step. `repeats` assumes these `each`
+    lines, but each is derived in `the_four_lines_of_each` (3b below), from the integral bound and
+    the pointwise bounds of 1.
 
     Then L r' + s' <= h L s + h L r <= (L r + s) / 2, as h <= 1/2 and h L <= 1/2. So the gaps shrink
     by the share 1/2 at each step.
@@ -413,7 +415,8 @@ def the_guesses_stay_close_to_each_other():
     B = L h V + h A, and the gap of guess n + 1 to guess n is at most B / 2^n, by the theorem
     before. `halves` is that B / 2^n times 2^n is B, and 2^n >= n + 1. `tail` adds up the gaps
     from n to n + m: D is the distance of guess n + m to guess n, which is at most D plus the next
-    gap (the triangle inequality, `each`, **assumed**: it is about functions of time), and Q is
+    gap (the triangle inequality: `each` is assumed by `repeats`, and shown in
+    `the_gap_of_two_guesses_is_at_most_the_two_gaps`), and Q is
     the sum, with Q + 2 p = 2 B at n, where p is the next gap. So D <= 2 B at n, which is at most
     2 B / (n + 1). That goes to 0 as n grows.
     """
@@ -439,7 +442,6 @@ def the_guesses_stay_close_to_each_other():
     with given(far >= 0, part >= 0, far <= total, total + 2 * part <= 2 * base):
         near = show(far <= 2 * base)
     return halves and small and tail and near
-
 
 
 # --- 3b. The steps of the guesses, from the integral bound. ---
@@ -519,8 +521,8 @@ def a_rate_of_size_at_most_M_moves_a_path_at_most_M_h():
     )
 
 
-_ONE_X, _NEAR_X, _GAP_X = _arrow("X0"), _arrow("X"), _arrow("dX")
-_ROOM, _OFF = unknown("rho", above=-1), unknown("off")
+_ONE_X, _NEAR_X = _arrow("X0"), _arrow("X")
+_ROOM = unknown("rho", above=-1)
 
 
 @theorem
@@ -585,9 +587,9 @@ def the_four_lines_of_each():
        distances are at least d / 2: guess n by `keeps` and guess n + 1 by 2 above and
        `the_span_h_is_short_enough`, which gives h (V + h A) <= d / 2.
 
-    In each, `a_rate_of_size_at_most_M_moves_a_path_at_most_M_h` gives the bound M h for the path of
-    the difference, with M = A, V + sigma, s, and L r. M is at least 0 in all four. A bound that holds
-    at every time of the span is one for the most that it is (the supremum): a definition. The same
+    In each, `a_rate_of_size_at_most_M_moves_a_path_at_most_M_h` gives the bound M h for the path
+    of the difference, with M = A, V + sigma, s, and L r. M is at least 0 in all four. A bound that
+    holds at every time of the span is one for the most that it is (the supremum): a definition. The same
     is done for the other two pairs, as the guesses differ only in the names of the bodies. The
     sizes of the pulls are put as squares in their theorems, and here the root.
 
