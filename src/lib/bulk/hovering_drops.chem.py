@@ -136,6 +136,14 @@ def _solve_the_gap(radius, plate, liquid, steam):
     return (low + high) / 2
 
 
+def _gap_by_formula(radius, plate, liquid, steam):
+    """The closed form of `film_gap`, for the range to look at, which cannot call `film_gap`."""
+    weight_pressure = liquid.density * _g * puddle_thickness(liquid)
+    stiffness = steam.viscosity * steam.conductivity * (plate - liquid.boils)
+    pull = steam.density * _heat_per_mass(plate, liquid, steam) * weight_pressure
+    return sqrt(sqrt(3 * stiffness * radius**2 / pull))
+
+
 def _hovering_puddle(radius, plate, liquid, steam):
     """The plate is above the Leidenfrost point, the puddle is between one and 3.95 capillary
     lengths wide, and the gap is under a tenth of the puddle's thickness.
@@ -152,7 +160,7 @@ def _hovering_puddle(radius, plate, liquid, steam):
         plate > liquid.point.most
         and radius >= reach
         and radius * 100 <= 395 * reach
-        and film_gap(radius, plate, liquid, steam) * 10 < puddle_thickness(liquid)
+        and _gap_by_formula(radius, plate, liquid, steam) * 10 < puddle_thickness(liquid)
     )
 
 
@@ -177,10 +185,7 @@ def film_gap(radius, plate, liquid, steam):
     to the 1/2. It holds for puddles from one capillary length to 3.95 of them, and for a plate above
     the highest Leidenfrost point of the measurement. Outside that, it is refused.
     """
-    weight_pressure = liquid.density * _g * puddle_thickness(liquid)
-    stiffness = steam.viscosity * steam.conductivity * (plate - liquid.boils)
-    pull = steam.density * _heat_per_mass(plate, liquid, steam) * weight_pressure
-    return sqrt(sqrt(3 * stiffness * radius**2 / pull))
+    return _gap_by_formula(radius, plate, liquid, steam)
 
 
 def _let_the_puddle_shrink(first, last, plate, liquid, steam):
