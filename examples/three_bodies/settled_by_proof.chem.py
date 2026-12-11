@@ -179,7 +179,7 @@ def a_short_step_is_always_told_apart():
     d / 200, or more bits are asked for. If high <= 1.01 d, that is A. If not, low is above 1.005 d.
     In the step the true distance is at least low less what it moved. The program knows it up to a
     factor of 255/256, less what it cut. If the move and the cut are d / 1000 together, its bound
-    is at least d, so the step is passed. With 1/256 for the margin 1/100 that would fail.
+    is at least d, so the step is passed.
     """
     size, low, high = unknown("d", above=0), unknown("low"), unknown("high")
     lost = unknown("moved and cut")
@@ -545,6 +545,7 @@ def every_start_is_settled():
         speeds_are_bounded_while_the_bodies_are_apart()
         and exactly_one_answer_is_given()
         and without_the_margin_a_tie_blocks_both()
+        and a_short_step_is_always_told_apart()
         and a_found_a_is_true()
         and a_found_b_is_true()
         and a_found_c_is_true()

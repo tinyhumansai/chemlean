@@ -1,6 +1,6 @@
 """Count how many starts of the families of `map_tree.py` end at A, B, and C of `settled_by`.
 
-It takes the families `plane`, `triangle`, and `far` of `map_tree.py`, each on a grid of cell
+It takes the four families of `map_tree.py`, each on a grid of cell
 middles, with a size d (`--near`, in m) and a time T (`--time`, in s), and runs `settled_by` on
 each. It counts the answers, whether any start got none (an error, or the end of `--seconds`), and
 the seconds of each. The rows go to `data/settled_by.csv`. Run it from the root of the repository:
@@ -30,7 +30,7 @@ HERE = Path(__file__).resolve().parent
 TABLE = HERE / "data" / "settled_by.csv"
 CUT = "# --- What was checked. ---"
 LOADED = {}
-FAMILIES = ("plane", "triangle", "far")
+FAMILIES = ("plane", "triangle", "mirror", "far")
 
 
 def _load(name, cut):
