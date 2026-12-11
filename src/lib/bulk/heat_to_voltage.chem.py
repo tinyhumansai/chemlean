@@ -243,9 +243,11 @@ def thomson_coefficient(seebeck_slope, temperature):
 def kelvin_relations(peltier, thomson, seebeck_coefficient, seebeck_slope, temperature):
     """Kelvin's relations: the Peltier coefficient is S T, and the Thomson coefficient is T dS/dT.
 
-    They follow from keeping energy and entropy when a current runs round a thermocouple with
-    no loss (the theorems below show that for every case). No measured Peltier or Thomson
-    coefficient is held against them here.
+    Kelvin got them from energy and entropy balance round a lossless thermocouple. The theorems
+    below show for every case that these two coefficients satisfy those balances, which is algebra
+    and not a derivation from thermodynamics. A measured Thomson coefficient (platinum) is held
+    against the second relation, to 10%. No measured Peltier coefficient was found, so the first
+    relation has no measurement here.
     """
     _in("V", peltier=peltier)
     _in("V/K", thomson=thomson, seebeck_coefficient=seebeck_coefficient)

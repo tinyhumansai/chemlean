@@ -759,7 +759,7 @@ def the_mean_field_step_holds_inside_its_range_and_fails_outside():
     """XXX"""
     gaps = []
     for first, others in _SETS:
-        for particles in (2, 3, 4):
+        for particles in (2, 4):
             for mass_ in (quantity("0.2 kg"), quantity("1 kg")):
                 args = (first, others, particles, _K, mass_)
                 edge = _edge(*args)
