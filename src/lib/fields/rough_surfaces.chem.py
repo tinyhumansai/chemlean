@@ -21,6 +21,32 @@ _polarization = use("polarization")
 _errors = use("errors")
 _calculus = use("calculus")
 
+_QUANTITY = type(quantity("1 m"))
+_NO_UNIT = (quantity("1 m") / quantity("1 m")).dimension
+
+
+def _is_plain(x):
+    """Whether `x` is a plain number: a whole number, a fraction, or a quantity with no unit."""
+    if isinstance(x, bool):
+        return False
+    if isinstance(x, _QUANTITY):
+        return x.dimension == _NO_UNIT
+    return isinstance(x, int | _F) or type(x).__name__ == "_Pi"
+
+
+def _plain(x, what):
+    """Refuse anything but a plain number: text, None, True, floats, and numbers with a unit."""
+    if not _is_plain(x):
+        raise ChemError(f'{what} must be a plain number, such as exact("1/2"), and not {x!r}')
+
+
+def _share(x, what):
+    """Refuse anything but a plain number from 0 to 1."""
+    _plain(x, what)
+    if not 0 <= x <= 1:
+        raise ChemError(f"{what} is a share, from 0 to 1, and not {x}")
+
+
 # ----- Lambert: light out of a hole in a box -----
 
 _HOLE = _F(203, 4)  # how wide the hole is, in units of the gaps between photons
@@ -71,7 +97,7 @@ def _countable(slope):
 
     Nearer the edge than that, fewer than a hundred photons arrive, and counting them is coarse.
     """
-    return abs(slope) <= 6
+    return _is_plain(slope) and abs(slope) <= 6
 
 
 @reduction(
@@ -94,7 +120,7 @@ def share_sent_along(slope):
 
 def _seen_at(share, angle):
     """The angle is less than a quarter turn from the normal, so the patch can be seen at all."""
-    return _in_front(angle)
+    return _is_plain(share) and _is_plain(angle) and _in_front(angle)
 
 
 @law(when=_seen_at)
@@ -127,7 +153,7 @@ def _rings_by_counting(rings):
 
 def _a_few_rings(rings):
     """There are at least 4 rings, a whole number of them."""
-    return rings >= 4 and rings == int(rings)
+    return isinstance(rings, int) and not isinstance(rings, bool) and rings >= 4
 
 
 @reduction(of=_rings_by_counting, when=_a_few_rings, tried=[8, 12, 20], within=exact("0.01"))
