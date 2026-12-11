@@ -246,8 +246,8 @@ def one_atom_and_thin(fluid):
 def prandtl_two_thirds(fluid):
     """In a thin gas of single atoms, heat capacity times viscosity over heat conductivity is 2/3.
 
-    Chapman and Enskog's first step from Boltzmann's equation. Approximate: later steps change it
-    by under 1/1000, far less than the 2.5% to which it is measured.
+    Chapman and Enskog's first step from Boltzmann's equation. Approximate: argon measures 0.664 to
+    0.668 from 200 K to 400 K, and the bound on the measurement is 2.5%, so no gap is seen.
     """
     return agrees(fluid.prandtl, exact("2/3"))
 
