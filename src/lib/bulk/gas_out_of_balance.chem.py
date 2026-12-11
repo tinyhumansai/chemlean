@@ -365,8 +365,8 @@ def prandtl_two_thirds(fluid):
     """In a thin gas of single atoms, heat capacity times viscosity over heat conductivity is 2/3.
 
     Chapman and Enskog's first step from Boltzmann's equation. Approximate: argon is 0.664 to
-    0.668 from 200 K to 400 K, and the bound on the numbers is 7.5% (see the note above the tables), so no gap is seen. Those
-    numbers come from fitted correlations (Lemmon and Jacobsen), not from a direct reading of the
+    0.668 from 200 K to 400 K, and the bound on the numbers is 7.5% (see the note above the
+    tables), so no gap is seen. Those numbers come from fitted correlations (Lemmon and Jacobsen), not from a direct reading of the
     ratio. It could not be read whether the correlation ties heat conductivity to viscosity by
     kinetic theory, which would give 2/3 by construction, so the match is not shown to be
     independent of the theory.
@@ -611,7 +611,7 @@ def argon_has_the_heat_to_viscosity_ratio_that_boltzmanns_equation_gives():
 
 @theorem
 def nitrogen_and_crushed_argon_are_outside_the_range_and_crushed_argon_misses_two_thirds():
-    """Nitrogen is not single atoms, and 100 MPa argon is not thin: it is 25% off, beyond its bound."""
+    """Nitrogen is not single atoms, and 100 MPa argon is not thin: it is 25% off, past its bound."""
     gases = (room_nitrogen, crushed_argon)
     far_apart = thin(room_argon) and thin(room_nitrogen) and not thin(crushed_argon)
     outside = not any(prandtl_two_thirds.applies(g) for g in gases)
@@ -623,7 +623,7 @@ def hard_balls_miss_how_fast_argons_viscosity_grows_with_heat():
     """Balls that fit argon at 300 K give 26.3 uPa s at 400 K. It is given as 28.7 +- 0.43."""
     d = effective_diameter(room_argon)
     guess = hard_sphere_viscosity(room_argon.molecule_mass, hot_argon.temperature, d)
-    return guess < hot_argon.viscosity * exact("19/20")
+    return guess.most < hot_argon.viscosity.least
 
 
 @theorem
