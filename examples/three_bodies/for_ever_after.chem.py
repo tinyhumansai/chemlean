@@ -328,7 +328,7 @@ def the_pair_is_bound_by_at_least_this():
 
 @theorem
 def the_leaver_stays_away_from_both():
-    """R is at most r and the distance from either of the pair, so at most r + e."""
+    """(d + r)^2 >= R^2 for the distance d from the leaver to either of the pair."""
     size = _size(_s)
     near = _pair * size
     with given(size > 0, *(d > 0 for d in _from_each)):
@@ -345,11 +345,11 @@ def the_leaver_stays_away_from_both():
 
 
 @theorem
-def a_larger_square_is_of_a_larger_length():
-    """If (d + r)^2 >= R^2, then d + r >= R. This ends `the_leaver_stays_away_from_both`."""
-    one, two = unknown("d + r", "m", above=0), unknown("R", "m", above=0)
-    with given(one**2 >= two**2):
-        return show(one >= two)
+def the_nearer_one_is_at_least_so_far():
+    """So e >= R - r, as e is one of the two distances. It ends the theorem before."""
+    far, near = unknown("R", "m", above=0), unknown("r", "m", above=0)
+    with given((_nearer + near) ** 2 >= far**2):
+        return show(_triangle(far, near, _nearer) >= 0)
 
 
 # Now the same as plain numbers, of which the facts above are known.
@@ -1006,7 +1006,7 @@ def thrown_out_is_right():
         and the_pull_on_the_leaver_is_bounded()
         and the_pair_is_bound_by_at_least_this()
         and the_leaver_stays_away_from_both()
-        and a_larger_square_is_of_a_larger_length()
+        and the_nearer_one_is_at_least_so_far()
         and least_speed_works_out_these_formulas()
         and the_tests_of_least_speed_are_enough()
         and thrown_out_lasts()
