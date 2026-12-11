@@ -530,3 +530,35 @@ def test_nothing_is_worked_out_twice_because_it_was_asked_for_in_two_ways() -> N
             ):
                 loose.append(f"{path.name}: {found.name}")
     assert not loose
+
+
+def test_pushes_with_two_places_swapped_need_not_be_written_down() -> None:
+    """The quick way gives the number and the bound of the whole table, which is n^2 by n^2."""
+    orbitals, variation = use("molecular_orbitals"), use("variation")
+    places = [(0, 0, 0), (0, 0, exact("1.8")), (exact("1.7"), 0, exact("-0.5"))]
+    molecule = orbitals.Molecule(list(zip((O, H, H), places, strict=True)))
+    table, size = molecule.integrals, range(molecule.integrals.count)
+    cloud = [(0, 0)] * len(size) ** 2
+    for shape in variation.independent(molecule.shapes[0], table.overlaps, table.off):
+        more = variation.products(shape, shape)
+        cloud = [(x + y, e + f) for (x, e), (y, f) in zip(cloud, more, strict=True)]
+    written = [
+        [table.pushes[table.pair[i][k]][table.pair[j][m]] for k in size for m in size]
+        for i in size
+        for j in size
+    ]
+    [quick] = molecule._swapped_pushes([cloud])
+    plain = variation.between(written, cloud, cloud, table.off)
+    assert (quick.value, quick.error) == (plain.value, plain.error)
+
+
+def test_states_are_the_same_if_two_groups_are_solved_together() -> None:
+    """Two pairs of functions that never meet, listed in turns. The levels of each are known."""
+    variation = use("variation")
+    one = variation.ONE
+    h = [[0, 0, -one, 0], [0, 5 * one, 0, -2 * one], [-one, 0, 0, 0], [0, -2 * one, 0, 5 * one]]
+    s = [[one if i == j else 0 for j in range(4)] for i in range(4)]
+    found = variation.states(h, s)
+    assert [round(exact(level) / one) for level, _ in found] == [-1, 1, 3, 7]
+    assert all(not state[1] and not state[3] for _, state in found[:2])
+    assert all(not state[0] and not state[2] for _, state in found[2:])
