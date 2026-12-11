@@ -71,8 +71,8 @@ def the_spin_stays():
 
 
 def _stored(a, b, s):
-    """U: G times the sum of m_i m_j over the distance, for d12 = a, d13 = b, d23 = s."""
-    return _strength * (_m1 * _m2 / a + _m1 * _m3 / b + _m2 * _m3 / s)
+    """U a b s: G times the sum of m_i m_j over the distance, times the product of the three."""
+    return _strength * (_m1 * _m2 * b * s + _m1 * _m3 * a * s + _m2 * _m3 * a * b)
 
 
 def _size_of(a, b, s):
@@ -100,7 +100,7 @@ def the_closest_pair_stays_closest():
             throughout=[
                 _a > 0, _b > 0, _s > 0,
                 _a + _b >= _s, _a + _s >= _b, _b + _s >= _a,
-                _stored(_a, _b, _s) ** 2 * _size_of(_a, _b, _s) >= _kept,
+                _stored(_a, _b, _s) ** 2 * _size_of(_a, _b, _s) >= _kept * (_a * _b * _s) ** 2,
             ],
             example=[
                 _strength == quantity("1 m^3 kg^-1 s^-2"),

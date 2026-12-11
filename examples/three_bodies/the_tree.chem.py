@@ -29,8 +29,8 @@ the theorem `every_leaf_names_a_theorem_that_exists` checks the leaf's theorem.
 
 **What is decided exactly.** Questions 1 to 4 are about the start alone. With K the energy of
 motion about the common centre, a rational number, and the pulls G m m' / r with r a square root of
-a rational, E = K - (sqrt(u1) + sqrt(u2) + sqrt(u3)) with u rational and above 0. `_sign` decides the
-sign of such a number with no rounding: it splits off one root at a time, and compares the two
+a rational, E = K - (sqrt(u1) + sqrt(u2) + sqrt(u3)) with u rational and above 0. `_sign`
+decides the sign of such a number with no rounding: it splits off one root at a time, and compares the two
 parts by squaring (`2 + sqrt 3` against `sqrt 2 + sqrt 7` takes three squarings, and is not a float
 question). So "is E above 0" and "is E exactly 0" are always answered. Question 4 asks the same of
 `-E` less the least energy that spin leaves, and is answered the same way.
@@ -57,7 +57,7 @@ _PROGRAMS = {}  # name -> what `use` gives. A program that loads this file can p
 
 
 def _program(name):
-    """What `use(name)` gives, checked once. Loaded when asked, so that a walk without a run is quick."""
+    """What `use(name)` gives, checked once, and only when it is first asked for."""
     if name not in _PROGRAMS:
         _PROGRAMS[name] = use(name)
     return _PROGRAMS[name]
@@ -191,7 +191,7 @@ def leaf(name, meaning, theorem=None, file=None):
 
     A leaf with no theorem is not settled: it is open, or true by the words of the question.
     """
-    return thing("leaf", name=name, meaning=meaning, theorem=theorem, file=file)
+    return thing("leaf", title=name, meaning=meaning, theorem=theorem, file=file)
 
 
 def question(id, text, ask, yes, no="next", unknown="next", after=None):  # noqa: A002
@@ -229,7 +229,7 @@ def _area_squared(one, other):
 
 
 def _on_one_line(start, steps):
-    """The arrows from the first body to the others, and their velocity differences, are parallel."""
+    """The arrows from the first body to the others, and the speed differences, are parallel."""
     take = lambda rows, i: [a - b for a, b in zip(rows[i], rows[0], strict=True)]  # noqa: E731
     base = take(start.places, 1)
     arrows = [take(start.places, 2), take(start.velocities, 1), take(start.velocities, 2)]
@@ -403,13 +403,14 @@ QUESTIONS = tree()
 def walk(start, steps=500, questions=None):
     """Send a start down the tree. The answer has `path` and `leaf`.
 
-    `path` has a row for each question that was asked: its id, its text, `yes`, `no`, or `not found`,
-    and the note of the function that answered. A `not found` goes on to the question after, and so
-    does a `no`. A yes ends the walk at that question's leaf, and so does the end of the list, at `open`.
+    `path` has a row for each question that was asked: its id, its text, `yes`, `no`, or
+    `not found`, and the note of the function that answered. A `not found` goes on to the question
+    after, and so does a `no`. A yes ends the walk at that question's leaf, and so does the end of
+    the list, at `open`.
     """
     questions = QUESTIONS if questions is None else questions
     path = []
-    for index, one in enumerate(questions):
+    for one in questions:
         answer, note = one.ask(start, steps)
         word = {True: "yes", False: "no", None: "not found"}[answer]
         path.append((one.id, one.text, word, note))
@@ -426,7 +427,7 @@ def draw(questions=None):
         row = f"{one.id:>3}. {one.text}"
         for word, target in (("yes", one.yes), ("no", one.no), ("not found", one.unknown)):
             if target != "next":
-                where = target.name
+                where = target.title
                 if target.theorem:
                     where += f" [{target.file.removesuffix('.chem.py')}.{target.theorem}]"
                 row += f"\n       {word}: {where}"
@@ -465,17 +466,17 @@ _calm = [
 def _ends(rows, strength, name, steps=500):
     """The leaf where a start ends, and the ids that were asked."""
     got = walk(start(rows, strength), steps)
-    return got.leaf.name == name, [row[0] for row in got.path]
+    return got.leaf.title == name, [row[0] for row in got.path]
 
 
 @theorem
 def a_sign_of_roots_is_decided_without_rounding():
-    """sqrt 2 + sqrt 3 against 3.146264369941973 (16 digits): both sides of it, and an equality.
+    """sqrt 2 + sqrt 3 against 3.146264369941972 and 973: both sides of it, and an equality.
 
     The sum is 3.14626436994197234..., so a float cannot tell it from the number at its 16th digit.
     """
     roots = [Fraction(2), Fraction(3)]
-    near = Fraction(3146264369941973, 10**15)  # a little below the sum
+    near = Fraction(3146264369941972, 10**15)  # a little below the sum
     above = {_ONE: near + Fraction(1, 10**15)} | {frozenset({0}): -1, frozenset({1}): -1}
     below = {_ONE: near} | {frozenset({0}): -1, frozenset({1}): -1}
     same = {_ONE: Fraction(3)} | {frozenset({0}): -1, frozenset({1}): -1, frozenset({0, 1}): 0}
@@ -550,13 +551,13 @@ def a_mirror_without_enough_spin_energy_is_not_called_together():
     fates = _program("three_body_fates")
     return (
         _mirrored_with_spin(one, 0)[0] == (fates.longest_reach(one.bodies, strength) is not None)
-        and walk(one, 8).leaf.name != "stay together"
+        and walk(one, 8).leaf.title != "stay together"
     )
 
 
 @theorem
 def a_body_that_leaves_ends_at_question_6():
-    """A light body passes a pair and leaves for ever, as `three_body_ellipsoid` proves in 264 steps."""
+    """A light body passes a pair and leaves for ever, as `three_body_ellipsoid` shows."""
     found, asked = _ends(_visitor, _G, "thrown out", 400)
     return found and asked == ["1", "2", "3", "4", "5", "6"]
 
@@ -566,7 +567,7 @@ def a_start_that_no_question_settles_ends_at_open():
     """A calm orbit with a light body far off, after a few steps: not found at 5, 6, 7, and 8."""
     got = walk(start(_calm, _G), 16)
     words = [row[2] for row in got.path]
-    return got.leaf.name == "open" and words == ["no"] * 4 + ["not found"] * 4
+    return got.leaf.title == "open" and words == ["no"] * 4 + ["not found"] * 4
 
 
 @theorem
@@ -594,7 +595,7 @@ def a_question_can_be_added_with_one_entry():
         still == ["1", "2", "3", "4", "4a", "5", "6", "7", "8"]
         and [q.id for q in tree()] == ["1", "2", "3", "4", "5", "6", "7", "8"]
         and [r[0] for r in got.path][:5] == ["1", "2", "3", "4", "4a"]
-        and got.leaf.name == "open"
+        and got.leaf.title == "open"
     )
 
 
@@ -659,6 +660,6 @@ def send_starts_down_the_tree():
     ):
         got = walk(start(rows, strength), steps)
         print()
-        print(f"{name}: {got.leaf.name}")
+        print(f"{name}: {got.leaf.title}")
         for id_, _, word, note in got.path:
             print(f"  {id_}. {word}: {note}")
