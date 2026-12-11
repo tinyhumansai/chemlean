@@ -74,7 +74,11 @@ def plane(a, b):
 
 def triangle(k, s):
     """Three of mass 1 at the corners of a triangle, with spin k and breathing s."""
-    places = [(Fraction(-1), Fraction(0)), (Fraction(1), Fraction(0)), (Fraction(0), Fraction(3, 2))]
+    places = [
+        (Fraction(-1), Fraction(0)),
+        (Fraction(1), Fraction(0)),
+        (Fraction(0), Fraction(3, 2)),
+    ]
     centre = tuple(sum(p[i] for p in places) / 3 for i in range(2))
     rows = []
     for x, y in places:
@@ -159,13 +163,22 @@ def main():
     with Pool(given.processes) as pool:
         for row in pool.imap_unordered(job, jobs, chunksize=1):
             rows.append(row)
-            print(f"{len(rows)}/{len(jobs)}", row["family"], row["p"], row["q"], row["leaf"], flush=True)
+            print(
+                f"{len(rows)}/{len(jobs)}",
+                row["family"],
+                row["p"],
+                row["q"],
+                row["leaf"],
+                flush=True,
+            )
     TABLE.parent.mkdir(exist_ok=True)
     with TABLE.open("w", newline="") as file:
         table = csv.DictWriter(file, list(rows[0]), lineterminator="\n")
         table.writeheader()
         table.writerows(sorted(rows, key=lambda r: (r["family"], r["p"], r["q"])))
-    print(f"\n{len(rows)} starts, grid {given.grid}, {given.steps} steps, {time.strftime('%Y-%m-%d')}")
+    print(
+        f"\n{len(rows)} starts, grid {given.grid}, {given.steps} steps, {time.strftime('%Y-%m-%d')}"
+    )
     for family in BUILD:
         count = Counter(r["leaf"] for r in rows if r["family"] == family)
         total = sum(count.values())
