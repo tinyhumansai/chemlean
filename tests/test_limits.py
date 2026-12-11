@@ -220,6 +220,12 @@ def test_it_comes_near_only_later() -> None:
     )
 
 
+def test_what_was_true_at_the_start_may_be_over_once_it_settles() -> None:
+    once = "[slows], A, start=[x == 0], once=[{}], " + NEEDS
+    assert join(once.format("v < w + e")).ok
+    assert "cannot show" in why(join(once.format("x == 0")))
+
+
 def test_a_limit_is_not_there_because_something_is_assumed_of_it() -> None:
     """v = -t has no floor. That it stays above `w` cannot be what makes it settle at `w`."""
     floor = """
