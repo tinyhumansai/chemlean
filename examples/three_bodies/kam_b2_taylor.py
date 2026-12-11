@@ -788,6 +788,18 @@ def point_return(
     )
 
 
+def encloses(
+    model: Model, xi: tuple[Fraction, Fraction], point: tuple[Fraction, Fraction]
+) -> bool:
+    """Whether a model's set at a real xi meets a ball (middle, radius) found on its own.
+
+    A check from outside: a point return does not share the polynomial or its rest. If they miss
+    each other, one of the two bounds is wrong.
+    """
+    value, rest = model.folded().at(xi)
+    return abs(value - point[0]) <= rest + point[1]
+
+
 def _ball_of(q: object) -> tuple[int, int]:
     """A ball that holds a chemlean Quantity with bounds."""
     least, most = q.least, q.most  # type: ignore[attr-defined]
