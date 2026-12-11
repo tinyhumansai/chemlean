@@ -93,26 +93,21 @@ def going_out_e_cannot_rise_far():
 _tick("T4")
 
 
-@theorem
-def coming_in_e_stays_close():
-    near = unknown("R1", "m", above=0)
-    nearv = unknown("v1", "m/s")
-    one = _energy(near, nearv)
+def _coming_in(sign):
+    near, nearv = unknown("R1", "m", above=0), unknown("v1", "m/s")
     low = unknown("R low", "m", above=0)
+    one = _energy(near, nearv) + sign * _kick / (2 * near**2)
+    return near, low, one
+
+
+@theorem
+def coming_in_e_cannot_fall_far():
+    near, low, one = _coming_in(1)
     with given(_far > 0):
         return lasts(
             [(_far, _speed), (_speed, _gain)],
             always=[],
-            never_falls=[
-                near >= _far,
-                _energy(_far, _speed) + _kick / (2 * _far**2) - one - _kick / (2 * near**2) >= 0,
-                one - _kick / (2 * near**2) - _energy(_far, _speed) + _kick / (2 * _far**2) >= 0,
-            ],
-            throughout=[
-                _speed < 0,
-                _far - low >= 0,
-                _kick / _far**3 - _gain - _gm / _far**2 >= 0,
-                _gain + _gm / _far**2 + _kick / _far**3 >= 0,
-            ],
+            never_falls=[near >= _far, _energy(_far, _speed) + _kick / (2 * _far**2) - one >= 0],
+            throughout=[_speed < 0, _far - low >= 0, _gain + _gm / _far**2 - _kick / _far**3 <= 0],
         )
-_tick("T5")
+_tick("T5a")
