@@ -1,7 +1,7 @@
 """Long waves that climb a slope or run into a narrowing channel: Green's law.
 
-A wave in shallow water carries energy along at the speed sqrt(g depth). On a slope or in a narrowing
-channel the speed drops and the width shrinks, and the wave grows to keep its energy flow. Green
+A wave in shallow water carries energy along at the speed sqrt(g depth). On a slope or in a
+narrowing channel the speed drops and the width shrinks, and the wave grows to keep its energy flow. Green
 (1838) found that the height goes as depth^(-1/4) and width^(-1/2), when the change is slow, the
 waves are long, and nothing is reflected. The law is held against the linear shallow water
 equations, stepped over a sloping bed and a narrowing channel, and against the tsunami heights that
@@ -42,7 +42,7 @@ def _ceiling(x):
 
 
 def _sine_and_cosine(x):
-    """Both, for a small angle in units of 1 / _S: a series for a quarter of it, then doubled twice."""
+    """Both, for a small angle in units of 1 / _S: a series for a quarter, then doubled twice."""
     y = x // 4
     sine, cosine, up, down = y, _S, y, _S
     for k in range(1, 12):
@@ -55,7 +55,7 @@ def _sine_and_cosine(x):
 
 
 def _let_the_wave_climb(height, period, depth1, depth2, width1, width2, length):
-    """Step the linear shallow water equations over a bed and a channel that change in a straight line.
+    """Step the linear shallow water equations over a bed and channel that change in a line.
 
     Water of depth h(x) and width b(x) obeys dη/dt = -(1/b) d(b h u)/dx and du/dt = -g dη/dx, which
     is a wave without dispersion. Cells of one 24th of the shortest wavelength, with leapfrog steps
@@ -196,7 +196,12 @@ def shoaled_height(height, period, depth1, depth2, width1, width2, length):
     return height * sqrt(sqrt(depth1 / depth2)) * sqrt(width1 / width2)
 
 
-@law(when=_gentle)
+def _gentle_end(height_end, height, period, depth1, depth2, width1, width2, length):
+    """The same range as for `shoaled_height`: the end height is only what is being checked."""
+    return _gentle(height, period, depth1, depth2, width1, width2, length)
+
+
+@law(when=_gentle_end)
 def green(height_end, height, period, depth1, depth2, width1, width2, length):
     """A long wave that climbs slowly has the height of Green's law at the end, to 2%.
 
@@ -234,9 +239,9 @@ _HAYASHI = (
 # alpha is 1.065 from 26 pairs of initial heights, and 1.170 from 53 pairs of largest amplitudes of
 # tide gauges and offshore gauges, 1993-2007. The paper gives the scatter: the standard deviation of
 # the log10 of the residuals is 0.135 and 0.169. Here the number in brackets is the standard error
-# of the mean, which is that scatter over the root of the count, as a share of alpha: 0.135 / sqrt(26)
-# in log10 is a factor of 1.063, and 0.169 / sqrt(53) is 1.055. It assumes that the pairs are
-# independent of each other, which they are not quite, as one earthquake gave many.
+# of the mean, which is that scatter over the root of the count: 0.135 / sqrt(26) in log10 is a
+# factor of 1.063, and 0.169 / sqrt(53) is 1.055, as a share of alpha. It assumes that the pairs
+# are independent of each other, which they are not quite, as one earthquake gave many.
 _alpha_height = measured("1.065(67)", _HAYASHI + ", 26 pairs")
 _alpha_amplitude = measured("1.170(64)", _HAYASHI + ", 53 pairs")
 
@@ -301,7 +306,7 @@ def a_channel_that_narrows_raises_the_wave_by_the_root_of_the_width_it_loses():
 
 @theorem
 def a_wave_that_leaves_the_shallows_loses_height_by_the_same_law():
-    """The law runs both ways: from 25 m to 100 m, 0.5 m falls to 0.35 m, over 60 km of 1 km to 4 km."""
+    """The law runs both ways: going from 25 m to 100 m deep, 0.5 m falls to 0.18 m."""
     case = (
         quantity("0.5 m"),
         quantity("900 s"),
@@ -347,7 +352,7 @@ def a_sudden_step_sends_back_part_of_the_wave_and_green_does_not_hold():
 
 @theorem
 def the_law_is_refused_beyond_its_range_on_each_side():
-    """A slope that is too short, a wave that is too short, a drop that is too big, and a high wave."""
+    """A slope too short, a wave too short, a drop too big, a high wave, and no depth are out."""
     case = _a_case(quantity("50 m"), quantity("10 km"), quantity("90 km"))
     height, period, depth1, depth2, width1, width2, length = case
     return (
@@ -390,7 +395,7 @@ def the_stepped_equations_refuse_what_makes_no_sense():
 
 @theorem
 def the_stepped_waves_are_those_of_the_shallow_water_law_at_both_ends():
-    """At the edge of the long waves the full speed is within 2% of the one that the stepped equations use.
+    """At the edge of the long waves, the speed of the full formula is the one that is stepped.
 
     The equations that are stepped have no dispersion, so every wave goes at sqrt(g depth). The law
     of `waves` says when that is so: the depth is under a twentieth of the wavelength. A period
@@ -419,11 +424,10 @@ def a_tsunami_gauge_pair_in_japan_agrees_with_green_up_to_a_constant_below_two()
     Hayashi fitted one constant alpha in Hc = alpha Ho (ho / hc)^(1/4), with the depths read from
     charts (Table 1: 53.0 m off Ofunato and 7.2 m at its tide gauge, and 50.7 m and 3.8 m at
     Tomakomai). The exponent is not fitted, and the scatter is a factor of 1.36 (0.135 in log10).
-    The constant is consistent with 1, which is Green's law as it stands, and well under 2, which is what
-    would be seen if the wall of the coast doubled each height on top of it. Not tested: the exponent,
-    and the range, since the paper gives no periods and the gauges are 2 to 20 km from the coast,
+    The constant is consistent with 1, which is Green's law as it stands, and well under 2, which
+    is what a wall at the coast would add by doubling each height. Not tested: the exponent, and
+    the range, since the paper gives no periods and the gauges are 2 to 20 km from the coast,
     where a tsunami of tens of kilometres cannot be called a slow change.
-    The wall of the coast is where the wave ends, and the reflection from it comes back on the record.
     """
     ofunato = sqrt(sqrt(quantity("53.0 m") / quantity("7.2 m")))
     return (
@@ -448,8 +452,8 @@ def a_steady_energy_flow_gives_height_to_the_fourth_power_times_width_squared_ti
     """For every depth, width, and height: if height^2 width speed is the same at both ends, so is
     height^4 width^2 depth.
 
-    The speed is sqrt(g depth) at each end, so its square is g depth. The energy flow of a long wave is
-    proportional to height^2 times width times speed, and when it stays whole, the fourth power of
+    The speed is sqrt(g depth) at each end, so its square is g depth. The energy flow of a long
+    wave is proportional to height^2 times width times speed, and when it stays whole, the fourth power of
     the height, times the width squared, times the depth, stays whole, which is Green's law with
     the roots raised away. It assumes that the energy flow does not change, which is
     what the stepped equations show with no reflection.
