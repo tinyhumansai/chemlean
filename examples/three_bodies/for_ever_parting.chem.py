@@ -491,40 +491,213 @@ _third = unknown("G m3", "m^3 s^-2", above=0)
 _hold = unknown("g", "m^3 s^-2", above=0)
 _spin, _spin_rate = unknown("c", "m^2/s"), unknown("c'", "m^2 s^-2")
 _level, _level_rate = unknown("h", "m^2 s^-2"), unknown("h'", "m^2 s^-3")
-_room, _room_rate = unknown("L", "m"), unknown("L'", "m/s")
+_room, _room_start = unknown("R - A", "m"), unknown("R - A at the start", "m", above=0)
 _root = unknown("S", "m^2/s", above=0)
 _low, _high = unknown("p", "m^2/s", above=0), unknown("-q", "m^2 s^-2", above=0)
 _near = unknown("d", "m", above=0)
+# How far the leaver pulls the two of the pair differently: the size of f, and the speed |x'|.
+_tide, _pace = unknown("|f|", "m s^-2"), unknown("|x'|", "m/s")
+_one, _two = unknown("d1", "m", above=0), unknown("d2", "m", above=0)
+_tide_case = [
+    _one == quantity("3 m"),
+    _two == quantity("3 m"),
+    _room == quantity("2 m"),
+    _within == quantity("1 m"),
+    _third == quantity("1 m^3 s^-2"),
+    _tide == exact("1/27") * quantity("1 m s^-2"),
+]
+
+
+def _tide_is():
+    """|f|^2 = (G m3)^2 |y2 / |y2|^3 - y1 / |y1|^3|^2, where y1 and y2 are from the pair to the leaver.
+
+    With d1 = |y1|, d2 = |y2|, r = |y2 - y1|, and 2 y1.y2 = d1^2 + d2^2 - r^2, it is the formula.
+    """
+    return _tide**2 == _third**2 * (
+        1 / _one**4 + 1 / _two**4 - (_one**2 + _two**2 - _within**2) / (_one**3 * _two**3)
+    )
+
+
+@theorem
+def the_pulls_of_the_leaver_differ_by_at_most_this():
+    """|f|^2 d1^4 d2^4 <= (G m3)^2 r^2 (d1 + d2)^2, from |d1 - d2| <= r.
+
+    The numerator of |f|^2 is (d1 - d2)^2 (d1^2 + d1 d2 + d2^2) + d1 d2 r^2, and (d1 - d2)^2 is at
+    most r^2.
+    """
+    with given((_one - _two) ** 2 <= _within**2, _tide >= 0, _tide_is(), example=_tide_case):
+        big = show(
+            _tide**2 * (_one**4 * _two**4)
+            == _third**2 * (_two**4 + _one**4 - _one * _two * (_one**2 + _two**2 - _within**2)),
+        )
+        return big and show(
+            _tide**2 * (_one**4 * _two**4) <= _third**2 * _within**2 * (_one + _two) ** 2,
+            using=[
+                (_one - _two) ** 2 * (_one**2 + _one * _two + _two**2)
+                <= _within**2 * (_one**2 + _one * _two + _two**2)
+            ],
+        )
+
+
+@theorem
+def two_places_far_from_the_leaver_are_too_far_apart_to_square():
+    """(d1 + d2)^2 L^6 <= 4 d1^4 d2^4, if d1 and d2 are at least L. As d1 d2 >= L max(d1, d2)."""
+    with given(_room > 0), given(_one >= _room, _two >= _room, example=_tide_case):
+        low = show((_one + _two) * _room**3 <= 2 * _one**2 * _two**2)
+        return low and show(
+            ((_one + _two) * _room**3) ** 2 <= 4 * _one**4 * _two**4,
+            using=[(_one + _two) * _room**3 <= 2 * _one**2 * _two**2],
+        )
+
+
+@theorem
+def the_tide_by_division():
+    """|f| L^3 <= 2 G m3 r, from the last two, by dividing by d1^4 d2^4 and taking the root."""
+    with (
+        given(_room > 0, _within > 0),
+        given(
+            _tide >= 0,
+            _tide**2 * (_one**4 * _two**4) <= _third**2 * _within**2 * (_one + _two) ** 2,
+            ((_one + _two) * _room**3) ** 2 <= 4 * _one**4 * _two**4,
+            example=_tide_case,
+        ),
+    ):
+        a1 = show(_tide**2 <= _third**2 * _within**2 * (_one + _two) ** 2 / (_one**4 * _two**4))
+        a2 = show(
+            _tide**2 * _room**6 <= 4 * _third**2 * _within**2,
+            using=[
+                _tide**2 <= _third**2 * _within**2 * (_one + _two) ** 2 / (_one**4 * _two**4),
+                _room**6 * _third**2 * _within**2 * (_one + _two) ** 2
+                <= 4 * _third**2 * _within**2 * _one**4 * _two**4,
+            ],
+        )
+        return (
+            a1
+            and a2
+            and show(
+                _tide * _room**3 <= 2 * _third * _within,
+                using=[_tide**2 * _room**6 <= 4 * _third**2 * _within**2],
+            )
+        )
+
+
+@theorem
+def the_leaver_pulls_the_two_of_the_pair_almost_alike():
+    """The difference f of the pulls of the leaver on the two of the pair has |f| <= 2 G m3 r / L^3.
+
+    That is the three theorems above, in order, joined by `show(..., using=[...])`: each is given
+    what the one before it shows. The pull G m3 / y^2 changes with place by at most 2 G m3 / y^3 is
+    in them as the formula for |f|, and needs no integral. d1 and d2, the distances of the two from
+    the leaver, are at least L = R - A, as e >= R - r and r < A. And |d1 - d2| <= r is the triangle
+    inequality. Both are facts of gravity and place, and are given here.
+    """
+    with (
+        given(_room > 0, _within > 0),
+        given(
+            _one >= _room,
+            _two >= _room,
+            (_one - _two) ** 2 <= _within**2,
+            _tide >= 0,
+            _tide_is(),
+            example=_tide_case,
+        ),
+    ):
+        return show(
+            _tide * _room**3 <= 2 * _third * _within,
+            using=[
+                the_pulls_of_the_leaver_differ_by_at_most_this,
+                two_places_far_from_the_leaver_are_too_far_apart_to_square,
+                the_tide_by_division,
+            ],
+        )
+
+
+_settle_case = [
+    _room == quantity("10 m"),
+    _within == quantity("1 m"),
+    _reach == quantity("2 m"),
+    _speed == quantity("3 m/s"),
+    _slow == quantity("1 m/s"),
+    _third == quantity("1 m^3 s^-2"),
+    _tide == exact("1/1000") * quantity("1 m s^-2"),
+    _pace == quantity("0.5 m/s"),
+    _hold == quantity("1 m^3 s^-2"),
+    _root == quantity("2 m^2/s"),
+    _spin_rate == quantity("0 m^2 s^-2"),
+    _level_rate == quantity("0 m^2 s^-3"),
+    _room_start == quantity("10 m"),
+    _spin == quantity("1 m^2/s"),
+    _low == quantity("0.5 m^2/s"),
+    _level == quantity("-0.5 m^2 s^-2"),
+    _high == quantity("0.4 m^2 s^-2"),
+]
 
 
 @theorem
 def the_spin_and_energy_of_the_pair_settle():
     """After `leaves_sooner` said yes with A and w: c >= p and h <= q for ever, with p and q tested.
 
-    The leaver pulls the two of the pair almost alike. The difference f is at most 2 G m3 r / L^3:
-    the pull G m3 / y^2 changes with place by at most 2 G m3 / y^3, and all places between the two
-    are at least L = R - A from the leaver. And r < A, L' >= w for ever, by `the_sooner_tests_last`.
+    S^2 >= 2 g A is what the test computes. With L = R - A, what the test says is that
+    c - G m3 A^2 / (w L^2) >= p and -h - G m3 S / (w L^2) >= q at the start. They do not fall:
+    c' >= -2 G m3 A^2 / L^3 and -h' >= -2 G m3 S / L^3, while L' >= w. These are derived here, in
+    `using`, from the facts of gravity in `throughout`:
 
-    - c = |x x x'| changes by at most r |f|, so c' >= -2 G m3 A^2 / L^3.
-    - h = |x'|^2 / 2 - g / r changes by x'.f, at most |x'| r 2 G m3 / L^3. While h < 0,
-      (r |x'|)^2 = 2 h r^2 + 2 g r is below 2 g A = S^2. So h' <= 2 G m3 S / L^3.
+    - r < A and L' >= w. **They are `the_sooner_tests_last`** (r < A, R' > 0 and R'^2 >= w^2 + ...,
+      so R' > w), joined by reading: `tree_escapes_sooner` keeps its unknowns to itself, so that
+      `joined` cannot be used.
+    - |f| L^3 <= 2 G m3 r, by `the_leaver_pulls_the_two_of_the_pair_almost_alike`, joined by reading
+      (`lasts` takes claims in `using`, and not theorems).
+    - c' >= -r |f|. The spin c = |x x x'| of the pair changes at (x x x') . (x x f) / c, as the
+      pair's own pull is along x, and |x x f| <= r |f|. A fact of gravity: arrows, not shown.
+    - h' <= |x'| |f|. The energy h = |x'|^2 / 2 - g / r changes by x'.f, as the pair's own pull does
+      not change it. A fact of gravity: arrows, not shown.
+    - r^2 |x'|^2 = 2 h r^2 + 2 g r, `the_square_of_r_r_is_what_is_said`.
 
-    Those are the facts in `throughout`. The second asks that h < 0, which is kept here.
+    So c' >= -r |f| >= -2 G m3 r^2 / L^3 >= -2 G m3 A^2 / L^3, as r < A. And while h < 0,
+    (r |x'|)^2 <= 2 g r < 2 g A <= S^2, so h' <= |x'| |f| <= 2 G m3 r |x'| / L^3 <= 2 G m3 S / L^3.
+    The second asks that h < 0, which is kept here.
     """
-    with given(_room > 0):
+    with given(_room > 0, _within > 0), given(_root**2 >= 2 * _hold * _reach, example=_settle_case):
         return lasts(
-            [(_spin, _spin_rate), (_level, _level_rate), (_room, _room_rate)],
+            [
+                (_spin, _spin_rate),
+                (_level, _level_rate),
+                (_room, _speed),
+                (_within, _within_rate),
+            ],
             always=[_room > 0, _level < 0],
             never_falls=[
-                _room >= unknown("L at the start", "m", above=0),
+                _room >= _room_start,
                 _spin - _third * _reach**2 / (_slow * _room**2) >= _low,
                 -_level - _third * _root / (_slow * _room**2) >= _high,
             ],
             throughout=[
-                _room_rate >= _slow,
-                _spin_rate + 2 * _third * _reach**2 / _room**3 >= 0,
-                -_level_rate + 2 * _third * _root / _room**3 >= 0,
+                _within > 0,
+                _reach > _within,
+                _speed >= _slow,
+                _tide >= 0,
+                _pace >= 0,
+                2 * _third * _within - _tide * _room**3 >= 0,
+                _spin_rate + _within * _tide >= 0,
+                -_level_rate + _pace * _tide >= 0,
+                2 * _level * _within**2 + 2 * _hold * _within - _within**2 * _pace**2 >= 0,
             ],
+            using=[
+                _within**2 <= _reach**2,
+                _within * _tide <= 2 * _third * _within**2 / _room**3,
+                2 * _third * _within**2 / _room**3 <= 2 * _third * _reach**2 / _room**3,
+                _spin_rate + 2 * _third * _reach**2 / _room**3 >= 0,
+                (_speed - _slow) * (2 * _third * _reach**2 / _room**3) >= 0,
+                (_within * _pace) ** 2 <= 2 * _hold * _within,
+                2 * _hold * _within <= 2 * _hold * _reach,
+                (_within * _pace) ** 2 <= _root**2,
+                _within * _pace <= _root,
+                _pace * _tide <= 2 * _third * (_within * _pace) / _room**3,
+                2 * _third * (_within * _pace) / _room**3 <= 2 * _third * _root / _room**3,
+                -_level_rate + 2 * _third * _root / _room**3 >= 0,
+                (_speed - _slow) * (2 * _third * _root / _room**3) >= 0,
+            ],
+            example=_settle_case,
         )
 
 
