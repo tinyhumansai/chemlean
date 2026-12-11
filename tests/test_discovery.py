@@ -20,6 +20,13 @@ pull = unknown("G M", "m^3 s^-2", above=0)
 FALL = [(far, speed), (speed, -pull / far**2)]
 
 
+def test_the_search_words_are_words_of_the_language() -> None:
+    """They are in `chemlean.language`, with the others of the vocabulary, and are the same there."""
+    from chemlean import language
+
+    assert (language.kept, language.rising, language.reasons) == (kept, rising, reasons)
+
+
 def texts(found: list[Unknown]) -> list[str]:
     return [str(one) for one in found]
 
