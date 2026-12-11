@@ -59,15 +59,17 @@ def a_clock_that_ends_at_the_nearest():
     Here b = k (q - 8) is the pull that a third off the middle lacks, and g = 1 + 8 k. So by the
     clock a, each full turn ends where W' = 0 again, with W above g: where the two are nearest.
     """
-    z, b = unknown("z", above=0), unknown("b")
+    z, k, q = unknown("z", above=0), unknown("k", above=0), unknown("q")
     c, s = unknown("cos a"), unknown("sin a")
-    k, q = unknown("k", above=0), unknown("q")
+    b = k * (q - 8)
     pace = 1 - b * c / z
     rates = [(z, -b * s), (c, -s * pace), (s, c * pace)]
-    with given(c**2 + s**2 == 1, b == k * (q - 8), example=[c == 1, s == 0, q == 8, b == 0]):
-        return show(change(z * c, rates) == -z * s) and show(
-            change(-z * s, rates) == 1 + k * q - (1 + 8 * k + z * c)
-        )
+    more = c**2 + s**2 - 1  # It is 0, and stays so.
+    return (
+        show(change(z * c, rates) == -z * s)
+        and show(change(-z * s, rates) == 1 + k * q - (1 + 8 * k + z * c) + b * more)
+        and show(change(more, rates) == 0)
+    )
 
 
 @theorem
@@ -143,7 +145,7 @@ def _linear_steps(swing):
     for i in range(_STEPS):
         wave = (cos(i * step), sin(i * step))
         ahead = [_wide(x, step.most) for x in wave]
-        rooms = [4 * step.most] * 4
+        rooms = [24 * step.most] * 4
         box = [_wide(x, r) for x, r in zip(state, rooms, strict=True)]
         rates = [row[1] for row in _linear_series(box, ahead, swing, 1)]
         moved = [_up(abs(x) * step) for x in rates]
