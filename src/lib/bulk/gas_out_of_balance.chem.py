@@ -374,40 +374,39 @@ _NIST = "NIST Chemistry WebBook fluid properties (Lemmon and Jacobsen 2004 trans
 _AR, _N2 = mass(Ar) * quantity("1 g/mol"), 2 * mass(N) * quantity("1 g/mol")
 
 
-def _gas(molar, kelvin, table, source, spread):
-    """Measured numbers from a table row. `spread` says what the last two bounds are."""
+def _gas(molar, kelvin, table, source):
+    """Numbers from a table row: density, heat capacity, viscosity, heat conductivity."""
     rho, cp, mu, kappa = table
     return Fluid(
         molar,
         quantity(f"{kelvin} K"),
         measured(f"{rho} kg/m^3", _NIST + source),
         measured(f"{cp} J g^-1 K^-1", _NIST + source),
-        measured(f"{mu} uPa s", _NIST + source + spread[0]),
-        measured(f"{kappa} W/m/K", _NIST + source + spread[1]),
+        measured(f"{mu} uPa s", _NIST + source),
+        measured(f"{kappa} W/m/K", _NIST + source),
     )
 
 
-# The brackets are one third of the stated bound: 0.5% for viscosity and 2% for dilute conductivity
-# (Lemmon and Jacobsen, section 5). A table gives density and heat capacity to 5 digits, so (1).
-_ONE_ATM = "1 atm isobar; "
-_DILUTE = ("viscosity 0.5%", "conductivity 2%")
-cold_argon = _gas(
-    _AR, 200, ("2.4413(1)", "0.52369(1)", "15.998(27)", "0.012540(84)"), _ONE_ATM, _DILUTE
-)
-room_argon = _gas(
-    _AR, 300, ("1.6238(1)", "0.52154(1)", "22.741(38)", "0.017837(119)"), _ONE_ATM, _DILUTE
-)
-hot_argon = _gas(
-    _AR, 400, ("1.2171(1)", "0.52094(1)", "28.704(48)", "0.022516(150)"), _ONE_ATM, _DILUTE
-)
+# These numbers are from the equations of Lemmon and Jacobsen, which they fitted to measurements:
+# they are not direct readings. Their published bounds are used whole, as the half-width of the
+# bracket, because the paper's coverage factor could not be read (see the note on `prandtl`). A
+# table gives density and heat capacity to 5 digits, so (1). Rounded up in the last digit:
+# - argon at 300 K, 1 atm: viscosity 0.5% and conductivity 2% (dilute gas), as quoted from
+#   Lemmon and Jacobsen by Hellmann and others (arXiv 2304.14308, section on transport);
+# - argon at 200 K and 400 K, just outside the 202 to 394 K of that 0.5%, and nitrogen: 2% for
+#   both, the general bound of the abstract for nitrogen and argon;
+# - argon at 100 MPa: viscosity 2% (the paper's bound for 1 to 100 MPa as quoted in
+#   arXiv 2023 Gao et al.), conductivity 5%, wider than the 2% of the abstract, to be safe.
+_ONE_ATM = "1 atm isobar"
+cold_argon = _gas(_AR, 200, ("2.4413(1)", "0.52369(1)", "15.998(320)", "0.012540(251)"), _ONE_ATM)
+room_argon = _gas(_AR, 300, ("1.6238(1)", "0.52154(1)", "22.741(114)", "0.017837(357)"), _ONE_ATM)
+hot_argon = _gas(_AR, 400, ("1.2171(1)", "0.52094(1)", "28.704(574)", "0.022516(451)"), _ONE_ATM)
 room_nitrogen = _gas(
-    _N2, 300, ("1.1382(1)", "1.0414(1)", "17.890(30)", "0.025969(173)"), _ONE_ATM, _DILUTE
+    _N2, 300, ("1.1382(1)", "1.0414(1)", "17.890(358)", "0.025969(520)"), _ONE_ATM
 )
-# At 100 MPa the stated bounds are about 2% for viscosity and up to 5% for conductivity.
 crushed_argon = _gas(
-    _AR, 300, ("964.82(1)", "0.77613(1)", "75.589(504)", "0.070570(1176)"),
-    "300 K isotherm at 100 MPa; ", ("viscosity about 2%", "conductivity up to 5%"),
-)  # fmt: skip
+    _AR, 300, ("964.82(1)", "0.77613(1)", "75.589(1512)", "0.070570(3529)"), "300 K isotherm, 100 MPa"
+)
 
 _tame = {v: exact(n) for v, n in zip(nine.velocities, (1, 3, 2, 5, 4, 1, 2, 1, 1), strict=True)}
 _tame = {v: x / sum(_tame.values()) for v, x in _tame.items()}
@@ -607,7 +606,7 @@ def nitrogen_and_crushed_argon_are_outside_the_range_and_miss_two_thirds():
 
 @theorem
 def hard_balls_miss_how_fast_argons_viscosity_grows_with_heat():
-    """Balls that fit argon at 300 K give 26.3 uPa s at 400 K. It is measured as 28.7 +- 0.14."""
+    """Balls that fit argon at 300 K give 26.3 uPa s at 400 K. It is given as 28.7 +- 0.6."""
     d = effective_diameter(room_argon)
     guess = hard_sphere_viscosity(room_argon.molecule_mass, hot_argon.temperature, d)
     return guess < hot_argon.viscosity * exact("19/20")

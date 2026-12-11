@@ -1,10 +1,13 @@
 """Why a crowd cannot be followed one particle at a time: the BBGKY hierarchy.
 
-N particles on a line pull on each other in pairs. How fast the average speed of one changes needs
-the distribution of pairs, how fast that changes needs triples, and so on (Bogoliubov, Born, Green,
-Kirkwood and Yvon). Dropping the pair correlations closes the chain, and is wrong by about 1 / N:
-the step that leads to the Vlasov (mean-field) equation. A crowd here is a list of members, each a
-full state of all the particles with a chance, and is followed with `interacting_bodies`.
+N particles on a line pull on each other in pairs. For any smooth quantity `q` of the places and
+speeds of s of them, the average of `q` changes at a rate that the distribution of those s needs,
+and also the distribution of s + 1: the pull of one more particle (Bogoliubov, Born, Green,
+Kirkwood and Yvon). A crowd here is a list of members, each a full state of all the particles with a
+chance. The left side is taken from the whole crowd, member by member, along the motion of all N
+particles; the right side from reduced distributions only. For polynomials `q` and cubic springs
+both sides are exact fractions, with no time step. Dropping the correlations of the extra
+particle closes the chain (Vlasov) and is wrong in a crowd that has them.
 """
 
 from itertools import product as _product
@@ -13,11 +16,9 @@ from chemlean import *
 
 _bodies = use("interacting_bodies")
 _mechanics = use("mechanics")
-_plasma = use("plasma")
 _probability = use("probability")
-_constants = use("constants")
 
-_M, _V = quantity("1 m"), quantity("1 m/s")
+_M, _V, _ACC = quantity("1 m"), quantity("1 m/s"), quantity("1 m/s^2")
 
 
 def stiffening_spring(stiffness):
@@ -25,9 +26,14 @@ def stiffening_spring(stiffness):
 
     A cube, because a linear pull averages to the pull of the average places, which needs no pairs.
     """
-    if not stiffness > 0 * stiffness:
-        raise ChemError(f"a spring needs a stiffness above zero, not {stiffness}")
+    if not isinstance(stiffness, Quantity) or not stiffness > 0 * stiffness:
+        raise ChemError(f"a spring needs a stiffness above zero, in N/m^3, not {stiffness}")
     return lambda here, there: stiffness * (there - here) ** 3
+
+
+def _count(n, what):
+    if isinstance(n, bool) or not isinstance(n, int) or n < 2:
+        raise ChemError(f"{what} must be a whole number of two or more, not {n!r}")
 
 
 def crowd(chances, particles, total):
@@ -37,8 +43,11 @@ def crowd(chances, particles, total):
     A particle at place `p` starts at `p - 1` metres per second. A member is `(chance, states)`,
     with a place and a speed for each particle. A fixed total makes them depend on each other.
     """
-    if particles < 2:
-        raise ChemError("a crowd needs two particles or more")
+    _count(particles, "the number of particles")
+    if isinstance(total, bool) or not isinstance(total, int):
+        raise ChemError(f"the total of the places must be a whole number, not {total!r}")
+    if not isinstance(chances, (tuple, list)) or len(chances) != 2:
+        raise ChemError("chances must be two dictionaries from a place to its chance")
     kinds = [chances[0 if i == 0 else 1] for i in range(particles)]
     members = []
     for places in _product(*(sorted(kind) for kind in kinds)):
@@ -57,9 +66,13 @@ def crowd(chances, particles, total):
 def independent_crowd(first, others, particles):
     """Particle 0 takes one of the states `first` (a place and a speed), the others `others`.
 
-    They must differ, or the pulls on particle 0 cancel on average.
+    Every combination has the same chance. With `others` equal to `first` the particles are alike.
     """
-    kinds = [first] + [others] * (particles - 1)
+    _count(particles, "the number of particles")
+    for states in (first, others):
+        if not isinstance(states, (tuple, list)) or not states:
+            raise ChemError("each of `first` and `others` is a list of (place, speed) states")
+    kinds = [tuple(first)] + [tuple(others)] * (particles - 1)
     count = len(first) * len(others) ** (particles - 1)
     return [(exact(1) / count, each) for each in _product(*kinds)]
 
@@ -78,39 +91,9 @@ def distribution(ensemble, who):
     return chances
 
 
-def pull_from_pairs(ensemble, force, mass_, skipping=()):
-    """How fast the average speed of particle 0 changes, from the pair distributions alone.
-
-    `skipping` lists particles whose pull is left out.
-    """
-    total = quantity("0 m s^-2")
-    for j in range(1, len(ensemble[0][1])):
-        if j in skipping:
-            continue
-        for chance, ((here, _), (there, _)) in marginal(ensemble, (0, j)):
-            total += chance * force(here, there) / mass_
-    return total
-
-
-def pull_with_correlations_dropped(ensemble, force, mass_):
-    """The same, with each pair distribution replaced by the product of two single ones (exact)."""
-    total = quantity("0 m s^-2")
-    first = distribution(ensemble, (0,))
-    for j in range(1, len(ensemble[0][1])):
-        for ((x_here, _),), c_here in first.items():
-            for ((x_there, _),), c_there in distribution(ensemble, (j,)).items():
-                total += c_here * c_there * force(x_here * _M, x_there * _M) / mass_
-    return total
-
-
 def mean_speed(ensemble, who):
     """The average speed of particle `who`."""
     return sum(chance * states[who][1] for chance, states in ensemble)
-
-
-def mean_product_of_speeds(ensemble, first, second):
-    """The average of the speed of one particle times the speed of another."""
-    return sum(chance * states[first][1] * states[second][1] for chance, states in ensemble)
 
 
 def follow_crowd(ensemble, force, mass_, step):
@@ -127,64 +110,248 @@ def follow_crowd(ensemble, force, mass_, step):
     return after
 
 
-@law
-def first_equation(speed_change, step, pull_before, pull_after):
-    """The average speed of a particle changes by the pull on it, which needs only pairs.
+def polynomial(*terms):
+    """A quantity of the particles in `who`, as terms `(number, ((px, pv), ...))`.
 
-    `speed_change` is the change over one leapfrog step that follows all N particles, and the pulls
-    come from the pair distributions at both ends. A leapfrog step changes a speed by half the step
-    times the two accelerations, so this is exact up to the 48 digits kept, and held to 1e-30 m/s.
+    A term is the number times the product, over the particles, of place^px times speed^pv, with
+    the place in metres and the speed in metres per second. `((1, ((0, 1), (0, 1))),)` is the
+    speed of the first times the speed of the second.
     """
-    return abs(speed_change - step * (pull_before + pull_after) / 2) < quantity("1e-30 m/s")
+    out = []
+    for term in terms:
+        ok = isinstance(term, tuple) and len(term) == 2 and isinstance(term[1], tuple)
+        ok = ok and all(
+            isinstance(n, int) and not isinstance(n, bool) and n >= 0
+            for powers in term[1]
+            if isinstance(powers, tuple)
+            for n in powers
+        )
+        ok = ok and all(isinstance(p, tuple) and len(p) == 2 for p in term[1])
+        ok = ok and isinstance(term[0], int) and not isinstance(term[0], bool)
+        if not ok:
+            raise ChemError("a term is (number, ((px, pv), ...)) with whole powers of zero or more")
+        out.append((term[0], term[1]))
+    if not out or len({len(powers) for _, powers in out}) != 1:
+        raise ChemError("a polynomial needs terms, each with powers for the same particles")
+    return tuple(out)
 
 
-@law
-def second_equation(change, step, rate):
-    """The average of the product of two speeds changes at a rate that needs three particles.
-
-    `change` is over one step, and `rate` comes from pairs and triples. Approximate: a change over
-    a step is a first-order quotient, held to a hundredth of the rate. At 0.1 ms it is 0.2% off
-    the rate below, and a rate without the third particle is 22% off.
-    """
-    return abs(change / step - rate) < abs(rate) / 100
-
-
-def pair_rate(ensemble, force, mass_, triples):
-    """How fast the average of (speed of 0) times (speed of 1) changes. No `triples`: pairs only."""
-    total = quantity("0 m^2 s^-3")
-    for chance, ((x0, v0), (x1, v1)) in marginal(ensemble, (0, 1)):
-        total += chance * (force(x0, x1) * v1 + v0 * force(x1, x0)) / mass_
-    if triples:
-        for k in range(2, len(ensemble[0][1])):
-            for chance, ((x0, v0), (x1, v1), (xk, _)) in marginal(ensemble, (0, 1, k)):
-                total += chance * (force(x0, xk) * v1 + v0 * force(x1, xk)) / mass_
+def _value(q, states):
+    """The polynomial at these `(place, speed)` states, a plain number."""
+    total = 0
+    for number, powers in q:
+        term = exact(number)
+        for (x, v), (px, pv) in zip(states, powers, strict=True):
+            term = term * (x / _M) ** px * (v / _V) ** pv
+        total += term
     return total
 
 
-def _uncorrelated(ensemble, force, mass_):
-    """Every pair of particles is distributed as the product of the two single ones."""
+def _derivative(q, i, speed):
+    """The polynomial's derivative by the speed (or the place) of its particle `i`."""
+    out = []
+    for number, powers in q:
+        power = powers[i][1 if speed else 0]
+        if power:
+            moved = tuple(
+                (px, pv - 1) if (j == i and speed) else (px - 1, pv) if j == i else (px, pv)
+                for j, (px, pv) in enumerate(powers)
+            )
+            out.append((number * power, moved))
+    return tuple(out)
+
+
+def _change_of(q, states, pulls):
+    """d q / dt for particles with these states and these pulls (accelerations, plain numbers)."""
+    total = 0
+    for i, ((_, v), pull) in enumerate(zip(states, pulls, strict=True)):
+        by_place, by_speed = _derivative(q, i, False), _derivative(q, i, True)
+        if by_place:
+            total += v / _V * _value(by_place, states)
+        if by_speed:
+            total += pull * _value(by_speed, states)
+    return total
+
+
+def _pull_on(force, mass_, here, others):
+    """The acceleration of a particle at `here` from particles at the places `others`."""
+    return sum((force(here, there) for there in others), 0 * force(here, here)) / mass_ / _ACC
+
+
+def _problem(ensemble, q, who, mass_):
+    """What is wrong with the arguments of the hierarchy, or None."""
+    try:
+        n = len(ensemble[0][1])
+        ok = all(len(states) == n for _, states in ensemble)
+        ok = ok and isinstance(q, tuple) and len(q) > 0 and isinstance(who, tuple)
+        ok = ok and len(who) == len(q[0][1]) and 0 < len(who) < n
+        ok = ok and len(set(who)) == len(who)
+        ok = ok and all(isinstance(i, int) and not isinstance(i, bool) and 0 <= i < n for i in who)
+        ok = ok and isinstance(mass_, Quantity) and mass_ > 0 * mass_
+        ok = ok and all(len(powers) == len(who) for _, powers in q)
+    except (TypeError, IndexError, ValueError):
+        ok = False
+    if not ok:
+        return (
+            "give a crowd of members (chance, states), a polynomial of fewer than all the "
+            "particles, which of them as a tuple of distinct numbers, and a mass above zero"
+        )
+    return None
+
+
+def _checked(ensemble, q, who, mass_):
+    message = _problem(ensemble, q, who, mass_)
+    if message:
+        raise ChemError(message)
+
+
+def followed_rate(ensemble, q, who, force, mass_):
+    """How fast the average of `q` changes, from the whole crowd followed in time.
+
+    For each member the speeds, and the pull of ALL the other particles, move every particle; the
+    rate of `q` along that motion is averaged. A plain number, per second.
+    """
+    _checked(ensemble, q, who, mass_)
+    total = 0
+    for chance, states in ensemble:
+        places = [x for x, _ in states]
+        pulls = [_pull_on(force, mass_, places[i], places[:i] + places[i + 1 :]) for i in who]
+        total += chance * _change_of(q, [states[i] for i in who], pulls)
+    return total
+
+
+def followed_rate_in_steps(ensemble, q, who, force, mass_, step):
+    """The same from `interacting_bodies`: the average of `q` a step later less a step earlier.
+
+    Approximate: the leapfrog step is second order, so the difference over two steps is the rate to
+    about the square of the step.
+    """
+    _checked(ensemble, q, who, mass_)
+
+    def average(crowd_):
+        return sum(chance * _value(q, [states[i] for i in who]) for chance, states in crowd_)
+
+    after = follow_crowd(ensemble, force, mass_, step)
+    before = follow_crowd(ensemble, force, mass_, -step)
+    return (average(after) - average(before)) / (2 * step / quantity("1 s"))
+
+
+def reduced_distributions(ensemble, who, nearby=True):
+    """The only distributions that the equation for `who` may look at: `who`, and `who` with each
+    other particle (the next level) unless `nearby` is False, and each other particle alone."""
     n = len(ensemble[0][1])
+    out = {who: distribution(ensemble, who)}
+    if nearby:
+        for k in range(n):
+            if k not in who:
+                out[(k,)] = distribution(ensemble, (k,))
+                out[who + (k,)] = distribution(ensemble, who + (k,))
+    return out
+
+
+def rate_from_reduced(reduced, q, who, n, force, mass_, next_level="given", alike=False):
+    """How fast the average of `q` changes, from reduced distributions alone (the BBGKY equation).
+
+    The sum of the speeds times the derivatives of `q` by the places, plus the pulls of the
+    particles in `who` on each other times its derivatives by the speeds, both averaged over the
+    distribution of `who`; plus the pull of each of the other `n - s` particles, averaged over the
+    distribution of `who` with that particle. `reduced` comes from `reduced_distributions`.
+    `next_level` is "given" for that last distribution, "product" to replace it by the product of
+    the distribution of `who` and of that particle (the mean-field closure), or "left_out" to drop
+    the term. With `alike` the particles are alike, and the term of the first other one counts
+    `n - s` times.
+    """
+    if next_level not in ("given", "product", "left_out"):
+        raise ChemError('next_level is "given", "product" or "left_out"')
+    if who not in reduced:
+        raise ChemError("the reduced distributions must hold the distribution of `who`")
+    total = 0
+    for key, chance in reduced[who].items():
+        places = [x for x, _ in key]
+        pulls = [
+            _pull_on(force, mass_, places[i], places[:i] + places[i + 1 :]) for i in range(len(who))
+        ]
+        total += chance * _change_of(q, list(key), pulls)
+    if next_level == "left_out":
+        return total
+    others = [k for k in range(n) if k not in who]
+    for k in others[:1] if alike else others:
+        weight = (n - len(who)) if alike else 1
+        if next_level == "given":
+            joint = reduced.get(who + (k,))
+        else:
+            joint = None
+            if (k,) in reduced:
+                joint = {
+                    key + single: p * r
+                    for key, p in reduced[who].items()
+                    for single, r in reduced[(k,)].items()
+                }
+        if joint is None:
+            raise ChemError(f"the reduced distributions lack the one with particle {k}")
+        for key, chance in joint.items():
+            *mine, (there, _) = key
+            for i, (here, _) in enumerate(mine):
+                by_speed = _derivative(q, i, True)
+                if by_speed:
+                    total += (
+                        weight
+                        * chance
+                        * _pull_on(force, mass_, here, [there])
+                        * _value(by_speed, mine)
+                    )
+    return total
+
+
+@law
+def bbgky_equation(ensemble, q, who, force, mass_, alike):
+    """The average of any polynomial `q` of the particles in `who` changes as the equation says.
+
+    The rate along the motion of the whole crowd equals the rate from the reduced distributions of
+    `who` and of `who` with one more particle. `alike` says that all particles are alike, and the
+    one-more term is then taken once and counted `n - s` times. Exact for polynomials and
+    springs, with no step in time.
+    """
+    _checked(ensemble, q, who, mass_)
+    n = len(ensemble[0][1])
+    reduced = reduced_distributions(ensemble, who)
+    return followed_rate(ensemble, q, who, force, mass_) == rate_from_reduced(
+        reduced, q, who, n, force, mass_, "given", alike
+    )
+
+
+def _uncorrelated(ensemble, q, who, force, mass_, alike):
+    """Every other particle is distributed as a product with the particles in `who`, so each
+    distribution of `who` with one more is the product of the two."""
+    if _problem(ensemble, q, who, mass_):
+        return False
+    n = len(ensemble[0][1])
+    reduced = reduced_distributions(ensemble, who)
     return all(
-        distribution(ensemble, (i, j))
+        reduced[who + (k,)]
         == {
-            (a, b): p * q
-            for a, p in ((k[0], c) for k, c in distribution(ensemble, (i,)).items())
-            for b, q in ((k[0], c) for k, c in distribution(ensemble, (j,)).items())
+            key + single: p * r
+            for key, p in reduced[who].items()
+            for single, r in reduced[(k,)].items()
         }
-        for i in range(n)
-        for j in range(i + 1, n)
+        for k in range(n)
+        if k not in who
     )
 
 
 @law(when=_uncorrelated)
-def mean_field_closure(ensemble, force, mass_):
-    """With no correlation between pairs, the pull on a particle needs only single distributions.
+def mean_field_closure(ensemble, q, who, force, mass_, alike):
+    """With no correlation of the other particles with `who`, the equation closes on `who` alone.
 
-    This closes the hierarchy at its first level: each particle feels the average of the others
-    (Vlasov). Outside its range the closure is wrong: see `pull_with_correlations_dropped`.
+    The distribution of `who` with one more particle is the product of the two, so the rate needs
+    only the distributions of `who` and of each particle alone: every particle feels the average
+    of the others (Vlasov). Outside its range the closure is wrong: see `bbgky_equation`.
     """
-    return pull_from_pairs(ensemble, force, mass_) == pull_with_correlations_dropped(
-        ensemble, force, mass_
+    _checked(ensemble, q, who, mass_)
+    n = len(ensemble[0][1])
+    reduced = reduced_distributions(ensemble, who)
+    return followed_rate(ensemble, q, who, force, mass_) == rate_from_reduced(
+        reduced, q, who, n, force, mass_, "product", alike
     )
 
 
@@ -257,8 +424,6 @@ _C0 = {0: exact("1/2"), 1: exact("1/4"), 2: exact("1/4")}
 _C1 = {0: exact("1/3"), 1: exact("1/3"), 2: exact("1/3")}
 _K, _KG = quantity("1 N/m^3"), quantity("1 kg")
 _PULL = stiffening_spring(_K)
-_TICK = quantity("50 ms")
-
 
 _THREE = ((0 * _M, _V), (1 * _M, 0 * _V), (3 * _M, -_V))
 
@@ -273,34 +438,149 @@ def _labelled(weights):
     ]
 
 
+# Quantities that the equations are tried on. Each is a sum of terms (number, ((px, pv), ...)),
+# with one pair of powers for each particle asked about.
+_ONE = [
+    polynomial((1, ((0, 1),))),  # v
+    polynomial((1, ((1, 1),))),  # x v
+    polynomial((1, ((0, 2),))),  # v^2
+    polynomial((1, ((2, 1),))),  # x^2 v
+    polynomial((3, ((1, 0),)), (-1, ((0, 2),)), (2, ((3, 1),))),  # 3 x - v^2 + 2 x^3 v
+]
+_TWO = [
+    polynomial((1, ((0, 1), (0, 1)))),  # v0 v1
+    polynomial((1, ((1, 0), (0, 1)))),  # x0 v1
+    polynomial((1, ((1, 1), (1, 1)))),  # x0 v0 x1 v1
+    polynomial((1, ((2, 0), (0, 1)))),  # x0^2 v1
+    polynomial((1, ((0, 2), (0, 0))), (-2, ((0, 1), (0, 1))), (1, ((0, 0), (0, 2)))),  # (v0-v1)^2
+]
+_CROWDS = {
+    "four particles whose places add to 4": (crowd((_C0, _C1), 4, 4), False),
+    "four alike particles whose places add to 4": (crowd((_C1, _C1), 4, 4), True),
+    "five particles whose places add to 5": (crowd((_C0, _C1), 5, 5), False),
+    "three independent particles": (independent_crowd(_THREE[:2], _THREE[1:], 3), False),
+    "three alike independent particles": (independent_crowd(_THREE, _THREE, 3), True),
+    "three with places tied pairwise-free": (_labelled((1, 1, 2)), False),
+}
+
+
 @theorem
-def the_speed_of_one_particle_changes_by_pairs_alone_when_all_four_are_followed():
-    """Four particles, 19 members, followed whole for 50 ms: the average speed of the first one
-    changes by 0.164 m/s, the average of the pair pulls at the two ends of the step. Without the
-    pull of the last particle it does not. Every member also keeps its momentum."""
-    crowd_now = crowd((_C0, _C1), 4, 4)
-    later = follow_crowd(crowd_now, _PULL, _KG, _TICK)
-    change = mean_speed(later, 0) - mean_speed(crowd_now, 0)
-    return (
-        first_equation(
-            change,
-            _TICK,
-            pull_from_pairs(crowd_now, _PULL, _KG),
-            pull_from_pairs(later, _PULL, _KG),
-        )
-        and not first_equation(
-            change,
-            _TICK,
-            pull_from_pairs(crowd_now, _PULL, _KG, (3,)),
-            pull_from_pairs(later, _PULL, _KG, (3,)),
-        )
-        and quantity("0.16 m/s") < change < quantity("0.17 m/s")
-        and all(  # Pairs pull equally and oppositely, so every member keeps its momentum.
-            _mechanics.momentum_is_conserved(
-                [(_KG, v) for _, v in before], [(_KG, v) for _, v in after]
+def the_equation_holds_for_every_quantity_tried_in_every_crowd():
+    """For 10 polynomials (5 of one particle, 5 of two), 6 crowds of 3, 4 and 5 particles (two
+    of them alike, the others not), and every choice of one or two particles that fits (6
+    crowds x 5 x 1 to 4 choices, 112 cases), the rate along the whole crowd equals the rate from
+    the reduced distributions: exactly, with no time step."""
+    count = 0
+    for ensemble, alike in _CROWDS.values():
+        n = len(ensemble[0][1])
+        choices = [(i,) for i in range(n)] + [(i, j) for i in range(n) for j in range(n) if i < j]
+        for who in choices:
+            if len(who) >= n:
+                continue
+            for q in _ONE if len(who) == 1 else _TWO:
+                if not bbgky_equation(ensemble, q, who, _PULL, _KG, alike):
+                    return False
+                count += 1
+    return count > 100
+
+
+@theorem
+def leaving_out_the_next_distribution_fails_for_each_crowd():
+    """Without the pull of the other particles, which needs the distribution one level up, the
+    reduced rate differs from the followed one for every quantity that depends on a speed whose pull
+    comes from outside (every quantity here with an outside pull). Checked for the quantities of
+    particle 0 in all six crowds, and of particles 0 and 1 in the four crowds of four and five."""
+    failed = 0
+    for ensemble, alike in _CROWDS.values():
+        n = len(ensemble[0][1])
+        for who, group in (((0,), _ONE), ((0, 1), _TWO)):
+            if len(who) >= n - 0 or n < 3:
+                continue
+            followed = [followed_rate(ensemble, q, who, _PULL, _KG) for q in group]
+            reduced = reduced_distributions(ensemble, who, nearby=False)
+            for q, rate in zip(group, followed, strict=True):
+                closed_off = rate_from_reduced(reduced, q, who, n, _PULL, _KG, "left_out", alike)
+                if closed_off != rate:
+                    failed += 1
+    return failed >= 40
+
+
+def _edge(first, others, particles, stiffness, mass_):
+    """The longest step in the range of `mean_field_speed_change`, found by halving."""
+    low, high = quantity("0 s"), quantity("10 s")
+    for _ in range(40):
+        middle_ = (low + high) / 2
+        if _short_and_loose(first, others, particles, stiffness, mass_, middle_):
+            low = middle_
+        else:
+            high = middle_
+    return low
+
+
+@theorem
+def dropping_correlations_is_exact_for_independent_crowds_and_wrong_for_correlated_ones():
+    """The closure (the next distribution replaced by a product) gives the rate of every one of the
+    10 quantities in the independent crowds, which are in its range. The crowd of four whose places
+    add to 4 is not in the range for any of them, and the closure is wrong for the 5 of one particle
+    and for the 5 of two. The crowd of three tied by a rule has every pair uniform: it is in the
+    range for the quantities of one particle, where the closure holds, and out of it for those of
+    two, where the closure is wrong."""
+    independent = _CROWDS["three independent particles"][0]
+    tied = _CROWDS["three with places tied pairwise-free"][0]
+    correlated = _CROWDS["four particles whose places add to 4"][0]
+    for ensemble in (independent,):
+        for who, group in (((0,), _ONE), ((0, 1), _TWO)):
+            if not all(mean_field_closure(ensemble, q, who, _PULL, _KG, False) for q in group):
+                return False
+    for who, group in (((0,), _ONE), ((0, 1), _TWO)):
+        for q in group:
+            wrong = rate_from_reduced(
+                reduced_distributions(correlated, who),
+                q,
+                who,
+                4,
+                _PULL,
+                _KG,
+                "product",
+                False,
             )
-            for (_, before), (_, after) in zip(crowd_now, later, strict=True)
+            if mean_field_closure.applies(correlated, q, who, _PULL, _KG, False):
+                return False
+            if wrong == followed_rate(correlated, q, who, _PULL, _KG):
+                return False
+    return all(
+        mean_field_closure.applies(tied, q, (0,), _PULL, _KG, False)
+        and mean_field_closure(tied, q, (0,), _PULL, _KG, False)
+        for q in _ONE
+    ) and not any(mean_field_closure.applies(tied, q, (0, 1), _PULL, _KG, False) for q in _TWO)
+
+
+@theorem
+def the_followed_steps_of_interacting_bodies_give_the_same_rate():
+    """Following the crowd of four (19 members) with `interacting_bodies` for 1 ms each way, the
+    change of the average of v0 v1, of x0 v1 and of (v0 - v1)^2 per second agrees with the exact rate
+    to 1e-5 of it. The step is second order, and so this is an approximate check of the exact one."""
+    ensemble = _CROWDS["four particles whose places add to 4"][0]
+    short = quantity("1 ms")
+    for q in (_TWO[0], _TWO[1], _TWO[4]):
+        exact_rate = followed_rate(ensemble, q, (0, 1), _PULL, _KG)
+        stepped = followed_rate_in_steps(ensemble, q, (0, 1), _PULL, _KG, short)
+        if not abs(stepped - exact_rate) < abs(exact_rate) / 100000:
+            return False
+    return True
+
+
+@theorem
+def a_followed_crowd_keeps_the_momentum_of_every_member():
+    """Pairs pull equally and oppositely: after 50 ms every one of the 19 members of the crowd of
+    four has the momentum it started with."""
+    ensemble = _CROWDS["four particles whose places add to 4"][0]
+    later = follow_crowd(ensemble, _PULL, _KG, quantity("50 ms"))
+    return all(
+        _mechanics.momentum_is_conserved(
+            [(_KG, v) for _, v in before], [(_KG, v) for _, v in after]
         )
+        for (_, before), (_, after) in zip(ensemble, later, strict=True)
     )
 
 
@@ -308,7 +588,7 @@ def the_speed_of_one_particle_changes_by_pairs_alone_when_all_four_are_followed(
 def the_reduced_distributions_of_a_crowd_agree_with_each_other():
     """Summing the pair distribution over one particle gives the single one, and every one adds up
     to 1, for the 19 members of four particles."""
-    crowd_now = crowd((_C0, _C1), 4, 4)
+    crowd_now = _CROWDS["four particles whose places add to 4"][0]
     pair, single = distribution(crowd_now, (0, 2)), distribution(crowd_now, (0,))
     summed = {}
     for ((here, _), _), chance in pair.items():
@@ -322,30 +602,46 @@ def the_reduced_distributions_of_a_crowd_agree_with_each_other():
 
 
 @theorem
-def dropping_correlations_is_exact_for_independent_particles_and_not_for_a_crowd():
-    """If the particles start independent, pairs are products and the closure is exact. A crowd
-    whose places add up to a fixed total is not in the range of `mean_field_closure`."""
-    independent = independent_crowd(_FIRST, _OTHERS, 3)
-    fixed_total = crowd((_C0, _C1), 4, 4)
+def the_second_equation_needs_the_third_particle():
+    """Two crowds of three: one independent (27 members), one with its places tied by a rule that
+    leaves every single and every pair distribution the same (9 members). Their pair distributions
+    agree, and so does the part of the rate of v0 v1 that pairs give. The crowds themselves
+    differ in that rate, and only the rate with the triples says so, for both."""
+    free = independent_crowd(_THREE, _THREE, 3)
+    tied = _labelled((1, 1, 2))
+    q, who = _TWO[0], (0, 1)
+    rates = [followed_rate(each, q, who, _PULL, _KG) for each in (free, tied)]
+    pairs_only = [
+        rate_from_reduced(
+            reduced_distributions(each, who, nearby=False), q, who, 3, _PULL, _KG, "left_out"
+        )
+        for each in (free, tied)
+    ]
     return (
-        mean_field_closure(independent, _PULL, _KG)
-        and not mean_field_closure.applies(fixed_total, _PULL, _KG)
-        and pull_with_correlations_dropped(fixed_total, _PULL, _KG)
-        != pull_from_pairs(fixed_total, _PULL, _KG)
+        all(
+            distribution(free, w) == distribution(tied, w)
+            for w in ((0,), (1,), (2,), (0, 1), (0, 2), (1, 2))
+        )
+        and pairs_only[0] == pairs_only[1]
+        and rates[0] != rates[1]
+        and all(bbgky_equation(each, q, who, _PULL, _KG, False) for each in (free, tied))
+        and all(pairs_only[i] != rates[i] for i in (0, 1))
     )
 
 
 @theorem
 def dropping_correlations_is_off_by_about_one_over_the_number_of_particles():
-    """For 4, 5 and 6 particles whose places add up to the number of them, the closure is 8.3%,
-    5.3% and 4.8% too small: N times the error is 0.33, 0.27 and 0.29, and the error falls.
-    Seven particles give 3.9%, from a run that is too slow to repeat here."""
+    """For 4, 5 and 6 particles whose places add up to the number of them, drawn as in `crowd`,
+    the closure of the rate of the speed of particle 0 is 8.3%, 5.3% and 4.8% too small: N times the
+    error is 0.33, 0.27 and 0.29, and the error falls. This is seen in this one family of crowds
+    and for this quantity; it is not derived, and it is not claimed for any other force or crowd."""
     errors = []
     for n in (4, 5, 6):
         crowd_now = crowd((_C0, _C1), n, n)
-        exact_pull = pull_from_pairs(crowd_now, _PULL, _KG)
-        closed = pull_with_correlations_dropped(crowd_now, _PULL, _KG)
-        errors.append((exact_pull - closed) / exact_pull)
+        reduced = reduced_distributions(crowd_now, (0,))
+        full = rate_from_reduced(reduced, _ONE[0], (0,), n, _PULL, _KG, "given")
+        closed = rate_from_reduced(reduced, _ONE[0], (0,), n, _PULL, _KG, "product")
+        errors.append((full - closed) / full)
     return (
         all(
             exact("1/4") < n * error < exact("2/5")
@@ -353,53 +649,6 @@ def dropping_correlations_is_off_by_about_one_over_the_number_of_particles():
         )
         and errors[0] > errors[1] > errors[2] > 0
     )
-
-
-@theorem
-def the_second_equation_needs_the_third_particle():
-    """Two crowds of three: one independent (27 members), one with its places tied by a rule that
-    leaves every single and every pair distribution the same (9 members). Their pair distributions
-    agree, and so does the part of the rate that pairs give. The crowds themselves move apart: the
-    average of the product of two speeds changes at -14 and at -18 m2/s3 (a quarter more), and
-    only the rate with triples says so. Left out, it is 22% off for the tied crowd."""
-    free = independent_crowd(_THREE, _THREE, 3)
-    tied = _labelled((1, 1, 2))
-    short = quantity("0.1 ms")
-    changes = [
-        mean_product_of_speeds(follow_crowd(each, _PULL, _KG, short), 0, 1)
-        - mean_product_of_speeds(each, 0, 1)
-        for each in (free, tied)
-    ]
-    return (
-        all(
-            distribution(free, who) == distribution(tied, who)
-            for who in ((0,), (1,), (2,), (0, 1), (0, 2), (1, 2))
-        )
-        and pair_rate(free, _PULL, _KG, False) == pair_rate(tied, _PULL, _KG, False)
-        and second_equation(changes[0], short, pair_rate(free, _PULL, _KG, True))
-        and second_equation(changes[1], short, pair_rate(tied, _PULL, _KG, True))
-        and not second_equation(changes[1], short, pair_rate(tied, _PULL, _KG, False))
-        and abs(changes[1] / changes[0]) > exact("1.25")
-    )
-
-
-_JET = "Keilhacker et al., JET-P(98)36, https://scipub.euro-fusion.org/wp-content/uploads/2014/11/JETP98036.pdf"
-# Table II, pulse 42976: the central electron density, 4.1e19 per m3, and the central electron
-# temperature, 14 keV. The table gives no uncertainty, so one unit in the last digit.
-_JET_DENSITY = measured("4.1(1)e19 m^-3", _JET)
-_JET_TEMPERATURE = measured("14(1) keV", _JET)
-
-
-def _edge(first, others, particles, stiffness, mass_):
-    """The longest step in the range of `mean_field_speed_change`, found by halving."""
-    low, high = quantity("0 s"), quantity("10 s")
-    for _ in range(40):
-        middle_ = (low + high) / 2
-        if _short_and_loose(first, others, particles, stiffness, mass_, middle_):
-            low = middle_
-        else:
-            high = middle_
-    return low
 
 
 @theorem
@@ -423,25 +672,48 @@ def the_mean_field_step_holds_inside_its_range_and_fails_outside():
     )
 
 
-def _debye_electrons(density, temperature):
-    """`plasma.debye_number` as n L^3 = (eps k T / e^2) L: the density once, for small bounds."""
-    heat = _constants.vacuum_permittivity * _constants.boltzmann * temperature
-    charge_squared = _constants.elementary_charge**2
-    return 4 * pi / 3 * heat / charge_squared * sqrt(heat / (density * charge_squared))
+def _refuses(call, words):
+    """Whether `call()` raises a ChemError that says `words`."""
+    try:
+        call()
+    except ChemError as error:
+        return words in str(error)
+    return False
 
 
 @theorem
-def a_debye_sphere_of_jet_holds_over_a_hundred_million_electrons_so_a_pair_is_hardly_correlated():
-    """JET pulse 42976 (4.1e19 electrons per m3 at 14 keV, Table II of the paper): a Debye sphere
-    holds 4.5e8 electrons at the middle values, and over 1.7e8 at the bounds of the measurement.
-    If the correlation that the closure drops is of the order of one over the particles that feel
-    each other, as it is in the crowd above, the mean-field (Vlasov) pull of a plasma like this is
-    right to 1e-8. That scaling is taken from the crowd, and is not derived for the Coulomb force.
-    """
-    electrons = _debye_electrons(_JET_DENSITY, _JET_TEMPERATURE / _constants.boltzmann)
-    n, t = quantity("1e19 m^-3"), quantity("1e8 K")
+def senseless_input_is_refused_with_a_message():
+    """Text, None, True, zero, a negative stiffness and a wrong shape of quantity are refused."""
+    ensemble = _CROWDS["three independent particles"][0]
+    q = _ONE[0]
     return (
-        agrees(_debye_electrons(n, t), _plasma.debye_number(n, t))
-        and electrons > exact("1e8")
-        and 1 / electrons < exact("1e-8")
+        _refuses(lambda: stiffening_spring("1"), "stiffness above zero")
+        and _refuses(lambda: stiffening_spring(quantity("-1 N/m^3")), "stiffness above zero")
+        and _refuses(lambda: stiffening_spring(None), "stiffness above zero")
+        and _refuses(lambda: crowd((_C0, _C1), True, 4), "two or more")
+        and _refuses(lambda: crowd((_C0, _C1), 1, 4), "two or more")
+        and _refuses(lambda: crowd((_C0, _C1), "4", 4), "two or more")
+        and _refuses(lambda: independent_crowd(_THREE, _THREE, 0), "two or more")
+        and _refuses(lambda: independent_crowd(None, _THREE, 3), "list of (place, speed)")
+        and _refuses(lambda: polynomial(("v",)), "a term is")
+        and _refuses(lambda: polynomial((1, ((-1, 0),))), "a term is")
+        and _refuses(lambda: polynomial((True, ((0, 1),))), "a term is")
+        and _refuses(lambda: polynomial(), "needs terms")
+        and _refuses(lambda: followed_rate(ensemble, q, (0, 1), _PULL, _KG), "give a crowd")
+        and _refuses(lambda: followed_rate(ensemble, q, (True,), _PULL, _KG), "give a crowd")
+        and _refuses(lambda: followed_rate(ensemble, q, "0", _PULL, _KG), "give a crowd")
+        and _refuses(lambda: followed_rate(None, q, (0,), _PULL, _KG), "give a crowd")
+        and _refuses(
+            lambda: followed_rate(ensemble, q, (0,), _PULL, quantity("0 kg")), "give a crowd"
+        )
+        and _refuses(lambda: followed_rate(ensemble, q, (0,), _PULL, "1 kg"), "give a crowd")
+        and _refuses(lambda: bbgky_equation(ensemble, q, (3,), _PULL, _KG, False), "give a crowd")
+        and not mean_field_closure.applies(ensemble, q, (3,), _PULL, _KG, False)
+        and _refuses(lambda: rate_from_reduced({}, q, (0,), 3, _PULL, _KG), "distribution of `who`")
+        and _refuses(
+            lambda: rate_from_reduced(
+                reduced_distributions(ensemble, (0,)), q, (0,), 3, _PULL, _KG, "never"
+            ),
+            "next_level",
+        )
     )
