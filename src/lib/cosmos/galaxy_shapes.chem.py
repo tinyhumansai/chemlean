@@ -123,12 +123,11 @@ def profile_magnitude(n, radius, half_radius, edge_magnitude):
     """The surface brightness in magnitudes per square arcsecond (or any area), at a radius.
 
     Brightness in magnitudes is -2.5 log10 of the light per area, so Sersic's law becomes
-    mu = mu_e + 2.5 b / ln 10 * ((R / Re)^(1/n) - 1), with the radii as plain numbers in one unit.
+    mu = mu_e + 2.5 b / ln 10 * ((R / Re)^(1/n) - 1), with the radii plain numbers in one unit, exact or with a bound.
     Fainter is a bigger number. Magnitudes per area are the same at any distance. A galaxy that
     moves away gets smaller, not fainter per square arcsecond, apart from the effects of redshift.
     """
     n = _check_index(n)
-    radius, half_radius = exact(radius), exact(half_radius)
     if not (radius > 0 and half_radius > 0):
         raise ChemError(f"both radii must be above zero: they are {radius} and {half_radius}")
     steep = exact("5/2") * half_light_constant(n) / log(10)
@@ -138,7 +137,6 @@ def profile_magnitude(n, radius, half_radius, edge_magnitude):
 def profile_light(n, radius, half_radius, edge_light):
     """The light per area at a radius, in the unit of `edge_light`: Sersic's law as written."""
     n = _check_index(n)
-    radius, half_radius = exact(radius), exact(half_radius)
     if not (radius > 0 and half_radius > 0):
         raise ChemError(f"both radii must be above zero: they are {radius} and {half_radius}")
     return edge_light * exp(-half_light_constant(n) * (exp(log(radius / half_radius) / n) - 1))
@@ -154,7 +152,7 @@ def brightness_ratio(fainter, brighter):
 
 def _fit_range(n, radius, half_radius, edge_magnitude, magnitude):
     """The index n is from 1 to 20, and both radii are above zero."""
-    return _index_in_range(n) and exact(radius) > 0 and exact(half_radius) > 0
+    return _index_in_range(n) and radius > 0 and half_radius > 0
 
 
 @law(when=_fit_range)
