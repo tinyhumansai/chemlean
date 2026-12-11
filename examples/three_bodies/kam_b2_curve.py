@@ -367,6 +367,65 @@ def search(u: list[Fraction], v: list[Fraction], steps: int, workers: int) -> tu
     return u, v
 
 
+WIDE = Fraction(38, 1000)  # The strip on which K stays in the region where P is bounded.
+GAMMA = Fraction(1, 4)
+
+
+def kam(points: int, workers: int) -> None:
+    """Bound everything for the curve that is kept, and put it into the inequality of the theorem."""
+    from chemlean import use
+
+    rest = json.loads((fence.DATA / "kam_b2_rest.json").read_text())
+    rest_angle, rest_size = Fraction(rest["rest_angle"]), Fraction(rest["rest_size"])
+    kept = json.loads(CURVE.read_text())
+    u, v = [Fraction(x) for x in kept["u"]], [Fraction(x) for x in kept["v"]]
+    waves_wide, sizes_wide = spread(u, v, WIDE)
+    if not (WIDE + waves_wide <= fence.FAR and sizes_wide <= fence.BAND):
+        raise ValueError("K leaves the region where P is bounded")
+    begun = time.time()
+    ts = [Fraction(j, 2 * points) for j in range(points)]
+    got = samples(u, v, ts, workers)
+    angles, sizes = zip(*(errors_at(g) for g in got))
+    largest = max(max(abs(q).most for q in angles), max(abs(q).most for q in sizes))  # type: ignore[attr-defined]
+    print(f"  {points} samples in {time.time() - begun:.0f} s; largest |E| there {float(largest):.2e}")
+    most_angle = rest_angle + 2 * waves_wide
+    most_size = rest_size + 2 * sizes_wide
+    miss = max(
+        sampled_bound(list(angles), fence.STRIP, WIDE, most_angle),
+        sampled_bound(list(sizes), fence.STRIP, WIDE, most_size),
+    )
+    print(f"  the miss on the strip is at most {float(miss):.3e}", flush=True)
+    twist = twist_bound(u, v, rest_angle, WIDE, workers)
+    print(f"  the average twist is at least {float(twist):.5f} in size", flush=True)
+    waves, sizes_ = spread(u, v, fence.STRIP)
+    steep, steeper = spread(u, v, fence.STRIP, rates=True)
+    theorem = use("for_ever_fence_kam")
+    numbers = theorem.KamNumbers(
+        rest_angle=rest_angle,
+        rest_size=rest_size,
+        far=fence.FAR,
+        band=fence.BAND,
+        strip=fence.STRIP,
+        waves=waves,
+        sizes=sizes_,
+        steep=steep,
+        steeper=steeper,
+        twist=twist,
+        gamma=GAMMA,
+        miss=miss,
+    )
+    answer = theorem.what_the_kam_theorem_asks(numbers)
+    out = {k: str(getattr(numbers, k)) for k in numbers.__dataclass_fields__}
+    out.update({f"answer_{k}": str(getattr(answer, k)) for k in answer.__dataclass_fields__})
+    (fence.DATA / "kam_b2_answer.json").write_text(json.dumps(out, indent=1) + "\n")
+    for k in numbers.__dataclass_fields__:
+        print(f"  {k} = {float(getattr(numbers, k)):.6g}")
+    print(f"K is {float(answer.dist):.4f} from the edge of the region (has to be above 0)")
+    print(f"this has to be below 1: {float(answer.asked):.4g}")
+    print(f"the largest miss that would do: {float(answer.allowed):.4g}")
+    print(f"a true curve would be within {float(answer.near):.3g} of K")
+
+
 def main() -> None:
     """Search, or bound the miss of the curve that is kept."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -374,7 +433,11 @@ def main() -> None:
     parser.add_argument("--waves", type=int, default=20)
     parser.add_argument("--workers", type=int, default=60)
     parser.add_argument("--start", help="a JSON file with float waves u and v to start from")
+    parser.add_argument("--kam", type=int, default=0, help="samples of the miss (odd), then all")
     asked = parser.parse_args()
+    if asked.kam:
+        kam(asked.kam, asked.workers)
+        return
     if asked.search:
         if asked.start:
             begun = json.loads(Path(asked.start).read_text())
