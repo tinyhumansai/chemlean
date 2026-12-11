@@ -385,7 +385,7 @@ find the first planet of another star, and read from the galaxies of 1929 that t
 
 From its mass and what it is made of, a star like the Sun
 [comes out](https://github.com/tinyhumansai/chemlean/blob/main/src/lib/astronomy/ageing_stars.chem.py)
-with 94% of the real power, once one number is set to give the Sun its size. It was fainter at birth:
+with 94% of the real power, once one number is set to give the Sun its size. It was born fainter:
 
 ```python
 from chemlean import *
