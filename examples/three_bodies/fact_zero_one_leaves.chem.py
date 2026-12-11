@@ -68,11 +68,17 @@ def each_distance_is_very_near_or_far():
     The second is `two_distances_from_one_body_add_up_to_the_size`. The product covers both.
     """
     with given(16 * r <= rho):
-        near = show((rho - 16 * r) * (15 * rho - 16 * r) >= 0 * rho**2)
+        near = show(
+            (rho - 16 * r) * (15 * rho - 16 * r) >= 0 * rho**2,
+            using=[rho - 16 * r, rho * (rho - 16 * r) >= 0 * rho**2],
+        )
     with given(16 * r <= rho, r + _other >= rho):
         far = show(
             (rho - 16 * _other) * (15 * rho - 16 * _other) >= 0 * rho**2,
-            using=[16 * _other >= 15 * rho],
+            using=[
+                16 * _other - 15 * rho,
+                rho * (16 * _other - 15 * rho) >= 0 * rho**2,
+            ],
         )
     return near and far
 
