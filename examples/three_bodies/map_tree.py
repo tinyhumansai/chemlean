@@ -36,12 +36,11 @@ from types import SimpleNamespace
 HERE = Path(__file__).resolve().parent
 TABLE = HERE / "data" / "leaves_of_the_tree.csv"
 CUT = "# --- What was checked. ---"
-TREE = None  # What `the_tree.chem.py` defines. Set before the pool forks, so every process has it.
+LOADED = {}  # What `the_tree.chem.py` defines. Set before the pool forks, so every process has it.
 
 
 def load():
     """Check `three_body_fates` once, load the others without running their theorems, and the tree."""
-    global TREE
     import chemlean.checker as checker
     from chemlean.library import check_once
 
@@ -55,8 +54,8 @@ def load():
         if result.problems:
             raise SystemExit(f"{path} has problems: {result.problems}")
         names[name] = SimpleNamespace(**result.names)
-    TREE = names["the_tree"]
-    TREE._PROGRAMS.update({k: v for k, v in names.items() if k != "the_tree"})
+    LOADED["tree"] = names["the_tree"]
+    names["the_tree"]._PROGRAMS.update({k: v for k, v in names.items() if k != "the_tree"})
 
 
 # --- The families. ---
@@ -69,7 +68,7 @@ def cells(grid):
 
 def plane(a, b):
     """The start of `map_fates.py`."""
-    return TREE.plane(a, b)
+    return LOADED["tree"].plane(a, b)
 
 
 def triangle(k, s):
@@ -84,7 +83,7 @@ def triangle(k, s):
     for x, y in places:
         dx, dy = x - centre[0], y - centre[1]
         rows.append((1, (x, y), (-k * dy + s * dx, k * dx + s * dy)))
-    return TREE.start(rows)
+    return LOADED["tree"].start(rows)
 
 
 def mirror(w, h):
@@ -95,7 +94,7 @@ def mirror(w, h):
         (1, (-1, 0, 0), (zero, -w, zero)),
         (1, (zero, zero, h), (zero, zero, zero)),
     ]
-    return TREE.start(rows)
+    return LOADED["tree"].start(rows)
 
 
 def starts(grid):
@@ -130,7 +129,7 @@ def job(args):
     signal.signal(signal.SIGALRM, _alarm)
     signal.alarm(seconds)
     try:
-        got = TREE.walk(BUILD[family](p, q), steps)
+        got = LOADED["tree"].walk(BUILD[family](p, q), steps)
         leaf, asked, note = got.leaf.title, got.path[-1][0], got.path[-1][3]
     except Late:
         leaf, asked, note = "open, out of time", "", f"more than {seconds} s"
