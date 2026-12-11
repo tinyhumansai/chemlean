@@ -350,17 +350,18 @@ def _uf6(mass_number):
 
 
 @theorem
-def uranium_hexafluoride_separates_by_one_part_in_230():
-    """235UF6 escapes 1.0043 times as fast as 238UF6, from masses of 349.03 and 352.04.
+def the_ideal_factor_of_uranium_hexafluoride_is_the_rule_worked_out_and_not_a_measurement():
+    """The rule gives 1.004298 for 235UF6 against 238UF6, from masses of 349.03 and 352.04 g/mol.
 
-    1.0043 is the factor that Wikipedia gives for gaseous diffusion, found from this same rule, so
-    this checks the masses of `isotopes` and the arithmetic, and not nature. A real cascade needs
-    thousands of stages, as the page says, since one pass separates very little.
+    This is arithmetic, and not a test of nature: Wikipedia's factor of 1.0043 is the same rule
+    worked out on the same masses (352.041206 / 349.034348, under a square root), no measurement
+    of a membrane. It checks the masses of `isotopes` and `effusion_rate` against that page's
+    number. A real stage separates less than this ideal, and a cascade needs thousands of stages.
     """
     light, heavy = _uf6(235), _uf6(238)
     ratio = effusion_rate(_thin, _hole, light, _room) / effusion_rate(_thin, _hole, heavy, _room)
     return (
-        abs(ratio - exact("1.0043")) < exact("0.00005")
+        abs(ratio - exact("1.004298")) < exact("0.000001")
         and quantity("349.0 g/mol") < light * _constants.avogadro < quantity("349.1 g/mol")
         and quantity("352.0 g/mol") < heavy * _constants.avogadro < quantity("352.1 g/mol")
     )
@@ -399,14 +400,14 @@ def the_gas_left_behind_gets_colder_whatever_the_amount():
 # and Mason, J. Phys. Chem. Ref. Data 1, 3 (1972), https://srd.nist.gov/jpcrdreprint/1.3253094.pdf.
 # Table 13 gives P D = A T^s for Ne, Ar and Kr in N2 (Group III), and Table 12 gives
 # P D = A T^s / ln(phi0 / k T)^2 for He in N2 (Group II). Fig. 4 puts their error at 2% to 3% at
-# 300 K. I allow 4% at 273 K, a little colder.
+# 300 K, so each fit is taken to be uncertain by 3%.
 _MARRERO = "Marrero and Mason, J. Phys. Chem. Ref. Data 1, 3 (1972), Tables 12 and 13, Fig. 4"
 _ice = quantity("273.15 K")
 
 
 def _power_fit(a, s):
     kelvins = _ice / quantity("1 K")
-    return measured("1.000(13)", _MARRERO) * quantity(a) * exp(exact(s) * log(kelvins))
+    return measured("1.00(3)", _MARRERO) * quantity(a) * exp(exact(s) * log(kelvins))
 
 
 _in_nitrogen = {
