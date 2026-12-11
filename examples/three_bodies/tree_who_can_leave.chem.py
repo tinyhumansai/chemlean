@@ -66,7 +66,7 @@ def the_spin_stays():
         for part in _spin():
             t = time.time()
             show(change(part, rates) == 0)
-            print(time.time() - t)
+            pass
         return True
 
 
@@ -89,7 +89,7 @@ _kept = unknown("-2 E c^2", "kg^3 m^6 s^-4")
 
 import time
 def _t(label, f):
-    t = time.time(); r = f(); print(label, round(time.time() - t, 2)); return r
+    t = time.time(); r = f(); print(label, round(time.time() - t, 2), flush=True); return r
 
 
 _case = [
