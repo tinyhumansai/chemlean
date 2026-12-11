@@ -20,9 +20,13 @@ is asked in fractions. The class of a start is that of its best pairing:
 - `no split`: no pairing has both Kepler energies below 0 now. No KAM theorem of note 9 is about a
   motion near this one.
 - `split, ellipses cross`: some pairing splits, but in each that splits q >= 1 is possible.
-- `hierarchical in form`: some pairing has q < 1 surely. Theorems for any masses (Fejoz 2002 in the
-  plane; Zhao 2015 in space) are about such motions, with alpha "small enough": no number is given.
-- `planetary in form`: the same, with the heaviest body in the inner pair.
+- `nested`: some pairing has q < 1 surely. Theorems for any masses (Fejoz 2002 in the plane; Zhao
+  2015 in space) are about motions near such ones, with alpha "small enough": no number is given.
+  `heaviest inside` says whether the heaviest body is in the inner pair, as for a star and its
+  inner planet; mu says how far the masses are from planetary ones.
+
+`settled` is the answer of `data/any_start_longer.csv` (two hours each): `leaves` and `hit` are
+final, `late` and `waiting` are not.
 
 The best pairing is the one with q < 1 and the least alpha, or if none has q < 1, the one that
 splits with the least alpha, or else the one with the least r^2 / R^2. Floats are used only to
@@ -131,7 +135,7 @@ def best(pairings):
     """The pairing that is most nearly two Kepler motions, one inside the other."""
     apart = [p for p in pairings if "q" in p and p["q"].hi < 1]
     if apart:
-        return min(apart, key=lambda p: p["alpha"].hi), "hierarchical in form"
+        return min(apart, key=lambda p: p["alpha"].hi), "nested"
     split = [p for p in pairings if p["split"] == "yes"]
     if split:
         return min(split, key=lambda p: p["alpha"].hi), "split, ellipses cross"
@@ -153,8 +157,6 @@ def measure(number, settled):
     pairings = [kepler(masses, places, speeds, i, j) for i, j in PAIRS]
     chosen, kind = best(pairings)
     heavy = max(range(3), key=lambda k: masses[k])
-    if kind == "hierarchical in form" and heavy in chosen["pair"]:
-        kind = "planetary in form"
     light = sorted(masses)
     row = {
         "number": number,
@@ -166,6 +168,7 @@ def measure(number, settled):
         "least over most mass": str(light[0] / light[2]),
         "c^2": str(sum(x * x for x in spin)),
         "class": kind,
+        "heaviest inside": "yes" if kind == "nested" and heavy in chosen["pair"] else "no",
         "pair": f"{chosen['pair'][0]}{chosen['pair'][1]}",
         "far": chosen["far"],
         "r2/R2": str(chosen["r2/R2"]),
@@ -178,18 +181,21 @@ def measure(number, settled):
 
 def table():
     """Measure every start of `what_staying_needs.csv`, and write the table."""
+    with (DATA / "any_start_longer.csv").open(newline="") as file:
+        longer = {r["number"]: r["answer"] for r in csv.DictReader(file)}
     with (DATA / "what_staying_needs.csv").open(newline="") as file:
-        starts = [(int(r["number"]), r["settled"]) for r in csv.DictReader(file)]
+        starts = [(int(r["number"]), longer[r["number"]]) for r in csv.DictReader(file)]
     rows = [measure(n, s) for n, s in starts]
     with TABLE.open("w", newline="") as file:
         out = csv.DictWriter(file, list(rows[0]), lineterminator="\n")
         out.writeheader()
         out.writerows(rows)
-    for kind in ("no split", "split, ellipses cross", "hierarchical in form", "planetary in form"):
+    print(f"least mu: {min(Fraction(r['mu']) for r in rows)}")
+    for kind in ("no split", "split, ellipses cross", "nested"):
         mine = [r for r in rows if r["class"] == kind]
-        open_ = [r for r in mine if not r["settled"]]
+        open_ = [r for r in mine if r["settled"] not in ("leaves", "hit")]
         print(f"{kind}: {len(mine)}, of which not settled {len(open_)}")
-        for r in sorted(open_, key=lambda r: Fraction(r["alpha most"] or 10**9))[:8]:
+        for r in sorted(open_, key=lambda r: Fraction(r["q most"] or 10**9))[:6]:
             if r["alpha most"]:
                 print(
                     f"  {r['number']:>5}  alpha <= {float(Fraction(r['alpha most'])):.4g}"
@@ -290,13 +296,17 @@ def main():
             for key in keys:
                 cells += _cell(row[key]) if key in row else ["", ""]
             out.writerow(cells)
-    print(f"start {given.follow}: {len(found)} steps, ended by {ending}, {bits} bits,"
-          f" {time.time() - began:.0f} s")
+    print(
+        f"start {given.follow}: {len(found)} steps, ended by {ending}, {bits} bits,"
+        f" {time.time() - began:.0f} s"
+    )
     for key in ("alpha", "e out", "q"):
         have = [r[key] for r in found if key in r]
         if have:
-            print(f"  {key}: from {float(min(x.lo for x in have)):.4g}"
-                  f" to {float(max(x.hi for x in have)):.4g} over {len(have)} of the steps")
+            print(
+                f"  {key}: from {float(min(x.lo for x in have)):.4g}"
+                f" to {float(max(x.hi for x in have)):.4g} over {len(have)} of the steps"
+            )
 
 
 if __name__ == "__main__":
