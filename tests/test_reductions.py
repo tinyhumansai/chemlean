@@ -308,7 +308,7 @@ def test_integrals_of_shells_that_did_not_move_are_remembered_and_stay_right() -
         return orbitals.Molecule(places).integrals
 
     def forget() -> None:
-        orbitals.brought.cache_clear()
+        orbitals.brought.__globals__["_brought"].cache_clear()
         for cache in ("_pair", "_pushes"):
             names[cache].cache_clear()
 

@@ -10,6 +10,7 @@ Matter in bulk: gases, fluids, solids, phases, thermodynamics, statistical mecha
 | [`conduction`](conduction.chem.py) | Electrons pushed by a field and stopped by collisions give conductivity, the Hall coefficient (with the wrong sign for beryllium and zinc), the Lorenz number pi^2/3 (k/e)^2, and Hall steps of h/(n e^2). |
 | [`diffusion`](diffusion.chem.py) | Brownian motion (Einstein, 1905) and the diffusion equation. |
 | [`electron_gas`](electron_gas.chem.py) | Electrons with the same density everywhere: their energy, against simulations, and why sodium is as dense as it is. |
+| [`flowing_fluid`](flowing_fluid.chem.py) | A flat sheet of fluid followed cell by cell from Navier and Stokes alone: whirls that fade, flow between plates, and a box under a sliding lid. An estimate, as the cells have a size. |
 | [`fluids`](fluids.chem.py) | Liquids and gases at rest and in steady flow: hydrostatics, buoyancy, continuity, and Bernoulli. |
 | [`gases`](gases.chem.py) | Gas laws as approximations: ideal gas, Boyle, Charles, Dalton, and van der Waals. |
 | [`heat_flow`](heat_flow.chem.py) | Heat conduction (Fourier), the heat equation, cooling, expansion, Kirchhoff's law, and the onset of convection at a Rayleigh number of 1708. |

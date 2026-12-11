@@ -50,12 +50,12 @@ def _near(length):
 
 # Many questions below share the same lengths, and solving for the electrons takes a while.
 @_cache
-def _two_atoms(first, second, length, charge=0, unpaired=0):
+def _two_atoms(first, second, length, charge, unpaired, /):
     return _orbitals.in_pairs(first, second, length, charge=charge, unpaired=unpaired).energy
 
 
 @_cache
-def _filled_with_hydrogen(centre, length):
+def _filled_with_hydrogen(centre, length, /):
     side = _near(length / sqrt(3))
     corners = _CORNERS[: _HYDROGENS[centre]]
     hydrogens = [(H, tuple(side * x for x in corner)) for corner in corners]
@@ -73,10 +73,10 @@ def energy_at(first, second, order, length):
         return _filled_with_hydrogen(first, _near(length))
     if (first, second, order) == (O, O, 2):
         # Two of its electrons stay alone. In the others, none do.
-        return _two_atoms(first, second, _near(length), unpaired=2)
+        return _two_atoms(first, second, _near(length), 0, 2)
     if (first, second, order) not in [(H, H, 1), (N, N, 3), (C, O, 3), (O, C, 3)]:
         raise ChemError(f"no molecule here has a {first}-{second} bond of order {order}")
-    return _two_atoms(first, second, _near(length))
+    return _two_atoms(first, second, _near(length), 0, 0)
 
 
 def _valley(energy, *widths):
@@ -144,12 +144,15 @@ def bond_length(first, second, order):
     return (_RADII[first][order - 1] + _RADII[second][order - 1]) * _picometre
 
 
-@_cache
 def spring(first, second, charge=0):
     """The length of the bond between two atoms, and how stiff it is, from a few energies."""
-    options = {"charge": charge} if charge else {}
+    return _spring(first, second, charge)
+
+
+@_cache
+def _spring(first, second, charge, /):
     widths = (exact(width) for width in ("0.2", "0.05", "0.02"))
-    return _valley(lambda x: _two_atoms(first, second, _near(x), **options), *widths)
+    return _valley(lambda x: _two_atoms(first, second, _near(x), charge, 0), *widths)
 
 
 def _nuclei(one, other):
@@ -234,7 +237,7 @@ def _plain(energy):
 
 
 @_cache
-def _rich_energies(first, second, unpaired, length):
+def _rich_energies(first, second, unpaired, length, /):
     """The energy with more orbitals: with electrons that do not dodge each other, and that do."""
     molecule_ = _orbitals.in_pairs(first, second, length, unpaired=unpaired, rich=True)
     mixture = _correlation.correlated(molecule_, _CUTOFF)
@@ -259,7 +262,6 @@ def _bottom(energies):
     return place, bend + place * (third + place * fourth / 2)
 
 
-@_cache
 def dodging_spring(first, second, unpaired=0, dodge=True, spacing=_SPACING):
     """The same as `spring`, with more orbitals and with electrons that dodge each other.
 
@@ -271,10 +273,13 @@ def dodging_spring(first, second, unpaired=0, dodge=True, spacing=_SPACING):
     squeeze than to stretch, and such a curve fits that far better than one in the length itself
     (Simons, Parr, and Finlan, J. Chem. Phys. 59, 3229 (1973)).
     """
+    return _dodging_spring(first, second, unpaired, dodge, spacing)
+
+
+@_cache
+def _dodging_spring(first, second, unpaired, dodge, spacing, /):
     # The quick way is good enough to say where to look.
-    near, _ = _valley(
-        lambda x: _two_atoms(first, second, _near(x), unpaired=unpaired), exact("0.2")
-    )
+    near, _ = _valley(lambda x: _two_atoms(first, second, _near(x), 0, unpaired), exact("0.2"))
 
     near = _plain(near)
     start, step = _near(1 / near), _near(spacing / near**2)

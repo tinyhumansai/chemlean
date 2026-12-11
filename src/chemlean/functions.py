@@ -23,7 +23,7 @@ from math import isqrt
 from chemlean import balls
 from chemlean.balls import Ball, precision
 from chemlean.errors import ChemError
-from chemlean.units import Quantity, as_quantity
+from chemlean.units import OwnArithmetic, Quantity, as_quantity
 
 _GUARD = 48
 _LOST = 2**20
@@ -249,6 +249,9 @@ def sqrt(x: object) -> Quantity:
 
     The root of a perfect square is exact.
     """
+    own = x.square_root() if isinstance(x, OwnArithmetic) else None
+    if own is not None:
+        return own  # type: ignore[return-value]  # It stands in for one everywhere.
     square = as_quantity(x)
     if square is None:
         raise ChemError(f"cannot take sqrt of {x!r}: it is not an exact number or quantity")
