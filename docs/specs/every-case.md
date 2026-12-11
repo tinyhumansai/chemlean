@@ -95,7 +95,7 @@ not in a helper or a generator. What a number is `above` is part of what the num
 - **We tried to fool it.** Of random claims with random things given, it showed 409. None failed on the cases
   tried. Of random motions, `lasts` showed 239, and none failed in 5,917 runs that followed them in small steps.
   Versions that we broke on purpose were caught in both ways. This finds mistakes, and cannot show that there
-  are none. Reviews found six ways to a false theorem, which are now refused. Two of them hung on what had
+  are none. Reviews found eight ways to a false theorem, which are now refused. Four of them hung on what had
   been written before: after `abs(sqrt(x))`, the root of `x` was taken to exist for every `x`.
 - **What can never be true is refused.** From `x > 1` and `x < 0` anything follows. So one case has to meet all
   that is given. If none is found, name one: `given(..., example=[x == 2, y == 1])`.
