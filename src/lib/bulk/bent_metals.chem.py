@@ -664,17 +664,17 @@ def _power_line(points):
     """The exponent and strength of the straight line through (x, y) on log-log paper.
 
     `points` are pairs of a number and a stress. This is the least-squares line of ln y on ln x. It
-    is an estimate and not a measurement, so the bounds of the points are dropped (`middle`) in
+    is an estimate and not a measurement, so the bounds of the points are dropped (`.value`) in
     making it, and the points are held against it with their bounds.
     """
-    xs = [middle(log(x)) for x, _ in points]
-    ys = [middle(log(y / _MPa)) for _, y in points]
+    xs = [log(x).value for x, _ in points]
+    ys = [log(y / _MPa).value for _, y in points]
     count = len(points)
     mean_x, mean_y = sum(xs) / count, sum(ys) / count
     exponent = sum((x - mean_x) * (y - mean_y) for x, y in zip(xs, ys, strict=True)) / sum(
         (x - mean_x) ** 2 for x in xs
     )
-    return exponent, middle(exp(mean_y - exponent * mean_x)) * _MPa
+    return exponent, exp(mean_y - exponent * mean_x).value * _MPa
 
 
 def _misses(points, exponent, strength):
