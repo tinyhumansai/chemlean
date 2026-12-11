@@ -602,10 +602,10 @@ _v_i = unknown("v_i", "m/s")
 
 @theorem
 def at_zero_energy_all_speeds_shrink_with_the_distances():
-    """T = U <= S / r, so m_i v_i^2 / 2 <= S / r: if every distance is at least r, each speed is
+    """T = U <= S / r (`the_pull_is_at_most_its_sum_over_the_nearest`), so m_i v_i^2 / 2 <= S / r: if every distance is at least r, each speed is
     at most sqrt(2 S / (m_i r)), which tends to 0 as r does to infinity.
     """
-    with given(_T == _pull, _pull <= _sum / _small, _m_i * _v_i**2 <= 2 * _T, _T >= 0):
+    with given(_T <= _sum / _small, _m_i * _v_i**2 <= 2 * _T, _T >= 0):
         return show(_m_i * _v_i**2 <= 2 * _sum / _small)
 
 
