@@ -6,8 +6,8 @@ Lean, or on another program that does.
 
 **A motion is there**: `a_motion_goes_on_from_each_state` is shown in
 `fact_one_step_exists`, from the bounds on gravity, and in `fact_a_motion_exists`, by polygons. No
-`sorry` is under it. This file cannot use `fact_the_motion_goes_on`, which uses this one for the uniqueness of a motion, so it uses
-`fact_one_step_exists`, which uses neither.
+`sorry` is under it. This file cannot use `fact_the_motion_goes_on`, which uses this one for the
+uniqueness of a motion, so it uses `fact_one_step_exists`, which uses neither.
 
 **What a reader has to check**, as the machine does not:
 
