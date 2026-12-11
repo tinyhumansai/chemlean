@@ -76,8 +76,10 @@ Multiply the parts in every way, and sort the products by unit. The rate of a su
 sums that never change are the solutions of linear equations, which are solved in whole fractions. For `rising`, the
 rate has to be a sum of things that are not below zero, such as squares and what is given. That is a linear program.
 
-**The search is not trusted.** Each formula is shown to be kept or to rise before you get it, with the same prover as
-everything else. And what you get is only data. It shows nothing until `lasts` or `show` does.
+**The search is not trusted.** The rate of each formula is worked out again before you get it. For `kept` it has to be
+0 as a formula, so it is kept *wherever it has a value*: that it keeps having one is not checked. For `rising`, the
+prover has to show that it is not below 0. And what you get is only data. It shows nothing until `lasts` or `show` does,
+and those ask for a value too.
 
 ## What it found
 
@@ -101,10 +103,10 @@ only while others do.
 - `kept` finds all sums of the products that it looks at, but for those that need two roots to be related, such as
   `sqrt(x) sqrt(y)` and `sqrt(x y)`. It cannot know of others, such as a logarithm. **An empty list does not show
   that nothing is kept.**
-- `rising` looks for one sum for each product, the shortest first, and not for all. Its proofs multiply at most two
-  of the claims that are known.
+- `rising` does not find everything. It looks for one sum for each product, the shortest first. Its proofs multiply at
+  most two of the claims that are known, and use at most 600 such products. Here too, an empty list shows nothing.
 - `reasons` finds what keeps `always` true by itself. If that needs another claim with `>` that lasts only together
   with it, put that claim in `always` too.
-- At most 3,000 products are looked at. More are refused, and the message says how many there were.
+- At most 3,000 products are looked at. More are refused.
 - Saying that no reason was found can take half a minute, as it tries long proofs before it gives up.
 - What depends on time needs a clock among the rates: `(t, 1)`.

@@ -12,8 +12,9 @@ agent, had to guess that. Both make mistakes in such formulas, and `lasts` then 
 ## Decision
 
 - `kept`, `rising`, and `reasons` search. They give back formulas and claims, which are data. `lasts` proves.
-- The search is for sums of products of parts. For those the question is linear, so it has an exact answer and no
-  knobs to turn. Units leave few products to look at.
+- The search is for sums of products of parts. For those the question is linear, and fractions are enough. For what
+  is kept, the answer is complete. For what rises, it is not: it looks only at some sums, and at proofs of one form.
+  Units leave few products to look at.
 - The parts and the number of factors can be named. What is taken without that comes from the rates.
 - What follows from other finds is left out, so that a list says what there is to know.
 

@@ -10,9 +10,10 @@ rate of a sum is the sum of the rates. So which sums have the rate 0 is a questi
 equations, and which have a rate that adds up from things not below 0 is one about linear programs.
 Both are answered in whole fractions.
 
-**Nothing found is trusted.** Each is shown again by the prover before it is given back, and what
-these give back is only data, which shows nothing until `lasts` or `show` does. A search that errs
-finds less, and makes nothing false.
+**Nothing found is trusted.** The rate of each is worked out again before it is given back. For
+`kept` it has to be 0 as a formula, so what is kept is kept wherever it has a value. For `rising`
+the prover has to show that it is not below 0. And these give back data, which shows nothing until
+`lasts` or `show` does. A search that errs finds less, and makes nothing false.
 """
 
 import itertools
@@ -73,7 +74,8 @@ def kept(rates: object, made_of: Sequence[object] = (), factors: int = 4) -> lis
     the square of an energy, and so is what has no rate.
 
     It finds all that there are of these sums. There may be more that are made in another way, so
-    an empty list does not show that nothing is kept.
+    an empty list does not show that nothing is kept. Each is kept wherever it has a value. Whether
+    it keeps having one is for `lasts` to ask: y x / x says nothing once x is 0.
     """
     changing = _rates(rates)
     return _kept(changing, _parts(changing, made_of), factors)
@@ -130,6 +132,9 @@ def reasons(
     first = _pairs(start, "what they are at the start")
     if first.keys() != changing.keys():
         raise ChemError("`start` needs a pair for each unknown that has a rate, as in [(x, x0)]")
+    for number, one in first.items():
+        if one.dimension != _names[number].dimension and not _is_plain_zero(one):
+            raise ChemError(f"the start of {_names[number].text} has another unit than it has")
     if any(_mentions(one, changing) for one in first.values()):
         raise ChemError("what something is at the start never changes, so it needs its own name")
     parts = _parts(changing, made_of)
@@ -148,7 +153,7 @@ def reasons(
             if not new:
                 break
         found += [claim for one in never for claim in (_since(one, first), _since(-one, first))]
-        needed = _needed(strict, found, [*fixed], nature)
+        needed = _needed(changing, strict, found, fixed, nature)
     if needed is None:
         what = "; ".join(str(claim) for claim in found) or "nothing"
         raise ChemError(
@@ -237,12 +242,12 @@ def _terms(parts: Sequence[Unknown], factors: int) -> dict[tuple[int, ...], list
     many = 1
     for n in range(1, factors + 1):
         many = many * (len(parts) + n) // n
-    if many > _MOST:
-        raise ChemError(
-            f"that is {many} products of {len(parts)} parts, and at most {_MOST} are looked at; "
-            "name fewer parts with made_of=[...], such as [v, G * M, 1 / r], or ask for fewer "
-            "factors"
-        )
+        if many > _MOST:  # It only grows, so there is no need to count on.
+            raise ChemError(
+                f"there are more than {_MOST} products of {len(parts)} parts, which is too many to "
+                "look at; name fewer parts with made_of=[...], such as [v, G * M, 1 / r], or ask "
+                "for fewer factors"
+            )
     found: dict[tuple[int, ...], list[_Term]] = {}
     for n in range(1, factors + 1):
         for chosen in itertools.combinations_with_replacement(parts, n):
@@ -370,7 +375,8 @@ def _rising(
     factors: int,
 ) -> list[Unknown]:
     classes = _terms(parts, factors)
-    known = [_Term(one, 1) for one in parts if _is_plain_zero(one.change(changing))]
+    rate_of = {id(one): _rate_if_any(one, changing) for one in parts}
+    known = [_Term(one, 1) for one in parts if _is_zero(rate_of[id(one)])]
     cases = _some_cases([*parts, *changing.values()])
     found: list[Unknown] = []
     for dimension, terms in classes.items():
@@ -379,14 +385,11 @@ def _rising(
         for one in found:
             rest = tuple(a - b for a, b in zip(dimension, one.dimension, strict=True))
             same += [one * other for other in _made_from(known, rest, factors - 1)]
-        here = [one for one in (term.of for term in terms) if _has_value(one)]
+        here = [term.of for term in terms if _rate_if_any(term.of, changing) is not None]
         here = _new(here, [*_made_from(known, dimension, factors), *same])
-        try:
-            rates = [one.change(changing) for one in here]
-        except ChemError:  # It is divided by what may be zero at some time.
+        if not here:
             continue
-        if not here or not all(_has_value(rate) for rate in rates):
-            continue
+        rates = [one.change(changing) for one in here]
         single: set[int] = set()
         for at, rate in enumerate(rates):
             for sign in (1, -1):
@@ -396,11 +399,8 @@ def _rising(
                     break
         lines = _on_one_line(rates)
         facts = _facts_for(lines)
-        everyone = range(len(here))
-        pairs = [(at, [other]) for at in everyone for other in everyone if at != other]
         settled = set(single)
-        # The shortest sums say the most, so those of two come first.
-        for at, others in [*pairs, *((at, [n for n in everyone if n != at]) for at in everyone)]:
+        for at, others in _partners(len(here)):
             for sign in (1, -1):
                 shares = None if at in settled else _with_others(at, sign, others, lines, facts)
                 if shares is None:
@@ -410,6 +410,29 @@ def _rising(
                     settled |= shares.keys()
                     found.append(one)
     return found
+
+
+def _partners(many: int) -> Iterator[tuple[int, list[int]]]:
+    """Which others to look at with each. The shortest sums say the most, so pairs come first."""
+    for at in range(many):
+        yield from ((at, [other]) for other in range(many) if other != at)
+    for at in range(many):
+        yield at, [other for other in range(many) if other != at]
+
+
+def _rate_if_any(one: Unknown, changing: Mapping[int, Unknown]) -> Unknown | None:
+    """How fast something changes, if both that and itself surely have a value."""
+    if not _has_value(one):
+        return None
+    try:
+        rate = one.change(changing)
+    except ChemError:  # A root that may be zero has no rate.
+        return None
+    return rate if _has_value(rate) else None
+
+
+def _is_zero(rate: Unknown | None) -> bool:
+    return rate is not None and _is_plain_zero(rate)
 
 
 def _some_cases(formulas: Sequence[Unknown]) -> list[_Case]:
@@ -426,6 +449,8 @@ def _some_cases(formulas: Sequence[Unknown]) -> list[_Case]:
     for name in _all_names_in(*(a for one in formulas for a in (one.top, *_bases(one)))):
         if name.square is None and name.inverse is None:
             first.setdefault(name.number, (name.above or 0) + chance.choice(_SIZES))
+    if not first:  # There is only one case if nothing is unknown.
+        return [first]
     cases = [first]
     for _ in range(_TRIES):
         case = dict(chance.choice(cases))
@@ -518,6 +543,7 @@ def _since(one: Unknown, first: Mapping[int, Unknown]) -> Claim:
 
 
 def _needed(
+    changing: Mapping[int, Unknown],
     strict: Sequence[Claim],
     found: Sequence[Claim],
     fixed: Sequence[Claim],
@@ -532,9 +558,31 @@ def _needed(
     needed = list(found)
     for claim in found:
         fewer = [one for one in needed if one is not claim]
-        if _last(strict, fewer, fixed, nature, quickly=True):
+        # One may only be there so that another is shown to rise.
+        if _never_fall(changing, strict, fewer, fixed, nature) and _last(
+            strict, fewer, fixed, nature, quickly=True
+        ):
             needed = fewer
     return needed
+
+
+def _never_fall(
+    changing: Mapping[int, Unknown],
+    strict: Sequence[Claim],
+    some: Sequence[Claim],
+    fixed: Sequence[Claim],
+    nature: Sequence[Claim],
+) -> bool:
+    """Whether the first step of `lasts` goes through with these, in their order."""
+    _now.given[:] = [*fixed, *strict]
+    waiting = _use_all(nature)
+    for claim in some:
+        rate = _rate_if_any(claim.of, changing)
+        if rate is None or not Claim(rate, ">=").holds(quickly=True):
+            return False
+        _now.given.append(claim)
+        waiting = _use_all(waiting)
+    return True
 
 
 def _last(
