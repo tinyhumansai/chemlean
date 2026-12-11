@@ -247,7 +247,18 @@ def shrinking_time(first, last, plate, liquid, steam):
     return 4 * liquid.density * heat * puddle_thickness(liquid) * gap * (1 - sqrt(last / first)) / drive
 
 
-@law(when=_hovering_puddle)
+def _gap_of_a_hovering_puddle(gap, radius, plate, liquid, steam):
+    """The plate is above the Leidenfrost point, and the puddle is between one and 3.95 capillary
+    lengths wide, with a gap under a tenth of its thickness, as for `film_gap`."""
+    return _hovering_puddle(radius, plate, liquid, steam)
+
+
+def _time_of_a_shrinking_puddle(time, first, last, plate, liquid, steam):
+    """The puddle floats, as for `film_gap`, at both radii, and the last is the smaller."""
+    return _shrinking_puddle(first, last, plate, liquid, steam)
+
+
+@law(when=_gap_of_a_hovering_puddle)
 def leidenfrost_gap(gap, radius, plate, liquid, steam):
     """Weight, flow of steam in the gap, and conduction through it fix the gap of a puddle.
 
@@ -257,7 +268,7 @@ def leidenfrost_gap(gap, radius, plate, liquid, steam):
     return agrees(gap, film_gap(radius, plate, liquid, steam))
 
 
-@law(when=_shrinking_puddle)
+@law(when=_time_of_a_shrinking_puddle)
 def leidenfrost_lifetime(time, first, last, plate, liquid, steam):
     """A puddle that floats on its steam shrinks in the time of `shrinking_time`, and lasts longer
     on a plate that is no hotter, as the steam is a poor conductor.

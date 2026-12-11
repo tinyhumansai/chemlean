@@ -18,7 +18,7 @@ _viscous = use("viscous_flow")
 _calculus = use("calculus")
 _simulation = use("simulation")
 
-_PANELS = 192
+_PANELS = 256
 _METRE, _SECOND = quantity("1 m"), quantity("1 s")
 
 
@@ -90,7 +90,7 @@ def pressure_drag(density, speed, circulation, shape, incidence):
 
 
 def _resolved(density, speed, circulation, shape, incidence):
-    """The circle clears both foci by a tenth of its radius, and the circulation is at least a tenth of the speed times the radius.
+    """The circle clears both foci by a tenth of its radius, and the circulation is at least a quarter of the speed times the radius.
 
     The first keeps the tail from getting too thin for panels. The second keeps the lift well above
     what a sum over panels gets wrong even with no circulation.
@@ -98,7 +98,7 @@ def _resolved(density, speed, circulation, shape, incidence):
     a, c = shape.radius, shape.focus
     x, y = shape.centre
     clear = all((c * s - x) ** 2 + y**2 < (9 * a / 10) ** 2 for s in (1, -1))
-    return clear and 10 * abs(circulation) >= speed * a
+    return clear and 4 * abs(circulation) >= speed * a
 
 
 _shapes = [
