@@ -67,7 +67,8 @@ def reaches(
 ) -> bool:
     """Show that every motion that starts in a box comes to a goal, by following all of them.
 
-        reaches([(x, v), (v, -x)], start=[x == 1, v == 0], goal=[x == 0, v < -exact("0.99")], within=2)
+        reaches([(x, v), (v, -x)], start=[x == 1, v == 0], goal=[x == 0, v < -exact("0.99")],
+                within=2)
 
     `rates` is as for `lasts`. `start` says where each unknown with a rate begins: between two
     numbers, as in `x >= 1, x <= 2`, or at a formula in unknowns that do not change, as in

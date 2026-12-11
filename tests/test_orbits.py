@@ -188,7 +188,7 @@ def test_others_can_build_on_it() -> None:
     report = certificates.check(written(result))
     assert not report.problems
     # The joined theorem itself is checked, and its goal is reached, not only the two it joins.
-    [lines] = [lines for name, lines in report.theorems if name == "so_it_does"]
+    [(_, [lines])] = [one for one in report.theorems if one[0] == "so_it_does"]
     assert "so, at some later moment: t - 1 == 0 and x - 1/2 > 0" in lines
     assert "so, from some moment on: x**2 + v**2 - 1 >= 0" in lines
 
