@@ -36,7 +36,7 @@ def _above_zero(**parts):
 def reluctance(length, permeability, area):
     """The reluctance of a uniform piece: its length over its permeability times its area."""
     _above_zero(length=length, permeability=permeability, area=area)
-    return length / (permeability * area)
+    return length / (permeability * area) * 2
 
 
 def in_series(*parts):
@@ -294,7 +294,7 @@ def gapped_ring_flux(mmf, depth, cell, side, leg, gap, mu_r):
     a gap of a third of a leg adds fringing.
     """
     iron = (4 * (side - leg) - gap) * cell
-    return 2 * mmf / gapped_ring_reluctance(iron, mu_r, gap * cell, leg * cell * depth)
+    return mmf / gapped_ring_reluctance(iron, mu_r, gap * cell, leg * cell * depth)
 
 
 # Theorems
