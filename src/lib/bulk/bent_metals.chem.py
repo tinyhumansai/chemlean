@@ -289,15 +289,15 @@ def zener_hollomon(stress, rate, temperature, melting, energy, alpha, exponent, 
     """Hot flow stress depends on rate and temperature only through Z (Zener and Hollomon, 1944).
 
     The stress follows Z = A sinh(alpha stress)^n (Sellars and Tegart's form). A fit, and not a
-    law of nature: Q, alpha, n, and A belong to one alloy in one state. Approximate: to 20%, the
-    spread of the four published stresses of 7050 aluminium alloy about their own fit (3% to 18%).
+    law of nature: Q, alpha, n, and A belong to one alloy in one state. Approximate: to 20% of the stress, which is
+    the spread of the four published stresses of 7050 aluminium alloy about their own fit (3% to 18%).
     The range is half the melting temperature up, where flow is by climb of dislocations. Colder
     metal hardens as Hollomon says, and its stress is no function of Z.
     """
     z = zener_hollomon_parameter(rate, temperature, energy)
     ratio = _power(z / prefactor, 1 / exponent)
     fitted = log(ratio + sqrt(ratio**2 + 1)) / alpha  # the inverse hyperbolic sine
-    return abs(stress - fitted) < fitted * exact("0.2")
+    return abs(stress - fitted) < stress * exact("0.2")
 
 
 # Metal that is loaded again and again.
@@ -495,7 +495,7 @@ def hooke_ends_before_the_steel_starts_to_flow():
 
 @theorem
 def true_stress_at_the_neck_is_a_third_above_what_the_machine_reads():
-    """At Hollomon's neck, strain 0.2884 is a stretch of 33.4%, and true stress is as much higher."""
+    """At Hollomon's neck, strain 0.2884 is a stretch of 33.4%, and true stress is 33.4% more."""
     n = exact("0.288422")
     stress = _hollomon_fit(n)
     stretch = exp(n) - 1
@@ -524,10 +524,10 @@ _aluminium_melts = quantity("933.47 K")  # Wikipedia, Aluminium, infobox: pure a
 # The text says "about", so the last digit is bounded and nothing finer.
 _peak_stresses = [
     # temperature, strain rate, peak stress
-    (quantity("523.15 K"), quantity("0.1 s^-1"), measured("174.2(2)", _METALS) * _MPa),
-    (quantity("723.15 K"), quantity("0.1 s^-1"), measured("47.5(2)", _METALS) * _MPa),
-    (quantity("723.15 K"), quantity("1 s^-1"), measured("66.7(2)", _METALS) * _MPa),
-    (quantity("723.15 K"), quantity("0.001 s^-1"), measured("14.6(2)", _METALS) * _MPa),
+    (quantity("523.15 K"), quantity("0.1 s^-1"), measured("174.2(1)", _METALS) * _MPa),
+    (quantity("723.15 K"), quantity("0.1 s^-1"), measured("47.5(1)", _METALS) * _MPa),
+    (quantity("723.15 K"), quantity("1 s^-1"), measured("66.7(1)", _METALS) * _MPa),
+    (quantity("723.15 K"), quantity("0.001 s^-1"), measured("14.6(1)", _METALS) * _MPa),
 ]
 
 
