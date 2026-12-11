@@ -16,16 +16,17 @@ masses, d, G are fixed above 0, and the energy E and the spin (angular momentum)
 - E = 0: a body cannot leave with speed to spare, as E = h + (leaver's energy) with h of the two
   that are left, so a speed that does not tend to 0 would mean h < 0, bound, which is excluded.
   The motion cannot be bounded, and it cannot come back either: the size goes to infinity
-  (`at_zero_energy_the_size_grows_for_ever`). What is not shown here is the step from there to
-  "all three part", which needs each pair to be far in the end, and not only the largest distance
-  to be so. That is the `sorry` below. **It is a true textbook fact for E = 0** (Marchal and Saari
-  1976, with Pollard 1967 and Chazy 1922: at E = 0 all three distances grow like t^(2/3), or one
-  body leaves with speed above 0). A pair on ever longer ellipses is shut out by their theorem
-  on the energy of the pair. Cited, not read in the original.
+  (`at_zero_energy_the_size_grows_for_ever`). That all three part, and not only the two that are
+  farthest from each other, is shown in two files of its own. The size rho has P = rho rho'^2,
+  which never falls (`fact_zero_push`). If P has a top, no pair can come near again and again, as
+  each visit costs P the same (`fact_zero_all_part`). If it has none, one body leaves with speed to
+  spare (`fact_zero_one_leaves`), and that is excluded. This is a theorem of Chazy (1922), and of
+  Marchal and Saari (1976) for any number of bodies. Their papers were not read, and nothing here
+  rests on them.
 - "All speeds tend to 0", as seen from the common centre, follows from "all three part" at
   E = 0: T = U, and U tends to 0.
 
-**What is shown.** For E < 0 no `sorry` is left. The one for E = 0 is in 4.
+**What is shown.** No `sorry` is left here, for E < 0 or for E = 0.
 
 1. E < 0: the nearest distance is at most `G (m1 m2 + m1 m3 + m2 m3) / |E|`. With a size above
    twice that, exactly one pair is near. Above 20 times that, which one it is cannot change.
@@ -33,7 +34,7 @@ masses, d, G are fixed above 0, and the energy E and the spin (angular momentum)
    or goes out for ever, with `R'^2 / 2 - G M / R + C / (2 R^2)` never rising. So that settles at a
    number, by `settles`, and R' has a limit.
 3. The split into kinds is plain logic, and each branch is joined from those.
-4. E = 0: I'' = T = U, never bounded, the size tends to infinity, and what is left, as a `sorry`.
+4. E = 0: I'' = T = U, never bounded, the size tends to infinity, and so do all three distances.
 
 **What is joined by hand, by reading** (that is every join not made by `joined`):
 
@@ -41,10 +42,12 @@ masses, d, G are fixed above 0, and the energy E and the spin (angular momentum)
 - that the unknowns of one theorem stand for the same quantity in the next one,
 - that the far body is beyond each size from some time on, once it never turns back,
 - that the distance sets used in `an_unbounded_size_is_unbounded_from_any_time` cover all t,
-- the order of the cases in `the_three_kinds_below_zero` and `the_kind_at_zero`.
+- the order of the cases in `the_three_kinds_below_zero` and `what_is_left_at_zero_energy`.
 """
 
 from chemlean import *
+
+_part, _leaves = use("fact_zero_all_part"), use("fact_zero_one_leaves")
 
 # --- 0. Speed, and what it does to a distance, with numbers and no limits. ---
 
@@ -829,44 +832,32 @@ def at_zero_energy_all_speeds_shrink_with_the_distances():
 def what_is_left_at_zero_energy():
     """E = 0, no hit, no one leaves with speed to spare: each distance tends to infinity.
 
-    **The statement is true, and it is a textbook fact.** Shown here: the largest distance does,
-    and the motion is never bounded. The rest rests on one `sorry`, with its sources.
+    Let rho be the size, M rho^2 = sum of m |x|^2 = 2 I. By `at_zero_energy_the_size_grows_for_ever`
+    rho' > 0 comes, and stays. From then on P = rho rho'^2 never falls (`fact_zero_push`). Two cases
+    are left, and they are all there are:
 
-    Why the worry was not a counterexample. A pair on longer and longer ellipses with bounded
-    spin has size a = g / (2 |h|) growing, and its nearest point can stay bounded. But its
-    energy h(t) does not just tend to 0 from below, it settles at a rate: Marchal and Saari
-    (1976) show that for a cluster A of a motion, H_A(t) = h_A + O(t^(-5/3)), with h_A <= 0, and
-    that if h_A = 0 then every distance in A is of the order t^(2/3) (so, above c t^(2/3) for
-    some c > 0, and goes to infinity), and if h_A < 0 the least distance in A is bounded. Here
-    the three bodies are one cluster when the limit velocity a is 0 (by Pollard 1967, the least
-    distance is at least d, so the largest is O(t), and they give x(t) = a t + O(t^(2/3))). Its
-    energy is E = 0, so h_A = 0, and all three distances are of the order t^(2/3). If a is not 0,
-    then some body has a relative velocity that does not tend to 0, which is a body that leaves
-    with speed to spare, and that is excluded. So no pair returns within a size again and again.
-    Chazy (1922) has the same for three bodies: at h = 0 the motion is parabolic (all three
-    distances of order t^(2/3)) or hyperbolic-elliptic (one body leaves at speed above 0).
+    - **P is at most some number for ever.** Then each distance tends to infinity:
+      `if_P_is_bounded_all_three_part`, in `fact_zero_all_part`.
+    - **P passes every number.** Then one body leaves two that are bound, at more than a fixed
+      speed l > 0, and the two stay within a fixed distance of each other:
+      `if_P_passes_every_bound_one_leaves_with_speed_to_spare`, in `fact_zero_one_leaves`. With that
+      distance for rho in section 2, the spin of the far body is bounded as there, and R passes
+      every size, as R' > l. So `a_far_body_that_goes_out_has_a_limit_speed` gives a limit of R',
+      at least l. That is leaving with speed to spare, which is excluded.
 
-    **Cited, not read.** The statements of Marchal and Saari (J. Differential Equations 20
-    (1976) 150-186, Theorem 1, Theorem 2 on page 165, Corollaries 4 and 5 on page 166) and of
-    Pollard (1967) are as quoted in D. Polimeni and S. Terracini, Invent. Math. (2024),
-    arXiv:2310.06360, Theorems 1.2 to 1.4, and in the survey arXiv:2002.06153. The text of
-    Chazy (Ann. Sci. Ecole Norm. Sup. 39 (1922) 29-130, the end of the chapter on h = 0) was
-    read in a search snippet. The original papers of Marchal and Saari and of Pollard were not
-    read. Theorem and corollary numbers are as those papers quote them.
+    The split, and that the letters mean the same in all of these, is by reading.
 
-    What our setting does show by itself: a pair that stays within a size for ever cannot go with
-    a third body at E = 0 (its energy would tend to 0, so (r^2 / 2)'' >= G (m1 + m2) / (2 rho) in
-    the end, and r^2 / 2 would pass rho^2 / 2 by
-    `a_quantity_pushed_by_at_least_c_goes_past_every_bound`).
-    A pair that returns again and again is what it does not shut out by itself.
+    Only the limit in the second case uses that the distances are at least d, for the spin. For the
+    rest it is enough that no two hit.
     """
-    return at_zero_energy_the_size_grows_for_ever() and sorry(
-        "textbook (true, cited and not read in the original): Marchal and Saari 1976, J."
-        " Differential Equations 20, 150-186, Theorem 2 (the energy H_A of a cluster is h_A +"
-        " O(t^(-5/3)), h_A <= 0) with Corollary 4 (h_A = 0 gives r_ij of the order t^(2/3) for"
-        " all i, j in A), and Pollard 1967 (distances at least d give a largest distance of O(t)),"
-        " for three bodies with E = 0, no hit, and no one leaving with speed to spare: each of the"
-        " three distances tends to infinity. Chazy 1922 has it too"
+    return (
+        at_zero_energy_the_size_grows_for_ever()
+        and _part.if_P_is_bounded_all_three_part()
+        and _leaves.if_P_passes_every_bound_one_leaves_with_speed_to_spare()
+        and the_spin_of_the_far_body_is_bounded()
+        and the_pull_of_the_pair_is_near_G_M_over_R_squared()
+        and the_far_body_is_pulled_as_by_one_mass()
+        and a_far_body_that_goes_out_has_a_limit_speed()
     )
 
 
@@ -885,8 +876,7 @@ def at_zero_energy_all_three_part_and_the_speeds_tend_to_0():
 @theorem
 def what_goes_on_for_ever_is_one_of_three_kinds():
     """The sorry of `general_theorem.chem.py`, with its parts shown. E < 0: kind 1, 2, or 3. E = 0:
-    all three part, and all speeds tend to 0. For E < 0 no `sorry` is left.
-    For E = 0 there is the one in `what_is_left_at_zero_energy`.
+    all three part, and all speeds tend to 0. No `sorry` is left in either.
 
     The statement there is right if "one goes out" in kind 3 is read as a body for each trip.
     """
