@@ -191,13 +191,22 @@ def mach_behind_oblique(ratio, mach, slope):
     return sqrt(_quick(ratio, mach**2, slope)[1])
 
 
-def _bisect(holds, low, high, steps):
-    """Where `holds` turns from False at `low` to True at `high`, found to (high - low) / 2^steps."""
+def _bracket(holds, low, high, steps):
+    """The ends of a range of width (high - low) / 2^steps where `holds` turns from False to True.
+
+    `holds` must be False at `low` and True at `high`, and change only once between them.
+    """
     if holds(low) or not holds(high):
         raise ChemError("the ends of the search must lie on different sides")
     for _ in range(steps):
         middle = (low + high) / 2
         low, high = (low, middle) if holds(middle) else (middle, high)
+    return low, high
+
+
+def _bisect(holds, low, high, steps):
+    """Where `holds` turns from False to True, as the middle of the range that `_bracket` finds."""
+    low, high = _bracket(holds, low, high, steps)
     return (low + high) / 2
 
 
@@ -362,7 +371,9 @@ def reflected_slope(ratio, mach, slope):
         """The second shock leaning at this slope turns the gas at least this far."""
         return _turn(ratio, behind, t**2 / (1 + t**2), 1 / t) >= turn
 
-    return _bisect(enough, ends[0], ends[1], 40)
+    low, high = _bracket(enough, ends[0], ends[1], 40)
+    # The turn rises along the whole search, so the slope that gives this turn is in the range.
+    return Quantity.bounded((low + high) / 2, pi.dimension, (high - low) / 2)
 
 
 def _regular(ratio, mach, slope, reflected):
