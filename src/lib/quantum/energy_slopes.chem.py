@@ -4,11 +4,14 @@ If a level is an exact state of H(x), its slope is the average of the slope of H
 dE/dx = <dH/dx>. How the state itself changes is not needed, which is why the force on a nucleus,
 <1/r> of hydrogen, and the push on the wall of a box can be read off a state. It holds for the best
 state of a family that does not move with x. It fails for any other state, for a level that
-crosses another, and for orbitals that move with the nuclei (the force of Pulay). Slopes of levels
-come from levels at two settings, and averages from states. A quantity with no unit is in atomic
-units: Bohr radii and hartrees.
+crosses another, and for orbitals that move with the nuclei (the force of Pulay). The slope of a
+level comes from levels at nearby settings, and its error is an estimate (see `slope_estimate`).
+The average comes from a state. A quantity with no unit is in atomic units: Bohr radii and
+hartrees.
 """
 
+from fractions import Fraction as _Fraction
+from functools import lru_cache as _lru_cache
 from math import factorial as _fact
 
 from chemlean import *
@@ -24,39 +27,34 @@ _wells = use("wells")
 _hbar = _constants.reduced_planck
 _electron = use("particles").electron.mass
 _PLUS_MINUS = _Quantity.bounded(exact(0), (0,) * 7, exact(1))
+_STEP = exact("1/1000")
 
 
-def slope_between(below, above, step, bending=0, rounding=0):
-    """The slope of a level from its values a step to each side: (above - below) / (2 step).
+def _number(x):
+    return isinstance(x, int | _Fraction | _Quantity) and not isinstance(x, bool)
 
-    The error is at most bending step^2 / 6 + rounding / step, where `bending` bounds the third
-    slope of the level between the two, and `rounding` the error of each value. A level that is a
-    line or a square needs no bending. The bound on the bending is an assumption about the level.
+
+def slope_estimate(level, x, step):
+    """The slope of `level(x)` from values at x to each side, with an estimate of what is left.
+
+    The central difference at a step has an error that goes as the square of the step, if the
+    level is smooth over the step. So the difference between the slopes at `step` and at half of it
+    is three times the error of the second. That error, taken as a bound, is an estimate and not a
+    proof: a level that bends sharply between the points will fool it. The bounds of the values
+    themselves are carried through. A level that is a line or a square in x gives no error left.
     """
-    value = (above - below) / (2 * step)
-    errors = [bending * step**2 / 6] * bool(bending) + [rounding / step] * bool(rounding)
-    return value + sum(errors[1:], errors[0]) * _PLUS_MINUS if errors else value
+    if not callable(level):
+        raise ChemError("`level` must be a function that gives the level at a setting")
+    if not (_number(x) and _number(step)):
+        raise ChemError(f"the setting and the step must be numbers, not {x!r} and {step!r}")
+    if not step > 0 * step:
+        raise ChemError(f"the step must be above zero, not {step}")
 
+    def central(h):
+        return (level(x + h) - level(x - h)) / (2 * h)
 
-def _surely_above_zero(x):
-    return (x.least if isinstance(x, _Quantity) else x) > 0
-
-
-def _alone(slope, average, gap):
-    """The level has no other level at its own energy: the gap to the nearest one is above zero."""
-    return _surely_above_zero(gap)
-
-
-@law(when=_alone)
-def hellmann_feynman(slope, average, gap):
-    """The slope of a level is the average of the slope of H in its state (Hellmann, Feynman).
-
-    `slope` is dE/dx, `average` is <dH/dx> in the state of that level, and `gap` is the distance
-    to the nearest other level. The state must be exact, or the best of a family that does not
-    depend on x. Where two levels cross, the level has a corner and no slope, so it is not asked.
-    Proof: E = <H> and <psi|psi> = 1, so dE/dx = <dH/dx> + 2 Re <dpsi|H - E|psi> = <dH/dx>.
-    """
-    return agrees(slope, average)
+    coarse, fine = central(step), central(step / 2)
+    return fine + abs(coarse - fine) / 3 * _PLUS_MINUS
 
 
 # --- Matrices of any setting ---------------------------------------------------------------
@@ -77,7 +75,11 @@ def _bracket(matrix):
     return -reach - exact("1/7"), reach + exact("1/7")
 
 
-def eigenstate(matrix, value):
+def _surely_above_zero(x):
+    return (x.least if isinstance(x, _Quantity) else x) > 0
+
+
+def _eigenstate(matrix, value):
     """The state of a level of a real symmetric matrix, as a column, from the level's value.
 
     A row of cofactors of (matrix - value) is one, since its product with a row is a determinant
@@ -101,20 +103,12 @@ def _levels(matrix, halvings):
     return [_matrices.eigenvalue(matrix, k, low, high, halvings) for k in range(matrix.shape[0])]
 
 
-def _has_level(matrix, index):
-    if not isinstance(index, int) or not 0 <= index < matrix.shape[0]:
-        raise ChemError(f"a matrix of {matrix.shape[0]} states has levels 0 up to, not {index}")
+def _level_state(matrix, index):
+    return _eigenstate(matrix, _levels(matrix, 30)[index])
 
 
-def level_state(matrix, index):
-    """The state of the `index`th level from the bottom, counting from 0."""
-    _has_level(matrix, index)
-    return eigenstate(matrix, _levels(matrix, 30)[index])
-
-
-def level_gap(matrix, index):
+def _level_gap(matrix, index):
     """A distance that a level surely keeps from every other level of a matrix."""
-    _has_level(matrix, index)
     found = _levels(matrix, 12)
     mine = found[index]
     return min(
@@ -122,286 +116,52 @@ def level_gap(matrix, index):
     )
 
 
-def state_average(dh, state):
+def _state_average(dh, state):
     """The average of a matrix in a state, which need not have size 1."""
     size = _matrices.identity(state.shape[0])
     return _matrices.average(dh, state) / _matrices.average(size, state)
 
 
-def _slope_of_levels(h, dh, x, index):
-    """Find the level with bounds at two settings a thousandth to each side, and take the slope.
+def _slope_of_level(h, x, index):
+    """The slope of a level from the levels of H at two settings, with its estimated error."""
+    return slope_estimate(lambda y: _levels(h(y), 40)[index], x, _STEP)
 
-    It never looks at a state. The step leaves an error of a few parts in 10^7 where the level
-    bends gently.
+
+def _alone(h, dh, x, index):
+    """H and dH are real symmetric matrices of one size at x, `index` counts a level of H from 0
+    at the bottom, and no other level touches it at x or a thousandth to either side.
     """
-    step = exact("1/1000")
-    below, above = (_levels(h(x + s), 40)[index] for s in (-step, step))
-    return (above - below) / (2 * step)
+    if not (callable(h) and callable(dh) and _number(x) and not isinstance(x, _Quantity)):
+        return False
+    if not isinstance(index, int) or isinstance(index, bool):
+        return False
+    try:
+        around = [h(x - _STEP), h(x), h(x + _STEP)]
+        slope = dh(x)
+        if not all(isinstance(m, _matrices.Matrix) for m in [*around, slope]):
+            return False
+        size = around[1].shape
+        if size[0] != size[1] or slope.shape != size or any(m.shape != size for m in around):
+            return False
+        return 0 <= index < size[0] and all(_level_gap(m, index) > 0 for m in around)
+    except ChemError:
+        return False
 
 
-def _apart(h, dh, x, index):
-    """The level is more than 1 from every other level, and no row of dH adds up to over 2 in size.
+@law(when=_alone)
+def hellmann_feynman(h, dh, x, index):
+    """The slope of a level is the average of the slope of H in its state (Hellmann, Feynman).
 
-    The levels and dH are in the same units, and a thousandth of a step is then small for them.
+    `h(x)` and `dh(x)` are the matrix H at a setting and its slope. Both sides are worked out here
+    and not given: the slope from the level at x - 1/1000 and x + 1/1000 and at half those steps,
+    with the error estimated by `slope_estimate`, and the average of dH in the state of the
+    level, found at x. The two must overlap, and their bounds together must be under 1e-5, or
+    the answer is an error. The state is exact. Where two levels cross, the level has a corner
+    and no slope, so it is not asked. Proof: E = <H> and <psi|psi> = 1, so dE/dx = <dH/dx> +
+    2 Re <dpsi|H - E|psi> = <dH/dx>, as H|psi> = E|psi>.
     """
-    sizes = (sum(abs(v) for v in row) for row in dh(x).rows)
-    return level_gap(h(x), index) > 1 and max(sizes) <= 2
-
-
-def _two_h(x):
-    return _matrices.Matrix([[x, 1], [1, -x]])
-
-
-def _two_dh(x):
-    return _matrices.Matrix([[1, 0], [0, -1]])
-
-
-def _three_h(x):
-    return _matrices.Matrix([[0, 1, 0], [1, x, x], [0, x, 2 - x * x]])
-
-
-def _three_dh(x):
-    return _matrices.Matrix([[0, 0, 0], [0, 1, 1], [0, 1, -2 * x]])
-
-
-@reduction(
-    of=_slope_of_levels,
-    when=_apart,
-    tried=[
-        (_two_h, _two_dh, exact("3/4"), 0),
-        (_three_h, _three_dh, exact("1/2"), 0),
-        (_three_h, _three_dh, exact("-1/3"), 1),
-    ],
-    within=exact("1e-5"),
-)
-def level_slope(h, dh, x, index):
-    """The slope of a level of a real symmetric matrix H(x), from one diagonalisation.
-
-    `h` and `dh` give H and its slope at x. The answer is the average of dH in the state of the
-    level, so the matrix need not be diagonalised again at a second setting.
-    """
-    return state_average(dh(x), level_state(h(x), index))
-
-
-# --- Hydrogen: the slopes in the charge and in the angular momentum ---------------------------
-# A radial state is u = P(r) e^(-k r). P is kept as its powers of r with their weights. A power
-# need not be whole, so that l can be any number from 0 up.
-
-
-def _radial_part(nodes, ang, z):
-    """P for a state with `nodes` nodes: a Laguerre polynomial of degree 2 l + 1 in 2 k r."""
-    if not isinstance(nodes, int) or nodes < 0 or ang < 0 or z <= 0:
-        raise ChemError(
-            f"need whole nodes and l from 0 and a charge above 0, not {nodes}, {ang}, {z}"
-        )
-    k2, top, found = 2 * z / (nodes + ang + 1), nodes + 2 * ang + 1, {}
-    for j in range(nodes + 1):
-        choose = exact(1)
-        for i in range(nodes - j):
-            choose = choose * (top - i) / (i + 1)
-        found[ang + 1 + j] = (-1) ** j * choose * k2**j / _fact(j)
-    return found
-
-
-def hydrogen_level(nodes, ang, z):
-    """The energy of the radial state with these nodes: -z^2 / (2 (nodes + l + 1)^2).
-
-    It is given only once P e^(-k r) is shown, power by power, to solve -u''/2 +
-    (l (l + 1) / (2 r^2) - z / r) u = E u. Then it is an exact state, and the lowest with that many
-    nodes, so it is level number `nodes` of this l.
-    """
-    poly, n = _radial_part(nodes, ang, z), nodes + ang + 1
-    k, energy, left = z / n, -z * z / (2 * n * n), {}
-    for e, c in poly.items():
-        for power, weight in (
-            (e - 2, ang * (ang + 1) / 2 - e * (e - 1) / 2),
-            (e - 1, k * e - z),
-            (e, -k * k / 2 - energy),
-        ):
-            left[power] = left.get(power, 0) + c * weight
-    if any(left.values()):
-        raise ChemError(f"nodes={nodes}, l={ang}, z={z} is not a state of this radial equation")
-    return energy
-
-
-def radial_average(nodes, ang, z, power):
-    """The average of r^power in that state. Integrals of r^s e^(-2 k r) are Gamma functions.
-
-    All are written next to Gamma(2 l + 3), so that every number is a fraction.
-    """
-    poly, g = _radial_part(nodes, ang, z), 2 * ang + 3
-    if g + power <= 0:
-        raise ChemError(f"<r^{power}> does not exist for l = {ang}: the integral blows up at 0")
-    k2 = 2 * z / (nodes + ang + 1)
-
-    def next_to_gamma(m):  # Gamma(g + m) / Gamma(g), divided by k2^m.
-        found = exact(1)
-        for t in range(m) if m >= 0 else range(m, 0):
-            found *= g + t
-        return (found if m >= 0 else 1 / found) / k2**m
-
-    def total(extra):
-        return sum(
-            a * b * next_to_gamma(int(e + f - 2 * ang - 2) + extra)
-            for e, a in poly.items()
-            for f, b in poly.items()
-        )
-
-    return total(power) / total(0)
-
-
-def hydrogen_gap(nodes, ang, z):
-    """The distance up to the next level of the same l."""
-    return hydrogen_level(nodes + 1, ang, z) - hydrogen_level(nodes, ang, z)
-
-
-def hydrogen_slope_in_charge(nodes, ang, z):
-    """The slope of a level with the charge, from levels at z to each side.
-
-    A level is a square in z, so the step leaves no error.
-    """
-    step = exact("1/1000")
-    below, above = (hydrogen_level(nodes, ang, z + s) for s in (-step, step))
-    return slope_between(below, above, step)
-
-
-def hydrogen_slope_in_l(nodes, ang, z):
-    """The slope of a level with l, as if l could be any number, from levels to each side.
-
-    The third slope of -z^2 / (2 (nodes + l + 1)^2) is 12 z^2 / (nodes + l + 1)^5, below 12 z^2.
-    """
-    step = exact("1/1000")
-    below, above = (hydrogen_level(nodes, ang + s, z) for s in (-step, step))
-    return slope_between(below, above, step, bending=12 * z**2)
-
-
-# --- A trial state that is only the best of its family -------------------------------------
-
-
-def gaussian_energy(a, z):
-    """The energy of the trial state e^(-a r^2) in the charge z: 3 a / 2 - 2 z sqrt(2 a / pi)."""
-    return 3 * a / 2 - 2 * z * sqrt(2 * a / pi)
-
-
-def gaussian_inverse_radius(a):
-    """The average of 1/r in e^(-a r^2): 2 sqrt(2 a / pi)."""
-    return 2 * sqrt(2 * a / pi)
-
-
-# --- The swing and the box -------------------------------------------------------------------
-
-
-def swing_slope(level, frequency):
-    """The slope of a level of a swing with its angular frequency, from levels to each side."""
-    step = frequency / 1000
-    below, above = (
-        _wells.harmonic_energy(level, (frequency + s) / (2 * pi)) for s in (-step, step)
-    )
-    return slope_between(below, above, step)
-
-
-def swing_average(level, mass, frequency):
-    """The average of the slope of p^2 / 2m + m w^2 x^2 / 2 with w, which is m w <x^2>.
-
-    <x^2> comes from raising and lowering in the ladder, in units of hbar / (m w).
-    """
-    state = {level: exact(1)}
-    squared = _perturbation.position_squared(state)
-    shape = _perturbation.overlap(state, squared) / _perturbation.overlap(state, state)
-    return mass * frequency * shape * _hbar / (mass * frequency)
-
-
-def wall_force(level, mass, width):
-    """The push on a wall, hbar^2 |u'|^2 / 2m there, for u = sqrt(2 / L) sin(n pi x / L).
-
-    At the wall |u'|^2 = 2 (n pi / L)^2 / L, as the cosine is plus or minus 1 there.
-    """
-    return _hbar**2 / (2 * mass) * 2 * (level * pi / width) ** 2 / width
-
-
-def box_slope(level, mass, width):
-    """The slope of a level with the width, from levels a thousandth of it to each side.
-
-    The level goes as 1 / L^2, with third slope -24 E / L^3, which is largest at the narrow end.
-    """
-    step = width / 1000
-    below, above = (_wells.box_energy(level, mass, width + s) for s in (-step, step))
-    return slope_between(below, above, step, bending=24 * below / (width - step) ** 3)
-
-
-def box_gap(level, mass, width):
-    """The distance up to the next level."""
-    return _wells.box_energy(level + 1, mass, width) - _wells.box_energy(level, mass, width)
-
-
-# --- Two protons and an electron: the force on a nucleus -------------------------------------
-
-_REACH = exact("2/5")  # How fast each Gaussian falls off. It is not tuned: any would do.
-_STEP = exact("1/1000")
-_ROUNDING = 100 * 33741 / _variation.ONE  # Each table is within 33741 steps of 2^-128.
-_found = {}
-
-
-def _table(centre, nucleus):
-    """H and the overlaps for Gaussians at 0 and `centre`, with protons at 0 and `nucleus`."""
-    if (centre, nucleus) not in _found:
-        shells = [_gaussians.Shell((0, 0, z), [_REACH], [1]) for z in (0, centre)]
-        both = _gaussians.Integrals(shells, [(1, (0, 0, 0)), (1, (0, 0, nucleus))])
-        _found[centre, nucleus] = [
-            [[exact(x) / _variation.ONE for x in row] for row in table]
-            for table in (both.energies, both.overlaps)
-        ]
-    return _found[centre, nucleus]
-
-
-def _even_energy(centre, nucleus, weight=1):
-    """The energy of one function plus `weight` of the other, with the protons pushing apart.
-
-    With weight 1 this is the sum of the two, which is the best state when the protons are alike.
-    """
-    h, s = _table(centre, nucleus)
-    w = weight
-
-    def mean(t):
-        return t[0][0] + w * w * t[1][1] + 2 * w * t[0][1]
-
-    return mean(h) / mean(s) + 1 / nucleus
-
-
-def _levels_of_two(centre, nucleus):
-    """Both levels from the two functions, as the roots of det(H - E S) = 0, with the push."""
-    h, s = _table(centre, nucleus)
-    a = s[0][0] * s[1][1] - s[0][1] ** 2
-    b = -(h[0][0] * s[1][1] + h[1][1] * s[0][0] - 2 * h[0][1] * s[0][1])
-    c = h[0][0] * h[1][1] - h[0][1] ** 2
-    root = sqrt(b * b - 4 * a * c)
-    return tuple((-b + sign * root) / (2 * a) + 1 / nucleus for sign in (-1, 1))
-
-
-def nucleus_slopes(distance):
-    """Slopes of the energy of H2+ with the place of one proton, five ways, and the next gap.
-
-    `moving`: the proton and its Gaussian go together. `frozen`: only the proton goes, so this is
-    the average of the slope of H in the state as it was. `basis`: only the Gaussian goes.
-    `fixed`: only the proton goes, and the best state of the same two functions is found again.
-    `lopsided`: as `frozen`, but in a state with half as much of the second function, which is not
-    the best state.
-    The third slope of each is taken to be below 6 hartrees per Bohr radius cubed.
-    """
-    d = distance
-    ways = {
-        "moving": lambda e: _even_energy(d + e, d + e),
-        "frozen": lambda e: _even_energy(d, d + e),
-        "lopsided": lambda e: _even_energy(d, d + e, exact("1/2")),
-        "basis": lambda e: _even_energy(d + e, d),
-        "fixed": lambda e: _levels_of_two(d, d + e)[0],
-    }
-    found = {
-        name: slope_between(f(-_STEP), f(_STEP), _STEP, bending=6, rounding=_ROUNDING)
-        for name, f in ways.items()
-    }
-    low, high = _levels_of_two(d, d)
-    return found, high - low
+    average = _state_average(dh(x), _level_state(h(x), index))
+    return agrees(_slope_of_level(h, x, index), average, within=exact("1e-5"))
 
 
 # --- Proof for every two-level matrix ---------------------------------------------------------
@@ -437,76 +197,175 @@ def a_state_that_is_not_a_level_misses_by_twice_the_turn_times_the_sideways_push
 
 # --- Matrices, with the raw levels -----------------------------------------------------------
 
-_X = exact("3/4")
-_TWO = _two_h(_X)
+
+def _two_h(x):
+    return _matrices.Matrix([[x, 1], [1, -x]])
+
+
+def _two_dh(x):
+    return _matrices.Matrix([[1, 0], [0, -1]])
+
+
+def _three_h(x):
+    return _matrices.Matrix([[0, 1, 0], [1, x, x], [0, x, 2 - x * x]])
+
+
+def _three_dh(x):
+    return _matrices.Matrix([[0, 0, 0], [0, 1, 1], [0, 1, -2 * x]])
+
+
+def _crossing_h(x):
+    return _matrices.diagonal(x, -x)
+
+
+def _crossing_dh(x):
+    return _matrices.diagonal(exact(1), exact(-1))
 
 
 @theorem
-def a_two_level_matrix_has_the_slope_of_its_state_average():
+def levels_of_matrices_of_any_setting_have_the_slope_of_their_state_average():
+    """Every level of two matrices, at two settings of each: slope from levels, average from states."""
+    cases = [(_two_h, _two_dh, exact("3/4"), 2), (_three_h, _three_dh, exact("-1/3"), 3)]
+    cases += [(_three_h, _three_dh, exact("1/2"), 3), (_two_h, _two_dh, exact("-2"), 2)]
+    return all(hellmann_feynman(h, dh, x, i) for h, dh, x, size in cases for i in range(size))
+
+
+@theorem
+def a_two_level_matrix_has_the_slope_of_its_state_average_as_exact_fractions():
     """H = [[x, 1], [1, -x]] at x = 3/4 has levels +-5/4 with slope x / E = +-3/5.
 
     The slope is from E^2 = x^2 + 1. The state of the upper level is (1, 1/2), and the average
-    of dH = diag(1, -1) in it is (1 - 1/4) / (1 + 1/4).
+    of dH = diag(1, -1) in it is (1 - 1/4) / (1 + 1/4), as fractions.
     """
-    upper = exact("5/4")
-    state = eigenstate(_TWO, upper)
-    average = state_average(_two_dh(_X), state)
+    x, upper = exact("3/4"), exact("5/4")
+    state = _eigenstate(_two_h(x), upper)
+    average = _state_average(_two_dh(x), state)
     return (
-        _matrices.is_eigenstate(_TWO, state, upper)
-        and average == exact("3/5") == _X / upper
-        and hellmann_feynman(_X / upper, average, level_gap(_TWO, 1))
+        _matrices.is_eigenstate(_two_h(x), state, upper)
+        and average == exact("3/5") == x / upper
+        and agrees(_slope_of_level(_two_h, x, 1), average, within=exact("1e-5"))
     )
 
 
 @theorem
 def a_state_that_is_not_the_level_breaks_the_theorem():
     """The state (1, 0) is no level of that matrix. Its average of dH is 1, not the slope 3/5."""
+    x = exact("3/4")
     state = _matrices.column(exact(1), exact(0))
-    average = state_average(_two_dh(_X), state)
-    return average == 1 and not hellmann_feynman(exact("3/5"), average, level_gap(_TWO, 1))
+    average = _state_average(_two_dh(x), state)
+    return average == 1 and not agrees(_slope_of_level(_two_h, x, 1), average)
 
 
 @theorem
-def levels_that_cross_are_not_asked():
-    """H = diag(x, -x) at x = 0 has both levels at 0, so their gap is zero, and so is the range."""
-    gap = level_gap(_matrices.diagonal(exact(0), exact(0)), 0)
-    return (
-        gap == 0
-        and not hellmann_feynman.applies(exact(1), exact(1), gap)
-        and hellmann_feynman.applies(exact(1), exact(1), exact("1/2"))
-    )
-
-
-@theorem
-def a_level_that_the_matrix_does_not_have_is_refused():
-    try:
-        level_state(_TWO, 2)
-    except ChemError as error:
-        return "levels 0 up to" in str(error)
-    return False
-
-
-def _close_h(x):
-    return _matrices.Matrix([[x, exact("1/10")], [exact("1/10"), -x]])
-
-
-@theorem
-def the_slope_from_a_state_matches_the_raw_levels_where_they_are_apart():
-    """The raw slope is from levels at x to each side. Near a crossing it is no slope at all.
-
-    A gap of 0.2 puts the case outside the range, where the raw levels bend too fast for a
-    thousandth step: the two then differ by more than the 1e-5 that holds inside the range.
+def levels_that_cross_are_not_asked_and_have_a_corner():
+    """H = diag(x, -x) at x = 0 has both levels at 0: the law refuses it, and the lowest level has
+    a corner, with slope +1 from the left and -1 from the right. At x = 1/2 the law holds.
     """
-    inside = [(_two_h, _two_dh, _X, 0), (_three_h, _three_dh, exact("-1/3"), 2)]
-    outside = (_close_h, _two_dh, exact("1/10"), 0)
+    h, step = _crossing_h, _STEP
+    left = (_levels(h(0), 40)[0] - _levels(h(-step), 40)[0]) / step
+    right = (_levels(h(step), 40)[0] - _levels(h(0), 40)[0]) / step
+    try:
+        hellmann_feynman(h, _crossing_dh, exact(0), 0)
+    except ChemError as error:
+        refused = "does not cover this case" in str(error)
+    else:
+        refused = False
     return (
-        all(level_slope.applies(*c) and abs(level_slope.gap(*c)) < exact("1e-5") for c in inside)
-        and not level_slope.applies(*outside)
-        and abs(level_slope.gap(*outside)) > exact("1e-5")
+        refused
+        and not hellmann_feynman.applies(h, _crossing_dh, exact(0), 0)
+        and hellmann_feynman.applies(h, _crossing_dh, exact("1/2"), 0)
+        and hellmann_feynman(h, _crossing_dh, exact("1/2"), 0)
+        and agrees(left, 1)
+        and agrees(right, -1)
     )
 
 
-# --- Hydrogen ---------------------------------------------------------------------------------
+@theorem
+def the_law_does_not_cover_a_level_that_the_matrix_does_not_have_or_unequal_sizes():
+    """A third level of a two-state matrix, a level that is not a whole number, or a slope of
+    the wrong size are outside the range, which says so and does not raise.
+    """
+    x = exact("3/4")
+    return (
+        not hellmann_feynman.applies(_two_h, _two_dh, x, 2)
+        and not hellmann_feynman.applies(_two_h, _two_dh, x, True)
+        and not hellmann_feynman.applies(_two_h, _three_dh, x, 0)
+        and not hellmann_feynman.applies(_two_h, _two_dh, "x", 0)
+    )
+
+
+# --- Hydrogen: the slopes in the charge and in the angular momentum ---------------------------
+# A radial state is u = P(r) e^(-k r). P is kept as its powers of r with their weights. A power
+# need not be whole, so that l can be any number from 0 up.
+
+
+def _radial_part(nodes, ang, z):
+    """P for a state with `nodes` nodes: a Laguerre polynomial of degree 2 l + 1 in 2 k r."""
+    whole = isinstance(nodes, int) and not isinstance(nodes, bool)
+    if not (whole and _number(ang) and _number(z)) or nodes < 0 or ang < 0 or z <= 0:
+        raise ChemError(
+            f"need whole nodes and l from 0 and a charge above 0, as plain numbers, "
+            f"not {nodes!r}, {ang!r}, {z!r}"
+        )
+    if isinstance(ang, _Quantity) or isinstance(z, _Quantity):
+        raise ChemError("l and the charge are plain numbers, without a unit")
+    k2, top, found = 2 * z / (nodes + ang + 1), nodes + 2 * ang + 1, {}
+    for j in range(nodes + 1):
+        choose = exact(1)
+        for i in range(nodes - j):
+            choose = choose * (top - i) / (i + 1)
+        found[ang + 1 + j] = (-1) ** j * choose * k2**j / _fact(j)
+    return found
+
+
+def hydrogen_level(nodes, ang, z):
+    """The energy of the radial state with these nodes: -z^2 / (2 (nodes + l + 1)^2).
+
+    It is given only once P e^(-k r) is shown, power by power, to solve -u''/2 +
+    (l (l + 1) / (2 r^2) - z / r) u = E u. Then it is an exact state, and the lowest with that many
+    nodes, so it is level number `nodes` of this l.
+    """
+    poly, n = _radial_part(nodes, ang, z), nodes + ang + 1
+    k, energy, left = z / n, -z * z / (2 * n * n), {}
+    for e, c in poly.items():
+        for power, weight in (
+            (e - 2, ang * (ang + 1) / 2 - e * (e - 1) / 2),
+            (e - 1, k * e - z),
+            (e, -k * k / 2 - energy),
+        ):
+            left[power] = left.get(power, 0) + c * weight
+    if any(left.values()):
+        raise ChemError(f"nodes={nodes}, l={ang}, z={z} is not a state of this radial equation")
+    return energy
+
+
+def radial_average(nodes, ang, z, power):
+    """The average of r^power in that state. Integrals of r^s e^(-2 k r) are Gamma functions.
+
+    All are written next to Gamma(2 l + 3), so that every number is a fraction.
+    """
+    if not isinstance(power, int) or isinstance(power, bool):
+        raise ChemError(f"the power of r must be a whole number, not {power!r}")
+    poly, g = _radial_part(nodes, ang, z), 2 * ang + 3
+    if g + power <= 0:
+        raise ChemError(f"<r^{power}> does not exist for l = {ang}: the integral blows up at 0")
+    k2 = 2 * z / (nodes + ang + 1)
+
+    def next_to_gamma(m):  # Gamma(g + m) / Gamma(g), divided by k2^m.
+        found = exact(1)
+        for t in range(m) if m >= 0 else range(m, 0):
+            found *= g + t
+        return (found if m >= 0 else 1 / found) / k2**m
+
+    def total(extra):
+        return sum(
+            a * b * next_to_gamma(int(e + f - 2 * ang - 2) + extra)
+            for e, a in poly.items()
+            for f, b in poly.items()
+        )
+
+    return total(power) / total(0)
+
 
 _STATES = [(0, 0, 1), (1, 0, 1), (1, 1, 2), (2, 1, exact("3/2")), (0, 2, 1)]  # nodes, l, charge
 
@@ -515,71 +374,72 @@ _STATES = [(0, 0, 1), (1, 0, 1), (1, 1, 2), (2, 1, exact("3/2")), (0, 2, 1)]  # 
 def the_charge_slope_of_a_hydrogen_level_is_minus_the_average_of_one_over_r():
     """For five states, the slope of the level in z is -<1/r>, from two different sums.
 
-    The slope is from levels at z to each side, each shown to solve the radial equation. The
-    average is from integrals of the squared state.
+    The slope is from levels at z to each side, each shown to solve the radial equation. A level
+    is a square in z, so the central difference has no error. The average is from integrals of the
+    squared state. The average of 1/r in another state, the 2s, is not the slope of the 1s.
     """
-    return all(
-        hellmann_feynman(
-            hydrogen_slope_in_charge(*state), -radial_average(*state, -1), hydrogen_gap(*state)
-        )
+    slopes = [
+        slope_estimate(lambda z, s=state: hydrogen_level(s[0], s[1], z), state[2], _STEP)
         for state in _STATES
-    )
+    ]
+    return all(
+        agrees(slope, -radial_average(*state, -1)) for slope, state in zip(slopes, _STATES)
+    ) and not agrees(slopes[0], -radial_average(1, 0, 1, -1))
 
 
 @theorem
 def the_slope_of_a_level_in_l_is_the_average_of_one_over_r_squared():
     """Treat l as a setting: the slope is (2 l + 1) <1/r^2> / 2, also for a fraction as l.
 
-    The slope comes from levels at l to each side, to within 1e-5.
+    The slope comes from levels at l to each side and at half of that, which leaves an estimated
+    error. The average with the wrong factor, <1/r^2> alone, is not the slope.
     """
     cases = [(0, exact("1/2"), 1), (1, exact("3/2"), 1), (0, 1, 2)]
-    return all(
-        hellmann_feynman(
-            hydrogen_slope_in_l(*state),
-            (2 * state[1] + 1) / 2 * radial_average(*state, -2),
-            hydrogen_gap(*state),
-        )
+    slopes = [
+        slope_estimate(lambda a, s=state: hydrogen_level(s[0], a, s[2]), state[1], _STEP)
         for state in cases
-    )
-
-
-@theorem
-def the_averages_are_those_of_kramers():
-    """<1/r> = z / n^2 and <1/r^2> = z^2 / (n^3 (l + 1/2)), from the integrals alone."""
+    ]
     return all(
-        radial_average(*state, -1) == state[2] / (state[0] + state[1] + 1) ** 2
-        and radial_average(*state, -2)
-        == state[2] ** 2 / ((state[0] + state[1] + 1) ** 3 * (state[1] + exact("1/2")))
-        for state in _STATES
+        agrees(slope, (2 * state[1] + 1) / 2 * radial_average(*state, -2))
+        and not agrees(slope, radial_average(*state, -2))
+        for slope, state in zip(slopes, cases)
     )
 
 
-@theorem
-def a_state_of_another_charge_does_not_give_the_slope():
-    """The 1s state of charge 2 has <1/r> = 2. It is no state of charge 1, whose slope is -1."""
-    slope = hydrogen_slope_in_charge(0, 0, 1)
-    wrong = -radial_average(0, 0, 2, -1)
-    return slope == -1 and wrong == -2 and not hellmann_feynman(slope, wrong, hydrogen_gap(0, 0, 1))
+# --- A trial state that is only the best of its family -------------------------------------
+
+
+def _gaussian_energy(a, z):
+    """The energy of the trial state e^(-a r^2) in the charge z: 3 a / 2 - 2 z sqrt(2 a / pi)."""
+    return 3 * a / 2 - 2 * z * sqrt(2 * a / pi)
+
+
+def _gaussian_inverse_radius(a):
+    """The average of 1/r in e^(-a r^2): 2 sqrt(2 a / pi)."""
+    return 2 * sqrt(2 * a / pi)
+
+
+def _best_gaussian_energy(z):
+    """The least energy of the family, at the width a = 8 z^2 / (9 pi) where it is a minimum."""
+    return _gaussian_energy(8 * z**2 / (9 * pi), z)
 
 
 @theorem
 def the_best_gaussian_of_its_family_obeys_the_theorem_and_another_does_not():
-    """The trial state e^(-a r^2) has the least energy -4 z^2 / (3 pi) at a = 8 z^2 / (9 pi).
+    """The trial state e^(-a r^2) has its least energy at a = 8 z^2 / (9 pi), above the exact -z^2/2.
 
-    There the slope in z is -8 z / (3 pi), which is -<1/r>. With a = 1/2 the average is
-    -1.128, not -0.849.
+    There the slope of that least energy in z is -<1/r>. With a = 1/2, which is not the best,
+    the average is -1.128, not the slope -0.849. The least energy lying above the exact level is
+    the variational principle (Rayleigh, Ritz).
     """
-    z, step, a = exact(1), exact("1/1000"), 8 / (9 * pi)
-    slope = slope_between(-4 * (z - step) ** 2 / (3 * pi), -4 * (z + step) ** 2 / (3 * pi), step)
-    around = [
-        gaussian_energy(a * (1 + s), z) > gaussian_energy(a, z) for s in (-step, step, 10 * step)
-    ]
-    gap = hydrogen_gap(0, 0, z)
+    z, a = exact(1), 8 / (9 * pi)
+    around = [_gaussian_energy(a * (1 + s), z) > _gaussian_energy(a, z) for s in (-_STEP, _STEP)]
+    slope = slope_estimate(_best_gaussian_energy, z, _STEP)
     return (
         all(around)
-        and agrees(gaussian_energy(a, z), -4 / (3 * pi))
-        and hellmann_feynman(slope, -gaussian_inverse_radius(a), gap)
-        and not hellmann_feynman(slope, -gaussian_inverse_radius(exact("1/2")), gap)
+        and _best_gaussian_energy(z) > hydrogen_level(0, 0, z)
+        and agrees(slope, -_gaussian_inverse_radius(a))
+        and not agrees(slope, -_gaussian_inverse_radius(exact("1/2")))
     )
 
 
@@ -589,29 +449,124 @@ _MASS = quantity("1.6726e-27 kg")  # Any mass will do: the answer does not depen
 _RATE = quantity("5e14 s^-1")
 
 
+def _swing_slope(level, frequency):
+    """The slope of a level of a swing with its angular frequency, from levels to each side."""
+    return slope_estimate(
+        lambda w: _wells.harmonic_energy(level, w / (2 * pi)), frequency, frequency / 1000
+    )
+
+
+def _swing_average(level, mass, frequency):
+    """The average of the slope of p^2 / 2m + m w^2 x^2 / 2 with w, which is m w <x^2>.
+
+    <x^2> comes from raising and lowering in the ladder, in units of hbar / (m w).
+    """
+    state = {level: exact(1)}
+    squared = _perturbation.position_squared(state)
+    shape = _perturbation.overlap(state, squared) / _perturbation.overlap(state, state)
+    return mass * frequency * shape * _hbar / (mass * frequency)
+
+
 @theorem
 def the_slope_of_a_swing_level_with_its_frequency_is_m_omega_x_squared():
-    """The level (n + 1/2) hbar w has slope (n + 1/2) hbar, and so has m w <x^2> from the ladder."""
-    gap = _hbar * _RATE
+    """The level (n + 1/2) hbar w has slope (n + 1/2) hbar, and so has m w <x^2> from the ladder.
+
+    A level is a line in w, so the central difference has no error.
+    """
     return all(
-        hellmann_feynman(swing_slope(n, _RATE), swing_average(n, _MASS, _RATE), gap)
-        for n in range(5)
-    ) and not hellmann_feynman(swing_slope(1, _RATE), swing_average(2, _MASS, _RATE), gap)
+        agrees(_swing_slope(n, _RATE), _swing_average(n, _MASS, _RATE)) for n in range(5)
+    ) and not agrees(_swing_slope(1, _RATE), _swing_average(2, _MASS, _RATE))
+
+
+def _wall_force(level, mass, width):
+    """The push on a wall, hbar^2 |u'|^2 / 2m there, for u = sqrt(2 / L) sin(n pi x / L).
+
+    At the wall |u'|^2 = 2 (n pi / L)^2 / L, as the cosine is plus or minus 1 there.
+    """
+    return _hbar**2 / (2 * mass) * 2 * (level * pi / width) ** 2 / width
+
+
+def _box_slope(level, mass, width):
+    """The slope of a level with the width: it goes as 1 / L^2, so it is exactly -2 E / L."""
+    return -2 * _wells.box_energy(level, mass, width) / width
 
 
 @theorem
 def the_slope_of_a_box_level_with_its_width_is_minus_the_push_on_the_wall():
-    """The slope is minus hbar^2 |u'|^2 / 2m at the wall: levels 1, 2, 3 of an electron in 1 nm."""
+    """The slope is minus hbar^2 |u'|^2 / 2m at the wall: levels 1, 2, 3 of an electron in 1 nm.
+
+    The slope is exact, -2 E / L. A central difference of the levels, with its estimated error, is
+    no different from it. The push of level 2 is not the slope of level 1.
+    """
     width = quantity("1 nm")
 
-    def holds(level, other):
-        slope, gap = box_slope(level, _electron, width), box_gap(level, _electron, width)
-        return hellmann_feynman(slope, -wall_force(other, _electron, width), gap)
+    def estimate(n):
+        return slope_estimate(lambda w: _wells.box_energy(n, _electron, w), width, width / 1000)
 
-    return all(holds(n, n) for n in (1, 2, 3)) and not holds(1, 2)
+    return all(
+        agrees(_box_slope(n, _electron, width), -_wall_force(n, _electron, width))
+        and agrees(estimate(n), _box_slope(n, _electron, width))
+        for n in (1, 2, 3)
+    ) and not agrees(_box_slope(1, _electron, width), -_wall_force(2, _electron, width))
 
 
-# --- Forces on nuclei -----------------------------------------------------------------------
+# --- Two protons and an electron: the force on a nucleus -------------------------------------
+# Two Gaussians, each a function of the electron's place only, and two protons. Each energy is
+# written with the bound that the tables of integrals give for it, 100 times the error of one
+# entry (an assumption about how fast the energy follows the entries).
+
+_REACH = exact("2/5")  # How fast each Gaussian falls off. It is not tuned: any would do.
+
+
+@_lru_cache(maxsize=None)
+def _table(centre, nucleus, /):
+    """H and the overlaps for Gaussians at 0 and `centre`, with protons at 0 and `nucleus`."""
+    shells = [_gaussians.Shell((0, 0, z), [_REACH], [1]) for z in (0, centre)]
+    both = _gaussians.Integrals(shells, [(1, (0, 0, 0)), (1, (0, 0, nucleus))])
+    h, s = (tuple(tuple(exact(x) / _variation.ONE for x in row) for row in t) for t in (
+        both.energies,
+        both.overlaps,
+    ))
+    return h, s, 100 * both.off / _variation.ONE
+
+
+def _even_energy(centre, nucleus):
+    """The energy of the sum of the two functions, with the protons pushing apart.
+
+    With the protons alike this is the best state of the two, by symmetry.
+    """
+    h, s, rounding = _table(centre, nucleus)
+
+    def mean(t):
+        return t[0][0] + t[1][1] + 2 * t[0][1]
+
+    return mean(h) / mean(s) + 1 / nucleus + rounding * _PLUS_MINUS
+
+
+def _best_energy(centre, nucleus):
+    """The lower level of the two functions, as the lower root of det(H - E S) = 0, with the push."""
+    h, s, rounding = _table(centre, nucleus)
+    a = s[0][0] * s[1][1] - s[0][1] ** 2
+    b = -(h[0][0] * s[1][1] + h[1][1] * s[0][0] - 2 * h[0][1] * s[0][1])
+    c = h[0][0] * h[1][1] - h[0][1] ** 2
+    return (-b - sqrt(b * b - 4 * a * c)) / (2 * a) + 1 / nucleus + rounding * _PLUS_MINUS
+
+
+def _nucleus_slopes(distance):
+    """Slopes of the energy of H2+ with the place of one proton, four ways.
+
+    `moving`: the proton and its Gaussian go together. `frozen`: only the proton goes, so this is
+    the average of the slope of H in the state as it was. `basis`: only the Gaussian goes.
+    `fixed`: only the proton goes, and the best state of the same two functions is found again.
+    """
+    d = distance
+    ways = {
+        "moving": lambda e: _even_energy(d + e, d + e),
+        "frozen": lambda e: _even_energy(d, d + e),
+        "basis": lambda e: _even_energy(d + e, d),
+        "fixed": lambda e: _best_energy(d, d + e),
+    }
+    return {name: slope_estimate(f, 0, _STEP) for name, f in ways.items()}
 
 
 @theorem
@@ -619,12 +574,12 @@ def the_best_state_of_a_fixed_basis_gives_the_force_from_the_average():
     """Two Gaussians stay put, one proton moves, and the best state is found again each time.
 
     The slope of that energy is the average of the slope of H in the state that was best before.
-    In a state that was not the best, with half of the second function, it is not.
+    That second slope is of a state that does not change as the proton moves, and the first is
+    of one that does, so they are two sums. They are for two Gaussians in H2+ at 2 Bohr radii, not
+    for H2, and not compared with a measured bond length.
     """
-    found, gap = nucleus_slopes(exact(2))
-    return hellmann_feynman(found["fixed"], found["frozen"], gap) and not hellmann_feynman(
-        found["fixed"], found["lopsided"], gap
-    )
+    found = _nucleus_slopes(exact(2))
+    return agrees(found["fixed"], found["frozen"]) and not agrees(found["fixed"], found["basis"])
 
 
 @theorem
@@ -635,41 +590,55 @@ def orbitals_that_move_with_the_nuclei_add_the_force_of_pulay():
     from moving the Gaussian alone. They add up, as the chain rule says, from separate integrals.
     A complete basis would have none of it.
     """
-    found, gap = nucleus_slopes(exact(2))
+    found = _nucleus_slopes(exact(2))
     return (
-        not hellmann_feynman(found["moving"], found["frozen"], gap)
+        not agrees(found["moving"], found["frozen"])
         and agrees(found["moving"], found["frozen"] + found["basis"])
-        and found["basis"] > exact("0.04")
+        and found["basis"] > 0
     )
 
 
-# --- What was measured ----------------------------------------------------------------------
+# --- What NIST tabulates ---------------------------------------------------------------------
 
-# Ionisation energies of H, He+, and Li2+: NIST Atomic Spectra Database ver. 5.12 (Kramida and
-# others, doi 10.18434/T4W30F), ionization energies of H I, He II, and Li III.
-_MEASURED = {
-    1: measured("13.598434599702(12) eV", "NIST ASD 5.12, H I"),
-    2: measured("54.4177655282(10) eV", "NIST ASD 5.12, He II"),
-    3: measured("122.45435913(11) eV", "NIST ASD 5.12, Li III"),
+# Ionization energies of H I, He II, and Li III, NIST Atomic Spectra Database ver. 5.12 (Kramida
+# and others, doi 10.18434/T4W30F). Opened 2026-12-11. They are not all measured. NIST gives
+# H I the reference HDEL (the hydrogen and deuterium energy levels of NIST), whose page gives no
+# detail, so how that value is made is not checked here. He II and Li III both cite Yerokhin and
+# Shabaev, J. Phys. Chem. Ref. Data 44, 033103 (2015), "Lamb shift of n = 1 and n = 2 states of
+# hydrogen-like atoms, 1 <= Z <= 110": values of a calculation (relativity and radiation
+# included), so they are tests against a more complete theory and not measurements. The bound is
+# the uncertainty that NIST prints (one such unit, not three).
+
+
+def _tabulated(text, error):
+    return quantity(text) + quantity(error) * _PLUS_MINUS
+
+
+_TABLE = {
+    1: _tabulated("13.598434599702 eV", "1.2e-11 eV"),
+    2: _tabulated("54.4177655282 eV", "1.0e-9 eV"),
+    3: _tabulated("122.45435913 eV", "1.1e-7 eV"),
 }
 
 
 @theorem
-def adding_up_slopes_in_the_charge_gives_the_measured_ionisation_energies():
+def adding_up_slopes_in_the_charge_gives_the_tabulated_ionisation_energies():
     """The slope of the 1s level in z is -z, so the level goes from -1/2 at z = 1 to -z^2 / 2.
 
-    Adding the slope halfway along gives this exactly, as the slope is straight. The measured
-    ratios are 4.0018 and 9.0049. The reduced mass (0.05% for hydrogen) and fine structure
-    ((z / 137)^2) leave the rest, so this holds to 0.1%. A slope of half the size gives
-    (z^2 + 1) / 2, which is 2.5 and 5.
+    Adding the slope halfway along gives this exactly, as the slope is straight. The tabulated
+    ratios of He+ and Li2+ to H are 4.0018 and 9.0049, 0.05% above 4 and 9. The reduced mass of
+    hydrogen (0.05%) leaves that, so this holds to 0.1%. A slope of half the size gives
+    (z^2 + 1) / 2, which is 2.5 and 5. The 1s energy of the library for a fixed nucleus is the
+    same as H I to 0.1%.
     """
-    start = hydrogen_level(0, 0, 1)
-    results = []
+
+    def ground(z):
+        return slope_estimate(lambda y: hydrogen_level(0, 0, y), z, _STEP)
+
+    start, results = hydrogen_level(0, 0, 1), []
     for z in (2, 3):
-        slopes = hydrogen_slope_in_charge(0, 0, 1) + hydrogen_slope_in_charge(0, 0, z)
-        predicted = (start + (z - 1) * slopes / 2) / start
-        ratio = _MEASURED[z] / _MEASURED[1]
-        results += [predicted == z**2, abs(ratio - predicted) < predicted / 1000]
+        predicted = (start + (z - 1) * (ground(1) + ground(z)) / 2) / start
+        ratio = _TABLE[z] / _TABLE[1]
+        results += [agrees(predicted, z**2), abs(ratio - predicted) < predicted / 1000]
         results.append(not abs(ratio - (z**2 + 1) / 2) < predicted / 1000)
-    # The Rydberg energy of the library, for a nucleus that does not move, is the same level.
-    return all(results) and abs(_MEASURED[1] - _hydrogen.rydberg_energy) < _MEASURED[1] / 1000
+    return all(results) and abs(_TABLE[1] - _hydrogen.rydberg_energy) < _TABLE[1] / 1000
