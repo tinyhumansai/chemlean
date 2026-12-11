@@ -15,6 +15,18 @@ def test_the_constant_of_hydrogen_stays_between_its_bounds_with_more_terms() -> 
     assert high - low < exact("0.000002")
 
 
+@pytest.mark.parametrize("terms", [1, 2, 4])
+def test_the_pull_carries_what_is_not_known_of_its_constant(terms: int) -> None:
+    """It took the middle of the two bounds on the constant, and dropped how far apart they are."""
+    far = use("far_atoms")
+    distance = quantity("0.5 nm")
+    found = far.pull(distance, terms)
+    unit = far.hartree * (use("hydrogen").bohr_radius / distance) ** 6
+    for bound in far.london_constant(terms):
+        edge = -bound * unit
+        assert abs(found.value - edge.value) <= found.error + edge.error
+
+
 @pytest.mark.parametrize("terms", [0, 9, -1, "3", exact("1/2")])
 def test_a_number_of_terms_that_makes_no_sense_is_refused(terms: object) -> None:
     with pytest.raises(ChemError, match="a whole number from 1 to 8"):
