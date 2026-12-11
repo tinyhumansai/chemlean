@@ -9,7 +9,7 @@ masses, d, G are fixed above 0, and the energy E and the spin (angular momentum)
 - E < 0, kind 2 (one leaves, its speed tends to 0): the same body is the one that goes, from some
   time on. Proved here (`far_body_cannot_change`). The other two stay within `rho0` of each other.
 - E < 0, kind 3 (out farther than any size, and back below some size each time): **not** the same
-  body each time. Between two trips out the size is small, and any of the three can go the next time.
+  body each time. Between two trips out the size is small, and any of the three can go out next.
   Inside one trip (size above an explicit number) it is one body. It is called oscillatory motion
   by Chazy. "Sitnikov" is one example where it happens, not the name of the kind.
 - E < 0, kind 1: "within some size" means all three distances are at most some S, for ever.
@@ -249,7 +249,8 @@ def the_spin_of_the_far_body_is_bounded():
     """With the total spin L (kept), Lf = L - Lp for the far body and Lp for the pair: Lf^2 is at
     most 2 L^2 + 4 mu12 rho^2 T bar, so jm^2 = that, divided by mu_f^2.
 
-    In the frame of the middle, the spin is the sum of that of the pair, Lp = mu12 r x v, and that of
+    In the frame of the middle, the spin is the sum of that of the pair, Lp = mu12 r x v, and that
+    of
     the far one about the middle of the pair, mu_f R x R'. T bar = G (m1 m2 + m1 m3 + m2 m3) / d, as
     T = U + E <= U <= that, with each distance at least d. It is what d > 0 is used for. And
     mu12 v12^2 / 2 <= T <= T bar. So (Lp)^2 <= mu12^2 r^2 v^2 <= 2 mu12 rho^2 T bar. Then
@@ -276,7 +277,8 @@ _motion = [(_R, _w), (_w, _a_)]
 def a_far_body_in_a_bounded_stretch_turns_back():
     """While S1 < R <= B and R' >= 0: R' falls at least as fast as K / (2 B^2), so R' < 0 comes.
 
-    `throughout` is `the_far_body_is_pulled_between_two_bounds...` with R <= B. The goal is met, or R
+    `throughout` is `the_far_body_is_pulled_between_two_bounds...` with R <= B. The goal is met, or
+    R
     goes above B first, and then it is out of the stretch. A body that has not turned back by then
     is above any B, which is: it goes out.
     """
@@ -350,7 +352,8 @@ def a_far_body_that_goes_out_has_a_slowly_changing_energy():
 def a_far_body_that_goes_out_has_a_limit_speed():
     """R'^2 / 2 is within K / R of Phi, for R * K >= 2 C and R > 0. And Phi >= -K / R.
 
-    So if R tends to infinity, as it does if R' >= 0 and R is not bounded, R'^2 / 2 tends to what Phi
+    So if R tends to infinity, as it does if R' >= 0 and R is not bounded, R'^2 / 2 tends to what
+    Phi
     tends to, which is at least 0. So R' tends to a number l >= 0. The limits are (a) and (d) of
     `the_real_line`.
     """
@@ -370,7 +373,7 @@ def a_far_body_goes_out_or_turns_back():
     - Goes out, so R' >= 0 for ever (if it were < 0 at some time it would come down to S1 by
       `a_far_body_that_has_turned_back_comes_below_S1`, which is turning back), R only rises,
       and is above every B, so it tends to infinity.
-      `a_far_body_that_goes_out_has_a_slowly_changing_energy` and `..._a_limit_speed` give the limit.
+      `a_far_body_that_goes_out_has_a_slowly_changing_energy` and `..._a_limit_speed` give it.
     """
     return (
         the_real_line()
@@ -561,7 +564,7 @@ def _past_every_bound():
 
 @theorem
 def a_size_that_grows_once_grows_for_ever():
-    """If I' >= p1 > 0 at some time, then I' >= p1 from then on (I'' = U >= 0), and I is past any B."""
+    """If I' >= p1 > 0 at some time, then I' >= p1 from then on (I'' = U >= 0), and I passes B."""
     return joined(
         [_keeps_going, _past_every_bound],
         _pushed,
@@ -577,10 +580,12 @@ def at_zero_energy_the_size_grows_for_ever():
     """E = 0, no hit: the largest distance tends to infinity, so it is never bounded and does not
     come back.
 
-    I'' = U > 0 (`at_zero_energy_the_push_on_the_size_is_T_and_U`). Either I' <= 0 for ever, which is
+    I'' = U > 0 (`at_zero_energy_the_push_on_the_size_is_T_and_U`). Either I' <= 0 for ever, which
+    is
     false by `a_zero_energy_size_that_never_grows_is_pushed_by_at_least_c`, as I <= I0 then
     bounds the distances (`a_size_that_is_at_most_I0_is_bounded`) so U >= c > 0, and joined as that
-    theorem says. Or I' > 0 at some time, taken as p1, and then `a_size_that_grows_once_grows_for_ever`:
+    theorem says. Or I' > 0 at some time, taken as p1, and then
+    `a_size_that_grows_once_grows_for_ever`:
     I is past any B, and stays past it, as I' >= p1 > 0. And I <= (1 / 2) sum of n_ij S^2 for S the
     largest distance, so S tends to infinity with I.
 
@@ -604,7 +609,9 @@ _v_i = unknown("v_i", "m/s")
 
 @theorem
 def at_zero_energy_all_speeds_shrink_with_the_distances():
-    """T = U <= S / r (`the_pull_is_at_most_its_sum_over_the_nearest`), so m_i v_i^2 / 2 <= S / r: if every distance is at least r, each speed is
+    """T = U <= S / r (`the_pull_is_at_most_its_sum_over_the_nearest`), so m_i v_i^2 / 2 <= S / r.
+
+    If every distance is at least r, each speed is
     at most sqrt(2 S / (m_i r)), which tends to 0 as r does to infinity.
     """
     with given(_sum / _small >= _T, _m_i * _v_i**2 <= 2 * _T, _T >= 0):
@@ -616,11 +623,15 @@ def what_is_left_at_zero_energy():
     """E = 0, no hit, no one leaves with speed to spare: each distance tends to infinity.
 
     Shown: the largest one does, and the motion is never bounded. Not shown: that no pair keeps
-    coming back within a size, with the largest distance going to infinity. If one pair does and the
-    third is far, the pair has energy tending to 0 and stays within a size, which is the one
-    thing that a Kepler orbit can not do for ever, and the push on r12^2 / 2 is at least
-    G (m1 + m2) / (2 rho) in the end. That argument is with a `sorry` here for the lack of the
-    parts that it takes for the pair that comes back, and does not stay.
+    coming back within a size while the largest distance goes to infinity.
+
+    A pair that stays within a size rho for ever, with the third far, can be shown not to happen
+    with the tools here, but that is not written as theorems: (2) holds with rho for rho0, so R'
+    tends to l, and l = 0 as no one leaves with speed to spare. Then the energy of the pair tends
+    to 0 (E = 0 is its energy and that of the far body, which tends to 0), so (r^2 / 2)'' is at
+    least G (m1 + m2) / (2 rho) in the end, and by
+    `a_quantity_pushed_by_at_least_c_goes_past_every_bound` r^2 / 2 passes rho^2 / 2, which it
+    must not. A pair that comes back again and again, and is far in between, is what is left.
     """
     return at_zero_energy_the_size_grows_for_ever() and sorry(
         "textbook for E = 0 (Chazy 1922; Marchal and Saari 1976), if it is true there: with E = 0,"
