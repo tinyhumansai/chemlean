@@ -16,11 +16,11 @@ def _energy(far, speed):
 def far_out_the_pull_is_gravity_with_a_small_error():
     with given(_far >= 2 * _reach, _gm * _reach > 0, example=[_far == quantity("10 m"), _reach == quantity("1 m"), _gm == quantity("1 m^3 s^-2"), _gain == quantity("0 m/s^2")]):
         with given(_gain * (_far - _reach) ** 2 + _gm >= 0):
-            return show(
-                _gain * _far**3 + _gm * _far + 8 * _gm * _reach >= 0,
-                using=[
-                    _far**3 * (_gain * (_far - _reach) ** 2 + _gm) >= 0,
-                    _gm * _reach * (6 * _far**2 - 15 * _reach * _far + 8 * _reach**2) >= 0,
-                    (_far - _reach) ** 2 > 0,
-                ],
-            )
+            claim = _gain * _far**3 + _gm * _far + 8 * _gm * _reach
+            first = claim * (_far - _reach) ** 2 >= 0
+            steps = [
+                _far**3 * (_gain * (_far - _reach) ** 2 + _gm) >= 0,
+                _gm * _reach * (6 * _far**2 - 15 * _reach * _far + 8 * _reach**2) >= 0,
+            ]
+            poly = show(steps[1].of >= 0, using=[_gm * _reach * (_far - 2 * _reach) >= 0, _gm * _reach**2 > 0])
+            return poly and show(first, using=steps) and show(claim >= 0, using=[first])
