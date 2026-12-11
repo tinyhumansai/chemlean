@@ -202,12 +202,12 @@ def gapped_ring(mmf, flux, iron_length, relative_permeability, gap, area, window
     The reluctance of the gap is divided by McLyman's factor (`fringing_factor`), the gap's area
     made larger by the flux that bulges out of it. Approximate: to 12%. The ferrite pot cores
     P22/13/I and P18/11 with gaps from 1/59 to 1/16 of the root of the area are 2% to 7% off
-    (middle values), with the sheets' own tolerances of 3% to 5%, and a nominal gap that may be
-    a few micrometres out: 7% in the middle and 4% to 5% of bound make 12%. At smaller gaps it fails:
-    at 1/82 (80 um) the law is 7% off, and at 1/100 (85 um) 12% off, so the range stops at
-    1/70. What may cause this is the nominal gap (1 um is 1% of 85 um, and ground faces that
-    do not touch in full add a gap), but nothing here tells it apart. A wrong factor of two,
-    or a missing gap, fails.
+    (middle values), and the sheets' own tolerances of 3% to 5% add to that: 12%. At smaller
+    gaps the data stop supporting it: at 1/100 (85 um) the law is 12% off, and at 1/82 (80 um) 7%
+    off with a bound of 7%, too wide to say whether it holds, so the range stops at 1/70. What
+    may cause the excess is the nominal gap (1 um is 1% of 85 um) and ground faces that do not
+    touch in full, which add a gap, but nothing here tells them apart. A wrong factor of two, or
+    a missing gap, fails.
     """
     ideal = mmf / fringed_ring_reluctance(iron_length, relative_permeability, gap, area, window)
     return abs(flux - ideal) * 100 <= 12 * abs(ideal)
