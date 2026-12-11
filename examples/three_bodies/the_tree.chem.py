@@ -601,6 +601,7 @@ _far_third = [
     (1, (Fraction(1, 2), 0), (0, Fraction(1, 2))),
     (1, (15, 0), (0, Fraction(1, 4))),
 ]
+_near_third = [*_far_third[:2], (1, (10, 0), (0, Fraction(1, 4)))]
 _visitor = [
     (1, (Fraction(-1, 2), 0), (0, Fraction(-7, 10))),
     (1, (Fraction(1, 2), 0), (0, Fraction(7, 10))),
@@ -711,9 +712,12 @@ def a_mirror_with_spin_ends_at_question_4():
 @theorem
 def two_that_never_leave_are_found_at_question_9():
     """The start at 15 of `tree_who_can_leave` passes the sharp test, and at 10 it does not."""
-    near = [*_far_third[:2], (1, (10, 0), (0, Fraction(1, 4)))]
     found, note = _two_never_leave(start(_far_third), 0)
-    return found and note.endswith("only body 2 can") and not _two_never_leave(start(near), 0)[0]
+    return (
+        found
+        and note.endswith("only body 2 can")
+        and not _two_never_leave(start(_near_third), 0)[0]
+    )
 
 
 @theorem
@@ -737,10 +741,10 @@ def a_body_that_leaves_ends_at_question_6():
 
 @theorem
 def a_start_that_no_question_settles_ends_at_open():
-    """A calm orbit with a light body far off, after a few steps: not found at 5, 6, 7, and 8."""
-    got = walk(start(_calm, _G), 16)
+    """A third at 10, after a few steps: not found at 5, 6, 7, and 8, and a no to all others."""
+    got = walk(start(_near_third), 16)
     words = [row[2] for row in got.path]
-    return got.leaf.title == "open" and words[:7] == ["no"] * 7
+    return got.leaf.title == "open" and words == ["no"] * 7 + ["not found"] * 4 + ["no"]
 
 
 @theorem
@@ -768,7 +772,7 @@ def a_question_can_be_added_with_one_entry():
         still[still.index("4") + 1] == "4a"
         and [q.id for q in tree()] == [i for i in still if i != "4a"]
         and "4a" in [r[0] for r in got.path]
-        and got.leaf.title == "open"
+        and got.leaf.title == "open, but two never leave"
     )
 
 
@@ -884,7 +888,7 @@ def send_starts_down_the_tree():
         ("a third that falls through a pair", _mirrored, _G, 500),
         ("visitor", _visitor, _G, 400),
         ("calm orbit", _calm, _G, 16),
-        ("a third far out", _far_third, _G, 16),
+        ("a third not so far out", _near_third, _G, 16),
     ):
         got = walk(start(rows, strength), steps)
         print()
