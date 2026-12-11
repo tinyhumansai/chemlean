@@ -1,11 +1,10 @@
 """Electrons in a storage ring turn their spins against the field, all by themselves.
 
-Each time a fast electron bends in a magnet it sheds light, and a very few of those photons flip its
-spin. Flipping against the field is a little likelier than flipping back, so a beam polarizes by up
-to 8 / (5 sqrt 3) = 92.4%, in a time that falls as the fifth power of the energy (Sokolov and
-Ternov, 1964). Positrons settle along the field. The two flip rates are taken from their paper, not derived:
-that needs the Dirac equation in a magnetic field. What follows from them is held here: the limit,
-the build-up, the average over a ring that is not all magnet, and the rings of the world.
+Each time a fast electron bends in a magnet it sheds light, and a very few of those photons flip
+its spin. Flipping against the field is a little likelier than flipping back, so a beam polarizes
+by up to 8 / (5 sqrt 3) = 92.4%, in a time that falls as the fifth power of the energy (Sokolov and
+Ternov, 1964). Positrons settle along the field. The two flip rates are taken from their paper, not
+derived: that needs the Dirac equation in a magnetic field. What follows from them is held here.
 """
 
 from chemlean import *
@@ -365,8 +364,7 @@ def a_spin_flips_far_less_often_than_the_beam_loses_energy():
 def a_ring_polarizes_what_a_laboratory_magnet_cannot():
     """At 1 T and 300 K heat gives a surplus of 0.2% (`magnetic_moments`). A ring gives 92%.
 
-    The limit has no field, energy or temperature in it: it is the same at 5 GeV in 30 m, long enough
-    after the start.
+    The limit has no field, energy or temperature in it: 5 GeV in 30 m reaches it within a day.
     """
     heat = _moments.imbalance(
         _moments.electron_g, _moments.bohr_magneton, quantity("1 T"), quantity("300 K")
