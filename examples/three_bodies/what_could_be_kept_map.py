@@ -309,14 +309,36 @@ def _bounds(x):
     return f"{x.lo.numerator}/{x.lo.denominator}", f"{x.hi.numerator}/{x.hi.denominator}"
 
 
+def _rows(name):
+    return MIRROR if name == "mirror" else any_start_map.draw("litmas", int(name))
+
+
+def scales(names):
+    """Write `starts.csv`: for each start, E and rho0 = G P / W, the most that the nearest two are
+    ever apart (`the_nearest_pair_is_at_most_this_far` in `fact_what_is_left`), as bounds."""
+    with (DATA / "starts.csv").open("w", newline="") as file:
+        table = csv.writer(file, lineterminator="\n")
+        table.writerow(["start", "E least", "E most", "rho0 least", "rho0 most"])
+        for name in names:
+            rows = _rows(name)
+            masses = [Fraction(m) for m, _, _ in rows]
+            products = sum(masses[i] * masses[j] for i, j in PAIRS)
+            total = energy(rows)
+            table.writerow([name, *_bounds(total), *_bounds(products / -total)])
+
+
 def main():
     """Follow one start and save its turns."""
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("--start", required=True)
+    parser.add_argument("--start")
+    parser.add_argument("--scales", nargs="+", help="write starts.csv for these starts, and stop")
     parser.add_argument("--time", type=Fraction, default=Fraction(100))
     parser.add_argument("--seconds", type=int, help="the longest the run may take, on the clock")
     given = parser.parse_args()
-    rows = MIRROR if given.start == "mirror" else any_start_map.draw("litmas", int(given.start))
+    if given.scales:
+        scales(given.scales)
+        return
+    rows = _rows(given.start)
     began = time.time()
     turns, ending, bits = follow(rows, given.time, seconds=given.seconds)
     DATA.mkdir(parents=True, exist_ok=True)
