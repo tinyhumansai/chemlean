@@ -9,7 +9,6 @@ the particles with a chance (an ensemble), followed with the `interacting_bodies
 """
 
 from itertools import product as _product
-from math import factorial as _factorial
 
 from chemlean import *
 
@@ -457,12 +456,38 @@ def the_mean_field_formula_misses_a_particle_if_one_is_forgotten():
     return abs(forgotten - raw) / abs(raw) > exact("0.3")
 
 
+def electrons_in_a_debye_sphere(density, temperature):
+    """How many electrons are in a sphere of the Debye length, written to keep the bounds small.
+
+    It is `plasma.debye_number` with the density and the temperature each appearing once, which
+    interval arithmetic then does not blow up: 4 pi / 3 times (eps k T)^(3/2) over sqrt(n) e^3.
+    """
+    return (
+        4
+        * pi
+        / 3
+        * sqrt(_constants.vacuum_permittivity * _constants.boltzmann * temperature) ** 3
+        / (sqrt(density) * _constants.elementary_charge**3)
+    )
+
+
 @theorem
-def a_charge_sphere_of_jet_holds_hundreds_of_millions_of_electrons_so_a_pair_is_hardly_correlated():
+def the_debye_sphere_here_is_the_one_of_the_plasma_program():
+    """At 1e19 electrons per m3 and 1e8 K both programs count the same electrons in the sphere."""
+    density, temperature = quantity("1e19 m^-3"), quantity("1e8 K")
+    return agrees(
+        electrons_in_a_debye_sphere(density, temperature),
+        _plasma.debye_number(density, temperature),
+    )
+
+
+@theorem
+def a_debye_sphere_of_jet_holds_over_a_hundred_million_electrons_so_a_pair_is_hardly_correlated():
     """JET pulse 42976 (4.1e19 electrons per m3 at 14 keV, Table II of the paper): a Debye sphere
-    holds 4.5e8 electrons. If the correlation that the closure drops is of the order of one over the
-    particles that feel each other, as it is in the crowd above, then the mean-field (Vlasov) pull of
-    a plasma like this is right to a few parts in 1e9. That scaling is taken from the crowd, and is
-    not derived for the Coulomb force."""
-    electrons = _plasma.debye_number(_JET_DENSITY, _JET_TEMPERATURE / _constants.boltzmann)
-    return electrons > exact("4e8") and 1 / electrons < exact("3e-9")
+    holds 4.5e8 electrons at the middle values, and over 1e8 at the bounds of the measurement.
+    If the correlation that the closure drops is of the order of one over the particles that feel
+    each other, as it is in the crowd above, the mean-field (Vlasov) pull of a plasma like this is
+    right to 1e-8. That scaling is taken from the crowd, and is not derived for the Coulomb force.
+    """
+    electrons = electrons_in_a_debye_sphere(_JET_DENSITY, _JET_TEMPERATURE / _constants.boltzmann)
+    return electrons > exact("1e8") and 1 / electrons < exact("1e-8")
