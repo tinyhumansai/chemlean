@@ -117,8 +117,8 @@ Steps 1 to 5 used floats and only propose. Their programs are not in this reposi
 - Rhythms that are circles or ellipses were known in 1958, as [Coppel's survey](https://doi.org/10.1016/0022-0396(66)90070-2) tells, and weighing a
   rule to show that it has no rhythm is Dulac's idea.
 - Forces that depend on speed and can be solved were collected by
-  [Calogero](https://www.atlantis-press.com/article/844.pdf), and pairs that [drive themselves](https://doi.org/10.1002/cplx.10090) are studied as
-  models of living things.
+  [Calogero](https://www.atlantis-press.com/article/844.pdf), and swarms of particles that [drive themselves](https://doi.org/10.1002/cplx.10090) are
+  studied too.
 
 We did not find these rules read as forces between two bodies, nor a count of rhythms for each push that tells left from right. That means
 about ten searches with one web search engine on 2026-12-11. A library may well have both, in other words. What comes
