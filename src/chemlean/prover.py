@@ -1041,7 +1041,7 @@ def given(*claims: object, example: Sequence[object] = ()) -> Iterator[None]:
 
 def _has_a_case(example: list[Claim]) -> bool:
     if not example:
-        return _a_case(_given) is not None
+        return _a_case(_given, 5000) is not None  # Being refused for bad luck is worse than slow.
     case: _Case = {}
     for claim in example:
         names = _names_in(claim.of.top)

@@ -27,7 +27,7 @@ def _apart(one, other):
 
 @theorem
 def three_bodies_keep_their_energy():
-    """While no two meet, their energy of motion and the energy stored by gravity add up the same."""
+    """While no two meet, the energies of motion and of gravity always add up the same."""
     a, b, c = bodies = [_body(name) for name in "abc"]
     pairs = [(a, b), (a, c), (b, c)]
     pull = _raw.gravity(_strength)
