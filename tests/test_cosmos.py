@@ -350,7 +350,7 @@ def test_more_nucleons_leave_less_deuterium_and_more_lithium() -> None:
 
 def test_first_atoms_refuse_a_path_or_a_share_that_makes_no_sense() -> None:
     a = use("first_atoms")
-    for start, end in ((1900, 400), (1000, 1000), (400, 1000), (1700, 100)):
+    for start, end in ((1700, 1700), (1600, 1700), (1700, 100)):
         with pytest.raises(ChemError, match="the redshifts must fall"):
             a.follow(start=start, end=end)
     for share in (-1, 1):
@@ -439,7 +439,7 @@ def test_a_path_that_ends_too_early_does_not_say_when_the_light_got_out(end: int
         a.light_set_free(a.follow(end=end))
 
 
-@pytest.mark.parametrize("start", [1200, 1400, 1599])
+@pytest.mark.parametrize("start", [1200, 1400, 1599, 1900])
 def test_atoms_are_followed_only_from_where_the_balance_still_holds(start: int) -> None:
     """From 1300 the light got out at 1104, as the share there was far below what it should be."""
     with pytest.raises(ChemError, match="from 1600 to 1800"):
