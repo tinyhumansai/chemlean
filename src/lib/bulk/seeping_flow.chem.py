@@ -202,11 +202,11 @@ def grains_need_a_width():
 
 _RUNS = [
     (
-        measured("3.60(2) L/min", "Darcy 1856, in Firdaouss et al. 1997, Table 1"),
-        measured("1.11(2) m", "same"),
+        measured("3.600(2) L/min", "Darcy 1856, in Firdaouss et al. 1997, Table 1"),
+        measured("1.110(2) m", "same"),
     ),
-    (measured("7.65(2) L/min", "same"), measured("2.36(2) m", "same")),
-    (measured("29.40(2) L/min", "same"), measured("10.89(2) m", "same")),
+    (measured("7.650(2) L/min", "same"), measured("2.360(2) m", "same")),
+    (measured("29.400(2) L/min", "same"), measured("10.890(2) m", "same")),
 ]
 
 
