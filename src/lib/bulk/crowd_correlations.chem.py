@@ -203,6 +203,7 @@ def _short_and_loose(first, others, particles, stiffness, mass_, step):
     fastest = max(abs(v) for _, v in first + others)
     return (
         particles >= 2
+        and step > 0 * step
         and spread > 0 * spread
         and stiffness > 0 * stiffness
         and 60 * step * fastest < spread
@@ -431,12 +432,8 @@ def the_mean_field_step_holds_inside_its_range_and_fails_outside():
     )
 
 
-def electrons_in_a_debye_sphere(density, temperature):
-    """How many electrons are in a sphere of the Debye length, written to keep the bounds small.
-
-    It is `plasma.debye_number` written as n L^3 = (eps k T / e^2) L, so that the density appears
-    once, which keeps the bounds that interval arithmetic gives from blowing up.
-    """
+def _debye_electrons(density, temperature):
+    """`plasma.debye_number` as n L^3 = (eps k T / e^2) L: the density once, so bounds stay small."""
     heat = _constants.vacuum_permittivity * _constants.boltzmann * temperature
     charge_squared = _constants.elementary_charge**2
     return 4 * pi / 3 * heat / charge_squared * sqrt(heat / (density * charge_squared))
@@ -450,5 +447,10 @@ def a_debye_sphere_of_jet_holds_over_a_hundred_million_electrons_so_a_pair_is_ha
     each other, as it is in the crowd above, the mean-field (Vlasov) pull of a plasma like this is
     right to 1e-8. That scaling is taken from the crowd, and is not derived for the Coulomb force.
     """
-    electrons = electrons_in_a_debye_sphere(_JET_DENSITY, _JET_TEMPERATURE / _constants.boltzmann)
-    return electrons > exact("1e8") and 1 / electrons < exact("1e-8")
+    electrons = _debye_electrons(_JET_DENSITY, _JET_TEMPERATURE / _constants.boltzmann)
+    n, t = quantity("1e19 m^-3"), quantity("1e8 K")
+    return (
+        agrees(_debye_electrons(n, t), _plasma.debye_number(n, t))
+        and electrons > exact("1e8")
+        and 1 / electrons < exact("1e-8")
+    )
