@@ -237,6 +237,7 @@ _water, _mu = quantity("1000 kg/m^3"), quantity("0.93 mPa s")
 _bead = quantity("0.77 um")
 _zero_speed, _zero_turn = quantity("0 m/s"), quantity("0 s^-1")
 _none = (_zero_speed,) * 3
+_flat = (quantity("0 m^-1 s^-1"),) * 3
 _still = quantity("0 N")
 
 
@@ -257,9 +258,9 @@ def a_bead_in_still_water_feels_the_drag_that_stokes_found():
     def force(per_speed):
         return (_still, _still, per_speed * slip)
 
-    ours = faxen_force(force(drag), _water, _mu, _bead, pushed, _none, _none)
-    too_weak = not faxen_force(force(drag * 2 / 3), _water, _mu, _bead, pushed, _none, _none)
-    too_strong = not faxen_force(force(drag * 3 / 2), _water, _mu, _bead, pushed, _none, _none)
+    ours = faxen_force(force(drag), _water, _mu, _bead, pushed, _none, _flat)
+    too_weak = not faxen_force(force(drag * 2 / 3), _water, _mu, _bead, pushed, _none, _flat)
+    too_strong = not faxen_force(force(drag * 3 / 2), _water, _mu, _bead, pushed, _none, _flat)
     return ours and too_weak and too_strong
 
 
@@ -276,7 +277,7 @@ def a_ball_in_a_shear_flow_goes_with_the_fluid_but_spins_at_half_the_shear():
     curving, turning = laplacian(flow, where), curl(flow, where)
     half = tuple(c / 2 for c in turning)
     return (
-        _all_agree(curving, (quantity("0 m^-1 s^-1"),) * 3)
+        _all_agree(curving, _flat)
         and faxen_force((_still,) * 3, _water, _mu, _bead, here, here, curving)
         and faxen_torque((quantity("0 N m"),) * 3, _water, _mu, _bead, half, turning)
         and not faxen_torque(
@@ -298,7 +299,7 @@ def the_curving_of_a_pipe_flow_is_its_pressure_drop_over_the_viscosity():
 
 @theorem
 def the_flow_of_a_pipe_is_a_creeping_flow_so_the_law_has_no_more_terms():
-    """It obeys the equations of Navier and Stokes, and is a parabola, so it has no fourth slopes."""
+    """It obeys the equations of Navier and Stokes, and is a parabola, so it has none above the second."""
     friction, drop = exact(2), exact(8)
 
     def pipe(t, x, y, z):
@@ -400,7 +401,7 @@ def a_fast_ball_or_a_ball_in_a_wide_flow_is_outside_the_laws():
     """
     pipe, centre = quantity("1 cm"), quantity("2 cm/s")
     fast = (_zero_speed, _zero_speed, quantity("1 m/s"))
-    case = ((_still,) * 3, _water, _mu, quantity("0.5 mm"), fast, _none, _none)
+    case = ((_still,) * 3, _water, _mu, quantity("0.5 mm"), fast, _none, _flat)
     spin = ((quantity("0 N m"),) * 3, _water, _mu, quantity("0.5 mm"), (quantity("1000 s^-1"),) * 3)
     return (
         not faxen_force.applies(*case)
