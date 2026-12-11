@@ -176,7 +176,8 @@ def each_kind_of_leaving_is_found():
 
     `for_ever_escapes.a_clean_escape_is_found_by_the_faster_solver` is called. It is about the
     solver of `three_body_ellipsoid`, which `any_start` uses by way of `settled_by`, and not the
-    `fate` of `three_body_fates`. Its setting is this one: d is given, no two bodies come within d, and
+    `fate` of `three_body_fates`. Its setting is this one: d is given, no two bodies come within
+    d, and
     the motion goes on for ever. `any_start._walk` asks the test after every 4th step, which is
     what its part 3 needs (`a_try_comes_within_four_steps`), and has no limit on digits unless
     a `budget` is given. The two joins that it leaves to the caller are by hand, here:
@@ -185,7 +186,8 @@ def each_kind_of_leaving_is_found():
     `settled_by_proof.a_motion_goes_on_while_it_stays_apart`, from `fact_the_motion_goes_on`.
     That kind 2 says yes for `leaves_sooner` is what it shows. Joined by reading: the facts that
     the `loner` theorems are given (R at least w t, the pair within A, the triangle inequality
-    for d, and for kind 3 the pair within v t / 6) are those of the kinds, from `fact_someone_leaves`; and `loner` of the code asks what
+    for d, and for kind 3 the pair within v t / 6) are those of the kinds, from
+    `fact_someone_leaves`; and `loner` of the code asks what
     the formula says (`the_loner_is_found.chem.py`, at its top).
     """
     return (
