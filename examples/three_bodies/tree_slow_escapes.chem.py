@@ -298,3 +298,144 @@ def half_way_up_a_swing_e_is_near_minus_GM_over_the_top():
             below = show(_e1 < 0, using=[_z * (2 * _pull_plain - 3 * _low * _z) > 0])
         return upper and lower and below
 _tick("T15")
+
+
+# --- The two tests, for an exact start. ---
+
+_fates = use("three_body_fates")
+
+
+def _dot(one, other):
+    return sum(a * b for a, b in zip(one, other, strict=True))
+
+
+def _leaver_numbers(bodies, strength, leaver):
+    """What the tests need about the leaver: R, R', its spin h^2, r, G M, and e = R'^2 / 2 - G M / R.
+
+    R' is D.D' / R, so R'^2 is (D.D')^2 / D^2, and only R needs a root. h^2 = D^2 D'^2 - (D.D')^2,
+    which is exact.
+    """
+    one, other = (b for i, b in enumerate(bodies) if i != leaver)
+    third, pair = bodies[leaver], one.mass + other.mass
+
+    def from_centre(a, b, c):
+        return [z - (one.mass * x + other.mass * y) / pair for x, y, z in zip(a, b, c, strict=True)]
+
+    way = from_centre(one.place, other.place, third.place)
+    pace = from_centre(one.velocity, other.velocity, third.velocity)
+    square, along, quick = _dot(way, way), _dot(way, pace), _dot(pace, pace)
+    far = sqrt(square)
+    gap = [b - a for a, b in zip(one.place, other.place, strict=True)]
+    gm = strength * (pair + third.mass)
+    energy = along**2 / (2 * square) - gm / far
+    return thing(
+        "leaver",
+        far=far,
+        outward=along,
+        spin_squared=square * quick - along**2,
+        near=sqrt(_dot(gap, gap)),
+        pull=gm,
+        e=energy,
+    )
+
+
+def energy_margin_to_leave(pull, reach, far):
+    """4 G M A / R^2, the c low / (2 R^2) of the lemmas, with c low = 8 G M A."""
+    return 4 * pull * reach / far**2
+
+
+def energy_margin_to_turn(pull, reach, far, spin_squared):
+    """(H^2 + 8 G M A) / (2 R^2), the c high / (2 R^2) of the lemmas."""
+    return (spin_squared + 8 * pull * reach) / (2 * far**2)
+
+
+def _far_enough(now, reach):
+    """r < A, R >= 2 A, and the leaver moves out: what the lemmas start from."""
+    return now.near.most < reach.least and now.far.least >= 2 * reach.most and now.outward > 0 * now.outward
+
+
+def leaves_by_energy(bodies, strength, leaver, reach):
+    """A speed that the leaver keeps for ever, if its energy e is over the band, or `None`.
+
+    The band is e <= 4 G M A / R^2. Above it, e - 4 G M A / R^2 =: q is above 0, and by
+    `going_out_e_cannot_fall_far` it never falls below q, so R' stays above w = sqrt(2 q). The pair
+    stays within A as in `least_speed`: K = n w^2 / 2 - G m3 (m1 + m2) / (R - A) - E is above 0, and
+    G m1 m2 / K < A. `None` says that it is not shown, not that the leaver stays.
+    """
+    now = _leaver_numbers(bodies, strength, leaver)
+    if not _far_enough(now, reach):
+        return None
+    spare = now.e - energy_margin_to_leave(now.pull, reach, now.far)
+    if not spare.least > 0:
+        return None
+    kept = 2 * spare
+    third = bodies[leaver].mass
+    others = [b.mass for i, b in enumerate(bodies) if i != leaver]
+    inner, every = others[0] + others[1], others[0] + others[1] + third
+    room = now.far - reach
+    bound = third * inner / every * kept / 2 - strength * third * inner / room
+    bound = bound - _fates.energy(bodies, strength)
+    if bound.least > 0 and (strength * others[0] * others[1] / bound).most < reach.least:
+        return sqrt(kept)
+    return None
+
+
+def stays_below(bodies, strength, leaver, reach, horizon):
+    """A distance D that the leaver does not pass on its way out, in the next `horizon`, or `None`.
+
+    It needs e below -(H^2 + 8 G M A) / (2 R^2), where H = h + k `horizon` bounds the spin for that
+    long (`the_spin_of_the_leaver_grows_slowly`, k = 8 G M A / R^2), and the pair stays within A
+    (`below_the_band_the_pair_stays_within_reach`). Then R < G M / (-q), q = e + c / (2 R^2) < 0,
+    for as long as R' > 0 and for that long (`going_out_e_cannot_rise_far`).
+    """
+    now = _leaver_numbers(bodies, strength, leaver)
+    if not _far_enough(now, reach):
+        return None
+    slow = 8 * now.pull * reach / now.far**2
+    most_spin = sqrt(now.spin_squared) + slow * horizon
+    top = now.e + energy_margin_to_turn(now.pull, reach, now.far, most_spin**2)
+    if not top.most < 0 * top.most:
+        return None
+    others = [b.mass for i, b in enumerate(bodies) if i != leaver]
+    third = bodies[leaver].mass
+    inner = others[0] + others[1]
+    room = now.far - reach
+    bound = -_fates.energy(bodies, strength) - strength * third * inner / room
+    if bound.least > 0 and (strength * others[0] * others[1] / bound).most < reach.least:
+        return now.pull / -top
+    return None
+
+
+def band(bodies, strength, leaver, reach, horizon):
+    """Where the leaver's energy lies: "leaves", "stays below D", "in between", or "out of range"."""
+    now = _leaver_numbers(bodies, strength, leaver)
+    if not _far_enough(now, reach):
+        return "out of range", None
+    speed = leaves_by_energy(bodies, strength, leaver, reach)
+    if speed is not None:
+        return "leaves", speed
+    reach_of = stays_below(bodies, strength, leaver, reach, horizon)
+    if reach_of is not None:
+        return "stays below D", reach_of
+    return "in between", None
+
+
+def _row(*rows):
+    metre, pace, weight = quantity("1 m"), quantity("1 m/s"), quantity("1 kg")
+    return [
+        _fates.body(exact(m) * weight, [exact(x) * metre for x in p], [exact(v) * pace for v in q])
+        for m, p, q in rows
+    ]
+
+
+_g = quantity("1 m^3 kg^-1 s^-2")
+_five, _ten_s = quantity("5 m"), quantity("10 s")
+# Two that circle at 2 m apart, and a third at 100 m with the given speed out and across.
+
+
+def _visitor(out, across):
+    return _row((1, (-1, 0), (0, "-1/2")), (1, (1, 0), (0, "1/2")), (1, (100, 0), (out, across)))
+
+
+for _speed_out, _across in (("1/2", 0), ("1/10", 0), ("1/4", 0), ("1/10", 1)):
+    print(_speed_out, _across, band(_visitor(exact(_speed_out), _across), _g, 2, _five, _ten_s))
