@@ -245,7 +245,7 @@ def reduced_distributions(ensemble, who, nearby=True):
         for k in range(n):
             if k not in who:
                 out[(k,)] = distribution(ensemble, (k,))
-                out[who + (k,)] = distribution(ensemble, who + (k,))
+                out[(*who, k)] = distribution(ensemble, (*who, k))
     return out
 
 
@@ -278,7 +278,7 @@ def rate_from_reduced(reduced, q, who, n, force, mass_, next_level="given", alik
     for k in others[:1] if alike else others:
         weight = (n - len(who)) if alike else 1
         if next_level == "given":
-            joint = reduced.get(who + (k,))
+            joint = reduced.get((*who, k))
         else:
             joint = None
             if (k,) in reduced:
@@ -328,7 +328,7 @@ def _uncorrelated(ensemble, q, who, force, mass_, alike):
     n = len(ensemble[0][1])
     reduced = reduced_distributions(ensemble, who)
     return all(
-        reduced[who + (k,)]
+        reduced[(*who, k)]
         == {
             key + single: p * r
             for key, p in reduced[who].items()
