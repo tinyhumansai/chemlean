@@ -410,7 +410,7 @@ def if_it_settles_above_0_the_pair_is_far_for_a_smaller_s():
             _motion,
             throughout=_near,
             always=[_q**2 >= _last / 2],
-            example=[*_a_late_case(), _n == 0],
+            example=[*_a_late_case(), _n == 0, _e == 1],
         )
 
 
