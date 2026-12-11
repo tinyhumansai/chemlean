@@ -101,6 +101,7 @@ _rests = use("what_staying_rests_on")
 _left = use("fact_what_is_left")
 _mirrors = use("tree_mirrors")
 _shapes = use("tree_shapes_that_stay")
+_all_shapes = SimpleNamespace(**check_once(_HERE / "tree_shapes_that_stay.chem.py").names)  # With its private names.
 use("the_tree")  # Checked once by `what_staying_rests_on` too, and kept.
 _tree = SimpleNamespace(**check_once(_HERE / "the_tree.chem.py").names)
 
@@ -744,13 +745,13 @@ def the_window_theorems_exist_and_the_lower_bound_is_the_mirrors():
 def named_shapes_get_their_answer():
     """A for F3, run: a triangle of masses 1, 2, 3 on a cube turning about (1, 1, 1) stays, and
     three of mass 1 on a line turning once a second stay."""
-    triangle = _shapes.what_happens(_shapes._triangle(0, (1, 1, 1)), _shapes._G)
-    line = _shapes.what_happens(_shapes._line(0, (0, 0, 1)), _shapes._G)
+    triangle = _shapes.what_happens(_all_shapes._triangle(0, (1, 1, 1)), _all_shapes._G)
+    line = _shapes.what_happens(_all_shapes._line(0, (0, 0, 1)), _all_shapes._G)
     return (
         triangle.verdict == "stay together for ever"
         and line.verdict == "stay together for ever"
-        and triangle.least > 0 * _shapes._m
-        and line.least > 0 * _shapes._m
+        and triangle.least > 0 * _all_shapes._m
+        and line.least > 0 * _all_shapes._m
     )
 
 
