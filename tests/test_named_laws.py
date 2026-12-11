@@ -174,7 +174,7 @@ def test_levels_may_carry_whole_numbers() -> None:
 
 
 def test_the_faces_of_a_cube_meet_at_the_angles_of_a_cube() -> None:
-    crystals, edge = use("crystal_shapes"), quantity("3 angstrom")
+    crystals, edge = use("crystal_shapes"), quantity("0.3 nm")
     cube = (edge, edge, edge)
     assert agrees(crystals.plane_spacing("orthorhombic", cube, (1, 2, 2)), edge / 3)
     cosine = crystals.face_cosine("orthorhombic", cube, (1, 1, 1), (1, 0, 0))
