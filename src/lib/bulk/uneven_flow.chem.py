@@ -91,27 +91,38 @@ def spin_from_surface(flow, centre, radius, bands=40):
     return tuple(3 * _plus(share * v[i] for share, v in turned) / (2 * radius) for i in range(3))
 
 
-def _parts(flow, at):
+def _slopes(flow, at, *by):
+    """Each part of the flow, differentiated by the coordinates named in `by` (0, 1, or 2).
+
+    A part that does not change comes back as a plain 0, so it is given its unit here.
+    """
     x, y, z = _calculus.variables(*at, order=2)
     zero = 0 * x
-    return [zero + v for v in flow(x, y, z)]
+    speeds = flow(x, y, z)
+    unit_speed = Quantity(exact(1), flow(*at)[0].dimension)
+    unit_place = Quantity(exact(1), at[0].dimension)
+    result = []
+    for part in speeds:
+        found = _calculus.derivative(zero + part, *by).value
+        result.append(
+            found if isinstance(found, Quantity) else found * unit_speed / unit_place ** len(by)
+        )
+    return result
 
 
 def laplacian(flow, at):
-    """How much the flow curves at a point: the second slopes of each part, added up."""
-    return tuple(
-        _plus(_calculus.derivative(p, j, j).value for j in range(3)) for p in _parts(flow, at)
-    )
+    """How much the flow curves at a point: the second slopes of each part, added up.
+
+    `flow` takes x, y, and z as quantities and gives the three parts of the speed as quantities.
+    """
+    ones = [_slopes(flow, at, j, j) for j in range(3)]
+    return tuple(_plus(ones[j][i] for j in range(3)) for i in range(3))
 
 
 def curl(flow, at):
     """How much the flow turns at a point, twice the spin of a leaf that floats in it."""
-    ux, uy, uz = _parts(flow, at)
-
-    def d(part, j):
-        return _calculus.derivative(part, j).value
-
-    return (d(uz, 1) - d(uy, 2), d(ux, 2) - d(uz, 0), d(uy, 0) - d(ux, 1))
+    d = [_slopes(flow, at, j) for j in range(3)]  # d[j][i]: part i by coordinate j
+    return (d[1][2] - d[2][1], d[2][0] - d[0][2], d[0][1] - d[1][0])
 
 
 def poiseuille(centre_speed, pipe_radius):
@@ -299,7 +310,7 @@ def the_curving_of_a_pipe_flow_is_its_pressure_drop_over_the_viscosity():
 
 @theorem
 def the_flow_of_a_pipe_is_a_creeping_flow_so_the_law_has_no_more_terms():
-    """It obeys the equations of Navier and Stokes, and is a parabola, so it has none above the second."""
+    """It obeys the equations of Navier and Stokes, and is a parabola: no slopes past the second."""
     friction, drop = exact(2), exact(8)
 
     def pipe(t, x, y, z):
