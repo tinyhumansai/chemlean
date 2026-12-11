@@ -1,0 +1,231 @@
+"""The shape of a galaxy's light: how its brightness falls with distance from the middle.
+
+Sersic's law says that the brightness at a radius R is Ie exp(-b ((R / Re)^(1/n) - 1)). Here Re is the
+radius with half the light inside it, Ie the brightness there, and n a shape: n = 4 is de Vaucouleurs's
+law for ellipticals, n = 1 the exponential disc, and big galaxies have n above 4. It is a fit, not a law
+of nature: nothing derives it, and each galaxy fits it only to within its scatter, away from its core.
+The constant b follows from the meaning of Re, and is found here by adding up the light ring by ring.
+A short formula of Ciotti and Bertin is held against that, the light inside a radius and the total light
+follow from the integral, and the law is tried on the published brightness profile of M 87.
+"""
+
+from math import factorial as _factorial
+
+from chemlean import *
+
+_calculus = use("calculus")
+
+# One, give or take 1e-45. Exact fractions grow at every step, and a tiny error stops that.
+_ROUND = Quantity.bounded(exact(1), pi.dimension, exact("1e-45"))
+_light = quantity("1 W m^-2")
+
+_CIOTTI = "Ciotti and Bertin 1999, A&A 352, 447 (arXiv:astro-ph/9911078), eq. 18 and table 1"
+_KORMENDY = "Kormendy et al. 2009, ApJS 182, 216 (arXiv:0810.1681)"
+_FIRST, _LAST = exact(1), exact(20)
+
+
+def _check_index(n):
+    """Return the Sersic index as an exact number, or refuse it with what to change."""
+    n = exact(n)
+    if not n > 0:
+        raise ChemError(f"the Sersic index n must be above zero: it is {n}")
+    return n
+
+
+def _index_in_range(n):
+    """The index n is from 1 to 20."""
+    return _FIRST <= exact(n) <= _LAST
+
+
+def _power(s, p, /):
+    """s to the power p, for a share s from 0 up, exact when p is a whole number."""
+    if s == 0:
+        return exact(0)
+    return s ** int(p) if p.denominator == 1 else exp(p * log(s))
+
+
+def _share_inside(n, b, rate, /):
+    """The share of the light inside Re, with rings of equal width in s = (R / Re)^(1/n).
+
+    The cusp of the profile at R = 0 makes equal steps in R poor, so each ring is the same step in
+    s. Its light is its exact area, proportional to s^(2n), times the brightness in its middle. The
+    sum goes out to s = 2 + 30 / b, where what is left is below 1e-12 of the total. There are
+    `rate * 2n` rings between the middle and Re.
+    """
+    p = 2 * n
+    inside = int(-((-rate * p) // 1))
+    step = exact(1) / inside
+    outside = int(-((-(1 + 30 / b) * inside) // 1))
+    fall = exp(-b * step)
+    weight, before = _ROUND * exp(-b * step / 2), exact(0)
+    near = far = exact(0)
+    for k in range(1, inside + outside + 1):
+        edge = _power(k * step, p)
+        light = (edge - before) * weight
+        near, far = (near + light, far) if k <= inside else (near, far + light)
+        before, weight = edge, weight * fall
+    return near / (near + far)
+
+
+def _bisect(n, rate, /):
+    """Find the b that puts half the light inside Re, by halving a bracket 24 times."""
+    low, high = 2 * n - exact("1/2"), 2 * n
+    if not (_share_inside(n, low, rate) < exact("1/2") < _share_inside(n, high, rate)):
+        raise ChemError(f"the half-light constant for n = {n} is not between {low} and {high}")
+    for _ in range(24):
+        middle_ = (low + high) / 2
+        if _share_inside(n, middle_, rate) < exact("1/2"):
+            low = middle_
+        else:
+            high = middle_
+    return (low + high) / 2
+
+
+def ring_constant(n):
+    """The constant b of Sersic's law, found by adding up the light ring by ring and searching.
+
+    b is the number for which half the light of the profile exp(-b (R / Re)^(1/n)) lies inside Re.
+    The light is added up in rings (see `_share_inside`) with 8 and with 16 rings per unit of
+    2n, and the two answers are combined as (4 * fine - coarse) / 3, which removes the part of the
+    error that falls with the square of the step. The result is an inexact number whose bound
+    covers only the arithmetic. The step error, seen by comparing 8 and 16 rings per unit, is
+    below 1e-6 of b for n from 1 to 20. It uses no formula for b.
+    """
+    n = _check_index(n)
+    return (4 * _bisect(n, exact(16)) - _bisect(n, exact(8))) / 3
+
+
+def _closed_form_range(n):
+    """The index n is from 1 to 20."""
+    return _index_in_range(n)
+
+
+@reduction(
+    of=ring_constant, tried=[exact(1), exact("3/2"), exact(4), exact(20)], within=exact("1e-5"), when=_closed_form_range
+)
+def half_light_constant(n):
+    """The constant b of Sersic's law is 2n - 1/3 + 4/(405 n) + 46/(25515 n^2).
+
+    These are the first four terms of an expansion for large n (Ciotti and Bertin 1999, eq. 18).
+    Approximate: it is high or low by up to 4e-6 of b for n from 1 to 20 (4.0e-6 at n = 1.25, 5.5e-7 at
+    n = 1, 1.2e-7 at n = 4), and worse below 1: 4.5e-5 at 3/4 and 7e-4 at 1/2.
+    """
+    n = _check_index(n)
+    return 2 * n - exact("1/3") + exact("4/405") / n + exact("46/25515") / n**2
+
+
+def profile_magnitude(n, radius, half_radius, edge_magnitude):
+    """The surface brightness in magnitudes per square arcsecond (or any area), at a radius.
+
+    Brightness in magnitudes is -2.5 log10 of the light per area, so Sersic's law becomes
+    mu = mu_e + 2.5 b / ln 10 * ((R / Re)^(1/n) - 1), with the radii as plain numbers in one unit.
+    Fainter is a bigger number. Magnitudes per area are the same at any distance. A galaxy that
+    moves away gets smaller, not fainter per square arcsecond, apart from the effects of redshift.
+    """
+    n = _check_index(n)
+    radius, half_radius = exact(radius), exact(half_radius)
+    if not (radius > 0 and half_radius > 0):
+        raise ChemError(f"both radii must be above zero: they are {radius} and {half_radius}")
+    steep = exact("5/2") * half_light_constant(n) / log(10)
+    return edge_magnitude + steep * (exp(log(radius / half_radius) / n) - 1)
+
+
+def profile_light(n, radius, half_radius, edge_light):
+    """The light per area at a radius, in the unit of `edge_light`: Sersic's law as written."""
+    n = _check_index(n)
+    radius, half_radius = exact(radius), exact(half_radius)
+    if not (radius > 0 and half_radius > 0):
+        raise ChemError(f"both radii must be above zero: they are {radius} and {half_radius}")
+    return edge_light * exp(-half_light_constant(n) * (exp(log(radius / half_radius) / n) - 1))
+
+
+def brightness_ratio(fainter, brighter):
+    """How many times more light per area `brighter` has than `fainter`: 10^(0.4 * the difference).
+
+    The two are magnitudes of the same kind, so the ratio is a pure number, 100 for 5 magnitudes.
+    """
+    return exp(exact("2/5") * (exact(fainter) - exact(brighter)) * log(10))
+
+
+def _fit_range(n, radius, half_radius, edge_magnitude, magnitude):
+    """The index n is from 1 to 20, and both radii are above zero."""
+    return _index_in_range(n) and exact(radius) > 0 and exact(half_radius) > 0
+
+
+@law(when=_fit_range)
+def sersic_law(n, radius, half_radius, edge_magnitude, magnitude):
+    """A measured surface brightness agrees with Sersic's law, as far as its bound reaches.
+
+    Approximate, and a fit: the law holds if the measured brightness, with its bound, reaches the
+    brightness that the law gives from n, the half-light radius, and the brightness there. No
+    tolerance is added, so the bound of the measurement is the tolerance. A real galaxy departs
+    from it: a core or extra light in the middle, and bumps in the outskirts, which are for
+    M 87 up to about 0.09 magnitudes outside the core. The law is for the main body of a galaxy.
+    """
+    return agrees(profile_magnitude(n, radius, half_radius, edge_magnitude), magnitude)
+
+
+def _twice_whole(n):
+    """The index n is from 1 to 20, and 2n is a whole number."""
+    return _index_in_range(n) and exact(2 * n).denominator == 1
+
+
+def light_inside(n, radius):
+    """The share of the total light inside a radius, in half-light radii, when 2n is whole.
+
+    With y = b (R / Re)^(1/n), the light inside is the gamma function of 2n up to y over its whole
+    area, which for a whole 2n is 1 - exp(-y) times the sum of y^k / k! for k below 2n.
+    """
+    n = _check_index(n)
+    if exact(2 * n).denominator != 1:
+        raise ChemError(f"the closed form needs 2n to be a whole number: n = {n}")
+    if not radius > 0:
+        raise ChemError(f"the radius must be above zero: it is {radius}")
+    y = half_light_constant(n) * exp(log(exact(radius)) / n)
+    return 1 - exp(-y) * sum(y**k / _factorial(k) for k in range(int(2 * n)))
+
+
+@law(when=_twice_whole)
+def half_the_light_is_inside_the_half_light_radius(n):
+    """Half the light lies inside Re, to 1e-5 of the total, which is what the constant b is for.
+
+    Approximate: b is from the short formula, so the share is off by its error times the density
+    of the light there, at most 2e-6 for n from 1 to 20 (2n whole). The share is the closed
+    form of the gamma function, and it does not use the rings.
+    """
+    return abs(light_inside(n, exact(1)) - exact("1/2")) < exact("1e-5")
+
+
+def total_light(n, edge_light, half_radius):
+    """The light of the whole profile, 2 pi n e^b b^(-2n) (2n - 1)! Ie Re^2, when 2n is whole.
+
+    `edge_light` is in W m^-2 and `half_radius` a length. The tail beyond any radius is counted, so
+    this is the light of the fit out to endless distance, which is more than a galaxy has.
+    """
+    n = _check_index(n)
+    if exact(2 * n).denominator != 1:
+        raise ChemError(f"the closed form needs 2n to be a whole number: n = {n}")
+    if not (edge_light > 0 * _light and half_radius > 0 * quantity("1 m")):
+        raise ChemError("the light per area and the half-light radius must be above zero")
+    b = half_light_constant(n)
+    return 2 * pi * n * exp(b) * edge_light * half_radius**2 * _factorial(int(2 * n) - 1) / b ** int(2 * n)
+
+
+# M 87 (NGC 4486), V band, major axis. Kormendy et al. 2009 table 3 gives the composite profile; the
+# fit of table 1 is n = 11.84 (+1.79 -1.19), mu_e = 25.71 (+0.54 -0.32), Re = 703.91 arcsec. The
+# profile is accurate to <~ 0.1 mag arcsec^-2 at large radii (section 6, "accuracy of the final
+# profiles"), so a spread of 0.033, whose bound is three times it, is 0.099. This is not independent:
+# the fit was made to these very points, and the parameters are taken at their middles.
+_M87_N, _M87_EDGE, _M87_RE = exact("11.84"), exact("25.71"), exact("703.91")
+_M87_POINTS = [
+    ("19.971", "19.143"), ("38.371", "20.161"), ("67.531", "21.097"), ("104.954", "21.912"),
+    ("154.170", "22.714"), ("222.587", "23.420"), ("321.366", "24.096"), ("462.914", "24.820"),
+    ("653.131", "25.486"), ("878.348", "26.100"), ("1145.513", "26.848"), ("1621.810", "27.535"),
+]  # fmt: skip
+
+
+def _m87(radius, magnitude, parameters=None):
+    """Whether the profile of M 87 at one point agrees with the fit; a bound of 0.099 on each."""
+    n, edge, half = parameters or (_M87_N, _M87_EDGE, _M87_RE)
+    spread = measured(f"{magnitude}(33)" if False else f"{magnitude}", _KORMENDY)
+    return sersic_law(n, exact(radius), half, edge, spread)
