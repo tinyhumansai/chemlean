@@ -786,18 +786,40 @@ class Tube:
         return Tube(total, self.off + abs(scale) * other.off, self.one)
 
     def times(self, other: "Tube", most: Sequence[int]) -> "Tube":
-        """The product, with powers of time up to the first of `most`, and others to the second."""
+        """The product. `most` has the highest power of time, and the highest degree of a term.
+
+        Its third number is how many of s1, s2, ... count once for each power. Those after them are
+        for small errors. They count as the highest degree, so that they stay alone in a term.
+        """
         exact: dict[tuple[int, ...], int] = {}
         off = self.off * other.size() + other.off * self.size() + self.off * other.off
-        for (one, p), (two, q) in product(self.terms.items(), other.terms.items()):
-            powers = tuple(map(int.__add__, one, two))
-            if powers[0] <= most[0] and sum(powers[1:]) <= most[1]:
-                exact[powers] = exact.get(powers, 0) + p * q
-            else:
-                off += abs(p * q)
+        ours, theirs = self._sorted(most), other._sorted(most)
+        for (time, degree), (some, large) in ours.items():
+            for (later, more), (others, wide) in theirs.items():
+                if time + later > most[0] or degree + more > most[1]:
+                    off += large * wide  # All of these products are left out.
+                    continue
+                for one, p in some:
+                    for two, q in others:
+                        powers = tuple(map(int.__add__, one, two))
+                        exact[powers] = exact.get(powers, 0) + p * q
         # Each is rounded down, which leaves out less than 1.
         terms = {powers: number // self.one for powers, number in exact.items()}
         return Tube(terms, -(-off // self.one) + len(exact), self.one)
+
+    def _sorted(
+        self, most: Sequence[int]
+    ) -> dict[tuple[int, int], tuple[list[tuple[tuple[int, ...], int]], int]]:
+        """The terms for each power of time and degree, with the sum of their sizes."""
+        found: dict[tuple[int, int], tuple[list[tuple[tuple[int, ...], int]], int]] = {}
+        first = 1 + most[2]
+        for powers, number in self.terms.items():
+            if number:
+                key = (powers[0], sum(powers[1:first]) + most[1] * sum(powers[first:]))
+                terms, size = found.get(key, ([], 0))
+                terms.append((powers, number))
+                found[key] = (terms, size + abs(number))
+        return found
 
     def size(self) -> int:
         """At least the size of the polynomial, without `off`, as no power is above 1."""
@@ -880,11 +902,14 @@ def _check_reaches(s: Statement, data: Json, before: Sequence[Statement]) -> Non
     But then no d can have grown faster than allowed, so it was not the last time. And as all stay
     in bounds, the motion does not end, and what is divided by does not get to 0. Nor does a root
     that changes, as `_change` asks for one over it, and that is one of the atoms too.
+
+    A step begins in the tubes with which the one before it ended, or in others that hold them. See
+    `_turned` for those.
     """
     _ask(not s.always and not s.throughout and bool(s.goal) and bool(s.rates), "it needs a goal")
     many, most, bits = data["many"], data["most"], data["bits"]
     whole = all(type(number) is int and 0 <= number <= 10_000 for number in (many, *most, bits))
-    _ask(whole and len(most) == 2, "the size of the tubes is not given")
+    _ask(whole and len(most) == 3 and most[2] <= many, "the size of the tubes is not given")
     one = 1 << bits
     n = len(s.atoms)
     unknowns = {atom for atom, what in enumerate(s.atoms) if what.kind == "unknown"}
@@ -899,6 +924,8 @@ def _check_reaches(s: Statement, data: Json, before: Sequence[Statement]) -> Non
         starts = [tube.at(0) for tube in tubes]
         if ready is None:
             _check_start(s, starts, most)
+        elif "turned" in step:
+            _turned(s, ready, starts, step["turned"], most)
         else:
             for old, new in zip(ready, starts, strict=True):
                 gap = old.plus(Tube(new.terms, 0, one), -1)
@@ -931,13 +958,88 @@ def _check_reaches(s: Statement, data: Json, before: Sequence[Statement]) -> Non
             _ask(kind != "!=" and (least > 0 or (kind == ">=" and least == 0)), "it may miss")
 
 
+def _turned(
+    s: Statement, old: Sequence[Tube], new: Sequence[Tube], back: Json, most: Sequence[int]
+) -> None:
+    """Whether new tubes hold all that old ones do, with new errors e1, e2, ... in place of the old.
+
+    These are the last of s1, s2, ..., one for each unknown x that moves. In its new tube, x is A +
+    the sum of B e, with numbers B and with no e in A. Any numbers C are given in `back`. Let w be x -
+    A, which the old tube knows, and take for e the sum of C w. Two things are left to show:
+
+    - Each e is from -1 to 1.
+    - x is as near to A + B e as its tube says. That is w - B C w, so it is small if C undoes B.
+
+    A root, or one over something, then has to solve its equation nearly, as at the start.
+    """
+    one, first = old[0].one, 1 + most[2]
+    moving = sorted(s.rates)
+    _ask(
+        len(back) == len(moving) == len(_any(old[0])) - first, "there is no error for each unknown"
+    )
+    _ask(all(len(row) == len(moving) for row in back), "a number is missing")
+    _ask(all(type(number) is int for row in back for number in row), "a number is inexact")
+    left: list[Tube] = []
+    times: list[list[int]] = []
+    for atom, (tube, what) in enumerate(zip(new, s.atoms, strict=True)):
+        plain = {powers: number for powers, number in tube.terms.items() if not any(powers[first:])}
+        if what.kind != "unknown":
+            continue
+        gap = old[atom].plus(Tube(plain, 0, one), -1)
+        rest = {powers: number for powers, number in tube.terms.items() if powers not in plain}
+        if atom in s.rates:
+            _ask(all(sum(powers) == 1 for powers in rest), "an error is not alone")
+            alone = [
+                tuple(int(n == at) for n in range(len(_any(tube))))
+                for at in range(first, first + len(moving))
+            ]
+            times.append([rest.get(powers, 0) for powers in alone])
+            left.append(gap)
+        else:
+            _ask(not rest, "what never changes has no error that turns")
+            _ask(gap.size() + gap.off <= tube.off, "a step does not begin where one ended")
+    for row in back:
+        error = Tube({}, 0, one)
+        for number, gap in zip(row, left, strict=True):
+            error = error.plus(gap, number)
+        _ask(error.size() + error.off <= one * one, "an error is more than 1")
+    for at, atom in enumerate(moving):
+        missed = 0
+        for n, gap in enumerate(left):
+            # What B C is off from 1 here, or from 0.
+            product = sum(b * row[n] for b, row in zip(times[at], back, strict=True))
+            missed += abs(one * one * (at == n) - product) * (gap.size() + gap.off)
+        _ask(missed <= new[atom].off * one * one, "a tube does not hold the one before it")
+    for atom, what in enumerate(s.atoms):
+        if what.kind != "unknown":
+            _solves(what, new[atom], new, most)
+
+
+def _solves(what: Atom, tube: Tube, tubes: Sequence[Tube], most: Sequence[int]) -> None:
+    """Whether the tube of a root, or of one over something, holds it, if the others are right.
+
+    It has to solve its equation nearly, and then is near the right number: for i = 1 / D and a
+    guess g, |i - g| is |1 - g D| / |D|. For r = sqrt(p) and a guess g > 0, |r - g| is |p - g^2| / (r
+    + g).
+    """
+    one = tube.one
+    guess, of = Tube(tube.terms, 0, one), _value(what.of, tubes, most)
+    if what.kind == "inverse":
+        below = max(of.least(), Tube({}, 0, one).plus(of, -1).least())
+        gap = guess.times(of, most).plus(Tube({(0,) * len(_any(tube)): one}, 0, one), -1)
+    else:
+        below = guess.least()
+        _ask(of.least() >= 0, "a root may be of a number below zero")
+        gap = guess.times(guess, most).plus(of, -1)
+    _ask(below > 0, "a formula may have no value")
+    _ask((gap.size() + gap.off) * one <= tube.off * below, "a tube misses what it is for")
+
+
 def _check_start(s: Statement, tubes: Sequence[Tube], most: Sequence[int]) -> None:
     """Whether the tubes hold all that the start allows.
 
     Each unknown is between two numbers, with an s of its own for where, or is said to be equal to a
-    formula in others. A root or one over something has to solve its equation nearly, and then is
-    near the right number: for i = 1 / D and a guess g, |i - g| is |1 - g D| / |D|. For r = sqrt(p)
-    and a guess g > 0, |r - g| is |p - g^2| / (r + g).
+    formula in others. See `_solves` for a root, or one over something.
     """
     one = tubes[0].one
     known = [*s.given, *s.start]
@@ -948,23 +1050,11 @@ def _check_start(s: Statement, tubes: Sequence[Tube], most: Sequence[int]) -> No
         left = []
         for atom in waiting:
             what, tube = s.atoms[atom], tubes[atom]
-            guess = Tube(tube.terms, 0, one)
             if what.kind != "unknown":
                 if not _atoms_in(what.of) <= settled:
                     left.append(atom)
                     continue
-                of = _value(what.of, tubes, most)
-                if what.kind == "inverse":
-                    below = max(of.least(), Tube({}, 0, one).plus(of, -1).least())
-                    gap = guess.times(of, most).plus(
-                        Tube({(0,) * len(_any(tube)): one}, 0, one), -1
-                    )
-                else:
-                    below = guess.least()
-                    _ask(of.least() >= 0, "a root may be of a number below zero")
-                    gap = guess.times(guess, most).plus(of, -1)
-                _ask(below > 0, "a formula may have no value at the start")
-                _ask((gap.size() + gap.off) * one <= tube.off * below, "a tube starts elsewhere")
+                _solves(what, tube, tubes, most)
             elif not _starts_at(atom, known, tubes, settled, taken, most):
                 left.append(atom)
                 continue
