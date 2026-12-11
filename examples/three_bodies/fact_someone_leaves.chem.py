@@ -231,6 +231,7 @@ def a_ratio_that_does_not_fall_does_not_fall_much():
             [(_t, quantity("1")), (_rr, _p), (_p, _b)],
             always=[_t > 0],
             never_falls=[
+                _t >= _t1,
                 _p - _k / _t >= _p1 - _k / _t1,
                 _rr - (_p1 - _k / _t1) * _t >= _r1 - (_p1 - _k / _t1) * _t1,
             ],
