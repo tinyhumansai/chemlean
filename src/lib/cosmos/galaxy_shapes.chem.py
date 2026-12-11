@@ -322,15 +322,16 @@ def _fixed_index_curve(n, first, second, /):
     return n, exp(n * log(steep / slope)), m1 - slope * root1 + steep
 
 
+def _gap(curve, point, /):
+    """The distance in magnitudes from a curve to one measured (radius, magnitude) point."""
+    n, half, edge = curve
+    radius, magnitude = point
+    return abs(profile_magnitude(n, exact(radius), half, edge) - measured(f"{magnitude}(33)", _KORMENDY))
+
+
 def _gaps_to_the_rest(table, fixed, curve, /):
     """The gaps from a curve to the measured points of `table`, except those at `fixed`."""
-    n, half, edge = curve
-    point = _m87_points(table)
-    return [
-        abs(profile_magnitude(n, exact(radius), half, edge) - measured(f"{magnitude}(33)", _KORMENDY))
-        for radius, magnitude in point
-        if (radius, magnitude) not in fixed
-    ]
+    return [_gap(curve, point) for point in _m87_points(table) if point not in fixed]
 
 
 def _gamma_area(n, y):
@@ -529,10 +530,7 @@ def three_points_of_m87_fix_a_curve_that_runs_through_the_other_47():
     curve = _curve_through([(exact(r), exact(m)) for r, m in chosen])
     inner = [points[0], points[12], points[24]]
     outer = _curve_through([(exact(r), exact(m)) for r, m in inner])
-    last = abs(
-        profile_magnitude(outer[0], exact("1778.279"), outer[1], outer[2])
-        - measured("27.715(33)", _KORMENDY)
-    )
+    last = _gap(outer, ("1778.279", "27.715"))
     return (
         all(gap < exact("1/3") for gap in _gaps_to_the_rest(table, chosen, curve))
         and 14 < curve[0] < 15
@@ -565,5 +563,5 @@ def three_points_of_ngc_4478_fix_a_curve_with_the_index_of_its_paper():
         and abs(half - fit_half) < exact("3") * exact("0.28")
         and abs(edge - fit_edge) < exact("3") * exact("0.05")
         and all(gap < exact("1/3") for gap in _gaps_to_the_rest(_N4478_TABLE, chosen, (n, half, edge)))
-        and any(gap > exact("1/3") for gap in _gaps_to_the_rest(_N4478_TABLE, [], deep))
+        and _gap(deep, points[42]) > exact("1/3")
     )
