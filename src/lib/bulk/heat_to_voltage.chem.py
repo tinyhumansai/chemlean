@@ -144,7 +144,7 @@ def free_electron_thermopower(temperature, filling_level, scattering):
 
 # The weight of energies further than this many k T from the filling level is below 1e-13.
 _SPREAD = 30
-# Steps in each k T. Four times and eight times as many move the answer by less than 1e-9 of it.
+# Steps in each k T. Four times and eight times as many move the answer by less than 1e-11 of it.
 _PER_KT = 2
 
 
@@ -194,14 +194,14 @@ def _degenerate(temperature, filling_level, scattering):
         (quantity("300 K"), quantity("1.3 eV"), exact(1)),
         (quantity("20 K"), quantity("7 eV"), exact("3/2")),
     ],
-    within=exact("0.002"),
+    within=exact("0.0008"),
     when=_degenerate,
 )
 def mott_thermopower(temperature, filling_level, scattering):
     """Electrons packed far below the filling level give Mott's formula, with 1 or 3/2.
 
-    Approximate: the sum has corrections of the order of (k T / mu)^2, below 0.1% at the edge of
-    the range (0.07% in the case at 1.3 eV).
+    Approximate: the sum has corrections of the order of (k T / mu)^2, 0.07% at the edge of the
+    range for a power of 3/2, and none for a power of 1 (the sum is then exact).
     """
     return free_electron_thermopower(temperature, filling_level, scattering)
 
@@ -309,7 +309,7 @@ def _workable(merit, hot, cold):
         (exact(3), quantity("320 K"), quantity("300 K")),
         (exact("0.02"), quantity("500 K"), quantity("300 K")),
     ],
-    within=exact("0.0001"),
+    within=exact("0.00002"),
     when=_workable,
 )
 def generator_efficiency(merit, hot, cold):
@@ -319,7 +319,8 @@ def generator_efficiency(merit, hot, cold):
     temperature (Ioffe). It holds for a thermocouple whose S, resistance, and conductance do not
     change with temperature, and it is no claim about a measured generator.
 
-    Approximate: to 0.01% for ZT up to 10, as the search over loads is in steps of 1/100.
+    Approximate: to 0.002% for ZT up to 10 (the worst of 36 cases at the edges is 0.0006%), the
+    search over loads being in steps of 1/100.
     """
     _need(None, merit=merit)
     _need("K", hot=hot, cold=cold)
