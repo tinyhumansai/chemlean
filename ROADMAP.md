@@ -19,6 +19,8 @@
   each other, and a proof that H2 is bound
 - molecules up to naphthalene from the density of their electrons (density functional theory), and
   the gas of electrons behind it
+- the weak attraction between molecules, from two hydrogen atoms with a proven bound, to three atoms
+  at once, to pairs of molecules from the density of their electrons
 - formulas held against simulations of what they replace: light in a box for E = m c^2, colliding
   molecules, orbits, pendulums, reacting molecules, electron levels, tunnelling, and the lengths and
   swings of bonds, to a few percent when electrons dodge each other, the angles between them, and
@@ -41,16 +43,17 @@
   the edge of a black hole, with a picture of one
 - the Sun and planets as they pull on each other, tides, and planets of other stars, with the first one
   found again in the speeds of 1995
-- how stars burn, what their light tells, and how far away things are, up to exploding stars half way
-  across the universe
+- how stars burn and age, with the Sun from its birth on, what their light tells, and how far away
+  things are, up to exploding stars half way across the universe
 - magnetism: currents of any shape, coils, charges steered by fields, weak and strong magnets, and
   why spins line up
 - turning bodies, strings and sound, flowing heat, drops and bubbles, and chaos
-- the first helium, the oldest light with the spectrum that COBE saw, and how galaxies turn
+- the first helium, deuterium, and lithium, one reaction at a time; the first atoms, and the oldest
+  light that they set free, with the spectrum that COBE saw; and how galaxies turn
 - bands and junctions, waves of atoms, plasma, cold atoms, light from charges that speed up, and waves
   that scatter
 - kinds of organic reactions, drawn with the arrows of chemists: every product that each can give
-- solutions, weak attractions, oxidation numbers, catalysts and barriers, salts, metal complexes, and
+- solutions, dipoles that pull, oxidation numbers, catalysts and barriers, salts, metal complexes, and
   the lines of turning molecules
 - every known nuclide and 305 particles made of quarks, from the published tables
 - over thirty famous experiments as programs, from the double slit to the first teleportation

@@ -67,8 +67,8 @@ entries. This audit asks what is missing. It did not check again that what is th
 | Solids | Part | `solids`, `bands`, `waves_of_atoms`, `electron_gas`, `conduction`, `superconductivity` | bands in three dimensions, the fractional Hall effect, transistors, bending and breaking |
 | Soft matter | Missing | - | polymers, liquid crystals, gels, glasses, foams |
 | Plasma | Part | `plasma`, `starlight`, `star_fusion` | a plasma followed charge by charge, fluids that carry current in motion, the balance of forces in a fusion machine |
-| Stars and galaxies | Part | `stars`, `star_interiors`, `star_fusion`, `starlight`, `compact_stars`, `neutron_stars`, `accretion`, `galaxies`, `distances`, `expansion` | how heat gets out of a star and how it ages, how stars make elements past helium, the crust of a neutron star, the shape of the dark matter around a galaxy |
-| The early universe | Part | `first_minutes`, `oldest_light`, and the growth of lumps in `galaxies` | light nuclei other than helium, how atoms formed out of balance, the heights of the peaks in the oldest light, inflation |
+| Stars and galaxies | Part | `stars`, `star_interiors`, `star_fusion`, `ageing_stars`, `starlight`, `compact_stars`, `neutron_stars`, `accretion`, `galaxies`, `distances`, `expansion` | giants, how stars make elements past helium, the crust of a neutron star, the shape of the dark matter around a galaxy |
+| The early universe | Part | `first_minutes`, `light_nuclei`, `first_atoms`, `oldest_light`, and the growth of lumps in `galaxies` | the heights of the peaks in the oldest light, inflation |
 | Complex systems | Part | `chaos` | a pendulum that is driven, the Lorenz system, patterns that form by themselves, networks, oscillators that fall into step |
 
 PhySH also lists accelerators, energy technology, and the physics of living things, which the map
@@ -80,7 +80,7 @@ leaves out on purpose, and physics education, which is not about nature.
 | --- | --- | --- | --- |
 | Atoms and the periodic table | Strong | `shells`, `periodic_trends`, `many_electrons`, `two_electrons` | most atoms heavier than calcium, where electrons are fast |
 | Bonds and shapes | Strong | `molecules`, `covalent_bonds`, `molecular_orbitals`, `density_functionals`, `conjugation` | atoms beyond oxygen in computed molecules, metals |
-| Weak attractions | Part | `weak_attractions` | the strength of a hydrogen bond worked out, pulls among three or more |
+| Weak attractions | Strong | `weak_attractions`, `far_atoms`, `cloud_attraction` | the strength of a hydrogen bond worked out, many atoms that sway together |
 | Amounts and balance | Strong | `matter`, `conservation`, the solver | - |
 | Heat of reactions | Part | `thermodynamics`, bond energies in `molecules` | heat at other temperatures, calorimeters |
 | Balance of reactions | Part | `equilibrium`, `acids` | what heat and pressure do to a balance, several balances at once, acids with more than one proton |
@@ -162,7 +162,6 @@ in `decoherence` and `open_systems`, and the layers of a star are in `star_inter
 | `polymers` | the size of a chain in a solvent, rubber, how long chains grow | random walks, step by step |
 | `titrations` | several balances at once, acids with more than one proton, titration curves | `acids`, and published curves |
 | `alloys` | phase diagrams of two metals, and why some do not mix | measured melting lines |
-| `light_nuclei` | the reactions that make deuterium, helium, and lithium, one by one | `first_minutes`, which gets 5% too much helium without them |
 | `rubbing` | friction, and swings that are driven or damped, with resonance | energy lost, step by step |
 | `heat_and_pressure` | how a balance or a heat of reaction shifts with both (Le Chatelier, Gibbs and Helmholtz) | measured equilibria at several temperatures |
 

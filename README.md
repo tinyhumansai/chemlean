@@ -7,7 +7,7 @@ In Chemlean you write down something you believe about the physical world, and t
 it. You can say that a reaction balances, that a satellite at 9 km/s stays in orbit, or that liquid
 oxygen sticks to a magnet. If a claim is false, the checker names the line and says what is wrong.
 
-It comes with a library of about 90 programs that describe nature, from quarks to the expansion of
+It comes with a library of over 160 programs that describe nature, from quarks to the expansion of
 the universe. Your own programs can build on any of them.
 
 Chemlean is written inside Python, so if you can read a little Python you can read it. Programs are
@@ -297,6 +297,22 @@ knows the exact rule for its energy, but good guesses cost little and get bonds 
 compares three of them. Nitrogen comes out at 994 kJ/mol, where 958 is measured. Oxygen is a fifth too
 strong, and for bonds that are pulled apart the library refuses to use them.
 
+Two molecules that share no bond still pull on each other, because their electrons sway together. For two
+hydrogen atoms far apart, at a distance R, the pull is C / R^6. The Schrodinger equation alone puts C
+between two exact fractions, here in atomic units (hartrees, with R in Bohr radii of 0.0529 nm):
+
+```python
+from chemlean import *
+
+low, high = use("far_atoms").london_constant()
+assert exact("6.4990") < low < high < exact("6.4992")
+```
+
+This leaves out terms that are 10% at 14 Bohr radii (0.74 nm) and less beyond. From some hundred Bohr
+radii on the pull falls faster, as it takes time to arrive. For real molecules it is added to density
+functional theory: with the functional PBE, two methanes 0.37 nm apart hold together only with it, if 1.8
+times too strongly ([example](https://github.com/tinyhumansai/chemlean/blob/main/examples/why_methane_condenses.chem.py)).
+
 Molecules also find their own shape. Put the nuclei of ammonia down unevenly, and their electrons
 push them into a low pyramid. Chemists get nearly the same angle by counting groups of electrons,
 which keep as far apart as they can. Chemlean holds that rule against the nuclei:
@@ -352,38 +368,37 @@ says where we looked, and how the search fooled us.
 
 ### Stars, planets, and black holes
 
-The same laws reach the sky. A white dwarf is what is left of a star like the Sun. Nothing holds it
-up but electrons that refuse to share a state, and built from them shell by shell, it comes out about
-as large as the Earth. Light sent past a black hole is caught if it comes too close, which gives the
-size of the shadow in the pictures of 2019 and 2022:
+The same laws reach the sky. In a white dwarf, the rest of a star like the Sun, only electrons that
+refuse to share a state hold up the weight, and it comes out about as large as the Earth. Light that
+comes too close to a black hole is caught, which gives the shadow in the pictures of 2019 and 2022.
+A star like the Sun gets 94% of the real power, once one number is set to give it the right size:
 
 ```python
 from chemlean import *
 
-dead_stars, paths, distances = use("compact_stars"), use("black_hole_paths"), use("distances")
-solar_mass, solar_radius = use("stars").solar_mass, use("orbits").sun.radius
+dead_stars, paths, stars = use("compact_stars"), use("black_hole_paths"), use("ageing_stars")
 
 # This one weighs 0.573 suns, as much as 40 Eridani B, a white dwarf near us.
-dwarf = dead_stars.white_dwarf_of(exact("0.573") * solar_mass)
-assert abs(dwarf.radius / solar_radius - exact("0.0130")) < exact("0.0003")
+dwarf = dead_stars.white_dwarf_of(exact("0.573") * use("stars").solar_mass)
+assert abs(dwarf.radius / use("orbits").sun.radius - exact("0.0130")) < exact("0.0003")
 
 # How far to the side of the hole light is aimed. The unit is half the radius of the hole.
-assert paths.is_caught(exact("5.19"))
-assert not paths.is_caught(exact("5.20"))
+assert paths.is_caught(exact("5.19")) and not paths.is_caught(exact("5.20"))
 
-# Light that was stretched to twice its length came from a galaxy that is this far away today.
-assert distances.distance_in_space(1) > 10**10 * distances.light_year
+young = stars.new_star(1)
+for star in (young, stars.older(young, stars.sun_age)):  # at birth, and today
+    print(stars.look(star).power, "suns")  # 0.6716474599 suns, and then 0.9395577095 suns
 ```
 
-[One experiment](https://github.com/tinyhumansai/chemlean/blob/main/examples/experiments/picture_of_a_black_hole.chem.py)
-draws the black hole itself. With the force between neutrons taken from experiments on nuclei, the
-heaviest neutron star has 1.5 to 2.1 suns. The heaviest pulsar weighed by radio timing has 2.08(7),
-and one weighed by the light of its partner has 2.35(17), which would ask for stiffer matter.
-
-The [planets](https://github.com/tinyhumansai/chemlean/blob/main/src/lib/astronomy/solar_system.chem.py)
+With the force between neutrons taken from experiments on nuclei, the heaviest neutron star has 1.5
+to 2.1 suns. The heaviest pulsar weighed by radio timing has 2.08(7), and one weighed by the light
+of its partner has 2.35(17), which would ask for stiffer matter. The
+[planets](https://github.com/tinyhumansai/chemlean/blob/main/src/lib/astronomy/solar_system.chem.py)
 turn each other's orbits a little, and leave 42 arcseconds a century of Mercury's to Einstein.
-[Other experiments](https://github.com/tinyhumansai/chemlean/blob/main/examples/experiments/README.md)
-find the first planet of another star, and read from the galaxies of 1929 that the universe grows.
+[Eleven nuclear reactions](https://github.com/tinyhumansai/chemlean/blob/main/src/lib/cosmos/light_nuclei.chem.py)
+leave the young universe with the helium that is seen, and with three times too much lithium.
+[Experiments](https://github.com/tinyhumansai/chemlean/blob/main/examples/experiments/README.md)
+draw a black hole, find a planet of another star, and see in the galaxies of 1929 that space grows.
 
 ## Famous experiments
 
