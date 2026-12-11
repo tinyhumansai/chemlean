@@ -1,8 +1,8 @@
 """A yes or a no for every exact start of three bodies, for a time T and a size d: the proof.
 
 A part of the tree of yes-or-no questions. Its twin, `settled_by.chem.py`, is the program that
-gives the answers. This file proves that they are always given, and are always true. It rests on no
-Lean, and it does not `use` another program, since those take minutes to check. A small lemma is
+gives the answers. This file proves that they are always given, and are always true. It does
+not `use` another program, since those take minutes to check. A small lemma is
 restated here, and each docstring names the theorem that it joins to.
 
 **The theorem.** Take any exact start of three bodies, in up to three directions, any strength G of
@@ -51,9 +51,10 @@ faster solver, `three_body_ellipsoid`, and it has `b` bits to work with.
 6. `a_found_a_is_true`, `a_found_b_is_true`, `a_found_c_is_true`: each answer is right.
 7. `every_start_is_settled`: all of it together.
 
-**What waits for a textbook.** Two `sorry`, each a fact from a textbook that the prover has no words
-for. Neither is research. See `a_short_step_cannot_reach_a_near_distance` and
-`a_motion_goes_on_while_it_stays_apart`. Run `chemlean --sorries` on this file to see them.
+**What waits for a textbook.** Two `sorry` of the theorem, each a fact from a textbook that the
+prover has no words for. Neither is research. See `a_short_step_cannot_reach_a_near_distance` and
+`a_motion_goes_on_while_it_stays_apart`. A third is in the example of `c_says_nothing_after_T`, and
+the theorem does not need it. Run `chemlean --sorries` on this file to see them.
 
 **Joined by hand,** because the prover cannot read programs: that the formulas here are what the
 solver computes, as in `for_ever_time` and `for_ever_step`; that `x`, `e`, V, and the steps are in
