@@ -36,9 +36,9 @@ def _isqrt(n):
         x = y
 
 
-def _above(count, whole):
+def _ceiling(x):
     """The least whole number that is at least this fraction."""
-    return -((-count.numerator) // count.denominator) if whole else count
+    return -((-x.numerator) // x.denominator)
 
 
 def _sine_and_cosine(x):
@@ -80,15 +80,15 @@ def _let_the_wave_climb(height, period, depth1, depth2, width1, width2, length):
     time, h1, h2 = period.to("s"), depth1.to("m"), depth2.to("m")
     b1, b2, run, gravity = width1.to("m"), width2.to("m"), length.to("m"), _g.to("m s^-2")
     shallow, deep = min(h1, h2), max(h1, h2)
-    cells = _isqrt(_above(_PER**2 * run**2 / (time**2 * gravity * shallow), True)) + 1
+    cells = _isqrt(_ceiling(_PER**2 * run**2 / (time**2 * gravity * shallow))) + 1
     cells = max(cells, 8)
     if cells > _MOST_CELLS:
         raise ChemError(
-            f"that needs {cells} cells; ask for a slope of at most {_MOST_CELLS * time} "
-            "wavelengths of the shallow end divided by 24, or a shorter one"
+            f"that needs {cells} cells, and at most {_MOST_CELLS} are allowed: "
+            "ask for a shorter slope, or a longer wave"
         )
     dx = run / cells
-    per_period = _isqrt(_above(4 * time**2 * gravity * deep / dx**2, True)) + 1
+    per_period = _isqrt(_ceiling(4 * time**2 * gravity * deep / dx**2)) + 1
     dt = time / per_period
     bed = [h1 + (h2 - h1) * i / cells for i in range(cells + 1)]
     wide = [b1 + (b2 - b1) * i / cells for i in range(cells + 1)]
@@ -204,9 +204,9 @@ def green(height_end, height, period, depth1, depth2, width1, width2, length):
     with nothing reflected. The same range as `shoaled_height`, whose tolerance of 2% it shares.
     It is not for a wave that is cut off by a step in the bed, which sends part of itself back.
     """
-    return abs(height_end - shoaled_height(height, period, depth1, depth2, width1, width2, length)) < (
-        height_end * exact("0.02")
-    )
+    return abs(
+        height_end - shoaled_height(height, period, depth1, depth2, width1, width2, length)
+    ) < (height_end * exact("0.02"))
 
 
 def step_height(height, depth1, depth2):
@@ -217,7 +217,11 @@ def step_height(height, depth1, depth2):
     with (c1 - c2) / (c1 + c2) of the height. No gap in the bed between the ends is wider than a
     cell, so no slope has the time to change the wave: Green's law does not hold.
     """
-    for name, size in (("height", height), ("depth at the start", depth1), ("depth at the end", depth2)):
+    for name, size in (
+        ("height", height),
+        ("depth at the start", depth1),
+        ("depth at the end", depth2),
+    ):
         if not size > 0 * size:
             raise ChemError(f"the {name} must be above zero: it is {size}")
     return height * 2 / (1 + sqrt(depth2 / depth1))
@@ -260,7 +264,7 @@ def a_wave_in_a_slope_rises_by_the_fourth_root_of_the_depth_it_loses():
     """
     case = _a_case(quantity("50 m"), quantity("10 km"), quantity("90 km"))
     stepped = shoaled_height.raw(*case)
-    wrong = (1 / 2 * 0 + 1) * case[0] * sqrt(case[2] / case[3])
+    wrong = case[0] * sqrt(case[2] / case[3])
     return (
         green(stepped, *case)
         and abs(stepped - quantity("1.19 m")) < quantity("0.01 m")
@@ -392,18 +396,17 @@ def the_stepped_waves_are_those_of_the_shallow_water_law_at_both_ends():
     of `waves` says when that is so: the depth is under a twentieth of the wavelength. A period
     just inside that, at the deep end, gives the same range there, and a shorter one leaves both.
     """
-    deep, shallow = quantity("200 m"), quantity("50 m")
+    deep, shallow, side = quantity("200 m"), quantity("50 m"), quantity("1 km")
     speed = sqrt(_g * deep)
-    edge = sqrt(_g * deep) * quantity("1 s") * 21
-    wavelength = edge * 1  # 21 depths: 21 * 200 m, and the period that gives it
-    period = wavelength / speed
-    full = _waves.water_wave_speed(wavelength, deep, _g)
-    near = quantity("1 m"), period, deep, shallow, quantity("1 km"), quantity("1 km"), quantity("90 km")
-    short = quantity("1 m"), period * 5 / 21 * 20 / 21, deep, shallow, quantity("1 km"), quantity("1 km"), quantity("90 km")
+    edge, outside = 21 * deep, 19 * deep
+    full = _waves.water_wave_speed(edge, deep, _g)
+    closer = _waves.water_wave_speed(outside, deep, _g)
+    near = (quantity("1 m"), edge / speed, deep, shallow, side, side, quantity("90 km"))
+    short = (quantity("1 m"), outside / speed, deep, shallow, side, side, quantity("90 km"))
     return (
-        _waves.shallow_water.applies(full, wavelength, deep, _g)
-        and _waves.shallow_water(full, wavelength, deep, _g)
-        and not _waves.shallow_water.applies(full, period * speed / 2, deep, _g)
+        _waves.shallow_water.applies(full, edge, deep, _g)
+        and _waves.shallow_water(full, edge, deep, _g)
+        and not _waves.shallow_water.applies(closer, outside, deep, _g)
         and _long_and_small(*near)
         and not _long_and_small(*short)
     )
@@ -422,7 +425,7 @@ def a_tsunami_gauge_pair_in_japan_agrees_with_green_up_to_a_constant_below_two()
     where a tsunami of tens of kilometres cannot be called a slow change.
     The wall of the coast is where the wave ends, and the reflection from it comes back on the record.
     """
-    ofunato = (quantity("53.0 m") / quantity("7.2 m")) ** exact("1/4") if False else sqrt(sqrt(quantity("53.0 m") / quantity("7.2 m")))
+    ofunato = sqrt(sqrt(quantity("53.0 m") / quantity("7.2 m")))
     return (
         agrees(_alpha_height, 1)
         and agrees(_alpha_amplitude, 1)
