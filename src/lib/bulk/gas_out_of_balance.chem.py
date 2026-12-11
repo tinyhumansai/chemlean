@@ -363,3 +363,88 @@ def maxwell_distributions_do_not_change_for_every_choice_of_their_numbers():
     share = discrete_maxwellian(a, b, c, d)
     change = collision_change(nine, share, _rate)
     return all(x == 0 * _rate for x in change.values())
+
+
+def _h(share):
+    """H of a gas: the sum of share times the logarithm of share."""
+    return sum((x * log(x) for x in share.values()), exact(0) * quantity("1"))
+
+
+@theorem
+def a_lopsided_gas_follows_boltzmanns_equation_and_a_wrong_rate_does_not():
+    def right(t):
+        return lopsided_shares(_rate, exact("3/4"), t)
+
+    def too_slow(t):
+        return lopsided_shares(_rate / 2, exact("3/4"), t)
+
+    times = [exact(n) * _second / 4 for n in (0, 1, 3)]
+    return all(boltzmann_equation(right, _rate, t) for t in times) and not boltzmann_equation(
+        too_slow, _rate, times[1]
+    )
+
+
+@theorem
+def a_lopsided_gas_ends_up_even_and_h_falls_on_the_way():
+    at = [lopsided_shares(_rate, exact("3/4"), exact(n) * _second) for n in (0, 1, 2, 12)]
+    falls = all(_h(a) > _h(b) for a, b in zip(at, at[1:], strict=False))
+    even = abs(at[-1][(1, 0)] - exact("1/4")) < exact("1e-9")
+    return falls and even and _h(at[-1]) > -4 * exact("1/4") * log(exact(4)) - exact("1e-9")
+
+
+@theorem
+def the_half_life_of_lopsidedness_is_log_2_over_2_rate():
+    half = log(exact(2)) / (2 * _rate)
+    return agrees(lopsidedness(_rate, half), exact("1/2"))
+
+
+@theorem
+def the_formula_for_lopsidedness_holds_on_both_sides_of_its_range():
+    inside = [(_rate, exact(n) * _second / 8) for n in (1, 2, 4, 6)]
+    close = [(_rate, exact(n) * _second / 100) for n in (11, 12, 70, 74, 75)]
+    edges = all(lopsidedness_in_time.gap(*c) < exact("1/10") for c in inside + close)
+    outside = [(_rate, exact(n) * _second / 100) for n in (5, 200)]
+    return edges and not any(lopsidedness_in_time.applies(*c) for c in outside)
+
+
+@theorem
+def argon_has_the_heat_to_viscosity_ratio_of_balls_that_bounce():
+    return all(prandtl_two_thirds(f) for f in (cold_argon, room_argon, hot_argon))
+
+
+@theorem
+def nitrogen_and_crushed_argon_are_outside_and_miss_two_thirds():
+    outside = not prandtl_two_thirds.applies(room_nitrogen) and not prandtl_two_thirds.applies(
+        crushed_argon
+    )
+    miss = not agrees(room_nitrogen.prandtl, exact("2/3")) and not agrees(
+        crushed_argon.prandtl, exact("2/3")
+    )
+    return outside and miss
+
+
+@theorem
+def hard_balls_do_not_get_the_growth_of_argons_viscosity_with_heat():
+    """Hard balls of the width that fits room temperature give 26.3 at 400 K, but it is measured as 28.7."""
+    d = effective_diameter(room_argon)
+    guess = hard_sphere_viscosity(room_argon.molecule_mass, hot_argon.temperature, d)
+    return guess < hot_argon.viscosity * exact(
+        "19/20"
+    ) and hot_argon.viscosity > room_argon.viscosity * sqrt(exact("4/3"))
+
+
+@theorem
+def argon_at_one_atmosphere_is_the_ideal_gas_the_equation_assumes():
+    volume = _gases.ideal_gas_volume(
+        quantity("101325 Pa"), exact(1) * quantity("1 mol"), room_argon.temperature
+    )
+    ideal = room_argon.molar_mass / volume
+    return abs(ideal - room_argon.density) < room_argon.density / 100
+
+
+@theorem
+def a_gas_with_the_weights_of_the_boltzmann_distribution_does_not_change():
+    step = quantity("300 m/s")
+    d = _statistical.boltzmann_ratio(room_argon.molecule_mass * step**2 / 2, room_argon.temperature)
+    share = discrete_maxwellian(1, 1, 1, d)
+    return maxwell_distribution_stays(collision_change(nine, share, _rate))
