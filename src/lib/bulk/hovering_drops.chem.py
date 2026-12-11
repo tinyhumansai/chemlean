@@ -236,17 +236,15 @@ def _shrinking_puddle(first, last, plate, liquid, steam):
 def shrinking_time(first, last, plate, liquid, steam):
     """The time for a hovering puddle to shrink from one radius to a smaller one.
 
-    It is 4 density heat per mass thickness c (sqrt(first) - sqrt(last)) / (conductivity (T -
-    boiling)), where the gap is c sqrt(R), so that the puddle shrinks with the square root of its
-    radius falling in a straight line. The same range as `film_gap`. Approximate: the raw sum takes
+    It is 4 density heat per mass thickness gap (1 - sqrt(last / first)) / (conductivity (T - boiling)),
+    with the gap of the first radius. The gap is c sqrt(R), so the square root of the radius falls
+    in a straight line. The same range as `film_gap`. Approximate: the raw sum takes
     80 steps of radius, and the gap to it is 1.2e-5 at the widest range tried.
     """
-    constant = film_gap(first, plate, liquid, steam) / sqrt(first)
+    gap = film_gap(first, plate, liquid, steam)
     heat = _heat_per_mass(plate, liquid, steam)
     drive = steam.conductivity * (plate - liquid.boils)
-    return 4 * liquid.density * heat * puddle_thickness(liquid) * constant * (
-        sqrt(first) - sqrt(last)
-    ) / drive
+    return 4 * liquid.density * heat * puddle_thickness(liquid) * gap * (1 - sqrt(last / first)) / drive
 
 
 @law(when=_hovering_puddle)
