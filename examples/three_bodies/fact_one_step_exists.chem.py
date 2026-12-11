@@ -688,8 +688,8 @@ def a_uniform_limit_of_paths_is_a_path():
 
     Each of these is a theorem of real analysis that does not mention bodies. **It is the only
     `sorry` under this file.** `settles` gives a limit of one number, and not of a path. The
-    prover has no functions of time, and no integrals. What the language would need to show it: a way to say
-    "a path" and "an integral of a path" and the rules above for them.
+    prover has no functions of time, and no integrals. What the language would need to show
+    it: a way to say "a path" and "an integral of a path" and the rules above for them.
     """
     return sorry(
         "textbook, real analysis, with nothing about gravity: (1) a sequence u(n)(t) with "
