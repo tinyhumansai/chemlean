@@ -234,7 +234,7 @@ _loose = [
         (_speed, "3 m/s"),
         (_gain, "0 m/s^2"),
         (_cover, "2 m"),
-        (_spread, "1/2 m/s"),
+        (_spread, "0.5 m/s"),
         (_within, "1 m"),
         (_within_rate, "0 m/s"),
         (_gap, "99 m"),
