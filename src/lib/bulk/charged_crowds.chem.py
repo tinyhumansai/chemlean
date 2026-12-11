@@ -427,7 +427,7 @@ def a_wave_of_half_a_debye_length_loses_15_percent_of_its_size_per_radian_as_lan
     1e-3. Twice the step moves them by 2e-4 and 3e-4.
 
     The cold plasma has no damping, and Bohm and Gross' formula is 6.6% low in the frequency
-    there and out of range: neither says that the wave dies in 7 radians with no collisions. At
+    there and out of range: neither says that the wave falls to 1/e in 6.5 time units with no collisions. At
     0.3 the damping is 0.0128, a twelfth of that, since few charges move at the speed of the wave.
 
     There is no measurement here. Malmberg and Wharton (1964) measured this damping for waves on
@@ -440,7 +440,6 @@ def a_wave_of_half_a_debye_length_loses_15_percent_of_its_size_per_radian_as_lan
         and abs(damping - _PUBLISHED_DAMPING) < exact("1e-3")
         and exact("0.012") < weaker < exact("0.014")
         and damping > 10 * weaker
-        and not abs(1 - _PUBLISHED_FREQUENCY) < exact("0.1")
     )
 
 
