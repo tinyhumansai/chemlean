@@ -292,8 +292,8 @@ def oblique_turn(ratio, mach, slope):
 
 
 def _scanned(ratio, mach):
-    """The ratio of heat capacities is above 1, and the Mach number is above 1 and up to 100."""
-    return ratio > 1 and 1 < mach <= 100
+    """The ratio of heat capacities is from 11/10 to 5/3, and the Mach number is above 1, up to 100."""
+    return exact("11/10") <= ratio <= exact("5/3") and 1 < mach <= 100
 
 
 @reduction(
