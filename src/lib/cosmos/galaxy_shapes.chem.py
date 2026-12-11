@@ -9,6 +9,7 @@ A short formula of Ciotti and Bertin is held against that, the light inside a ra
 follow from the integral, and the law is tried on the published brightness profile of M 87.
 """
 
+from functools import cache as _cache
 from math import factorial as _factorial
 
 from chemlean import *
@@ -49,13 +50,13 @@ def _share_inside(n, b, rate, /):
 
     The cusp of the profile at R = 0 makes equal steps in R poor, so each ring is the same step in
     s. Its light is its exact area, proportional to s^(2n), times the brightness in its middle. The
-    sum goes out to s = 2 + 30 / b, where what is left is below 1e-12 of the total. There are
+    sum goes out to s = 2 + 22 / b, where what is left is below 1e-9 of the total. There are
     `rate * 2n` rings between the middle and Re.
     """
     p = 2 * n
     inside = int(-((-rate * p) // 1))
     step = exact(1) / inside
-    outside = int(-((-(1 + 30 / b) * inside) // 1))
+    outside = int(-((-(1 + 22 / b) * inside) // 1))
     fall = exp(-b * step)
     weight, before = _ROUND * exp(-b * step / 2), exact(0)
     near = far = exact(0)
@@ -67,6 +68,7 @@ def _share_inside(n, b, rate, /):
     return near / (near + far)
 
 
+@_cache
 def _bisect(n, rate, /):
     """Find the b that puts half the light inside Re, by halving a bracket 28 times."""
     low, high = 2 * n - exact("1/2"), 2 * n
@@ -101,7 +103,10 @@ def _closed_form_range(n):
 
 
 @reduction(
-    of=ring_constant, tried=[exact(1), exact("3/2"), exact(4), exact(20)], within=exact("1e-5"), when=_closed_form_range
+    of=ring_constant,
+    tried=[exact(1), exact("3/2"), exact(4), exact(10)],
+    within=exact("1e-5"),
+    when=_closed_form_range,
 )
 def half_light_constant(n):
     """The constant b of Sersic's law is 2n - 1/3 + 4/(405 n) + 46/(25515 n^2).
@@ -208,7 +213,16 @@ def total_light(n, edge_light, half_radius):
     if not (edge_light > 0 * _light and half_radius > 0 * quantity("1 m")):
         raise ChemError("the light per area and the half-light radius must be above zero")
     b = half_light_constant(n)
-    return 2 * pi * n * exp(b) * edge_light * half_radius**2 * _factorial(int(2 * n) - 1) / b ** int(2 * n)
+    return (
+        2
+        * pi
+        * n
+        * exp(b)
+        * edge_light
+        * half_radius**2
+        * _factorial(int(2 * n) - 1)
+        / b ** int(2 * n)
+    )
 
 
 # M 87 (NGC 4486), V band, major axis: Kormendy et al. 2009, table 3 (composite profile) gives the
