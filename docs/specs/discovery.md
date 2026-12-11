@@ -19,11 +19,11 @@ def what_lasts():
 It prints:
 
 ```text
-[(2 G M - R v^2) / (R)]
+[(R v^2 - 2 G M) / (R)]
 [R]
 ```
 
-The first never changes: it is the energy of something thrown straight up, times -2. Nobody told the program about
+The first never changes: it is twice the energy of something thrown straight up, for each kilogram. Nobody told the program about
 energy. The second never falls while the body goes up.
 
 | Write | What it gives |
