@@ -276,12 +276,12 @@ def a_density_is_carried_along_every_path_in_a_steady_field():
 @theorem
 def a_charge_in_the_pull_of_a_slab_keeps_its_energy_and_a_step_keeps_the_phase_area():
     """Shown for every case. A charge pulled back to the middle of a slab of ions with the
-    acceleration -w^2 x keeps v^2 / 2 + w^2 x^2 / 2 along its path. And one step of the kind that
-    `follow_sheets` takes (kick by half, drift, kick by half), in a field with any slope g of the
-    acceleration and any step h, maps a small patch of place and speed to one of the same area:
-    its Jacobian determinant is 1 (the patch is where f is carried, so this is why its integral,
-    the number of charges, stays). A step that only kicks and drifts, with no second half, does
-    this too, but one that took the kick twice in its drift does not (refused).
+    acceleration -w^2 x keeps v^2 / 2 + w^2 x^2 / 2 along its path. And a kick (v' = v + h a(x))
+    followed by a drift (x' = x + h v'), in a field whose acceleration has any slope g, with any
+    step h, maps a small patch of place and speed to one of the same area: the Jacobian
+    determinant is 1. `follow_sheets` takes a half kick, a drift, and a half kick, each of which
+    is a shear of area 1 in the same way. Phase area is what f is carried over, so the number of
+    charges, its integral, stays. A step that took the kick twice does not: refused, with a case.
     """
     x, v, w = unknown("x", "m"), unknown("v", "m/s"), unknown("w", "s^-1", above=0)
     h, g = unknown("h", "s", above=0), unknown("g", "s^-2")
@@ -315,12 +315,12 @@ def _drift(places, speeds, step, steps):
 
 @theorem
 def eight_sheets_keep_their_number_their_momentum_and_their_energy():
-    """Eight sheets in a box, 64 steps of 1/16 plasma period per radian (4 time units). Slow
-    sheets that never pass each other: the sum of their speeds is exactly what it was, they all
+    """Eight sheets in a box, 64 steps of 1/16 (4 in time units of 1 over the plasma frequency).
+    Slow sheets that never pass each other: the sum of their speeds is exactly what it was, they all
     stay in the box, and the energy `sheet_energy` moves by under 4e-5 of itself at the start
     (3.9e-5 here), a quarter of that at half the step, because the force is smooth.
 
-    Fast sheets that pass each other (10 times the speeds, a larger push each time two meet): the
+    Fast sheets that pass each other (speeds as given, 10 times those above; the push on a sheet jumps each time two meet): the
     sum is still exact, but the force jumps when two meet, so the energy moves by 2.4%, 1.7% and
     0.81% at steps of 1/16, 1/32, and 1/64, which only falls roughly as the step. This is what the
     steps do, and not what the plasma does: the field, as a sum, is exact at each moment.
