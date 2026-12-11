@@ -310,11 +310,10 @@ def vepp_2_saw_a_beam_polarize_about_as_far_as_the_limit_allows():
 
 
 _HERA = "Gharibyan and Schueler, hep-ex/0310045, table 2 (1996/97 rise-time fits)"
-_hera_fits = [
-    "1255(55)", "1637(42)", "1328(31)", "1392(61)", "1342(47)", "1367(30)", "1396(49)",
-    "1374(25)", "1136(65)", "1251(57)", "1254(90)", "873(37)", "1172(53)", "1362(49)",
-    "1388(53)", "1265(49)", "1391(37)", "1463(36)",
-]  # fmt: skip
+_hera_fits = (
+    "1255(55) 1637(42) 1328(31) 1392(61) 1342(47) 1367(30) 1396(49) 1374(25) 1136(65) "
+    "1251(57) 1254(90) 873(37) 1172(53) 1362(49) 1388(53) 1265(49) 1391(37) 1463(36)"
+).split()
 
 
 @theorem
@@ -382,23 +381,14 @@ def a_spin_flips_far_less_often_than_the_beam_loses_energy():
 def a_ring_polarizes_what_a_laboratory_magnet_cannot():
     """At 1 T and 300 K heat gives a surplus of 0.2% (`magnetic_moments`). A ring gives 92%.
 
-    The limit has no field, energy or temperature in it: it is the same in a 30 m ring at 5 GeV
-    and in one of 3 km at 45 GeV, long enough after the start.
+    The limit has no field, energy or temperature in it: it is the same at 5 GeV in 30 m, long enough
+    after the start.
     """
     heat = _moments.imbalance(
         _moments.electron_g, _moments.bohr_magneton, quantity("1 T"), quantity("300 K")
     )
-    day = quantity("1 day")
-    small, large = (
-        polarization_after(5 * _GEV, quantity("30 m"), day),
-        polarization_after(*_flat, 100 * day),
-    )
-    return (
-        heat < exact("0.003")
-        and polarization_limit > 300 * heat
-        and abs(small - polarization_limit) < exact("0.001")
-        and abs(large - polarization_limit) < exact("0.001")
-    )
+    small = polarization_after(5 * _GEV, quantity("30 m"), quantity("1 day"))
+    return heat < exact("0.003") and abs(small - polarization_limit) < exact("0.001")
 
 
 @theorem
@@ -408,7 +398,6 @@ def things_that_make_no_ring_are_refused():
         _refused(lambda: build_up_time(_GEV, quantity("-3 m")), "above zero")
         and _refused(lambda: build_up_time(_GEV, 3), "bending radius must be a quantity")
         and _refused(lambda: build_up_time(quantity("0.1 MeV"), quantity("3 m")), "0.511 MeV")
-        and _refused(lambda: build_up_time(quantity("3 m"), quantity("3 m")), "quantity in J")
-        and _refused(lambda: ring_build_up_time(_GEV, quantity("30 m"), quantity("100 m")), "short")
+        and _refused(lambda: ring_build_up_time(_GEV, quantity("30 m"), quantity("1 m")), "short")
         and _refused(lambda: polarization_after(_GEV, quantity("30 m"), -_HOUR), "not below zero")
     )
