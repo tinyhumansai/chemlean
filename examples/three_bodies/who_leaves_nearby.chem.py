@@ -92,7 +92,9 @@ def witnesses():
 def open_starts():
     """The numbers of the starts that two hours did not settle."""
     with (_HERE / "data" / "any_start_longer.csv").open(newline="") as file:
-        return [int(r["number"]) for r in csv.DictReader(file) if r["answer"] in ("late", "waiting")]
+        return [
+            int(r["number"]) for r in csv.DictReader(file) if r["answer"] in ("late", "waiting")
+        ]
 
 
 @theorem
