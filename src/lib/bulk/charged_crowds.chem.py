@@ -72,7 +72,7 @@ def _smooth_and_short(
     """At least ten electrons in the Debye sphere, and a duration of at most a tenth of the Debye
     number over the plasma frequency (a measure of the time between collisions)."""
     terms = (rate, slope_in_place, slope_in_speed, speed, acceleration)
-    if any(isinstance(x, bool) or not isinstance(x, Quantity | _PLAIN) for x in terms):
+    if any(x is None or isinstance(x, bool | str) for x in terms):  # they may be `unknown`
         return False
     if not all(isinstance(x, Quantity) and x > 0 * x for x in (density, temperature, duration)):
         return False
