@@ -318,7 +318,6 @@ def it_refuses_what_it_cannot_read():
 
 
 _DIGITS = 400
-_ONE = pi / pi  # As near to one as the digits kept: it stops exact fractions from growing.
 
 
 def _in_range(first, second, time):
@@ -336,7 +335,7 @@ def _let_go_on_a_stiff_string(first, second, time):
     ring. Each changes the speeds for half a step, then the places, then the speeds again.
     """
     with digits(_DIGITS):
-        one = _ONE  # In kg, m and s, as plain numbers: that is far faster.
+        one = pi / pi  # As near to one as the digits kept: exact fractions would grow. Plain numbers in kg, m, s are far faster.
         m1, m2, total, pull = first / _KG * one, second / _KG * one, time / _S * one, _g / _ACC * one
         ring = (m1 + m2) * pull * 1000
         steps = 20
