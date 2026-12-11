@@ -153,7 +153,7 @@ def without_the_margin_a_tie_blocks_both():
     try:
         with given(_e <= _SLACK * _d, _x + _e > _d):
             show(_x - _e > _d)
-    except TheoremError as error:
+    except ChemError as error:
         refused = "does not hold in every case" in str(error)
     k = unknown("10^k", above=1)
     with given(k >= 1):
