@@ -97,3 +97,19 @@ def that_bound_goes_below_zero():
                 clock * (least * clock / 2 - first - speed) > 0,
             ],
         )
+
+
+@theorem
+def a_small_enough_floor_is_given_by_a_formula():
+    """E f^2 + T f < c^2/m for f = (c^2/m) / (2 (T + w)), where w^2 = E (c^2/m), E >= 0, T > 0, c != 0.
+
+    So the floor `f` in `the_two_never_meet` can be written down, whatever the energy.
+    """
+    most, tug, twist = unknown("E or 0"), unknown("T", above=0), unknown("c^2/m", above=0)
+    root = unknown("w", above=-1)
+    with given(most >= 0, root >= 0, root**2 == most * twist):
+        least = twist / (2 * (tug + root))
+        return show(
+            most * least**2 + tug * least < twist,
+            using=[least * (tug + root) == twist / 2, root * least <= twist / 2, tug * least <= twist / 2],
+        )
