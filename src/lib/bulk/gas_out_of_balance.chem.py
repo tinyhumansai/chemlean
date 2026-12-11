@@ -6,7 +6,8 @@ the same everywhere, so only collisions act, and they are a finite sum. They kee
 momentum and the energy. H, the sum of share times its logarithm, never rises (the H theorem). The
 state that stays is the Maxwell distribution. A lopsided gas of four velocities is solved exactly
 and held against molecules that meet at random. Last, the equation is held against measured argon:
-Chapman and Enskog worked out from it that heat capacity times viscosity over heat conductivity is 2/3.
+Chapman and Enskog worked out from it that heat capacity times viscosity over heat conductivity
+is 2/3.
 """
 
 from itertools import pairwise as _pairwise
@@ -98,7 +99,7 @@ def h_never_rises(share, change):
 
 @law
 def maxwell_distribution_stays(change):
-    """A gas whose shares do not change by collisions is a Maxwell distribution: gains equal losses."""
+    """A gas whose shares do not change by collisions is a Maxwell distribution."""
     return all(agrees(x, 0 * _PER_SECOND, within=quantity("1e-9 s^-1")) for x in change.values())
 
 
@@ -152,7 +153,7 @@ def _by_dice(rate, time):
 
     Each flies east, west, north or south, and starts east or west. Each step picks two different
     molecules. If they fly opposite ways along a line, they turn to fly one each way along the other
-    line. A step is 1 / 19999 of the time that `rate` stands for, so each pair meets at 2 rate / 20000.
+    line. A step is 1 / 19999 of the time that `rate` stands for, so a pair meets at 2 rate / 20000.
     """
     count_ = 20000
     steps = (rate * time * (count_ - 1)).value
@@ -185,7 +186,7 @@ def _early_enough(rate, time):
     within=exact("1/25"),
 )
 def lopsidedness_in_time(rate, time):
-    """A gas of four velocities loses its lopsidedness as exp(-2 rate time), by Boltzmann's equation.
+    """A gas of four velocities loses its lopsidedness as exp(-2 rate time), which solves Boltzmann's equation.
 
     Approximate: the dice of 20000 molecules differ from it by up to 3 in 100. Later than the range,
     what is left is smaller than the dice's noise.
@@ -231,7 +232,7 @@ def effective_diameter(fluid):
 
 
 def one_atom_and_thin(fluid):
-    """Per molecule, n d^3 is under 1/100 (d from viscosity) and heat capacity is 5/2 k within 1/50."""
+    """The gas has n d^3 under 1/100 (d from viscosity) and a heat capacity of 5/2 k, within 1/50."""
     n = fluid.density / fluid.molecule_mass
     heat = fluid.heat_capacity * fluid.molecule_mass / _constants.boltzmann
     return n * effective_diameter(fluid) ** 3 < exact("1/100") and abs(heat - exact("5/2")) < exact(
@@ -254,7 +255,7 @@ _AR, _N2 = mass(Ar) * quantity("1 g/mol"), 2 * mass(N) * quantity("1 g/mol")
 
 
 def _gas(molar, kelvin, table, source, spread):
-    """Numbers from a table row, each with the stated bound: spread is for viscosity and conductivity."""
+    """Measured numbers from a table row. `spread` says how the bounds of the last two are stated."""
     rho, cp, mu, kappa = table
     return Fluid(
         molar,
@@ -296,7 +297,7 @@ _cases = ((broadwell, _four), (nine, _tame))
 
 @theorem
 def collisions_keep_number_momentum_and_energy():
-    """Every meeting of the lattices keeps all three, and a rule that only loses molecules does not."""
+    """Meetings on both lattices keep all three, and a rule that only loses molecules does not."""
     keeps = all(
         collisions_keep_what_they_must(collision_change(lat, s, _PER_SECOND)) for lat, s in _cases
     )

@@ -529,17 +529,18 @@ def the_four_published_peak_stresses_of_7050_follow_the_sinh_law_to_20_percent()
     puts the stress at 250 C off by half, so a wrong activation energy fails.
     """
     wrong = dict(_alloy, energy=_alloy["energy"] * exact("0.8"))
-    cold, hot, hotter, slow = _peak_stresses
-    return all(_hot_flow(stress, rate, t) for t, rate, stress in _peak_stresses) and not zener_hollomon(
-        cold[2], cold[1], cold[0], _aluminium_melts, **wrong
-    )
+    cold = _peak_stresses[0]
+    return all(
+        _hot_flow(stress, rate, t) for t, rate, stress in _peak_stresses
+    ) and not zener_hollomon(cold[2], cold[1], cold[0], _aluminium_melts, **wrong)
 
 
 @theorem
 def the_measured_stress_rises_with_z_in_the_order_that_z_gives():
     """Z runs from 9e9 to 8e16 per second across the four tests, and so does the stress, 15 to 174 MPa."""
     by_z = sorted(
-        _peak_stresses, key=lambda case: middle(zener_hollomon_parameter(case[1], case[0], _alloy["energy"]))
+        _peak_stresses,
+        key=lambda case: middle(zener_hollomon_parameter(case[1], case[0], _alloy["energy"])),
     )
     return all(low[2] < high[2] for low, high in zip(by_z, by_z[1:])) and len(by_z) == 4
 
@@ -568,14 +569,65 @@ def cold_aluminium_is_not_a_function_of_z():
 
 # Fatigue of sheet, from the NACA tests of Illg (TN 3866, 1956), as fitted by D'Antuono.
 _ARXIV = "D'Antuono, arXiv:1909.10741, tables 2 and 3 (fully reversed, plain sheet)"
-# S = A N^a between 2000 and 5 million cycles, with S in ksi. In terms of 2N this is
-# sigma_f (2N)^a with sigma_f = A 2^-a.
-_fatigue = {
-    "2024-T3 aluminium": (quantity("308.34 ksi"), exact("-0.191"), measured("72.1(1)", _ARXIV), 2000),
-    "normalized SAE 4130 steel": (quantity("161.2 ksi"), exact("-0.0856"), measured("116(1)", _ARXIV), 47),
-}
+# The paper fitted S = A N^a between 2000 and 5 million cycles, with S in ksi. In terms of the
+# reversals 2N it is sigma_f (2N)^a, with sigma_f = A 2^-a. The tensile strengths are the averages
+# of 148 and 149 tests (table 2), measured by the NACA, and not used in the fit.
+_aluminium = (exact("308.34") * _ksi, exact("-0.191"), measured("72.1(1)", _ARXIV) * _ksi)
+_steel = (exact("161.2") * _ksi, exact("-0.0856"), measured("116(1)", _ARXIV) * _ksi)
 
 
-def _line(a, exponent):
-    """The strength in sigma_f (2N)^b of the line S = A N^b."""
-    return a * _ksi / quantity("1 ksi") * _power(2, -exponent)
+def _sigma_f(fit):
+    """The strength sigma_f in sigma_f (2N)^b, from the line S = A N^b."""
+    return fit[0] * _power(2, -fit[1])
+
+
+def _cycles_at_tensile_strength(fit):
+    """The life at which the straight line reaches the tensile strength."""
+    return _power(fit[2] / fit[0], 1 / fit[1])
+
+
+@theorem
+def the_aluminium_line_reaches_the_tensile_strength_where_its_fitted_range_begins():
+    """The line for 2024-T3 reaches 72.1 ksi at 2005 cycles, and the fit began at 2000.
+
+    The authors chose 2000 cycles by looking at the data, and so the two are not independent. They
+    agree to 1%. Above 5 million cycles this line says 16 ksi, and the plain aluminium had no limit.
+    """
+    return abs(_cycles_at_tensile_strength(_aluminium) / 2000 - 1) < exact("0.01")
+
+
+@theorem
+def the_steel_line_reaches_the_tensile_strength_at_47_cycles_far_below_its_range():
+    """The normalized steel line meets 116 ksi at 47 cycles, and the fit began at 2000 cycles.
+
+    So below about 50 cycles the line asks more of the steel than it can bear, and there is no
+    life that the range may not leave out. At 2000 cycles it is at 84 ksi, 72% of the strength.
+    """
+    cycles = _cycles_at_tensile_strength(_steel)
+    at_start = _sigma_f(_steel) * _power(4000, _steel[1])
+    return 40 < cycles < 55 and abs(at_start / _steel[2] - exact("0.725")) < exact("0.01")
+
+
+@theorem
+def basquin_holds_for_the_fitted_metals_inside_its_range_and_is_refused_outside():
+    """The line is Basquin's law with sigma_f from A 2^-b: it holds in the window and not at 2 reversals."""
+    return all(
+        basquin(_sigma_f(fit) * _power(reversals, fit[1]), _sigma_f(fit), fit[1], reversals)
+        and not basquin(
+            _sigma_f(fit) * _power(reversals, fit[1]) * exact("1.1"),
+            _sigma_f(fit),
+            fit[1],
+            reversals,
+        )
+        and not basquin.applies(fit[2], _sigma_f(fit), fit[1], 2)
+        and not basquin.applies(fit[2], _sigma_f(fit), fit[1], 10**8)
+        and _sigma_f(fit) > fit[2]
+        for fit in (_aluminium, _steel)
+        for reversals in (4000, 10**5, 10**7)
+    )
+
+
+@theorem
+def basquin_with_a_rising_exponent_is_refused():
+    """A life that grew with the stress would not be Basquin's law."""
+    return not basquin(quantity("100 MPa"), quantity("500 MPa"), exact("0.1"), 10**5)
