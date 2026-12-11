@@ -407,10 +407,10 @@ def a_mirror_without_spin_and_with_energy_below_zero_has_two_that_collide():
     1. `the_gap_is_pulled_in` and `the_pull_is_at_least_that_of_the_pair`: s'' <= -2 G m / s^2.
     2. `the_energy_bounds_the_gap`: E + T / s >= 0 with T = G m (m + 4 m3). With E < 0, s <= T / -E.
     3. `with_energy_below_zero_the_pull_has_a_floor`: so s'' <= -k, with k = 2 G m E^2 / T^2 > 0.
-    4. `a_gap_that_bends_in_reaches_zero` and `that_bound_goes_below_zero`: s would be below 0.
+    4. `a_gap_that_bends_in_reaches_zero`: s gets to 0, or the motion ends first.
 
-    So s reaches 0, and two bodies meet, or all three. Both are collisions, and the motion ends
-    there, at a time that is at most max(1, 2 / k) + 1 after the start.
+    Nothing but a collision can end it. So two bodies meet, or all three, and the motion ends
+    there, at a time that has a bound: the one in step 4.
     The pair is bounded by s <= T / -E whatever the third does. If the third is far away that is
     crude, as the pull of the third is small, and the time is long if E is near 0. It does not
     stop a collision. The answer is found at the start, from exact numbers, and needs no run.
