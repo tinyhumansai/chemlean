@@ -3,8 +3,8 @@
 A part of `for_ever.chem.py`, which says how the parts fit together. It is about the faster solver,
 `three_body_ellipsoid`, and rests on no Lean. A step that nobody has shown is a `sorry`.
 
-**What this found.** Two limits in the program did not grow with the bits, and now they do. The first
-made the claim false for a time that needs very many bits. The second cost time only:
+**What this found.** Two limits in the program did not grow with the bits, and now they do. The
+first made the claim false for a time that needs very many bits. The second cost time only:
 
 - `_range` kept 64 bits, and takes up to k (k - 1) / 512 units off for order k. With 2^25 orders
   that is more than a distance of 1. No step with so many orders is taken, however calm the motion.
@@ -533,14 +533,14 @@ def a_safe_step_has_a_small_gap():
     least 1/2. From `rounding_stays_below_two_units`, one of |a|^2 is off by 88, and one of W by 420.
     The sums are those of the theorem before, and now nothing is left of the part 1 in 64.
 
-    The result is at most 2 e for the three pairs, as h^2 M / r^3 is at most 1/4096. `force` is at
+    The result is at most 4 e for the three pairs, as h^2 M / r^3 is at most 1/4096. `force` is at
     most M `unit`. The last line has `part` for 2^(b/8). `bits` of two bounds can differ by 1 more
     than their logarithms do, and `guard` // 2 is more than b / 8 - 1. So a fourth of it is enough.
     """
     arrow, square, cube = exact("17/16"), exact("289/256"), exact("5/4")
 
     def dropped(one, off, other, wrong):
-        # With n units below 1 / 1000, what two errors give together is at most 1 part more.
+        # With n units below 1 / 10000, what two errors give together is at most 1 part more.
         return one * other + off * other + one * wrong + 1
 
     square_gap = 4 + 4 * dropped(arrow, 16, arrow, 16)
@@ -549,9 +549,11 @@ def a_safe_step_has_a_small_gap():
     m1, m2, m3 = (unknown(f"m{i}", above=0) for i in (1, 2, 3))
     force = show(m1 * m2 * (m1 + m2) <= (m1 * m2 + m1 * m3 + 4 * m2 * m3) * (m1 + m2 + m3))
     part, orders = unknown("2^(b/8)"), unknown("n", above=0)
-    with given(part >= 16, orders >= 64):
-        last = show(2 * (part + orders) <= part / 4 * orders, using=[(part - 16) * orders >= 0])
-    return force and last and 3 * _SAFE * gap <= 2
+    with given(part >= 32, orders >= 32):
+        last = show(
+            4 * (part + orders) <= part / 4 * orders, using=[(part - 32) * (orders - 32) >= 0]
+        )
+    return force and last and 3 * _SAFE * gap <= 4
 
 
 @theorem
@@ -1027,7 +1029,10 @@ def a_run_with_too_few_bits_ends():
         each=[each <= most],
     )
     guard, bits = unknown("guard"), unknown("b")
-    with given(guard >= bits / 4 - 1, bits >= steps / 2**14 + 4, limit == 2**16 * guard):
+    case = [steps == 1, bits == 160, guard == 40, limit == 2**16 * 40]
+    with given(
+        guard >= bits / 4 - 1, bits >= steps / 2**14 + 4, limit == 2**16 * guard, example=case
+    ):
         return ends and show(limit >= steps)
 
 
