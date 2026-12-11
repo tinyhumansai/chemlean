@@ -475,6 +475,8 @@ def the_other_curves_hold_inside_their_range_and_not_outside():
         and voce(_voce_fit(early), *voce_fit, early)
         and not voce(_voce_fit(early) * exact("0.99"), *voce_fit, early)
         and not voce.applies(_voce_fit(late * 4), *voce_fit, late * 4)
+        and voce.applies(_voce_fit(exact("0.325")), *voce_fit, exact("0.325"))
+        and not voce.applies(_voce_fit(exact("0.335")), *voce_fit, exact("0.335"))
     )
 
 

@@ -105,7 +105,7 @@ def graham(rate1, gas1, rate2, gas2, density, area, temperature):
     It holds for effusion, when both gases fly free through the hole. It is not a law of diffusion
     through another gas, as the measured numbers below show.
     """
-    return agrees(rate1 * sqrt(gas1.mass), rate2 * sqrt(gas2.mass))
+    return agrees(rate1**2 * gas1.mass, rate2**2 * gas2.mass)
 
 
 def graham_gap(time1, density1, time2, density2):
