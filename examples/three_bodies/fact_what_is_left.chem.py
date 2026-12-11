@@ -22,7 +22,8 @@ masses, d, G are fixed above 0, and the energy E and the spin (angular momentum)
   1976, with Pollard 1967 and Chazy 1922: at E = 0 all three distances grow like t^(2/3), or one
   body leaves with speed above 0). A pair on ever longer ellipses is shut out by their theorem
   on the energy of the pair. Cited, not read in the original.
-- "All speeds tend to 0", as seen from the common centre, follows from "all three part" at E = 0: T = U, and U tends to 0.
+- "All speeds tend to 0", as seen from the common centre, follows from "all three part" at
+  E = 0: T = U, and U tends to 0.
 
 **What is shown, with one `sorry` for E < 0**, the completeness of the real numbers
 (`a_falling_number_with_a_floor_has_an_infimum`), and one for E = 0:
@@ -858,7 +859,10 @@ def what_is_left_at_zero_energy():
 
 @theorem
 def at_zero_energy_all_three_part_and_the_speeds_tend_to_0():
-    """E = 0: all three part, and all speeds from the common centre tend to 0. Rests on `what_is_left_at_zero_energy`."""
+    """E = 0: all three part, and all speeds from the common centre tend to 0.
+
+    Rests on `what_is_left_at_zero_energy`.
+    """
     return what_is_left_at_zero_energy() and at_zero_energy_all_speeds_shrink_with_the_distances()
 
 

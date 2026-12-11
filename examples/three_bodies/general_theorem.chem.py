@@ -16,10 +16,11 @@ hit. `what_happens_to` of `any_start.chem.py` is the method. Then:
    the three stay within some size, or one leaves with exactly no speed to spare, or one swings out
    farther and farther and comes back each time (a different body may go out on each trip). At an
    energy of exactly 0 it is shown that the size grows without bound and that no one leaves with
-   speed to spare. That then all three part, and all speeds tend to 0 as seen from the common centre, is a textbook fact for
-   energy 0 (Marchal and Saari 1976, Pollard 1967, Chazy 1922), cited as quoted in arXiv:2310.06360
-   and arXiv:2002.06153. The originals were **not read** here. It is a `sorry` of its own in
-   `fact_what_is_left` (`what_is_left_at_zero_energy`). `stay` finds some of the first kind.
+   speed to spare. That then all three part, and all speeds tend to 0 as seen from the common
+   centre, is a textbook fact for energy 0 (Marchal and Saari 1976, Pollard 1967, Chazy 1922), cited
+   as quoted in arXiv:2310.06360 and arXiv:2002.06153. The originals were **not read** here. It is a
+   `sorry` of its own in `fact_what_is_left` (`what_is_left_at_zero_energy`). `stay` finds some of
+   the first kind.
 
 So the fate of every start is either given, or is one of the kinds in 4. **Whether a method can tell
 those apart from a start is open**, and not only here (note 5). That is the one place
@@ -310,7 +311,7 @@ def what_goes_on_for_ever_is_one_of_three_kinds():
        oscillatory motion, in the words of Chazy; the Sitnikov problem is one example of it).
 
     For E = 0 what is shown is that the size grows without bound and that no one leaves with speed
-    to spare. That all three then part, and all speeds (from the centre) tend to 0, is textbook at E = 0
+    to spare. That all three then part, and all speeds (from the centre) tend to 0, is textbook
     (Marchal and Saari 1976, Pollard 1967, Chazy 1922), cited as quoted in arXiv:2310.06360 and
     arXiv:2002.06153, and the originals were not read. It is still a `sorry`, in
     `fact_what_is_left.what_is_left_at_zero_energy`. The three kinds below 0 rest on one `sorry`
