@@ -243,8 +243,32 @@ def a_motion_is_a_power_series_within_reach():
 
 
 @theorem
+def reach_is_short_enough():
+    """`_plan`: v t + a t^2 / 2 <= d / 4 for t up to `reach` = d / (2 (v + root)), rounded down.
+
+    `root` is `_root(...) + 1`, so its square is more than v^2 + a d / 2.
+    """
+    pace, pull, time = unknown("v"), unknown("a"), unknown("t")
+    apart, root = unknown("d", above=0), unknown("root", above=0)
+    with given(
+        *[pace >= 0, pull >= 0, time >= 0, root**2 >= pace**2 + pull * apart / 2],
+        2 * time * (pace + root) <= apart,
+    ):
+        both = pace + root
+        gone = pace * time + pull * time**2 / 2
+        return show(
+            gone <= apart / 4,
+            using=[
+                4 * time**2 * both**2 <= apart**2,
+                2 * pace * time * both <= pace * apart,
+                8 * both**2 * gone <= 4 * pace * both * apart + pull * apart**2,
+            ],
+        )
+
+
+@theorem
 def no_arrow_changes_by_more_than_a_quarter():
-    """`reach` is so short that v t + a t^2 / 2 < d / 4 before it, and no arrow changes by more.
+    """As v t + a t^2 / 2 < d / 4 before `reach`, no arrow changes by more than that before it.
 
     Here `gone` is the size of the change of an arrow, and `pace` of its rate, less v. `throughout`
     has what is assumed: the time is before `reach`, and the pulls add up to at most a. That is so
@@ -580,6 +604,7 @@ def each_coefficient_follows_the_rules():
     )
     falls = (
         a_motion_is_a_power_series_within_reach()
+        and reach_is_short_enough()
         and no_arrow_changes_by_more_than_a_quarter()
         and the_square_changes_by_at_most_nine_sixteenths()
         and the_cube_changes_by_at_most_this()
@@ -688,7 +713,9 @@ def one_more_coefficient_is_off_by_little():
         *[two <= exact("1.2") * _square(_most), cube <= exact("1.5") * more],
         *[three <= exact("1.2") * (_cube(_most) + _most), pull <= _beta * three + _kappa],
     ):
-        first = show(square <= _square(_most), using=[_alpha * one <= _alpha * _most * exact("1.2")])
+        first = show(
+            square <= _square(_most), using=[_alpha * one <= _alpha * _most * exact("1.2")]
+        )
         first = first and show(_gamma * two + _kappa <= more)
         last = show(pull <= _pull(_most)) and show(_pull(_most) == _STEEP * _most + _FLAT)
     next_speed, share, slow = unknown("v_(n+1)"), unknown("1 / (n + 1)"), unknown("v_n")
@@ -696,7 +723,10 @@ def one_more_coefficient_is_off_by_little():
     steep, flat = unknown("A", above=0), unknown("K", above=0)
     with given(
         *[_most >= 0, share > 0, share <= 1, slow <= _most, pull <= steep * _most + flat],
-        *[next_speed <= _theta * share * pull + _kappa, next_place <= _theta * share * slow + _kappa],
+        *[
+            next_speed <= _theta * share * pull + _kappa,
+            next_place <= _theta * share * slow + _kappa,
+        ],
     ):
         most = _theta * (steep + 1) * share * _most + _theta * flat + _kappa
         small = _theta * share
@@ -835,7 +865,8 @@ def a_step_multiplies_the_bounds_by_a_fixed_number():
     """
     angle, squared, one = unknown("angle"), unknown("squared"), unknown("one", above=0)
     even, odd, wait = unknown("even"), unknown("odd"), unknown("wait")
-    step, high, stiff, most = unknown("h"), unknown("H"), unknown("stiff"), unknown("S")
+    step, stiff = unknown("h"), unknown("stiff")
+    high, most = unknown("H", above=0), unknown("S", above=0)
     with given(
         *[angle >= 0, 25 * angle <= 1, one <= exact("1/100"), squared <= angle**2 + one],
         *[even <= 1 + angle / 2 + squared / 23 + 2 * one],
@@ -845,29 +876,29 @@ def a_step_multiplies_the_bounds_by_a_fixed_number():
         flat = show(even <= 2, using=small) and show(odd <= 2, using=small)
     with given(step >= 0, step <= high, odd >= 0, odd <= 2, one <= 1, wait <= step * odd + one):
         flat = flat and show(wait <= 2 * high + 1, using=[step * odd <= 2 * step])
-    off, slip, large = unknown("off"), unknown("slip"), unknown("Z")
+    off, slip, large = unknown("off"), unknown("slip"), unknown("Z", above=0)
     new_off, new_slip, turn = unknown("new off"), unknown("new slip"), unknown("stiff wait")
     with given(
-        *[off >= 0, slip >= 0, off <= large, slip <= large, even >= 0, even <= 2, high >= 0],
+        *[off >= 0, slip >= 0, off <= large, slip <= large, even >= 0, even <= 2],
         *[wait >= 0, wait <= 2 * high + 1, stiff >= 0, stiff <= most, one <= 1],
         turn <= stiff * wait + one,
-        *[new_off <= off * even + slip * wait + _UNIT, new_slip <= slip * even + off * turn + _UNIT],
+        *[
+            new_off <= off * even + slip * wait + _UNIT,
+            new_slip <= slip * even + off * turn + _UNIT,
+        ],
     ):
         times = 5 + 2 * high + most * (2 * high + 1)
         push = most * (2 * high + 1) + 1
         turned = show(turn <= push, using=[stiff * wait <= most * wait, most * wait <= push - 1])
         waits = [off * even <= 2 * off, slip * wait <= slip * (2 * high + 1)]
-        waits += [slip * (2 * high + 1) <= large * (2 * high + 1), most * high * large >= 0]
-        waits += [most * large >= 0]
+        waits += [slip * (2 * high + 1) <= large * (2 * high + 1)]
         first = show(new_off <= times * large + _UNIT, using=waits)
     with given(
-        *[off >= 0, slip >= 0, off <= large, slip <= large, even >= 0, even <= 2, high >= 0],
-        *[most >= 0, turn <= push, new_slip <= slip * even + off * turn + _UNIT],
+        *[off >= 0, slip >= 0, off <= large, slip <= large, even >= 0, even <= 2],
+        *[turn <= push, new_slip <= slip * even + off * turn + _UNIT],
     ):
         turns = [slip * even <= 2 * slip, off * turn <= off * push, off * push <= large * push]
-        second = show(
-            new_slip <= times * large + _UNIT, using=[*turns, high * large >= 0, large >= 0]
-        )
+        second = show(new_slip <= times * large + _UNIT, using=turns)
     return flat and turned and first and second
 
 
@@ -935,6 +966,9 @@ def no_error_is_too_large_for_its_numbers():
     with given(
         *[off <= errors / _root_bits, cut > largest / 2**32, largest >= least],
         _root_bits * least > 2**32 * errors,
+        example=[
+            *[errors == 1, least == 1, largest == 1, _root_bits == 2**33, off == 0, cut == 1],
+        ],
     ):
         return show(off < cut, using=[errors / _root_bits < least / 2**32])
 
@@ -981,18 +1015,26 @@ def no_step_is_too_short():
         *[pace >= 0, pace <= fast, pull >= 0, pull <= strong, apart >= least, apart <= wide],
         *[one <= 1, root >= 0, root**2 <= pace**2 + pull * apart / 2 + one],
     ):
-        square = pace + pull + apart + one
         turns = show(
             root**2 <= (pace + pull + apart + 1) ** 2,
             using=[pace * pull >= 0, pace * apart >= 0, pull * apart >= 0],
         )
-    with given(root >= 0, square >= 0, root**2 <= (pace + pull + apart + 1) ** 2):
-        flat = show(pace + pull + apart + 1 >= 0) if False else True
+    total = unknown("v + a + d + 1", above=0)
+    with given(root >= 0, root**2 <= total**2):
+        flat = show(root <= total, using=[root + total > 0])
+    with given(
+        pace <= fast, pull <= strong, apart <= wide, one <= 1, root <= pace + pull + apart + 1
+    ):
+        flat = flat and show(2 * (pace + root + one) <= 2 * long)
     reach, quarter, step = unknown("reach"), unknown("reach // 4"), unknown("step")
     below, length = unknown("below", above=0), unknown("L", above=0)
     with given(
         *[below <= 2 * length, apart >= least, reach > apart * _scale / below - 1],
         *[_scale * least >= 2**29 * length, quarter > reach / 4 - 1, step >= quarter / 2],
+        example=[
+            *[least == 1, apart == 1, below == 1, length == 1, _scale == 2**29, reach == 2**29],
+            *[quarter == 2**27, step == 2**26],
+        ],
     ):
         far = show(apart * _scale / below >= 2**28)
         return turns and flat and far and show(step >= 2**24)
@@ -1062,7 +1104,9 @@ def no_bound_grows_too_wide():
         *[off >= 0, off <= grown, light >= 0, light <= most, gap <= off * light + _UNIT],
         *[near >= least, 256 * (grown * most + _UNIT) <= least],
     ):
-        return show(256 * gap <= near, using=[off * light <= off * most, off * most <= grown * most])
+        return show(
+            256 * gap <= near, using=[off * light <= off * most, off * most <= grown * most]
+        )
 
 
 @theorem
