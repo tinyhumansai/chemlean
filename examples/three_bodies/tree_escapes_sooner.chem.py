@@ -47,6 +47,29 @@ _fates = use("three_body_fates")
 # --- The test, as code. ---
 
 
+def _length(parts):
+    return sqrt(sum(x**2 for x in parts))
+
+
+def _pair_and_leaver(bodies, leaver):
+    """The distance r within the pair, then R to the leaver from its centre, and R'.
+
+    The same as in `three_body_fates`, which keeps it to itself.
+    """
+    one, other = (b for i, b in enumerate(bodies) if i != leaver)
+    third, pair = bodies[leaver], one.mass + other.mass
+
+    def from_centre(a, b, c):
+        return [z - (one.mass * x + other.mass * y) / pair for x, y, z in zip(a, b, c, strict=True)]
+
+    away = from_centre(one.place, other.place, third.place)
+    pace = from_centre(one.velocity, other.velocity, third.velocity)
+    far = _length(away)
+    leaving = sum(x * v for x, v in zip(away, pace, strict=True)) / far
+    apart = [b - a for a, b in zip(one.place, other.place, strict=True)]
+    return _length(apart), far, leaving
+
+
 def leaves_sooner(bodies, strength, leaver, total=None):
     """A speed that the body numbered `leaver` keeps for ever as it leaves, or `None`.
 
@@ -58,7 +81,7 @@ def leaves_sooner(bodies, strength, leaver, total=None):
     are tried: shares of R, and some multiples of r. All arithmetic is on bounds, and each
     comparison is made for the worst ends of them.
     """
-    near, far, leaving = _fates._pair_and_leaver(bodies, leaver)
+    near, far, leaving = _pair_and_leaver(bodies, leaver)
     if not near.most < far.least or not leaving.least > 0:
         return None
     total = _fates.energy(bodies, strength) if total is None else total
