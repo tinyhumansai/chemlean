@@ -182,7 +182,7 @@ def vavilov_rule(rungs):
 
 
 def _follow_molecules(rungs, start):
-    """Follow 32000 molecules from state `start`, event by event, and count the glow from each state.
+    """Follow 32000 molecules from state `start`, event by event, and count the glow of each state.
 
     At each event the three outcomes are drawn by their rates; with a seeded draw, every run is the
     same. The share from the lowest state is the photons from it over all photons.
@@ -230,16 +230,31 @@ _gappy = ladder(
 
 
 def _glows_often_enough(rungs, start):
-    """At least a third of the molecules put in `start` glow from the lowest state, so that 32000 show it."""
+    """At least a third of the molecules put in `start` glow from the lowest state."""
     if not isinstance(start, int) or isinstance(start, bool) or not 0 <= start < len(rungs):
         return False
     return photons(rungs, start)[-1] * 3 >= 1
 
 
+_bright = ladder(
+    state(exact("3e9") * _per_s, exact("1e8") * _per_s, exact("1e9") * _per_s),
+    state(exact("2e9") * _per_s, exact("2e8") * _per_s, exact("1e9") * _per_s),
+    state(0 * _per_s, exact("9e8") * _per_s, exact("1e8") * _per_s),
+)
+_bright_gappy = ladder(
+    state(exact("1e9") * _per_s, exact("1e9") * _per_s, 0 * _per_s),
+    state(0 * _per_s, exact("9e8") * _per_s, exact("1e8") * _per_s),
+)
+_bright_quick = ladder(
+    state(exact("1e11") * _per_s, exact("1e8") * _per_s, 0 * _per_s),
+    state(0 * _per_s, exact("9e8") * _per_s, exact("1e8") * _per_s),
+)
+
+
 @reduction(
     of=_follow_molecules,
     when=_glows_often_enough,
-    tried=[(_leaky, 0), (_leaky, 1), (_gappy, 0), (_toy, 0)],
+    tried=[(_bright, 0), (_bright, 1), (_bright_gappy, 0), (_bright_quick, 0)],
     within=exact("0.03"),
 )
 def share_from_lowest_state(rungs, start):
