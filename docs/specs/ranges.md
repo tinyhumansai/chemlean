@@ -162,6 +162,12 @@ library tries every law here both inside its range and outside it.
 | `gives_the_bond` | `density_functionals` | The rule is `sloped`, with rich orbitals, for a molecule of H, N, and O near its rest. That is where, for each spin, the lowest empty orbital is over 6 eV above the highest full one. |
 | `pulls_as_measured` | `cloud_attraction` | The molecule has H, C, N, and O, and its empty orbitals are over 5 eV above the full ones. |
 | `aromatic` | `conjugation` | The ring has an even number of atoms, so each electron can have a partner. |
+| `one_high_level_takes_three_links` | `flat_molecules` | Every atom can be reached from every other along links. |
+| `weak_levels_and_double_bonds_share_the_links` | `flat_molecules` | Every atom can be reached from every other along links. |
+| `weak_levels_take_two_links` | `flat_molecules` | Every atom can be reached from every other along links, and has at most three. |
+| `levels_at_zero_take_three_links` | `flat_molecules` | Every atom can be reached from every other along links, and has at most three. |
+| `levels_at_zero_cost_double_bonds` | `flat_molecules` | Every atom can be reached from every other along links, and has at most three. |
+| `outer_levels_need_double_bonds` | `flat_molecules` | No atom has more than three links, as for carbon in a flat molecule. |
 | `one_ratio_for_all` | `superconductivity` | The attraction is weak: the gap is below 2 k T_c, which leaves out lead and mercury. |
 | `clausius_clapeyron` | `phases` | The temperature is within 5% of the boiling point at one atmosphere. |
 | `hooke` | `solids` | The solid stretches by less than a thousandth. |

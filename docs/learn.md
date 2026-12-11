@@ -418,6 +418,8 @@ The guesses and their fates are in `hydrocarbons.jsonl`, which the program write
 judged again each time the file is read, so a false fate in it is found.
 [Records of a search](specs/records.md) has the details, and
 [an example](../examples/searching_graphs.chem.py) searches for laws about flat molecules.
+[A longer search](research/flat-molecules/README.md) of that kind ended with six laws.
+An AI wrote proofs of them, which no mathematician has checked. Five related claims are still open.
 
 ## Where next
 

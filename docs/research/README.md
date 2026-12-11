@@ -28,6 +28,7 @@ record what was tried, what worked, where it stopped, and why.
 | [`molecules/`](molecules/README.md) | Describing molecules and reactions: SMILES, InChI, SELFIES, graphs, stereochemistry |
 | [`synthesis/`](synthesis/README.md) | Making matter: XDL and the chemputer, lab protocol languages, retrosynthesis |
 | [`reaction-networks/`](reaction-networks/README.md) | Chemistry as computation: CRN++, DNA computing, Kappa, rule-based modelling |
+| [`flat-molecules/`](flat-molecules/README.md) | A search of our own: laws about the electron levels of flat molecules, with proofs by an AI that nobody else has checked, open claims, and what went wrong |
 | [`quantum-chemistry/`](quantum-chemistry/README.md) | Computing chemistry from electrons: electronic structure, MD, learned potentials |
 | [`physics/`](physics/README.md) | Physics as a language: Modelica, UFL, units type systems, simulation DSLs |
 | [`quantum-computing/`](quantum-computing/README.md) | States, operators, measurement: QASM, Silq, verified quantum, exact amplitudes |
