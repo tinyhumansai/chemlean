@@ -320,11 +320,16 @@ def a_leaver_outruns_a_loose_pair_for_ever():
                 _within * _within_rate <= _cover * _spread,
             ],
             using=[
+                2 * _times * _pull / gap >= 0,
+                _speed**2 >= _slow**2,
                 _speed >= _slow,
+                _speed - _spread >= 0,
                 _times * (_speed - _spread) >= _speed,
+                _times * (_speed - _spread) * (_pull / gap**2) >= _speed * (_pull / gap**2),
                 _gap >= gap,
                 _pull / gap**2 >= _pull / _gap**2,
                 _gain + _pull / gap**2 >= 0,
+                _speed * (_gain + _pull / gap**2) >= 0,
             ],
             example=_loose,
         )
