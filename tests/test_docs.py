@@ -73,10 +73,15 @@ def test_the_program_that_specifies_mechanisms_proves_its_theorem() -> None:
 
 
 @pytest.mark.parametrize("source", README_PROGRAMS)
-def test_each_program_in_the_readme_works_on_its_own(source: str) -> None:
+def test_each_program_in_the_readme_works_on_its_own(
+    source: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """If it prints something, the program says so in a comment."""
     result = check(source, "burn.chem.py")
     assert not result.problems, result.problems
     assert not run(result)
+    for line in capsys.readouterr().out.splitlines():
+        assert line in source
 
 
 def test_the_readme_shows_what_the_checker_says(
