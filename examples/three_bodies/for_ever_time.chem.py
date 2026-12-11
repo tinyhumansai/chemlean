@@ -201,8 +201,8 @@ def energy_bounds_the_speeds():
 
     Here k is G m_i m_j for each pair, and E = T - (sum of k / r) is the energy without the motion
     of the centre. `for_ever_after` shows that E stays.
-    T is the sum of m_i m_j |v_ij|^2 / (2 M). So |v12|^2 <= 2 (m1 + m2) T / (m1 m2), and the same for
-    each pair. This is for one direction, and the squares of all directions add up.
+    T is the sum of m_i m_j |v_ij|^2 / (2 M). So |v12|^2 <= 2 (m1 + m2) T / (m1 m2), and the same
+    for each pair. This is for one direction, and the squares of all directions add up.
     """
     pull, far = unknown("k", "kg m^3 s^-2", above=0), unknown("r", "m")
     least = unknown("d", "m", above=0)
