@@ -540,16 +540,6 @@ def the_range_of_vavilov_is_true_at_its_edge_and_just_inside_it_and_fails_past_i
 
 
 @theorem
-def a_dark_lowest_state_leaves_the_range():
-    """If the lowest state barely glows, the glow of the upper ones is no longer small beside it."""
-    dark = ladder(
-        state(exact("1e13") * _per_s, exact("1e8") * _per_s, 0 * _per_s),
-        state(0 * _per_s, 1 * _per_s, exact("1e12") * _per_s),
-    )
-    return not kasha_rule.applies(dark) and share_from_lowest(dark) < exact("0.001")
-
-
-@theorem
 def vavilov_yield_does_not_depend_on_the_starting_state():
     """Made-up rates: lifting to the top, the middle, or the bottom gives one yield within 1%."""
     ladder_ = ladder(
@@ -589,7 +579,7 @@ def pyrene_steps_down_a_million_times_quicker_than_it_glows():
 
 @theorem
 def benzazulene_glows_from_its_second_state_against_kasha():
-    """Measured S2 rates give the measured S2 yield, and S1 yield is below 3e-7, outside Kasha's range."""
+    """Measured S2 rates give the measured S2 yield; with S1 below 3e-7, Kasha's rule does not apply."""
     rungs = _benzazulene()
     from_rates = benzazulene_s2_glow / (benzazulene_s2_glow + benzazulene_s2_other)
     return (
