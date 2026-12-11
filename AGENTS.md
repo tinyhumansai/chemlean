@@ -61,7 +61,7 @@ uv run ruff format --check .
 uv run ruff check .
 uv run mypy
 uv run pytest --cov=chemlean
-uv run chemlean src/lib examples
+uv run chemlean --no-sorry src/lib examples
 ```
 
 The tests take several minutes on one core. `uv run pytest -n 4 --dist loadgroup` runs the same ones
@@ -123,6 +123,8 @@ Do not hack things up, here or in the library. No hot fixes and no shortcuts.
 - **A range is never optional.** Give a law its range with `@law(when=...)` if it can be
   computed. List it in `docs/specs/ranges.md` in the words of its docstring, and show the library
   a case on each side of it. Never add a way to switch a range off or turn it into a warning.
+- **Nothing unfinished in the library.** `sorry` marks a missing step while work is under way. CI refuses it in
+  `src/lib/` and `examples/`. Never replace one with a few cases if it stands for every case.
 - **Examples start from `@main`.** Each program in `examples/` has one, named for what it does,
   prints nothing outside it, and shows what it prints in a `# Prints:` comment just above
   `@main`, which a test keeps true. Library programs do not need one.

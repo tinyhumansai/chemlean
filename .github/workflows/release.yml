@@ -41,7 +41,7 @@ jobs:
 
       - run: uv run pytest -n auto --dist loadgroup --cov=chemlean
 
-      - run: uv run chemlean src/lib examples
+      - run: uv run chemlean --no-sorry src/lib examples
 
       # The wheel is built from the source archive, so this tests both.
       - run: uv build

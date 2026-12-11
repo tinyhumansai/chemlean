@@ -488,8 +488,7 @@ Verification and compilers
 Exactness and simulation
 
 - Giles and Selinger 2013: https://doi.org/10.1103/PhysRevA.87.032332 ; Aaronson and Gottesman 2004: https://doi.org/10.1103/PhysRevA.70.052328
-- Gidney 2021, Stim: https://doi.org/10.22331/q-2021-07-06-497 ; Stim notebook: https://github.com/quantumlib/Stim/blob/main/doc/getting_started.ipynb
-- Bravyi and Gosset 2016: https://doi.org/10.1103/PhysRevLett.116.250501
+- Gidney 2021, Stim: https://doi.org/10.22331/q-2021-07-06-497 ; Stim notebook: https://github.com/quantumlib/Stim/blob/main/doc/getting_started.ipynb ; Bravyi and Gosset 2016: https://doi.org/10.1103/PhysRevLett.116.250501
 
 Hamiltonian, analog and chemistry software
 
@@ -498,5 +497,4 @@ Hamiltonian, analog and chemistry software
 - IBM, Qiskit 2.0 notes: https://quantum.cloud.ibm.com/docs/en/api/qiskit/release-notes/2.0 ; blogs: https://www.ibm.com/quantum/blog/qiskit-2-0-release-summary , https://www.ibm.com/quantum/blog/qiskit-1-3-release-summary
 - McClean et al. 2020, OpenFermion: https://doi.org/10.1088/2058-9565/ab8ebc ; tutorial: https://github.com/quantumlib/OpenFermion/blob/master/docs/tutorials/intro_to_openfermion.ipynb
 
-Repositories: every repository in the comparison table; releases, licenses and commit dates
-read with `gh` on 2026-12-10.
+Repositories: every one in the comparison table; releases, licenses, and dates read with `gh` on 2026-12-10.

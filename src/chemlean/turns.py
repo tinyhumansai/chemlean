@@ -17,7 +17,7 @@ from functools import cache
 from math import gcd, lcm
 
 from chemlean.amplitudes import Amplitude
-from chemlean.balls import PRECISION
+from chemlean.balls import precision
 from chemlean.errors import ChemError
 from chemlean.functions import cosine_of_turn
 from chemlean.units import OwnArithmetic, Quantity, as_quantity, printed
@@ -181,10 +181,10 @@ class Algebraic(OwnArithmetic):
 
     def _part(self, quarter: int) -> Quantity:
         """The real or imaginary part, which must not be zero, with its usual relative precision."""
-        bits = PRECISION
+        bits = kept = precision()
         while True:
             value, error = self._bounds(bits, quarter)
-            if abs(value) >> PRECISION // 2 > error:
+            if abs(value) >> kept // 2 > error:
                 scale = self._bottom << bits
                 return Quantity(Fraction(value, scale), _NONE, Fraction(error, scale))
             bits *= 2
