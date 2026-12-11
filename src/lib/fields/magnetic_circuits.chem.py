@@ -506,27 +506,27 @@ def the_grid_and_the_formula_agree_for_rings_and_are_refused_at_the_edges():
 
 
 @theorem
-def a_gap_pulls_with_the_energy_of_its_field_and_holds_a_field_without_losing_power():
+def a_gap_pulls_with_the_energy_of_its_field_and_a_ring_stores_its_flux_squared_reluctance():
     """At fixed flux, the field energy of a gap of area A grows by B^2 A / (2 mu0) per length.
 
-    The energy density is from `electromagnetism`. A 4 cm^2 pole with 0.4 mWb has 1 T and pulls
-    with 63.7 N (an eighth of the weight of a ton), and the energy is spent from the source, not
-    lost: raising the flux by the same steps (a resistor would turn it into heat) is stored as
-    flux^2 times the reluctance over two. Both ways of counting the energy of a ring with a gap
-    agree, whereas twice the pull does not.
+    The energy density is from `electromagnetism`. A 4 cm^2 pole with 0.4 mWb has 1 T, and the
+    energy of its gap grows by 159 N times the length, which is the pull. The reluctance holds that
+    energy and spends none, unlike a resistor that turns its current into heat: a ring of
+    40 cm of iron (1000) and a 1 mm gap stores flux^2 times reluctance over two, which is the
+    energy of the field in the iron and the gap together. Twice the pull, or the energy, is refused.
     """
     area, gap = quantity("4 cm^2"), quantity("1 mm")
     flux = quantity("0.4 mWb")
     density = _electromagnetism.energy_density(quantity("0 V/m"), flux / area)
     step = quantity("0.01 mm")
-    rise = density * area * step / step
+    grown = (density * area * (gap + step) - density * area * gap) / step
     iron, mu_r = quantity("40 cm"), 1000
     stored = flux**2 * gapped_ring_reluctance(iron, mu_r, gap, area) / 2
     counted = density * area * gap + density / mu_r * area * iron
     return (
-        electromagnet_pull(rise, flux, area, gap / 100)
-        and not electromagnet_pull(2 * rise, flux, area, gap / 100)
+        electromagnet_pull(grown, flux, area, step)
+        and not electromagnet_pull(2 * grown, flux, area, step)
         and agrees(stored, counted)
         and not agrees(2 * stored, counted)
-        and quantity("63 N") < pull(flux, area) < quantity("64 N")
+        and quantity("158 N") < pull(flux, area) < quantity("160 N")
     )
