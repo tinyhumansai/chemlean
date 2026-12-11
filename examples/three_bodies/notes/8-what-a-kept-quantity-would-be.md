@@ -1,7 +1,7 @@
 # 8. What would a kept quantity be, and which candidates fail?
 
-**The question.** `what_staying_rests_on.chem.py` (reason 8) leaves one leaf open, Leaf B here. For a
-start with E < 0 and no hit, find a statement J on the state at each turn of the far body with
+**The question.** `what_staying_rests_on.chem.py` (reason 8) leaves one leaf open, Leaf B here. For
+a start with E < 0 and no hit, find a statement J on the state at each turn of the far body with
 
 1. J at the first turn,
 2. J at a turn gives a next turn, and J there, and
@@ -18,9 +18,9 @@ strictly into itself: it has to be made of whole motions.
   a run can judge failed on some named start, at every turn or at the turns where the third is far
   (R >= 8 r). What is left is Leaf B said again, a symmetry that none of the 195 starts that are
   left has, or a torus that no finite number of digits can put a start on.
-- **Leaf B's own turns were almost never reached.** Every turn beyond S1 has R >= 16 rho0, with
-  rho0 = G P / W. In runs of up to 3000 s of motion, only two starts had such a turn, one
-  each, and both leave. So the refutations below are of J at the turns that the runs reach, and not of J beyond S1.
+- **Leaf B's own turns were almost never reached.** Every turn beyond S1 has R >= 16 rho0, with rho0
+  = G P / W. In runs of up to 3000 s of motion, only two starts had such a turn, one each, and both
+  leave. So the refutations below are of J at the turns that the runs reach, and not of J beyond S1.
   For J beyond S1, a finite run of an undecided start has, so far, nothing to judge.
 - **Nothing here says that a start stays.** The question is not solved, and this note does not make
   it smaller. It says which roads are closed, with a witness for each.
@@ -39,8 +39,9 @@ window). The moment where R is greatest in the window is such a turn, and a row 
 for it. The values of u and v are those at either end, widened by what their rates allow:
 |E_pair'| <= n |v12| G m3 (1 / r13^2 + 1 / r23^2) and |s'| <= n r12 G m3 (the same), with the
 distances that `_no_nearer_than` gives for each step and a speed from T = E + U. R is bounded the
-same way, by the speed of the far body. The bounds on u and v hold for every turn in the window (**mine**: the argument is in the map's docstring, and I checked by
-reading that the step's bounds are the ones it uses). Floats only print.
+same way, by the speed of the far body. The bounds on u and v hold for every turn in the window
+(**mine**: the argument is in the map's docstring, and I checked by reading that the step's bounds
+are the ones it uses). Floats only print.
 
 [`what_could_be_kept.chem.py`](../what_could_be_kept.chem.py) reads the rows and judges each
 candidate with fractions. Two steps are shown by the prover: `spin_to_spare_is_energy_to_spare`
@@ -49,10 +50,11 @@ bounds.
 
 The starts, all drawn by `any_start_map.draw("litmas", n)` and all with E < 0:
 
-- undecided after two hours (`data/any_start_longer.csv`, "late" or "waiting"): 71, 89, 98, 124, 179, 192, 220, 237 (where
-  "one energy, of any pair" is left); 341, 376, 1102, 1544, 1947, 1987 (Hill holds a pair: "one
-  energy"); 100, 101, 460, 646, 1126, 1505 (each pair holds its third by its spin now: "three
-  spins"). The classes are those of `what_is_left_to_show` in `data/what_staying_needs.csv`
+- undecided after two hours (`data/any_start_longer.csv`, "late" or "waiting"): 71, 89, 98, 124,
+  179, 192, 220, 237 (where "one energy, of any pair" is left); 341, 376, 1102, 1544, 1947, 1987
+  (Hill holds a pair: "one energy"); 100, 101, 460, 646, 1126, 1505 (each pair holds its third by
+  its spin now: "three spins"). The classes are those of `what_is_left_to_show` in
+  `data/what_staying_needs.csv`
 - that one body leaves, final, by `any_start` (same table): 1334, 1400, 1777
 - `mirror`: masses 1, 1, 1/2; the pair at (+-1/2, 0, 0) moving at +-3/4 along y; the third at
   (0, 0, 4) at rest. `any_start` says *stay* of it with no run, by reason 1a.
@@ -69,11 +71,11 @@ that needed more started over with half as many again, up to 810 for `mirror`.
 ## The candidates, one by one
 
 This is what `what_could_be_kept.chem.py` prints. `turns` is how many turns the run placed. Column 1
-is the upper bound of the least u at a turn: every level h above it is refuted. Column 2 says whether
-v > 0 surely at some turn and then v < 0 surely at a later one (`lost`), or not (`kept`), or whether
-v > 0 was never sure (`never`). Column 3 lists the numbers that surely rose between two turns and
-surely fell between two others. In 4, 5 and `all` (any J at all), `fails` is a refutation with a
-witness, and `-` is none.
+is the upper bound of the least u at a turn: every level h above it is refuted. Column 2 says
+whether v > 0 surely at some turn and then v < 0 surely at a later one (`lost`), or not (`kept`), or
+whether v > 0 was never sure (`never`). Column 3 lists the numbers that surely rose between two
+turns and surely fell between two others. In 4, 5 and `all` (any J at all), `fails` is a refutation
+with a witness, and `-` is none.
 
 ```text
 1: the least u seen; 2: the spin; 3: what went both ways; 4, 5, all: fails or -
@@ -122,11 +124,11 @@ R about 106, before that start left.
 
 **On a start that leaves, every J fails, this one included.** J at a turn gives turns without end,
 but once `leaves` is sure the leaver keeps a speed away from the pair (`leaves_sooner`) and turns no
-more. The three starts that leave had turns with u up to 0.41 (1777), 1.04 (1400), and 1.50
-(1334) before they left. **Mine:** so at their masses and their E c^2 (the number that does not change when the start is scaled), the set
-{u >= h} of all states at a turn is not kept by the motion for any h up to that, as it holds states
-from which a body leaves. A J for an undecided start of the same masses and E c^2 would have to
-leave those states out, and u alone does not.
+more. The three starts that leave had turns with u up to 0.41 (1777), 1.04 (1400), and 1.50 (1334)
+before they left. **Mine:** so at their masses and their E c^2 (the number that does not change when
+the start is scaled), the set {u >= h} of all states at a turn is not kept by the motion for any h
+up to that, as it holds states from which a body leaves. A J for an undecided start of the same
+masses and E c^2 would have to leave those states out, and u alone does not.
 
 ### 2. The pair's spin above its bound: J = "v > 0" (reason 7)
 
@@ -185,10 +187,11 @@ constant there, so b v never falls.
 far body is far: the pair's energy changes little over one trip.
 
 *Result.* A turn with u >= 2 u0 leaves every such band. Refuted on 100, 124, 237, 1777, and on
-`mirror`, which stays (`the_band_of_averaging_is_left_by_a_start_that_stays`: u = 0.3615 to 0.4120 at 18.8 s, then 1.3938
-to 1.6052 at 25.0 s). So staying does not need the band: at turns where R is near r the pair's
-energy changes by more than itself, also for a start that is proved to stay. Where the third is
-far, u is slow (on 1505 it stayed between 0.4100 and 0.4265 over 30 turns), and no band was left.
+`mirror`, which stays (`the_band_of_averaging_is_left_by_a_start_that_stays`: u = 0.3615 to 0.4120
+at 18.8 s, then 1.3938 to 1.6052 at 25.0 s). So staying does not need the band: at turns where R is
+near r the pair's energy changes by more than itself, also for a start that is proved to stay. Where
+the third is far, u is slow (on 1505 it stayed between 0.4100 and 0.4265 over 30 turns), and no band
+was left.
 
 ### 6. A closed curve of a return map, in a family with two free numbers
 
@@ -196,9 +199,9 @@ far, u is slow (on 1505 it stayed between 0.4100 and 0.4265 over 30 turns), and 
 the start. Then the curve is a wall (note 4, theorem B).
 
 *Result.* Not refuted, and shown for mirrors in `for_ever_fence` and for one named start in
-`for_ever_fence_named`, each on a theorem that is a `sorry` there (Moser; Figueras, Haro, and Luque).
-**It does not apply to any start that is left:** `kept_by` finds no symmetry in any of the 195
-(`data/what_staying_needs.csv`).
+`for_ever_fence_named`, each on a theorem that is a `sorry` there (Moser; Figueras, Haro, and
+Luque). **It does not apply to any start that is left:** `kept_by` finds no symmetry in any of the
+195 (`data/what_staying_needs.csv`).
 
 ### 7. A torus with three or four free numbers (KAM)
 
@@ -214,15 +217,17 @@ and a torus of 2 can: that is candidate 6.
 ## What the failures teach
 
 1. **At the turns that runs reach, nothing is slow.** At turns with R a few times r, u changes by
-   more than itself from one turn to the next, also on `mirror`, which stays (u from 0.34 to 3.56 over its 45 turns). So a J at
-   every turn must allow u near 0 at some turns. Only J at far turns can hope to be simple.
+   more than itself from one turn to the next, also on `mirror`, which stays (u from 0.34 to 3.56
+   over its 45 turns). So a J at every turn must allow u near 0 at some turns. Only J at far turns
+   can hope to be simple.
 2. **Where the third is far, u is slow, but not still.** On 1505 u moved between 0.4100 and 0.4265
-   in 30 turns, and v between 0.579 and 0.676. On 179 v crossed 0 at turns with R about 37 r. Averaging makes the changes small per
-   trip; it does not make their sum small, and Leaf B is about every trip.
-3. **Leaf B's turns are rare, and S1 is large.** Every turn beyond S1 has R >= 16 rho0, and
-   rho0 = G P / W is from 0.085 to 7.3 for these starts (`data/what_could_be_kept/starts.csv`). No undecided start had such a turn in
-   its run. So a run cannot test a J in Leaf B's own scope, and a J that holds only there survives
-   every run here, also u >= h.
+   in 30 turns, and v between 0.579 and 0.676. On 179 v crossed 0 at turns with R about 37 r.
+   Averaging makes the changes small per trip; it does not make their sum small, and Leaf B is about
+   every trip.
+3. **Leaf B's turns are rare, and S1 is large.** Every turn beyond S1 has R >= 16 rho0, and rho0 = G
+   P / W is from 0.085 to 7.3 for these starts (`data/what_could_be_kept/starts.csv`). No undecided
+   start had such a turn in its run. So a run cannot test a J in Leaf B's own scope, and a J that
+   holds only there survives every run here, also u >= h.
 4. **A level of u does not separate leaving from staying.** The three starts that leave had turns
    with u up to 0.41 (1777), 1.04 (1400), and 1.50 (1334), and their last placed turns had u of
    0.30, 0.0031, and 0.19. A high u at a turn did not keep the third.
