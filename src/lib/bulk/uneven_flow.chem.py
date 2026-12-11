@@ -322,7 +322,7 @@ def _small_in_the_pipe(centre_speed, ball_radius, pipe_radius, offset):
 
 
 def _off_the_axis(centre_speed, ball_radius, pipe_radius, offset):
-    """The ball is at most a fifth as wide as the pipe, lies wholly inside it, and is off the axis."""
+    """The ball is at most a fifth as wide as the pipe, lies inside it, and is off its axis."""
     return (
         _small_in_the_pipe(centre_speed, ball_radius, pipe_radius, offset) and offset > 0 * offset
     )
@@ -516,6 +516,8 @@ def balls_that_are_too_fast_too_wide_or_too_near_the_wall_are_outside_the_laws()
         and not free_ball_speed.applies(_speed, pipe / 5, pipe, pipe * exact("0.8"))
         and not free_ball_speed.applies(_speed, pipe * exact("0.21"), pipe, _zero)
         and not free_ball_spin.applies(_speed, pipe / 10, pipe, pipe)
+        and not free_ball_spin.applies(_speed, pipe / 10, pipe, _zero)
+        and free_ball_spin.applies(_speed, pipe / 10, pipe, pipe / 2)
     )
 
 
