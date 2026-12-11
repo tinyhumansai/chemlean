@@ -458,6 +458,8 @@ def kelvin_relations_accept_the_coefficients_they_imply_and_refuse_wrong_ones():
         kelvin_relations(pi, tau, s, slope, _ZERO)
         and not kelvin_relations(2 * pi, tau, s, slope, _ZERO)
         and not kelvin_relations(pi, tau / 2, s, slope, _ZERO)
+        and quantity("10.77 mV") < pi < quantity("10.78 mV")  # 39.450 uV/K times 273.15 K
+        and quantity("13.3 uV/K") < tau < quantity("13.4 uV/K")  # 48.85 nV/K^2 times 273.15 K
     )
 
 
