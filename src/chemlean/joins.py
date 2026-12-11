@@ -158,18 +158,18 @@ def joined(
     still = _taken_as_fixed(changing, told.followed, seen)
     goes_on = [f"the motion goes on until: '{claim}'" for claim in waited]
     assume([*_said_of_fixed(still), *goes_on], caller)
-    if waited or wanted:
-        keep_shown(
-            _about_motion(
-                changing,
-                still,
-                fixed,
-                start=begun,
-                throughout=nature,
-                always=wanted,
-                goal=[*told.now, *at_last] if waited else (),
-            )
+    keep_shown(
+        _about_motion(
+            changing,
+            still,
+            fixed,
+            start=begun,
+            throughout=nature,
+            always=wanted,
+            goal=[*told.now, *at_last] if waited else at_last,
+            at_once=not waited,
         )
+    )
     return True
 
 
@@ -198,9 +198,10 @@ def _follow(told: _Told, placed: Placed) -> list[Claim]:
         if shown.rates is None:
             return _about_numbers(told, placed, shown)
         goal, always = _about_this_motion(told, placed, shown)
-        if shown.goal:
-            told.now[:] = goal
+        if shown.goal and not shown.at_once:
+            told.now.clear()  # That was true at an earlier moment.
             waited.extend(goal)
+        told.now += goal
         told.ever += always
         return [*goal, *always]
 
@@ -257,11 +258,10 @@ def _about_this_motion(
         told.need(claim, placed, "it is taken for true at every moment")
     for claim in shown.start:
         told.need(claim, placed, "it has to be true when that begins", moment=True)
-    told.followed += followed
-    return (
-        _known_from_then_on(told, placed, shown.goal),
-        _known_from_then_on(told, placed, shown.always),
-    )
+    goal = _known_from_then_on(told, placed, shown.goal)
+    always = _known_from_then_on(told, placed, shown.always)
+    told.followed += followed  # Only now is it sure that it fits.
+    return goal, always
 
 
 def _in_place_of(name: _Name, placed: Placed) -> Unknown:

@@ -316,7 +316,10 @@ def test_a_bound_is_kept_of_what_is_only_in_a_given(grows: str, whole: str) -> N
         @theorem
         def falls():
             return joined(
-                [it_grows.where([(v, down), (p, 2 * down)])], [(x, down)], {whole}, start=[x >= zero]
+                [it_grows.where([(v, down), (p, 2 * down)])],
+                [(x, down)],
+                {whole},
+                start=[x >= zero],
             )
         """)
     assert "p is above a bound there" in why(result)

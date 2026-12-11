@@ -1279,8 +1279,10 @@ def _taken_as_fixed(
     proof is about one moment, and takes the unknown for any number that fits what is said of that
     moment. So it may be another number at the next, and the claim covers that.
     """
-    everything = [*changing.values(), *followed, *seen]
-    given_about = {one.number for claim in _now.given for one in _unknowns_in([claim.of])}
+    # An unknown may be in what is given and nowhere else, and still lend the proof its bound.
+    given = [claim.of for claim in _now.given if not _mentions(claim.of, changing)]
+    everything = [*changing.values(), *followed, *seen, *given]
+    given_about = {one.number for one in _unknowns_in(given)}
     matters = {one.number for one in _unknowns_in(followed)} | given_about
     return [
         one
@@ -1540,7 +1542,8 @@ class Shown:
     `always`. With `rates` it is about every motion that obeys them, in which the unknowns in
     `fixed` never change, and `given` and `throughout` are true at each moment. If `start` is true
     at some moment, then `always` is true from then on. If there is a `goal`, there is first a
-    moment at which all of `goal` is true, and `always` is true from that one on.
+    moment at which all of `goal` is true, and `always` is true from that one on. With `at_once`,
+    that is the same moment, so nothing has to be waited for.
     """
 
     given: tuple[Claim, ...]
@@ -1550,6 +1553,7 @@ class Shown:
     start: tuple[Claim, ...] = ()
     throughout: tuple[Claim, ...] = ()
     goal: tuple[Claim, ...] = ()
+    at_once: bool = False
 
 
 def _about_motion(
@@ -1560,6 +1564,7 @@ def _about_motion(
     throughout: Iterable[Claim] = (),
     always: Iterable[Claim] = (),
     goal: Iterable[Claim] = (),
+    at_once: bool = False,
 ) -> Shown:
     return Shown(
         given=tuple(given),
@@ -1569,6 +1574,7 @@ def _about_motion(
         start=tuple(start),
         throughout=tuple(throughout),
         goal=tuple(goal),
+        at_once=at_once,
     )
 
 
