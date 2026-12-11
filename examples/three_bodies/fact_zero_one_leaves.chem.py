@@ -264,12 +264,9 @@ def the_pull_on_the_third_is_at_most_twice_that_of_one_mass():
     `fact_what_is_left`: each of the two is within r of their middle. What turns round it, j^2 /
     R^3, only pushes outward. So there is a bound from below and none from above.
     """
-    with given(
-        R >= 16 * r,
-        R - r > 0,
-        _turn >= 0,
-        _acc == _turn / R**3 - _g,
-        _g <= _K * (R + r) / (R - r) ** 3,
+    with (
+        given(R >= 16 * r, R - r > 0, _turn >= 0),
+        given(_acc == _turn / R**3 - _g, _g <= _K * (R + r) / (R - r) ** 3),
     ):
         return show(
             _acc >= -2 * _K / R**2,
@@ -314,26 +311,28 @@ def the_two_that_are_left_are_bound():
     = f K, as each of the two is at least R - r from it. And |V| >= |R'|.
     """
     pair = _in * _seen**2 / 2 - _alpha / r
-    with given(
-        R >= 16 * r,
-        R - r > 0,
-        _beta == _out * _K,
-        _rest <= _beta / (R - r),
-        pair + _out * _V**2 / 2 - _rest == quantity("0 m^2 s^-2"),
-        _V**2 >= third**2,
-        third**2 / 2 - 2 * _K / R >= _K / _R1,
-        example=[
-            R == 16 * _length,
-            r == _length,
-            *[x == quantity("1") for x in (_in, _out)],
-            *[x == _flow for x in (_K, _beta)],
-            _R1 == 16 * _length,
-            _rest == quantity("0 m^2 s^-2"),
-            _V == _speed,
-            third == _speed,
-            _seen == quantity("0 m/s"),
-            _alpha == _flow / 2,
-        ],
+    with (
+        given(R - r > 0),
+        given(
+            R >= 16 * r,
+            _beta == _out * _K,
+            _rest <= _beta / (R - r),
+            pair + _out * _V**2 / 2 - _rest == quantity("0 m^2 s^-2"),
+            _V**2 >= third**2,
+            third**2 / 2 - 2 * _K / R >= _K / _R1,
+            example=[
+                R == 16 * _length,
+                r == _length,
+                *[x == quantity("1") for x in (_in, _out)],
+                *[x == _flow for x in (_K, _beta)],
+                _R1 == 16 * _length,
+                _rest == quantity("0 m^2 s^-2"),
+                _V == _speed,
+                third == _speed,
+                _seen == quantity("0 m/s"),
+                _alpha == _flow / 2,
+            ],
+        ),
     ):
         steps = [
             1 / (R - r) <= 2 / R,
