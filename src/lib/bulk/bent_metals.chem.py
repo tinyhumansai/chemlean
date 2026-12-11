@@ -69,7 +69,7 @@ def _plastic_hollomon(stress, strength, exponent, strain):
 
 @law(when=_plastic_hollomon)
 def hollomon(stress, strength, exponent, strain):
-    """True stress is K times the true strain to the power n (Hollomon, 1945).
+    """True stress is K times the true strain to the power n.
 
     A fit to a tensile test, not a law of nature: K and n belong to one metal in one state, at one
     temperature and strain rate. It holds from the start of plastic flow to the start of the neck,
@@ -88,7 +88,7 @@ def _plastic_ludwik(stress, first, strength, exponent, strain):
 
 @law(when=_plastic_ludwik)
 def ludwik(stress, first, strength, exponent, strain):
-    """True stress is a yield stress plus K times the true strain to the power n (Ludwik, 1909).
+    """True stress is a yield stress plus K times the true strain to the power n.
 
     A fit, and not a law of nature. `first` is the stress at which flow starts. It holds from there
     to the start of the neck, where the curve rises no faster than it is high (see `considere`).
@@ -107,7 +107,7 @@ def _plastic_swift(stress, strength, offset, exponent, strain):
 
 @law(when=_plastic_swift)
 def swift(stress, strength, offset, exponent, strain):
-    """True stress is K times (e0 + the true strain) to the power n (Swift, 1952).
+    """True stress is K times (e0 + the true strain) to the power n.
 
     A fit, and not a law of nature. `offset` is the strain that the metal had already when the
     test began. It holds until the neck, which is where the strain plus e0 is n.
@@ -115,19 +115,17 @@ def swift(stress, strength, offset, exponent, strain):
     return agrees(stress, strength * _power(offset + strain, exponent))
 
 
-def _slope_voce(first, linear, gain, rate, strain):
-    """How fast a Voce curve rises: the linear term plus the saturating one."""
-    return linear + gain * rate * exp(-rate * strain)
-
-
 def _plastic_voce(stress, first, linear, gain, rate, strain):
-    """The strain is above zero and the curve still rises at least as fast as it is high."""
-    return _positive(strain, rate) and _slope_voce(first, linear, gain, rate, strain) >= stress
+    """The strain and rate are above zero and the curve rises at least as fast as it is high."""
+    if not _positive(strain, rate):
+        return False
+    rise = linear + gain * rate * exp(-rate * strain)
+    return rise >= first + linear * strain + gain * (1 - exp(-rate * strain))
 
 
 @law(when=_plastic_voce)
 def voce(stress, first, linear, gain, rate, strain):
-    """True stress rises toward a ceiling, as a saturating exponential (Voce, 1948).
+    """True stress rises toward a ceiling, as a saturating exponential.
 
     The stress is `first + linear * strain + gain * (1 - exp(-rate * strain))`. With `linear` zero
     it settles at `first + gain`. A fit, and not a law of nature. It holds until the neck, where
@@ -143,7 +141,7 @@ def _positive_stress(stress, slope):
 
 @law(when=_positive_stress)
 def considere(stress, slope):
-    """A bar starts to neck where true stress equals its rise against true strain (Considere, 1885).
+    """A bar starts to neck where true stress equals its rise against true strain.
 
     `slope` is d(stress)/d(strain). Before that point hardening beats the loss of area, and
     after it, the highest load has passed. It assumes a bar that thins evenly, at a fixed
@@ -286,7 +284,7 @@ def _hot(stress, rate, temperature, melting, energy, alpha, exponent, prefactor)
 
 @law(when=_hot)
 def zener_hollomon(stress, rate, temperature, melting, energy, alpha, exponent, prefactor):
-    """Hot flow stress depends on rate and temperature only through Z (Zener and Hollomon, 1944).
+    """Hot flow stress depends on rate and temperature only through Z.
 
     The stress follows Z = A sinh(alpha stress)^n (Sellars and Tegart's form). A fit, and not a
     law of nature: Q, alpha, n, and A belong to one alloy in one state. Approximate: to 20% of

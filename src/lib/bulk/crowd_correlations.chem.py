@@ -144,7 +144,7 @@ def second_equation(change, step, rate):
 
     `change` is over one step, and `rate` comes from pairs and triples. Approximate: a change over
     a step is a first-order quotient, held to a hundredth of the rate. At 0.1 ms it is 0.2% off
-    the rate below, and a rate without the third particle is 24% off.
+    the rate below, and a rate without the third particle is 22% off.
     """
     return abs(change / step - rate) < abs(rate) / 100
 
@@ -276,7 +276,7 @@ def _labelled(weights):
 def the_speed_of_one_particle_changes_by_pairs_alone_when_all_four_are_followed():
     """Four particles, 19 members, followed whole for 50 ms: the average speed of the first one
     changes by 0.164 m/s, which is the average of the pair pulls at the two ends of the step. Without
-    the pull of the last particle it does not."""
+    the pull of the last particle it does not. Every member also keeps its momentum."""
     crowd_now = crowd((_C0, _C1), 4, 4)
     later = follow_crowd(crowd_now, _PULL, _KG, _TICK)
     change = mean_speed(later, 0) - mean_speed(crowd_now, 0)
@@ -293,21 +293,13 @@ def the_speed_of_one_particle_changes_by_pairs_alone_when_all_four_are_followed(
             pull_from_pairs(crowd_now, _PULL, _KG, (3,)),
             pull_from_pairs(later, _PULL, _KG, (3,)),
         )
-        and change > quantity("0.16 m/s")
-        and change < quantity("0.17 m/s")
-    )
-
-
-@theorem
-def a_crowd_keeps_its_momentum_while_it_is_followed():
-    """Pairs pull equally and oppositely, so the total momentum of every member stays the same."""
-    crowd_now = crowd((_C0, _C1), 4, 4)
-    later = follow_crowd(crowd_now, _PULL, _KG, _TICK)
-    return all(
-        _mechanics.momentum_is_conserved(
-            [(_KG, v) for _, v in before], [(_KG, v) for _, v in after]
+        and quantity("0.16 m/s") < change < quantity("0.17 m/s")
+        and all(  # Pairs pull equally and oppositely, so every member keeps its momentum.
+            _mechanics.momentum_is_conserved(
+                [(_KG, v) for _, v in before], [(_KG, v) for _, v in after]
+            )
+            for (_, before), (_, after) in zip(crowd_now, later, strict=True)
         )
-        for (_, before), (_, after) in zip(crowd_now, later, strict=True)
     )
 
 
@@ -346,8 +338,7 @@ def dropping_correlations_is_exact_for_independent_particles_and_not_for_a_crowd
 def dropping_correlations_is_off_by_about_one_over_the_number_of_particles():
     """For 4, 5 and 6 particles whose places add up to the number of them, the closure is 8.3%,
     5.3% and 4.8% too small: N times the error is 0.33, 0.27 and 0.29, and the error falls.
-    Seven particles give 3.9%, from a run that is too slow to repeat here. A closure that were
-    right to the first order would leave an error that falls like 1 / N squared."""
+    Seven particles give 3.9%, from a run that is too slow to repeat here."""
     errors = []
     for n in (4, 5, 6):
         crowd_now = crowd((_C0, _C1), n, n)
@@ -368,8 +359,8 @@ def the_second_equation_needs_the_third_particle():
     """Two crowds of three: one independent (27 members), one with its places tied by a rule that
     leaves every single and every pair distribution the same (9 members). Their pair distributions
     agree, and so does the part of the rate that pairs give. The crowds themselves move apart: the
-    average of the product of two speeds changes by -14.2 and by -18.3 m2/s3 (a quarter more), and
-    only the rate with triples says so. Left out, it is 24% off for the tied crowd."""
+    average of the product of two speeds changes at -14 and at -18 m2/s3 (a quarter more), and
+    only the rate with triples says so. Left out, it is 22% off for the tied crowd."""
     free = independent_crowd(_THREE, _THREE, 3)
     tied = _labelled((1, 1, 2))
     short = quantity("0.1 ms")

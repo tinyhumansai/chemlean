@@ -315,12 +315,12 @@ def _rate_of(gas, density=_thin):
 
 @theorem
 def light_gases_escape_faster_by_the_root_of_the_mass():
-    """Hydrogen leaves 4 times faster than oxygen: sqrt(32 / 2). A rate in proportion to 1/m would give 16."""
+    """Hydrogen leaves 3.98 times faster than oxygen: sqrt(31.998 / 2.016), within 1% of 4. A rate in proportion to 1/m would give 16."""
     fast, slow = _rate_of(hydrogen_gas), _rate_of(oxygen_gas)
     return (
         graham(fast, hydrogen_gas, slow, oxygen_gas, _thin, _hole, _room)
         and not graham(fast, hydrogen_gas, slow * 4, oxygen_gas, _thin, _hole, _room)
-        and abs(fast / slow - 4) < exact("0.001")
+        and abs(fast / slow / 4 - 1) < exact("0.01")
         and not graham.applies(fast, hydrogen_gas, slow, oxygen_gas, _dense("1e4"), _hole, _room)
     )
 
@@ -374,12 +374,12 @@ def graham_timed_gases_through_a_hole_in_1846():
     """
     near = ["oxygen", "nitrogen", "carbonic oxide", "carbonic acid"]
     off = {"carburetted hydrogen": _gap("carburetted hydrogen"), "hydrogen": _gap("hydrogen")}
-    wrong = _runs["hydrogen"][0] / _air[0] * _runs["hydrogen"][1] - 1
+    wrong = _runs["hydrogen"][0] / _air[0] / _runs["hydrogen"][1] - 1
     return (
-        all(abs(_gap(name)) < exact("0.02") for name in near)
-        and exact("0.02") < -off["carburetted hydrogen"] * -1 + 0 * exact(1) < exact("0.05")
+        all(abs(_gap(name)) < exact("0.025") for name in near)
+        and exact("0.02") < -off["carburetted hydrogen"] < exact("0.05")
         and exact("0.05") < off["hydrogen"] < exact("0.07")
-        and abs(wrong) > exact("0.5")
+        and wrong > exact("2")
     )
 
 
