@@ -382,9 +382,8 @@ def a_matte_surface_that_sends_back_all_it_does_not_absorb_glows_as_it_absorbs()
     """
     colour = quantity("10 um")
     absorbed = 1 - moon_bond
-    return (
-        _heat_flow.kirchhoff(absorbed, colour, absorbed, colour)
-        and not _heat_flow.kirchhoff(exact("0.8"), colour, absorbed, colour)
+    return _heat_flow.kirchhoff(absorbed, colour, absorbed, colour) and not _heat_flow.kirchhoff(
+        exact("0.8"), colour, absorbed, colour
     )
 
 
@@ -412,8 +411,14 @@ def dark_grains_polarize_more_and_the_product_stays_put():
     stronger, does not leave the product the same: the law refuses.
     """
     first, leave = exact("49/1250"), exact("1/3")
-    dark = (_albedo_by_dice(first, exact("3/4"), leave), _polarized_by_dice(first, exact("3/4"), leave, exact(1)))
-    pale = (_albedo_by_dice(first, exact("1/4"), leave), _polarized_by_dice(first, exact("1/4"), leave, exact(1)))
+    dark = (
+        _albedo_by_dice(first, exact("3/4"), leave),
+        _polarized_by_dice(first, exact("3/4"), leave, exact(1)),
+    )
+    pale = (
+        _albedo_by_dice(first, exact("1/4"), leave),
+        _polarized_by_dice(first, exact("1/4"), leave, exact(1)),
+    )
     stronger = (
         _albedo_by_dice(8 * first, exact("3/4"), leave),
         _polarized_by_dice(8 * first, exact("3/4"), leave, exact(1)),
