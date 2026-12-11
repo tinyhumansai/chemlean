@@ -214,9 +214,10 @@ def _problem(ensemble, q, who, force, mass_):
         ok = ok and len(who) == len(q[0][1]) and 0 < len(who) < n
         ok = ok and len(set(who)) == len(who)
         ok = ok and all(isinstance(i, int) and not isinstance(i, bool) and 0 <= i < n for i in who)
-        ok = ok and isinstance(mass_, Quantity) and mass_ > 0 * mass_ and callable(force)
+        ok = ok and isinstance(mass_, Quantity) and mass_.to("kg") and mass_ > 0 * mass_
+        ok = ok and callable(force)
         ok = ok and all(len(powers) == len(who) for _, powers in q)
-    except (TypeError, IndexError, ValueError, KeyError, AttributeError):
+    except (ChemError, TypeError, IndexError, ValueError, KeyError, AttributeError):
         ok = False
     return None if ok else _SHAPE
 
@@ -783,19 +784,19 @@ def senseless_input_is_refused_with_a_message():
         and _refuses(lambda: independent_crowd(None, _THREE, 3), "list of (place, speed)")
         and _refuses(
             lambda: mean_field_speed_change(_FIRST, _OTHERS, 3, _K, _KG, quantity("0 s")),
-            "all above zero",
+            "does not cover this case",
         )
         and _refuses(
             lambda: mean_field_speed_change(_FIRST, _OTHERS, True, _K, _KG, quantity("1 s")),
-            "all above zero",
+            "does not cover this case",
         )
         and _refuses(
             lambda: mean_field_speed_change(_FIRST, _OTHERS, 3, "1", _KG, quantity("1 s")),
-            "all above zero",
+            "does not cover this case",
         )
         and _refuses(
             lambda: mean_field_speed_change(_FIRST, _OTHERS, 3, _K, _KG, quantity("1 m")),
-            "all above zero",
+            "does not cover this case",
         )
         and not mean_field_speed_change.applies(None, _OTHERS, 3, _K, _KG, quantity("1 s"))
         and not mean_field_speed_change.applies(_FIRST, _OTHERS, 3, _K, _KG, quantity("-1 s"))
@@ -804,6 +805,13 @@ def senseless_input_is_refused_with_a_message():
         and _refuses(
             lambda: followed_rate_in_steps(ensemble, q, (0,), _PULL, _KG, quantity("0 s")),
             "time above zero",
+        )
+        and _refuses(
+            lambda: followed_rate_in_steps(ensemble, q, (0,), _PULL, _KG, quantity("1 m")),
+            "cannot express",
+        )
+        and _refuses(
+            lambda: followed_rate(ensemble, q, (0,), _PULL, quantity("1 m")), "give a crowd"
         )
         and _refuses(
             lambda: followed_rate_in_steps(ensemble, q, (0,), _PULL, _KG, "1 ms"),
