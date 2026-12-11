@@ -22,7 +22,6 @@ _time = use("for_ever_time")
 _after = use("for_ever_after")
 _cases = use("for_ever_cases")
 _stopping = use("proof_stopping")
-_together = use("proof_together")
 
 
 @theorem
@@ -79,7 +78,7 @@ def a_start_from_which_one_leaves_gets_an_answer():
 @theorem
 def a_start_from_which_all_stay_gets_an_answer():
     """Kinds 5 and 6. Those with a mirror, some spin, and little energy are settled."""
-    return _together.stays_together_is_right() and sorry(
+    return _after.stays_together_is_right() and sorry(
         "open: whenever three bodies stay together for ever, a finite calculation shows it"
     )
 

@@ -24,7 +24,7 @@ is known the same holds for most of kind 6. So the split has to be by kind, with
 
 from chemlean import *
 
-_leaving = use("proof_leaving")
+_after = use("for_ever_after")
 _raw = use("interacting_bodies")
 
 
@@ -97,7 +97,7 @@ def with_no_energy_they_do_not_stay_together():
     can always be decided. The programs do not ask it yet: they call such a start undecided.
     """
     return (
-        _leaving.the_size_bends_up()
+        _after.the_size_bends_up()
         and a_size_bounds_the_pull_from_below()
         and a_size_that_bends_up_passes_its_bound()
         and that_takes_it_past_any_bound()
@@ -110,7 +110,7 @@ def with_no_energy_they_do_not_stay_together():
 @theorem
 def with_energy_to_spare_they_part():
     """Kind 1."""
-    return _leaving.flies_apart_is_right()
+    return _after.flies_apart_is_right()
 
 
 # --- Kind 3: all on one line, with E < 0. Their order stays until a collision. ---
