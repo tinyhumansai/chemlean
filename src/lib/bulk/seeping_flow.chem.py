@@ -1,10 +1,11 @@
 """Water seeping through sand: Darcy's law, and Kozeny and Carman's guess at the permeability.
 
-Darcy found in 1856, by pouring water through sand filters in Dijon, that the flow is proportional to
-the push and inversely proportional to the length of the sand. With a pressure gradient and a
-viscosity it reads: flux = permeability / viscosity * gradient. Permeability depends on the sand alone.
-Raw physics here is a bundle of narrow pipes, each one obeying Hagen and Poiseuille in `viscous_flow`.
-Kozeny's guess says what the permeability of such a bundle is from how much room and how much wall it has.
+Darcy found in 1856, by pouring water through sand filters in Dijon, that the flow is proportional
+to the push and inversely proportional to the length of the sand. With a pressure gradient and a
+viscosity it reads: flux = permeability / viscosity * gradient. Permeability depends on the sand
+alone. Raw physics here is a bundle of narrow pipes, each one obeying Hagen and Poiseuille in
+`viscous_flow`. Kozeny's guess says what the permeability of such a bundle is, from how much room
+and how much wall it has.
 """
 
 from chemlean import *
@@ -40,8 +41,8 @@ def _creeping(flux, permeability, viscosity, density, grain, gradient):
 def darcy(flux, permeability, viscosity, density, grain, gradient):
     """The flux is the permeability over the viscosity times the pressure gradient.
 
-    Approximate: to 10% for a grain Reynolds number below 1. Hazen's sand (0.75 mm grains) was 6% below
-    the straight line at 1, and 14% below it at 1.4.
+    Approximate: to 10% for a grain Reynolds number below 1. Hazen's sand (0.75 mm grains) was
+    6% below the straight line at 1, and 14% below it at 1.4.
     """
     return abs(flux / darcy_flux(permeability, viscosity, gradient) - 1) < exact("0.1")
 
@@ -73,8 +74,8 @@ def _bundle(radii, area, length, drop, viscosity):
 def pour_through_pipes(radii, area, length, drop, viscosity):
     """Send water down straight pipes side by side, and add up what each one carries.
 
-    Every pipe has its own radius, and the pressure `drop` is over `length`. The total volume per time
-    is divided by the `area` of the block. It uses Hagen and Poiseuille's law, and nothing of Darcy.
+    Every pipe has its own radius, and the pressure `drop` is over `length`. The total volume per
+    time is divided by the `area` of the block. It uses Hagen and Poiseuille's law, and nothing of Darcy.
     """
     _bundle(radii, area, length, drop, viscosity)
     return sum(_viscous.pipe_flow(r, drop / length, viscosity) for r in radii) / area
@@ -127,7 +128,10 @@ def bundle_flux(radii, area, length, drop, viscosity):
     return darcy_flux(bundle_permeability(radii, area), viscosity, drop / length)
 
 
-_SAND_AND_HEAD = "Hazen's sand III (0.75 mm grains) in Firdaouss, Guermond and Le Quere, J. Fluid Mech. 343, 331 (1997), Table 2"
+_SAND_AND_HEAD = (
+    "Hazen's sand III (0.75 mm grains), table 2 of Firdaouss, Guermond and Le Quere, "
+    "J. Fluid Mech. 343, 331 (1997)"
+)
 _GRAIN = quantity("0.75 mm")
 # The slope of the water level per length (alpha) and the speed, in m/day, that Hazen's sand gave.
 # Speeds are given in whole m/day, so each is taken to be off by up to 0.6 m/day. The table does not
@@ -154,11 +158,12 @@ _SLOWEST = _HAZEN[0][1] * _VISCOSITY / (_DENSITY * _gravity * _HAZEN[0][0])
 
 @theorem
 def sand_is_proportional_when_the_water_creeps():
-    """Hazen's sand, with the permeability of its slowest run, gives the next two runs, up to a Reynolds number of 0.5, to 3%."""
-    cases = [_hazen_case(i, _SLOWEST) for i in (1, 2)]
-    return all(darcy(*c) for c in cases) and all(
-        abs(c[0] / darcy_flux(c[1], c[2], c[5]) - 1) < exact("0.03") for c in cases
-    )
+    """With the permeability of its slowest run, Hazen's sand gives the next two runs to 10%.
+
+    Their grain Reynolds numbers are 0.27 and 0.52. The slowest run is rounded to 20 m/day,
+    so its own error of 3% passes on.
+    """
+    return all(darcy(*_hazen_case(i, _SLOWEST)) for i in (1, 2))
 
 
 @theorem
@@ -171,7 +176,7 @@ def at_a_reynolds_number_of_one_the_sand_is_6_percent_off():
 
 @theorem
 def sand_falls_below_the_line_when_the_water_swirls():
-    """From a grain Reynolds number of about 1.4 the sand passes less than Darcy says, by over 10%."""
+    """At grain Reynolds numbers of 1.4 and 2 the sand passes over 10% less than Darcy says."""
     far = [_hazen_case(i, _SLOWEST) for i in (4, 5)]
     return all(not darcy.applies(*c) for c in far) and all(
         abs(c[0] / darcy_flux(c[1], c[2], c[5]) - 1) > exact("0.1") for c in far
@@ -207,7 +212,7 @@ _RUNS = [
 
 @theorem
 def darcys_own_first_runs_are_in_proportion_and_the_last_falls_short():
-    """In his column (0.58 m of sand), runs 1 and 2 give the same flow per head to 1%, run 10 17% less.
+    """Runs 1 and 2 of Darcy's 0.58 m column agree to 1%, and run 10 gives 17% less flow per head.
 
     The numbers are Darcy's, from the table of Firdaouss, Guermond and Le Quere. The grain width of
     his sand is not known, so the Reynolds range cannot be checked. He put the drift down to flaws,
@@ -262,7 +267,7 @@ def a_pipe_that_cannot_fit_is_refused():
 
 @theorem
 def the_guess_is_never_above_the_sum_of_two_pipes():
-    """By Holder's inequality, wall counted by Kozeny never makes the bundle carry more than it does."""
+    """Kozeny's guess is never above the sum over two pipes, whatever their widths."""
     a, b = unknown("a", "m", above=0), unknown("b", "m", above=0)
     return show((a**4 + b**4) * (a + b) ** 2 >= (a**2 + b**2) ** 3, using=[a * b, (a - b) ** 2])
 
@@ -276,7 +281,7 @@ _BEAD_POROSITY = exact("0.38")  # the pack's porosity, 0.38 +- 0.04 for the pack
 
 @theorem
 def beads_are_within_a_factor_of_two_of_kozeny_and_carman():
-    """A measured pack of 1 mm beads: Kozeny and Carman give 7.9e-4 of the squared width. 6.1e-4 was found."""
+    """Measured beads gave 6.1e-4 of the squared width, and Kozeny and Carman give 7.9e-4."""
     d = quantity("1 mm")
     return kozeny_carman(_BEAD_PERMEABILITY * d**2, _BEAD_POROSITY, d)
 
