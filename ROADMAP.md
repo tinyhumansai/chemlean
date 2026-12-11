@@ -10,8 +10,9 @@
 - measured numbers, roots, exponentials, and waves, with guaranteed error bounds, to 48 digits or up
   to 3000
 - proofs with steps still missing, and a list of what is left to show
-- proofs for every case, with unknown numbers, such as that three bodies keep their energy, and long proofs whose
-  steps are checked to fit together. Each can be written to a file that
+- proofs for every case, with unknown numbers, such as that three bodies keep their energy, that a ball is
+  never above where it was dropped, through every flight and every bounce, and long proofs whose steps are
+  checked to fit together. Each can be written to a file that
   [a small checker](docs/specs/certificates.md) goes through without the prover
 - `src/lib/`: the physical world from particles to the cosmos, as laid out in the
   [map of the world](docs/specs/world.md)

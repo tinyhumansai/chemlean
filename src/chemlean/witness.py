@@ -411,7 +411,9 @@ class _Writer:
             return self.add("nonzero", _data(goal), _data(part), known)
         if why.root_of is not None:
             inside = self.not_zero(why.root_of, given)
-            return self.add("nonzero", _data(goal), _data(goal), inside)
+            # With a goal of c r, for a root r, that is c r times r / c.
+            [(monomial, number)] = goal.items()
+            return self.add("nonzero", _data(goal), _data({monomial: 1 / number}), inside)
         [(monomial, number)] = why.of.items()
         one = self.add("sum", ">", _data(_ONE), [["1", [], []]])
         known_numbers = [self.add("nonzero", _data({(): number}), _data({(): 1 / number}), one)]
@@ -559,9 +561,11 @@ class Book:
             for word in ("given", "always", "start", "throughout", "goal"):
                 statement[word] = [table.claim(claim) for claim in getattr(shown, word)]
             statement["atoms"] = table.data()
-            if shown.rule == "repeats":  # Those that were found later have no entry there.
-                for proof in statement["proofs"]:
-                    proof["into"] += [None] * (len(table.atoms) - len(proof["into"]))
+            # Atoms that were found later have no entry there.
+            placed = statement["proofs"] if shown.rule == "repeats" else []
+            placed += [one for jump in statement.get("events", []) for one in jump["proofs"]]
+            for proof in placed:
+                proof["into"] += [None] * (len(table.atoms) - len(proof["into"]))
             self.statements.append(statement)
             self.tables.append(table)
             self._numbers[id(shown)] = len(self.statements) - 1
@@ -606,20 +610,42 @@ def _rate_of(
 
 
 def _write_lasts(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
+    """The proofs of what does not fall, of what lasts, of what follows, and for each event."""
     rates, data = _motion(table, shown)
     moving = frozenset(shown.rates or {})
-    weak = [claim for claim in shown.always if claim.kind == ">="]
+    lasting = shown.start
+    weak = [claim for claim in lasting if claim.kind == ">="]
     proofs = []
     for n, proof in enumerate(shown.proofs):
         if n < len(weak):
             goal = table.formula(weak[n].of)
-            whole = _one_of([*shown.given, *shown.throughout, *shown.always])
+            whole = _one_of([*shown.given, *shown.throughout, *lasting])
             writer = _Writer(book, table, whole, moving)
             proofs.append(writer.end(proof, _rate_of(table, goal, rates)[1]))
-        else:
+        elif n < len(lasting):
             whole = _one_of([*shown.given, *shown.throughout])
             proofs.append(_Writer(book, table, whole, moving).end(proof))
-    return {**data, "proofs": proofs}
+        else:
+            whole = _one_of([*shown.given, *shown.throughout, *lasting])
+            proofs.append(_Writer(book, table, whole, moving).end(proof))
+    events = []
+    for jump in shown.events:
+        whole = _one_of([*shown.given, *shown.throughout, *lasting, *jump.when])
+        steps = {table.name(_names[n]): table.formula(one) for n, one in jump.steps.items()}
+        needed = {atom for one in steps.values() for atom in _atoms_in(one)}
+        written = []
+        for claim, proof in zip(lasting, jump.proofs, strict=True):
+            writer = _Writer(book, table, whole, moving)
+            into = writer.into(table, [table.formula(claim.of)], jump.steps, proof.given)
+            written.append({"into": into, "steps": writer.end(proof, needed)})
+        events.append(
+            {
+                "steps": [[atom, _data(one)] for atom, one in steps.items()],
+                "when": [table.claim(claim) for claim in jump.when],
+                "proofs": written,
+            }
+        )
+    return {**data, "proofs": proofs, "events": events}
 
 
 def _write_happens(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
