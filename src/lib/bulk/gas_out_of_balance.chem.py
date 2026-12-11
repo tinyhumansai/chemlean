@@ -9,6 +9,7 @@ and held against molecules that meet at random. Last, the equation is held again
 Chapman and Enskog worked out from it that heat capacity times viscosity over heat conductivity is 2/3.
 """
 
+from itertools import pairwise as _pairwise
 from random import Random as _Random
 
 from chemlean import *
@@ -364,7 +365,7 @@ def _h(share):
 def a_lopsided_gas_ends_up_even_and_h_falls_to_its_least_on_the_way():
     for along in (exact("3/4"), exact("1/10")):
         at = [lopsided_shares(_PER_SECOND, along, n * _SECOND) for n in (0, 1, 2, 12)]
-        falls = all(_h(a) > _h(b) for a, b in zip(at, at[1:], strict=False))
+        falls = all(_h(a) > _h(b) for a, b in _pairwise(at))
         even = abs(at[-1][(1, 0)] - exact("1/4")) < exact("1e-9") and abs(
             _h(at[-1]) + log(exact(4))
         ) < exact("1e-9")
