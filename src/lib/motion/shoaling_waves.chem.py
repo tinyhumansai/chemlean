@@ -178,7 +178,7 @@ def _gentle(height, period, depth1, depth2, width1, width2, length):
             quantity("60 km"),
         ),
     ],
-    within=exact("0.02"),
+    within=exact("0.01"),
 )
 def shoaled_height(height, period, depth1, depth2, width1, width2, length):
     """Green's law: a long wave that goes from depth1 and width1 to depth2 and width2 is this high.
@@ -188,10 +188,12 @@ def shoaled_height(height, period, depth1, depth2, width1, width2, length):
     change in a straight line over `length`, and the wave comes in at the first end. The period
     and length only decide the range.
 
-    Approximate: to 2% of the stepped equations, which are linear. Their own steps are 1% off at the
-    edge of the range, and a slope at the edge of the range is 0.9% off. A wave of
-    finite height is a little different: it is held to 1/20 of the shallow depth, and the stepped
-    equations do not show how much that changes it.
+    Approximate: to 1% of the stepped equations, which are linear and have no dispersion. At the
+    edge of the range, the slowest slope that is allowed, it is up to 0.7% off (the widest change, 16
+    times in depth and 4 times in width), and cutting the cells to half or a quarter moves that by
+    0.2%. A wave of finite height, and the dispersion that comes at the short end of the long waves,
+    are not in the stepped equations: the height is held to 1/20 of the shallow depth and the
+    wavelength to 20 depths, and this is not tested here.
     """
     return height * sqrt(sqrt(depth1 / depth2)) * sqrt(width1 / width2)
 
@@ -203,24 +205,24 @@ def _gentle_end(height_end, height, period, depth1, depth2, width1, width2, leng
 
 @law(when=_gentle_end)
 def green(height_end, height, period, depth1, depth2, width1, width2, length):
-    """A long wave that climbs slowly has the height of Green's law at the end, to 2%.
+    """A long wave that climbs slowly has the height of Green's law at the end, to 1%.
 
     Height times the root of the width times the fourth root of the depth is the same at both ends,
-    with nothing reflected. The same range as `shoaled_height`, whose tolerance of 2% it shares.
+    with nothing reflected. The same range as `shoaled_height`, whose tolerance of 1% it shares.
     It is not for a wave that is cut off by a step in the bed, which sends part of itself back.
     """
     return abs(
         height_end - shoaled_height(height, period, depth1, depth2, width1, width2, length)
-    ) < (height_end * exact("0.02"))
+    ) < (height_end * exact("0.01"))
 
 
 def step_height(height, depth1, depth2):
     """The height after a sudden step from depth1 to depth2 in a channel of the same width.
 
     Long waves meet the step with the speeds c = sqrt(g depth), and the part that goes on is
-    2 c1 / (c1 + c2) times the height (Lamb, Hydrodynamics, section 175). The rest is sent back,
-    with (c1 - c2) / (c1 + c2) of the height. No gap in the bed between the ends is wider than a
-    cell, so no slope has the time to change the wave: Green's law does not hold.
+    2 c1 / (c1 + c2) times the height (George, Ketcheson and LeVeque, arXiv:1901.04148, equation
+    1.6). The rest is sent back, with (c1 - c2) / (c1 + c2) of the height. Nothing of a slope is there
+    to change the wave slowly, so Green's law does not hold.
     """
     for name, size in (
         ("height", height),
@@ -282,9 +284,9 @@ def a_wave_in_a_slope_rises_by_the_fourth_root_of_the_depth_it_loses():
 def a_channel_that_narrows_raises_the_wave_by_the_root_of_the_width_it_loses():
     """Over 60 km, 0.5 m in 4 km of width and 100 m of depth, to 1 km and 25 m, becomes 1.41 m.
 
-    The wave first meets a deeper and wider channel, and both sides go: the fourth root of 4 in
-    depth and the root of 4 in width multiply to 2.83, and half a metre becomes 1.41 m, as
-    the stepped equations give to 1.3%. Width alone, or depth alone, gives only 1.0 m or 0.71 m.
+    The depth falls by 4, which is a factor of 1.41, and the width falls by 4, which is a factor of
+    2. Together they make 2.83, and half a metre becomes 1.41 m. The stepped equations give 1.42 m.
+    Width alone, or depth alone, would give only 1.0 m or 0.71 m, and both are false.
     """
     case = (
         quantity("0.5 m"),
@@ -324,9 +326,11 @@ def a_wave_that_leaves_the_shallows_loses_height_by_the_same_law():
 def a_sudden_step_sends_back_part_of_the_wave_and_green_does_not_hold():
     """A drop from 400 m to 25 m over 1 km gives 1.6 m for 1 m, and Green's law says 2.0 m.
 
-    The stepped equations give the height of a step, 2 c1 / (c1 + c2) = 1.6, from the speeds of
-    the two depths, to 2%, which is Lamb's. The law has no range to be used in, and the height that
-    its formula gives is 25% too high. 36% of the energy of the wave comes back, which is why.
+    The stepped equations give 1.600 m, which is the height of the step, 2 c1 / (c1 + c2) from the
+    speeds c = sqrt(g depth) of the two depths, as given with the same numbers (1.6, and 0.6 of the
+    height reflected) by George, Ketcheson and LeVeque, arXiv:1901.04148, equation (1.6). That
+    is the theory of the same equations, and not a measurement. Green's formula would give 2.0 m,
+    which is 25% above the stepped answer. The reflected part carries 36% of the energy.
     """
     case = (
         quantity("1 m"),
@@ -343,7 +347,7 @@ def a_sudden_step_sends_back_part_of_the_wave_and_green_does_not_hold():
     return (
         not green.applies(stepped, *case)
         and not shoaled_height.applies(*case)
-        and abs(stepped - wanted) < wanted * exact("0.02")
+        and abs(stepped - wanted) < wanted * exact("0.005")
         and abs(wanted - quantity("1.6 m")) < quantity("0.001 m")
         and shoaled_height.gap(*case) > exact("0.2")
         and abs(sent_back - exact("0.36")) < exact("0.001")
