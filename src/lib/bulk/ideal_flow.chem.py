@@ -73,7 +73,12 @@ def body(radius, focus, centre):
     `focus` 0. A centre off the middle bends it into a lopsided shape with a fat nose and a thin
     tail. The circle must surround both points z = focus and z = -focus, or the body has a corner.
     """
+    _need("m", radius=radius)
+    _need("m", above_zero=False, focus=focus)
+    _place("centre", centre)
     x, y = centre
+    if not focus >= 0 * focus:
+        raise ChemError("the focus must not be below zero")
     if not (radius > 0 * radius and focus >= 0 * radius):
         raise ChemError("the radius must be above zero and the focus must not be below zero")
     if not ((focus - x) ** 2 + y**2 < radius**2 and (focus + x) ** 2 + y**2 < radius**2):
@@ -106,8 +111,18 @@ def panel_force(shape, density, speed, circulation, incidence, panels):
     of the panel size. The straight chord between two corners would not: its length differs from
     that at the middle by a term of the second order, and the drag would only shrink as the square.
     """
-    if not (speed > 0 * speed and density > 0 * density):
-        raise ChemError("the flow needs a speed and a density above zero")
+    if not (
+        isinstance(shape, Thing)
+        and shape.name == "body"
+        and set(shape.properties) == {"radius", "focus", "centre"}
+    ):
+        raise ChemError(f"the body must be made by `body(radius, focus, centre)`: it is {shape!r}")
+    _need("kg/m^3", density=density)
+    _need("m/s", speed=speed)
+    _need("m^2/s", above_zero=False, circulation=circulation)
+    _plain("incidence", incidence)
+    if isinstance(panels, bool) or not isinstance(panels, int):
+        raise ChemError(f"the panels must be a whole number: it is {panels!r}")
     if panels < 8:
         raise ChemError("at least 8 panels are needed to add up the pressure on a body")
     a, c = shape.radius, shape.focus / shape.radius
@@ -234,6 +249,9 @@ def sphere_pressure_force(radius, density, speed):
     by the length of the ring along the surface, and Bernoulli gives the pressure on each ring.
     The pressures are those above the far-away one.
     """
+    _need("m", radius=radius)
+    _need("kg/m^3", density=density)
+    _need("m/s", speed=speed)
     rings = 64
     whole = front = exact(0)
     for k in range(rings):
