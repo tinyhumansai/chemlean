@@ -622,7 +622,7 @@ def potassium_phosphate_and_arsenate_have_the_same_form_to_two_percent():
 
 @theorem
 def the_spacing_formula_is_tried_on_both_sides_of_its_range_and_near_its_edges():
-    """Indices with a common factor, or above 6, are outside the range; the formula keeps near its edges.
+    """Indices with a common factor, or above 6, are outside the range; the edges hold.
 
     Planes of (6 5 1), (6 6 5), (1 -6 5), (-6 1 6), (5 6 6), and (4 5 6), at the edge of the box
     of 6, are as close to the points as the cases tried, and the gap is below 1e-9 in each.
