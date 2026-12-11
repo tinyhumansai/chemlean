@@ -34,6 +34,11 @@ Candidate J (at each turn)                Verdict
    numbers (KAM)                          finite number of digits puts an exact start on one
 ```
 
+**The refutations are at the turns that the runs reach,** also where the third is far (R >= 8 r):
+2 on start 179, 3 on 1505, 4 on 237, 5 on `mirror`, which stays. Leaf B needs J only at turns
+beyond S1, where R >= 16 rho0 (rho0 = G P / W). Only 1400 and 1777 had such a turn, and both leave.
+So for J beyond S1, these runs refute nothing on a start that is still undecided.
+
 **Where the numbers come from.** `what_could_be_kept_map.py` follows each start with the steps of
 `settled_by`, whose bounds hold the true motion, and writes the bounds of u, v, R, and r at each
 turn that it can place to `data/what_could_be_kept/<start>.csv`. Its docstring says why the bounds
