@@ -1400,8 +1400,10 @@ def repeats(
         )
 
     `new` names unknowns that are other numbers at each step, such as the next term. `each` holds
-    what is true of them at every step. It is assumed, and not shown. An unknown in neither
-    `steps` nor `new` is the same number all along.
+    what is true of them at every step. It is assumed, and not shown. It may speak of
+    what changes as well, such as of how far a step goes. Then that is assumed of every step too,
+    so take care that it is not what you set out to show. An unknown in neither `steps` nor `new`
+    is the same number all along.
 
     This shows that each claim in `keeps` holds at the start. Then it takes all of them as given,
     for numbers that nobody has chosen, and shows each for what one step makes of those numbers.
@@ -1540,8 +1542,8 @@ def _replaced(formula: Unknown, by: Mapping[int, Unknown]) -> Unknown:
         for key, power in under:
             part = part / _put_in(key.base, by) ** power
         result = result + part
-    good, everywhere = result.never_negative, result.everywhere
-    return Unknown(result.top, result.below, formula.dimension, good, result.pieces, everywhere)
+    # It is only compared from here on, so it does not say whether it can be below zero.
+    return Unknown(result.top, result.below, formula.dimension, pieces=result.pieces)
 
 
 def _put_in(a: Polynomial, by: Mapping[int, Unknown]) -> Unknown:
