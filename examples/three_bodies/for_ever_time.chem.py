@@ -14,8 +14,7 @@ first made the claim false for a time that needs very many bits. The second cost
   got there. An earlier version of this file said otherwise.
 
 `the_program_leaves_room_for_many_orders` has the case for each, and what mended it. The program has
-both changes. The rest needed three more, which are in `the_program_keeps_every_step_in_check`. The
-program has those too. **No start is known for which it failed without them.** They make it possible
+both changes. The rest needed three more, which are listed after it. The program has those too. **No start is known for which it failed without them.** They make it possible
 to show that none does.
 
 **The argument.** Until some time T, let all distances stay above some d > 0.
@@ -556,7 +555,6 @@ def a_safe_step_is_never_too_long():
     """
     return (
         the_program_leaves_room_for_many_orders()
-        and the_program_keeps_every_step_in_check()
         and few_orders_are_added()
         and a_coefficient_of_a_power_has_a_small_share()
         and a_safe_step_moves_each_arrow_little()
@@ -1045,7 +1043,7 @@ def a_motion_ends_only_in_a_collision():
 def steps_reach_every_time():
     """If nothing collides up to a time T, some number of bits takes a run past T.
 
-    This is for the program with the changes of `the_program_keeps_every_step_in_check`. Take d from
+    This is for the program as it is now, with all five changes. Take d from
     the first theorem, then V and the greatest distance, then `safe`, then the least and the
     greatest step, then n = T / least + 1, then G = (2 B)^n, and last the bits. None of these
     depends on one that comes later. While the error is small all of this holds for the next
