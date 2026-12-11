@@ -32,8 +32,8 @@ def slope_between(below, above, step, bending=0, rounding=0):
     an assumption about the level, and only the size of the error depends on it.
     """
     value = (above - below) / (2 * step)
-    error = bending * step**2 / 6 + rounding / step
-    return value if not error else value + error * _PLUS_MINUS
+    errors = [x for x in (bending * step**2 / 6 if bending else 0, rounding / step if rounding else 0) if x]
+    return value + sum(errors[1:], errors[0]) * _PLUS_MINUS if errors else value
 
 
 def _surely_above_zero(x):
