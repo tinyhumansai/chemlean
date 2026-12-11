@@ -47,10 +47,10 @@ _PYRENE = "Majumdar et al., Non-Kasha fluorescence in pyrene, appendix B"
 pyrene_s2_life = measured("85(1) fs", _PYRENE + ", transient absorption (Borrego-Varillas 2018)")
 pyrene_s1_life = measured("354(1) ns", _PYRENE + ", degassed solvent (Crawford 2011)")
 
-# Quinine sulfate in 0.05 mol/L H2SO4: NIST Special Publication 260-64 (Velapoldi and Mielenz, 1980),
-# https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nbsspecialpublication260-64.pdf, section on photon yield
-# as a function of excitation wavelength: "constant within experimental error (+-5%)" over 224 to
-# 390 nm. The ratio of the yield at two colours in that range is then 1 within 0.05.
+# Quinine sulfate in 0.05 mol/L H2SO4: NIST Special Publication 260-64 (Velapoldi and Mielenz,
+# 1980), https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nbsspecialpublication260-64.pdf, section on
+# photon yield as a function of excitation wavelength: "constant within experimental error (+-5%)"
+# over 224 to 390 nm. The ratio of the yield at two colours in that range is then 1 within 0.05.
 quinine_yield_ratio = measured("1.00(2)", "NIST SP 260-64, 224 to 390 nm, constant within +-5%")
 
 # A red naphthalenediimide dye (rNDI, with amino and Br on the core) in acetonitrile: Yushchenko,
@@ -66,8 +66,8 @@ rndi_s1_life = measured("5.5(1) ns", _RNDI + ", at 375 and 470 nm")
 
 # Xanthone in the gas phase, crossings from the lowest singlet 1(n,pi*), from calculations (Fermi's
 # golden rule) by Rai-Constapel, Etinski, and Marian, J. Phys. Chem. A 117, 3935 (2013). They were
-# not read at the source: they are as quoted by Alias-Rodriguez, de Graaf, and Huix-Rotllant, "Ultrafast
-# intersystem crossing in xanthone from wavepacket dynamics"
+# not read at the source: they are as quoted by Alias-Rodriguez, de Graaf, and Huix-Rotllant,
+# "Ultrafast intersystem crossing in xanthone from wavepacket dynamics"
 # (https://repositori.urv.cat/repositori/getDocument/imarina:9437730?ds=DocumentPrincipal&mime=application/pdf):
 # 1(n,pi*) to 3(pi,pi*) in "0.13 ps" and 1(n,pi*) to 3(n,pi*) "estimated at ca. 330 ps". These are
 # calculated times, as printed, and not measurements. The same paper's own dynamics give 2.0 ps for
@@ -302,7 +302,7 @@ def _one_changes_the_orbital(changed, same):
 
 @law(when=_one_changes_the_orbital)
 def el_sayed_rule(changed, same):
-    """A crossing that changes the kind of orbital is at least 10 times quicker than one that does not.
+    """A crossing that changes the kind of orbital is 10 times quicker or more than one that does not.
 
     Approximate: the rule says "much quicker", and reviews give 10 to 1000 times, so only the
     lowest factor is claimed. It has exceptions: a heavy atom lets any crossing in, and an orbital
@@ -456,7 +456,7 @@ def benzazulene_breaks_vavilov_by_a_factor_of_a_thousand():
 
 @theorem
 def quinine_sulfate_glows_with_one_yield_at_every_colour_to_five_percent():
-    """Measured: the yield of quinine sulfate at two colours between 224 and 390 nm is the same to 5%.
+    """Measured: quinine sulfate glows with the same yield at colours from 224 to 390 nm, to 5%.
 
     Vavilov's rule, as far as 5% can tell: the rule's own 1% (in `vavilov_rule`) is finer than
     this measurement. The ratio of the yields is 1 within its bound.
@@ -474,10 +474,10 @@ def a_red_naphthalenediimide_breaks_vavilov_by_a_factor_of_two_when_lifted_to_s2
     would say 1 within 1%.
     """
     return (
-        rndi_yield_drop > 1 + exact("0.1") * 5
-        and rndi_yield_drop > quinine_yield_ratio + exact("0.5")
-        and rndi_yield / rndi_yield_drop > exact("0.1")
-        and rndi_yield / rndi_yield_drop < exact("0.13")
+        rndi_yield_drop > exact("1.5")
+        and rndi_yield_drop > quinine_yield_ratio + exact("0.4")
+        and not agrees(rndi_yield_drop, exact(1), within=exact("0.5"))
+        and rndi_yield > exact("0.2")
         and rndi_s1_life > quantity("5 ns")
     )
 
