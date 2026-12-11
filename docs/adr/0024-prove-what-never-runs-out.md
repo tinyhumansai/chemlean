@@ -33,6 +33,13 @@ by Newton's law, never gets colder than the room: there the claim is about a gap
   share. So `a(t) >= a(0) e^G`, where `G` is the sum of `g` over the time so far. By 2b the share has a value at
   every moment up to and at that time, so it is bounded there and `G` is a number. Then `a` is still above zero at
   that time, and there is no such time. This is the argument of rule 2, with `a(0) e^G > 0` for "room to spare".
+- **What is in the share has a rate, or is fixed.** "It has a value at every moment" is not enough to bound it, as
+  an unknown without a rate may be another number at each moment. `v = (1 - t)^2` obeys `v' = -d v` with
+  `d = 2 / (1 - t)`, and any `d` at the moment 1, where `v` is 0. So an unknown in a share that has no rate is taken
+  as fixed, as one in `always` is, and `--evidence` names it. With a rate it changes without a jump, and so it is
+  bounded up to any moment. The first version of this rule did not ask for that, here and in the checker, and showed
+  `v > 0` for every `d >= 0`. The tries with random motions missed it, as all the unknowns in them had a rate or were
+  fixed. It was found while `settles` was tried.
 - It is tried only when rule 2 cannot show the claim. The evidence of the theorem does not change: what has to
   be true at the start is the same.
 - When `lasts` cannot show a claim in `always`, it now names all of those it cannot show, and not only the first.

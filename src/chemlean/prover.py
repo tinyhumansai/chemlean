@@ -1609,8 +1609,10 @@ def lasts(
 
     **Why that is enough.** Until the first time at which a claim in `always` is not true, `p`
     changes at least at its share of itself. So it is at least what it was at the start, times e to
-    the sum of its share over that time. The share has a value up to that time, so the sum is a
-    number, and `p` is still above zero there. Its share being only bounded where `p` is near zero
+    the sum of its share over that time. The share has a value up to that time and changes without
+    a jump, so the sum is a number, and `p` is still above zero there. For this, what is in the
+    share and has no rate is taken to be fixed: with `v' = -d v` and a `d` that may be any number at
+    each moment, `v = (1 - t)^2` would get to zero. Its share being only bounded where `p` is near zero
     is what 2b asks: a change of `-sqrt(x)`, or `-1/x`, empties `x` in a finite time. This is the
     rule for Darboux inequalities of differential dynamic logic (Platzer and Tan, J. ACM 67, 2020).
     For one unknown, the share is what is left of each term with it in it. For a claim about more,
@@ -1619,8 +1621,8 @@ def lasts(
     `throughout` holds what nature makes true at every moment, such as a bound on a force. It is
     assumed, and not shown. An unknown that moves in a way nobody knows needs a rate too, such as
     `(width, unknown("width'", "m/s"))`, and is taken to change without a jump. One without a rate
-    is taken to be fixed if it is in `always` or `never_falls`, if something is given about it, or
-    if it is `above` a number. Any other may be another number at each moment.
+    is taken to be fixed if it is in `always`, in `never_falls`, or in a share, if something is
+    given about it, or if it is `above` a number. Any other may be another number at each moment.
 
     `using` holds claims that help. Each is shown first, wherever it can be, from those before it.
 
@@ -1673,9 +1675,8 @@ def lasts(
     # So is what follows at each moment.
     seen = [claim.of for claim in [*nature, *follows]]
     seen += [part for one in jumps for part in [*one.steps.values(), *(c.of for c in one.when)]]
-    still = _taken_as_fixed(changing, followed, seen)
-    starts += _said_of_fixed(still)
-    assume(starts, sys._getframe(1).f_code)
+    caller = sys._getframe(1).f_code
+    assume(starts, caller)
     was_moving = _now.moving
     before = _now.given[:]
     _now.given[:] = [claim for claim in before if not _mentions(claim.of, changing)]
@@ -1763,6 +1764,11 @@ def lasts(
             kept.append(_keep_through(one, both, nature, helpers))
     finally:
         _now.given[:], _now.moving = before, was_moving
+    # A share is added up over time, so what is in it is followed as well. One that could be any
+    # number at each moment could grow without bound, and the sum with it.
+    followed += [proof.share for proof in proofs if isinstance(proof, InProportion)]
+    still = _taken_as_fixed(changing, followed, seen)
+    assume(_said_of_fixed(still), caller)
     keep_shown(
         _about_motion(
             "lasts",
@@ -1785,7 +1791,8 @@ class InProportion:
 
     `rest` shows that the change, less `share` times p, is not below zero, while all claims of
     `always` are true. `given` is what is true at the first moment at which one is only just true,
-    and `share` has a value with it. That is rule 2a and 2b of `lasts`.
+    and `share` has a value with it. That is rule 2a and 2b of `lasts`. What is in `share` and has
+    no rate is taken as fixed, so that it cannot grow without bound.
     """
 
     claim: Claim
