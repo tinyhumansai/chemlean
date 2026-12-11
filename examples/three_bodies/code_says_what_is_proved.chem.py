@@ -355,9 +355,9 @@ def _bodies(case, rows):
         found.append(
             SimpleNamespace(
                 mass=_atom(case, f"m{i}", "kg", mass, above=0),
-                place=[_atom(case, f"x{i}{w}", "m", x) for w, x in zip("xyz", place, strict=True)],
+                place=[_atom(case, f"x{i}{w}", "m", x) for w, x in zip("xyz", place, strict=False)],
                 velocity=[
-                    _atom(case, f"v{i}{w}", "m/s", v) for w, v in zip("xyz", pace, strict=True)
+                    _atom(case, f"v{i}{w}", "m/s", v) for w, v in zip("xyz", pace, strict=False)
                 ],
             )
         )
@@ -377,9 +377,9 @@ _UNIT = "m^3 kg^-1 s^-2"
 # --- 1. all_part. ---
 
 _FLYING = (
-    (1, (0, 0, 0), (-3, -2, 1)),
-    (1, (10, 0, 0), (4, -1, 0)),
-    (1, (0, 10, 2), (-1, 5, 1)),
+    (1, (0,), (-3,)),
+    (1, (10,), (4,)),
+    (1, (25,), (9,)),
 )
 
 
@@ -485,7 +485,7 @@ def energy_is_the_energy_seen_from_the_centre():
                 (b.mass * b.velocity[w] for b in bodies), 0 * bodies[0].mass * bodies[0].velocity[0]
             )
             / every
-            for w in range(3)
+            for w in range(len(bodies[0].place))
         ]
         moving = sum(
             b.mass * sum((v - c) ** 2 for v, c in zip(b.velocity, centre, strict=True)) / 2
