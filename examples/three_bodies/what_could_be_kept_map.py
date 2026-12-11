@@ -223,7 +223,7 @@ def _rates(state, least, span, total_energy, all_masses):
     return (energy_rate * span).hi, (spin_rate * span).hi
 
 
-def follow(rows, until, near="1/1000", bits=160):
+def follow(rows, until, near="1/1000", bits=160, seconds=None):
     """The turns of the far body up to `until`, as rows, and how the run ended.
 
     It starts over with more bits when the solver asks for them, as `any_start` does.
@@ -235,14 +235,15 @@ def follow(rows, until, near="1/1000", bits=160):
     masses = [Fraction(m) for m, _, _ in rows]
     total = energy(rows)
     small = exact(near) * quantity("1 m")
+    stop = None if seconds is None else time.time() + seconds
     while True:
         try:
-            return _turns(settled, ell, start, masses, total, until, small, bits)
+            return _turns(settled, ell, start, masses, total, until, small, bits, stop)
         except ell._Lost:
             bits = bits * 3 // 2
 
 
-def _turns(settled, ell, start, masses, total, until, small, bits):
+def _turns(settled, ell, start, masses, total, until, small, bits, stop):
     found, window, ending = [], None, "time"
     with ell._keep(bits):
         run = settled._Watched(start.bodies, start.strength, bits)
@@ -250,6 +251,9 @@ def _turns(settled, ell, start, masses, total, until, small, bits):
         horizon = settled._horizon(run, until * quantity("1 s"))
         unit_time, unit_length = run.time.value, run.length.value
         while run.passed < horizon:
+            if stop is not None and time.time() > stop:
+                ending = f"seconds, at {float(run.passed * unit_time):.6g} s"
+                break
             before = run.passed
             run, hit = settled._advance(run, horizon, close, small, lambda: None)
             if hit is not None:
@@ -308,10 +312,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--start", required=True)
     parser.add_argument("--time", type=Fraction, default=Fraction(100))
+    parser.add_argument("--seconds", type=int, help="the longest the run may take, on the clock")
     given = parser.parse_args()
     rows = MIRROR if given.start == "mirror" else any_start_map.draw("litmas", int(given.start))
     began = time.time()
-    turns, ending, bits = follow(rows, given.time)
+    turns, ending, bits = follow(rows, given.time, seconds=given.seconds)
     DATA.mkdir(parents=True, exist_ok=True)
     columns = ["after", "before", "pair", "far"]
     for name in ("R", "r", "u", "v"):
