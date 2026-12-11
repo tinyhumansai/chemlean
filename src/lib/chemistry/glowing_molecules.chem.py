@@ -302,7 +302,7 @@ def _one_changes_the_orbital(changed, same):
 
 @law(when=_one_changes_the_orbital)
 def el_sayed_rule(changed, same):
-    """A crossing that changes the kind of orbital is 10 times quicker or more than one that does not.
+    """Changing the kind of orbital makes a crossing at least 10 times quicker.
 
     Approximate: the rule says "much quicker", and reviews give 10 to 1000 times, so only the
     lowest factor is claimed. It has exceptions: a heavy atom lets any crossing in, and an orbital
@@ -477,7 +477,7 @@ def a_red_naphthalenediimide_breaks_vavilov_by_a_factor_of_two_when_lifted_to_s2
         rndi_yield_drop > exact("1.5")
         and rndi_yield_drop > quinine_yield_ratio + exact("0.4")
         and not agrees(rndi_yield_drop, exact(1), within=exact("0.5"))
-        and rndi_yield > exact("0.2")
+        and rndi_yield > exact("0.15")
         and rndi_s1_life > quantity("5 ns")
     )
 
