@@ -17,6 +17,7 @@ from chemlean import (
     lasts,
     prover,
     quantity,
+    repeats,
     show,
     sqrt,
     unknown,
@@ -425,6 +426,143 @@ def test_a_theorem_inside_a_block_says_what_is_wrong() -> None:
     assert "starts with nothing given" in problem.message
 
 
+# --- Any number of steps. ---
+
+
+def test_a_sum_of_any_length_is_at_most_the_sum_of_its_sizes() -> None:
+    """Each step adds c t, with t from 0 to 1, to the sum, and at least |c| to the bound."""
+    total, bound = unknown("sum"), unknown("bound")
+    c, size, t = unknown("c"), unknown("size"), unknown("t")
+    small = [c <= size, -c <= size, t >= 0, t <= 1]
+    assert repeats(
+        [(total, total + c * t), (bound, bound + size)],
+        start=[(total, 0), (bound, 0)],
+        keeps=[total <= bound, -total <= bound],
+        new=[c, size, t],
+        each=small,
+    )
+    with pytest.raises(ChemError, match="is not kept by every step"):
+        repeats(
+            [(total, total + c * t), (bound, bound + size)],
+            start=[(total, 0), (bound, 0)],
+            keeps=[total <= bound, -total <= bound],
+            new=[c, size, t],
+            each=small[:-1],
+        )
+
+
+def test_cauchy_holds_for_any_number_of_directions() -> None:
+    dot, one, two = unknown("xy"), unknown("xx"), unknown("yy")
+    x, y = unknown("x"), unknown("y")
+    assert repeats(
+        [(dot, dot + x * y), (one, one + x**2), (two, two + y**2)],
+        start=[(dot, 0), (one, 0), (two, 0)],
+        keeps=[one >= 0, two >= 0, dot**2 <= one * two],
+        new=[x, y],
+        using=[2 * dot * x * y <= one * y**2 + two * x**2],
+        example=[dot == 1, one == 2, two == 2, x == 1, y == 1],
+    )
+
+
+def test_a_formula_for_a_sum_is_shown_with_its_number_of_terms() -> None:
+    """1 + 2 + ... + n = n (n + 1) / 2."""
+    n, total = unknown("n"), unknown("total")
+    steps = [(n, n + 1), (total, total + n + 1)]
+    start = [(n, 0), (total, 0)]
+    assert repeats(steps, start, keeps=[total == n * (n + 1) / 2])
+    with pytest.raises(ChemError, match="is not so at the start"):
+        repeats(steps, start, keeps=[total == n * (n + 1) / 2 + 1])
+    with pytest.raises(ChemError, match="is not kept by every step"):
+        repeats(steps, start, keeps=[total == n * n])
+
+
+def test_steps_happen_at_once_and_go_through_roots_and_fractions() -> None:
+    x, y = unknown("x", "m"), unknown("y", "m")
+    one = quantity("1 m")
+    # Each takes the place of the other. One after the other, both would end up the same.
+    assert repeats([(x, y), (y, x)], [(x, one), (y, 2 * one)], keeps=[x + y == 3 * one])
+    with given(x > 0):
+        kept = [x > 0, sqrt(x / one) >= 1, one / x <= 1]
+    assert repeats([(x, x + one)], [(x, one)], keeps=[kept[0], x >= one, *kept[1:]])
+
+
+def test_a_bound_on_what_steps_change_is_not_used() -> None:
+    x = unknown("x", above=0)
+    with pytest.raises(ChemError, match="is not kept by every step"):
+        repeats([(x, x - 1)], [(x, 5)], keeps=[x > 0])
+    with given(x >= 3), pytest.raises(ChemError, match="is not kept by every step"):
+        repeats([(x, x - 1)], [(x, 5)], keeps=[x > 0])
+
+
+def test_what_is_given_of_a_new_number_is_not_used_for_the_later_ones() -> None:
+    x, c = unknown("x"), unknown("c")
+    with given(c >= 0):
+        with pytest.raises(ChemError, match="is not kept by every step"):
+            repeats([(x, x + c)], [(x, 0)], keeps=[x >= 0], new=[c])
+        assert repeats([(x, x + c)], [(x, 0)], keeps=[x >= 0])  # The same c at each step.
+
+
+def test_a_new_number_cannot_be_in_what_outlives_its_step() -> None:
+    x, c = unknown("x"), unknown("c")
+    for start, keeps in (([(x, c)], [x >= 0]), ([(x, 0)], [x >= c])):
+        with pytest.raises(ChemError, match="is another number at each step"):
+            repeats([(x, x + c)], start, keeps=keeps, new=[c], each=[c >= 0])
+
+
+def test_steps_that_cannot_happen_are_refused() -> None:
+    x, c = unknown("x"), unknown("c")
+    with pytest.raises(ChemError, match="no step was found"):
+        repeats([(x, x + c)], [(x, 0)], keeps=[x >= 0], new=[c], each=[c > 0, c < 0])
+
+
+def test_steps_that_are_not_complete_are_refused() -> None:
+    x, y, far = unknown("x"), unknown("y"), unknown("far", "m")
+    cases: tuple[Any, ...] = (
+        ([(x, x + 1)], [], [x >= 0], "where x starts"),
+        ([(x, x + 1)], [(x, 0), (y, 0)], [x >= 0], "y has a start and no step"),
+        ([(x, x + 1)], [(x, 0)], [], "say what each step keeps"),
+        ([(x, far)], [(x, 0)], [x >= 0], "unit"),
+        ([(x, x), (x, x + 1)], [(x, 0)], [x >= 0], "x has two steps"),
+        ([(x**2, x)], [(x, 0)], [x >= 0], "only a single unknown"),
+        ([(x, x + 1), (y, y)], [(x, y), (y, 0)], [x >= 0], "that changes with the steps"),
+    )
+    for steps, start, keeps, message in cases:
+        with pytest.raises(ChemError, match=message):
+            repeats(steps, start, keeps=keeps)
+    with pytest.raises(ChemError, match="x changes in steps, so it cannot be new"):
+        repeats([(x, x + 1)], [(x, 0)], keeps=[x >= 0], new=[x])
+
+
+def test_nothing_stays_given_after_steps() -> None:
+    x = unknown("x")
+    assert repeats([(x, x + 1)], [(x, 0)], keeps=[x >= 0])
+    with pytest.raises(ChemError, match="does not hold in every case"):
+        bool(x >= 0)
+
+
+def test_the_evidence_names_what_each_step_is_assumed_to_do() -> None:
+    result = check(
+        "from chemlean import *\nx, c, d = unknown('x'), unknown('c'), unknown('d', above=0)\n"
+        "@theorem\ndef it():\n"
+        "    steps = [(x, x + c + d)]\n"
+        "    return repeats(steps, [(x, 0)], keeps=[x >= 0], new=[c, d], each=[c >= 0])\n"
+    )
+    assert result.problems == []
+    text = str(result.theorems[0].evidence)
+    assert "at every step: 'c >= 0'" in text
+    assert "at every step: 'd > 0'" in text
+
+
+def test_what_is_kept_has_a_value_after_each_step() -> None:
+    x = unknown("x")
+    with given(x > 0):
+        kept = 1 / x > 0
+    with pytest.raises(ChemError, match="by zero"):
+        repeats([(x, x - 1)], [(x, 1)], keeps=[kept])
+    with pytest.raises(ChemError, match="by zero"):
+        repeats([(x, x + 1)], [(x, 0)], keeps=[kept])
+
+
 # --- Ways to a false proof that a second review found. ---
 
 
@@ -591,3 +729,97 @@ def test_a_motion_with_nothing_to_show_is_refused() -> None:
     x = unknown("x")
     with pytest.raises(ChemError, match="say what lasts"):
         lasts([(x, 1)], always=[])
+
+
+def test_a_step_that_may_have_no_value_is_refused() -> None:
+    """From x = 3 the fourth step would divide by zero, so there is no number of steps past it."""
+    x, y = unknown("x", above=0), unknown("y")
+    with pytest.raises(ChemError, match="y may have no value after a step"):
+        repeats([(x, x - 1), (y, 1 / x)], [(x, 3), (y, 0)], keeps=[x <= 3])
+    with pytest.raises(ChemError, match="y may have no value after a step"):
+        repeats([(x, x - 1), (y, sqrt(x))], [(x, 3), (y, 0)], keeps=[x <= 3])
+    assert repeats([(x, x + 1), (y, 1 / x)], [(x, 3), (y, 0)], keeps=[x >= 3, y <= 1])
+
+
+def test_what_is_so_at_each_step_can_come_one_at_a_time() -> None:
+    x, part = unknown("x"), unknown("part")
+    one_at_a_time: Any = (part >= k for k in [0])
+    assert repeats([(x, x + part)], [(x, 0)], keeps=[x >= 0], new=[part], each=one_at_a_time)
+
+
+def test_a_step_does_not_make_a_root_sure() -> None:
+    """Putting sqrt(x) in for y makes a root of sqrt(x)^2. That says nothing about other x."""
+    x, y = unknown("x", above=0), unknown("y")
+    assert repeats([(y, sqrt(x))], [(y, 0)], keeps=[abs(y) >= 0])
+    assert repeats([(y, 2 / x)], [(y, 0)], keeps=[sqrt(abs(y)) >= 0])
+    for root in (sqrt(x), sqrt(2 * x)):
+        with pytest.raises(ChemError):
+            lasts([(x, -1)], always=[root + 1 > 0])
+    with pytest.raises(ChemError):
+        repeats([(x, x - 1)], [(x, 0)], keeps=[x >= -5000], using=[sqrt(x)])
+
+
+@pytest.mark.parametrize("start", [lambda a: 1 / a, lambda a: sqrt(a)])
+def test_a_start_that_may_have_no_value_is_refused(start: Any) -> None:
+    """It had one where it was written down. No claim in `keeps` has to mention it."""
+    a, y, z = unknown("a"), unknown("y"), unknown("z")
+    with given(a > 0):
+        first = start(a)
+        assert repeats([(z, z + y**2), (y, y)], [(z, 0), (y, first)], keeps=[z >= 0])
+    with pytest.raises(ChemError, match="y may have no value at the start"):
+        repeats([(z, z + y**2), (y, y)], [(z, 0), (y, first)], keeps=[z >= 0])
+    with pytest.raises(ChemError, match="y may have no value at the start"):
+        repeats([(y, y)], [(y, first)], keeps=[y - y >= 0])  # There is no y left in this claim.
+
+
+def test_a_start_made_in_another_theorem_is_looked_at_again() -> None:
+    program = dedent(
+        """
+        from chemlean import *
+
+        x, y, c = unknown("x"), unknown("y"), unknown("c")
+        made = []
+
+
+        @theorem
+        def one():
+            with given(c > 0):
+                made.append(1 / c)
+            return True
+
+
+        @theorem
+        def two():
+            return repeats([(x, x + 1), (y, y)], [(x, 0), (y, made[0])], keeps=[x >= 0])
+        """
+    )
+    problems = check(program).problems
+    assert any("y may have no value at the start" in problem.message for problem in problems)
+
+
+def test_putting_formulas_in_does_not_make_a_root_sure() -> None:
+    """The root of y goes along unchanged while z is put in. It still has no value for y < 0."""
+    y, z = unknown("y"), unknown("z")
+    with given(y >= 0):
+        root = sqrt(y)
+        keeps = [sqrt(z**2 + sqrt(y) ** 2) >= 0]
+        assert repeats([(z, z + 1)], start=[(z, 0)], keeps=keeps)
+    with pytest.raises(ChemError):
+        show(y >= 0, using=[root >= 0, root])
+
+
+def test_a_zero_with_another_unit_is_not_a_plain_zero() -> None:
+    """A 0 without a unit fits any unknown, as the empty sum does. A 0 with a unit has that one."""
+    length, time = unknown("l", "m"), unknown("t", "s")
+    nothing, zero = quantity("0 s"), quantity("0 m")
+    with pytest.raises(ChemError, match="l would change its unit"):
+        repeats([(length, nothing)], start=[(length, 0)], keeps=[length >= zero])
+    with pytest.raises(ChemError, match="l would change its unit"):
+        repeats([(length, length)], start=[(length, nothing)], keeps=[length >= zero])
+    with pytest.raises(ChemError, match="another unit of time"):
+        change(length, [(time, quantity("1")), (length, quantity("0 kg"))])
+    assert repeats([(length, 0)], start=[(length, 0)], keeps=[length >= zero])
+    assert repeats([(length, zero)], start=[(length, zero)], keeps=[length >= zero])
+    assert show(change(length, [(time, quantity("1")), (length, 0)]) == 0)
+    still = [(time, quantity("1")), (length, quantity("0 m/s"))]
+    assert show(change(length, still) == quantity("0 m/s"))
