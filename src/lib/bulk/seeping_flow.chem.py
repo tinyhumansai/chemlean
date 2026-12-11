@@ -478,7 +478,7 @@ def at_the_porosity_of_random_close_packing_two_measured_packs_agree_with_the_fo
     constant would fail both.
     """
     p, d = exact("0.36"), quantity("1 mm")
-    beads = agrees(carman_permeability(p, d), _BEAVERS * d**2, within=quantity("1e-7 m^2"))
+    beads = agrees(carman_permeability(p, d), _BEAVERS * d**2, within=quantity("1e-10 m^2"))
     spheres = agrees(
         carman_permeability(p, _MICROSPHERE_WIDTH),
         _MICROSPHERE_PERMEABILITY,
