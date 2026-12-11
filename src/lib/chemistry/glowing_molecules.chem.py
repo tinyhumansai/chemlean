@@ -5,11 +5,14 @@ excited state of its kind, because each step down is far quicker than any glow. 
 follows: the yield of the glow does not depend on the colour of the light. Both are rates in a race,
 so they are held here against a molecule followed event by event. The known exception, a molecule
 with a big gap between its two lowest excited states, is held against measured rates of
-1,2-benzazulene. El-Sayed's rule: a spin flip comes with a change of orbital, so crossing from
-singlet to triplet is quick if the kind of orbital changes, as (n,pi*) to (pi,pi*), and slow if it
-does not. The orbital part is shown exactly with the matrices of `angular_momentum`, and the rates
-are measured. Not covered: why a gap makes a step slow (the energy gap law), Stokes shifts, and the
-afterglow of a triplet (phosphorescence).
+1,2-benzazulene, and Vavilov's rule is held against measured yields of quinine sulfate (it
+obeys) and of a red naphthalenediimide dye (it does not). El-Sayed's rule: a spin flip comes with
+a change of orbital, so crossing from singlet to triplet is quicker if the kind of orbital
+changes, as (n,pi*) to (pi,pi*), than if it does not. The orbital part is shown exactly with the
+matrices of `angular_momentum`; the rates are published calculations for one molecule, xanthone.
+Not covered: why a gap makes a step slow (the energy gap law), Stokes shifts, the afterglow of a
+triplet (phosphorescence), and a measured ladder of an ordinary molecule inside the range of
+Kasha's rule: none was found with the glow of its upper state measured.
 """
 
 from random import Random as _Random
@@ -31,11 +34,12 @@ _BENZAZULENE = "Awuku et al., Chem. Phys. Lett. 784, 139114 (2021), Table 2, tol
 benzazulene_s2_glow = measured("3.0(1)e7 s^-1", _BENZAZULENE)
 benzazulene_s2_other = measured("1.5(1)e10 s^-1", _BENZAZULENE)
 benzazulene_s2_yield = measured("2.0(1)e-3", _BENZAZULENE)
-# "fS1 < 3 x 10^-7" is an upper limit, not a value: claims made from it are limits too.
-benzazulene_s1_yield_limit = measured("3.0(1)e-7", _BENZAZULENE + ", upper limit")
-benzazulene_s1_glow = measured(
-    "2.0(1)e6 s^-1", _BENZAZULENE + ", calculated from S2 and the absorptions"
-)
+# The text says "fS1 < 3 x 10^-7": an upper limit, not a value, so it is no `measured` number. Every
+# claim below that uses it only gets truer for a smaller S1 yield (see `_benzazulene`).
+benzazulene_s1_yield_limit = quantity("3e-7")
+# The text calculates the S1 glow rate from the S2 glow and the absorption strengths, as 2.0e6 per
+# s. It is a calculated number, as printed, with no `measured` mark.
+benzazulene_s1_glow = quantity("2e6 s^-1")
 
 # Pyrene, from the text of Majumdar et al., "Mechanism of the Non-Kasha Fluorescence in Pyrene"
 # (https://www.osti.gov/pages/servlets/purl/2569984), appendix B, which quotes both numbers.
@@ -43,16 +47,33 @@ _PYRENE = "Majumdar et al., Non-Kasha fluorescence in pyrene, appendix B"
 pyrene_s2_life = measured("85(1) fs", _PYRENE + ", transient absorption (Borrego-Varillas 2018)")
 pyrene_s1_life = measured("354(1) ns", _PYRENE + ", degassed solvent (Crawford 2011)")
 
-# Benzophenone, from the gas phase: 5 +- 0.5 ps, ascribed by its authors to the (pi,pi*) triplet
-# T2 (https://pmc.ncbi.nlm.nih.gov/articles/PMC4761974). In solution 6.5 to 16 ps.
-benzophenone_crossing_time = measured("5.0(5) ps", "PMC4761974, gas phase, S1 (n,pi*) to T2")
+# Quinine sulfate in 0.05 mol/L H2SO4: NIST Special Publication 260-64 (Velapoldi and Mielenz, 1980),
+# https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nbsspecialpublication260-64.pdf, section on photon yield
+# as a function of excitation wavelength: "constant within experimental error (+-5%)" over 224 to
+# 390 nm. The ratio of the yield at two colours in that range is then 1 within 0.05.
+quinine_yield_ratio = measured("1.00(2)", "NIST SP 260-64, 224 to 390 nm, within +-5% (bound 3 x 0.02 is 6%)")
 
-# Naphthalene (Nijegorodov et al., Spectrochim. Acta A 53, 1813, 1997, as quoted by
-# https://pmc.ncbi.nlm.nih.gov/articles/PMC9744826): the singlet lives 96 ns, glows with
-# yield 0.23, and loses 2.0e4 per s to internal conversion.
-naphthalene_life = measured("96(1) ns", "Nijegorodov 1997, in PMC9744826")
-naphthalene_yield = measured("0.23(1)", "Nijegorodov 1997, in PMC9744826")
-naphthalene_conversion = measured("2.0(1)e4 s^-1", "Nijegorodov 1997, in PMC9744826")
+# A red naphthalenediimide dye (rNDI, with amino and Br on the core) in acetonitrile: Yushchenko,
+# Licari, Mosquera Vazquez, Sakai, Matile, and Vauthey, "Ultrafast Intersystem-Crossing Dynamics and
+# Breakdown of the Kasha-Vavilov's Rule of Naphthalenediimides" (submitted version,
+# https://access.archive-ouverte.unige.ch/access/metadata/076782b5-0271-401f-a7b8-e8a4927930d4/download).
+# Yield 0.22 on exciting S1; "decreases by a factor of 1.9 upon S2<-S0 excitation"; S1 lives 5.5 ns
+# at either colour. The paper gives no errors: one unit in the last digit is assumed.
+_RNDI = "Yushchenko et al., rNDI in acetonitrile"
+rndi_yield = measured("0.22(1)", _RNDI + ", S1 excitation")
+rndi_yield_drop = measured("1.9(1)", _RNDI + ", yield at S1 over yield at S2 excitation")
+rndi_s1_life = measured("5.5(1) ns", _RNDI + ", at 375 and 470 nm")
+
+# Xanthone in the gas phase, crossings from the lowest singlet 1(n,pi*), from calculations (Fermi's
+# golden rule) by Rai-Constapel, Etinski, and Marian, J. Phys. Chem. A 117, 3935 (2013). They were
+# not read at the source: they are as quoted by Alias-Rodriguez, de Graaf, and Huix-Rotllant, "Ultrafast
+# intersystem crossing in xanthone from wavepacket dynamics"
+# (https://repositori.urv.cat/repositori/getDocument/imarina:9437730?ds=DocumentPrincipal&mime=application/pdf):
+# 1(n,pi*) to 3(pi,pi*) in "0.13 ps" and 1(n,pi*) to 3(n,pi*) "estimated at ca. 330 ps". These are
+# calculated times, as printed, and not measurements. The same paper's own dynamics give 2.0 ps for
+# the first, and the paper says its experiments in ethanol give 10 to 100 times more than 0.13 ps.
+xanthone_to_pipi_time = quantity("0.13 ps")
+xanthone_to_npi_time = quantity("330 ps")
 
 
 def state(down, glow, other):
@@ -281,13 +302,14 @@ def _one_changes_the_orbital(changed, same):
 
 @law(when=_one_changes_the_orbital)
 def el_sayed_rule(changed, same):
-    """A crossing that changes the kind of orbital is 1000 times quicker than one that does not.
+    """A crossing that changes the kind of orbital is at least 10 times quicker than one that does not.
 
-    The factor is what the measured pair below shows with room to spare, and not a derived number:
-    the rule says "much quicker". It has exceptions: a heavy atom lets any crossing in, and an
-    orbital that mixes the kinds (as the lowest triplet of benzophenone is thought to) does too.
+    Approximate: the rule says "much quicker", and reviews give 10 to 1000 times, so only the
+    lowest factor is claimed. It has exceptions: a heavy atom lets any crossing in, and an orbital
+    that mixes the kinds (as the lowest triplet of benzophenone is thought to) does too. Published
+    calculations on xanthone itself disagree about some crossings by a factor of 40.
     """
-    return changed[2] >= 1000 * same[2]
+    return changed[2] >= 10 * same[2]
 
 
 def _refuses(call, words):
@@ -300,6 +322,7 @@ def _refuses(call, words):
 
 
 def _benzazulene():
+    """The ladder with the S1 yield at its upper limit. A lower yield only widens every gap used."""
     quick = benzazulene_s2_other
     return ladder(
         state(quick, benzazulene_s2_glow, 0 * _per_s),
@@ -489,22 +512,17 @@ def a_crossing_that_changes_the_orbital_is_coupled_and_one_that_does_not_is_not(
 
 
 @theorem
-def benzophenone_crosses_a_thousand_times_quicker_than_naphthalene():
-    """Measured: (n,pi*) to (pi,pi*) in 5 ps; naphthalene's (pi,pi*) singlet crosses at 8.0e6 per s.
+def xanthone_crosses_to_the_other_kind_of_orbital_quicker_in_published_calculations():
+    """Calculated for gas-phase xanthone: 1(n,pi*) to 3(pi,pi*) in 0.13 ps, to 3(n,pi*) in 330 ps.
 
-    Different molecules in different phases: benzophenone in the gas, naphthalene in solution. The
-    naphthalene rate is what is left of the singlet's rate after glow and conversion are taken off.
+    One molecule, one state to start from, one method and one condition. The ratio is 2500. These
+    are calculations as quoted by a second paper, so this holds the rule against theory, not
+    against a measurement; the measured benzophenone crossing (5 ps) is not used, since the two
+    triplets of benzophenone mix.
     """
-    quick = crossing(("n", "pi*"), ("pi", "pi*"), 1 / benzophenone_crossing_time)
-    to_triplet = (1 - naphthalene_yield) / naphthalene_life - naphthalene_conversion
-    slow = crossing(("pi", "pi*"), ("pi", "pi*"), to_triplet)
-    return (
-        el_sayed_rule(quick, slow)
-        and to_triplet > quantity("7e6 s^-1")
-        and to_triplet < quantity("9e6 s^-1")
-        and quick[2] / slow[2] > 10**4
-        and quick[2] / slow[2] < 10**5
-    )
+    quick = crossing(("n", "pi*"), ("pi", "pi*"), 1 / xanthone_to_pipi_time)
+    slow = crossing(("n", "pi*"), ("n", "pi*"), 1 / xanthone_to_npi_time)
+    return el_sayed_rule(quick, slow) and exact(2000) < quick[2] / slow[2] < exact(3000)
 
 
 @theorem
