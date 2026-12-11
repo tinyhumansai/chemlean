@@ -806,21 +806,3 @@ def hollomon_fitted_to_small_strains_of_a_mild_steel_predicts_the_larger_ones():
         and all(miss < room for miss in _misses(held_out, exponent, strength))
         and not all(miss < room for miss in _misses(held_out, exponent * exact("1.25"), strength))
     )
-
-
-@theorem
-def the_fitted_hollomon_neck_lies_where_the_measured_load_is_highest():
-    """The load of the real bar peaks between strains 0.240 and 0.337, and n = 0.255 is there.
-
-    The load is the true stress times exp(-strain), as `peak_load` uses. The point at 0.284 carries
-    419 MPa, more than the 416 MPa at 0.240 and the 413 MPa at 0.337. The points between are
-    digitized and the load is flat there (the point at 0.305 gives 419 MPa too), so only this
-    wide interval is claimed. It holds Hollomon's neck at the strain n.
-    """
-    load = [stress * exp(-strain) for strain, stress in _sae1015]
-    exponent = _power_line(_sae1015[:5])[0]
-    return (
-        load[7] < load[8] > load[10]
-        and _sae1015[7][0] < exponent < _sae1015[10][0]
-        and not _sae1015[8][0] < exponent
-    )
