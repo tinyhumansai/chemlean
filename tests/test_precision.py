@@ -96,6 +96,16 @@ def test_the_usual_digits_come_back_after_the_block_even_if_it_fails() -> None:
         assert precision() == PRECISION
 
 
+def test_one_choice_of_digits_can_be_used_again_and_inside_itself() -> None:
+    """The second use once gave a bare `AttributeError`."""
+    many = digits(100)
+    for _ in range(2):
+        with many, digits(200), many:
+            assert precision() == 333
+        assert precision() == PRECISION
+    assert relative_error(many(sqrt)(2)) < Fraction(1, 10**99)
+
+
 @pytest.mark.parametrize("n", [47, 0, -5, 3001, True, "100", Fraction(100)])
 def test_refuses_digits_that_it_cannot_keep(n: object) -> None:
     with pytest.raises(ChemError, match="a whole number of digits from 48 to 3000"):
@@ -186,3 +196,34 @@ def test_bodies_can_be_followed_with_more_digits() -> None:
     assert relative_error(usual) > Fraction(1, 10**50)
     assert relative_error(finer) < Fraction(1, 10**190)
     assert usual.least <= finer.value <= usual.most
+
+
+@pytest.mark.parametrize("n", [48, 100, 400])
+def test_a_followed_body_holds_the_exact_result_of_its_steps(n: int) -> None:
+    """On a line, the same steps of a spring can be worked out in fractions, with no rounding."""
+    stiffness, length, step = Fraction(3), Fraction(1), Fraction(1, 70)
+    masses, places = [Fraction(1), Fraction(2)], [Fraction(0), Fraction(7, 3)]
+    speeds = [Fraction(0), Fraction(0)]
+
+    def pulls() -> list[Fraction]:
+        force = stiffness * (places[1] - places[0] - length)
+        return [force / masses[0], -force / masses[1]]
+
+    bodies = use("interacting_bodies")
+    metre, second, kilogram = quantity("1 m"), quantity("1 s"), quantity("1 kg")
+    start = [
+        bodies.body(m * kilogram, (x * metre,), (0 * metre / second,))
+        for m, x in zip(masses, places, strict=True)
+    ]
+    push = bodies.spring(stiffness * quantity("1 kg/s^2"), length * metre)
+    with digits(n):
+        path = bodies.follow(start, push, step * second)
+        for _ in range(40):
+            halfway = [v + a * step / 2 for v, a in zip(speeds, pulls(), strict=True)]
+            places = [x + v * step for x, v in zip(places, halfway, strict=True)]
+            speeds = [v + a * step / 2 for v, a in zip(halfway, pulls(), strict=True)]
+            now = next(path)
+            for one, x, v in zip(now, places, speeds, strict=True):
+                assert one.place[0].least <= x <= one.place[0].most
+                assert one.velocity[0].least <= v <= one.velocity[0].most
+                assert one.place[0].error < Fraction(1, 10 ** (n - 15))

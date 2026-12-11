@@ -1,5 +1,6 @@
 """Proofs that are not finished: what may stand in for a step, and who hears about it."""
 
+from functools import partial
 from pathlib import Path
 from textwrap import dedent
 
@@ -127,10 +128,146 @@ def test_a_gap_in_main_counts_once_it_has_run() -> None:
     assert [gap.why for gap in result.unproved] == ["not yet"]
 
 
+HELPER = "write it in the body of the theorem or assert itself"
+
+
+@pytest.mark.parametrize("cached", ["", "@lru_cache\n"])
+def test_a_helper_cannot_swallow_a_gap(cached: str) -> None:
+    """A cached helper runs once, so only the first claim that used it was marked."""
+    helper = f"from functools import lru_cache\n{cached}def helper():\n    return "
+    claims = "@theorem\ndef first():\n    return helper()\nassert helper()\n"
+    [gap] = messages(helper + "sorry('never')\n" + claims)[:1]
+    assert HELPER in gap
+    unfinished = "@theorem\ndef gap():\n    return sorry('never')\n"
+    [used] = messages(unfinished + helper + "gap()\n" + claims)[:1]
+    assert used == (
+        "theorem 'gap' is a step of the claim that calls it, so "
+        "write it in the body of the theorem or assert itself, and not in a helper"
+    )
+
+
+PLAIN = "a theorem is a plain function, so take the other decorator away from "
+
+
+def test_a_claim_that_remembers_its_answer_is_refused() -> None:
+    """Its gap was marked once, and every other claim that called it looked finished."""
+    lemma = "from functools import lru_cache\n@lru_cache\ndef lemma():\n    return sorry('never')\n"
+    claim = "@theorem\ndef it():\n    return lemma()\n"
+    problems = messages(lemma + "theorem(lemma)\n" + claim)
+    assert problems[0] == PLAIN + "'lemma'"
+    assert PLAIN + "'lemma'" in messages(lemma.replace("@lru", "@theorem\n@lru"))[0]
+
+
+def test_a_claim_that_remembers_its_answer_cannot_be_used_elsewhere(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (tmp_path / "e.chem.py").write_text(
+        "from functools import lru_cache\n" + HEADER + "@lru_cache\ndef lemma():\n"
+        "    return sorry('never')\ntheorem(lemma)\n"
+    )
+    user = tmp_path / "user.chem.py"
+    user.write_text(HEADER + "e = use('e')\n@theorem\ndef it():\n    return e.lemma()\n")
+    assert main(["--no-sorry", str(user)]) == 1
+    assert PLAIN in capsys.readouterr().err
+
+
+def test_a_claim_with_some_of_its_inputs_filled_in_is_refused() -> None:
+    with pytest.raises(ChemError, match="a theorem is a plain function"):
+        theorem(partial(bool, 1))
+
+
+def test_a_cached_gap_in_another_program_is_refused(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (tmp_path / "d.chem.py").write_text(
+        "from functools import lru_cache\n" + HEADER + "@lru_cache\ndef helper():\n"
+        "    return sorry('never')\n"
+    )
+    user = tmp_path / "user.chem.py"
+    user.write_text(HEADER + "d = use('d')\n@theorem\ndef it():\n    return d.helper()\n")
+    assert main(["--no-sorry", str(user)]) == 1
+    assert HELPER in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    "step",
+    [
+        "all(sorry('x') for _ in range(2))",
+        "[sorry('x') for _ in range(2)][0]",
+        "(lambda: sorry('x'))()",
+        "all(map(sorry, ['x']))",
+        "gap() and all(gap() for _ in range(2))",
+    ],
+)
+def test_the_body_of_a_claim_is_all_that_is_written_inside_it(step: str) -> None:
+    unfinished = "@theorem\ndef gap():\n    return sorry('x')\n"
+    result = checked(unfinished + f"@theorem\ndef it():\n    return {step}\nassert {step}\n")
+    assert all(evidence.sorry for evidence in result.evidence)
+
+
+def test_a_claim_made_inside_another_passes_its_gaps_on() -> None:
+    result = checked(
+        """
+        @theorem
+        def outer():
+            theorem(lambda: sorry("inside"))
+            return 1 == 1
+        """
+    )
+    [outer] = result.theorems
+    assert [gap.why for gap in outer.evidence.sorry] == ["inside"]
+
+
+def test_a_program_used_inside_a_claim_keeps_its_gaps_to_itself(plan: Path) -> None:
+    """Only its first use runs it, so what a claim rests on cannot come from that."""
+    body = "@theorem\ndef {}():\n    return use('plan').one_is_one()\n"
+    result = check(HEADER + body.format("a") + body.format("b"), str(plan.parent / "u.chem.py"))
+    assert result.problems == []
+    assert [theorem.evidence.sorry for theorem in result.theorems] == [[], []]
+
+
+def test_a_program_with_a_gap_is_not_started_when_gaps_are_refused(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    path = tmp_path / "start.chem.py"
+    path.write_text(HEADER + PLAN + "\n@main\ndef start():\n    print('started')\n")
+    assert main(["--no-sorry", str(path)]) == 1
+    assert capsys.readouterr().out == ""
+    path.write_text(HEADER + "@main\ndef start():\n    theorem(lambda: sorry('late'))\n")
+    assert main(["--no-sorry", str(path)]) == 1
+    assert "still to show: late" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("cached", ["", "@lru_cache\n"])
+def test_a_law_has_no_gaps(cached: str) -> None:
+    law = f"from functools import lru_cache\n@law\n{cached}def holds():\n    'It holds.'\n"
+    problems = messages(law + "    return sorry('never')\nassert holds()\n")
+    assert HELPER in problems[0]
+
+
+def test_the_raw_side_of_a_reduction_has_no_gaps() -> None:
+    body = """
+        def raw(x):
+            "Let it run."
+            return x if sorry("the simulation") else x
+
+        @reduction(of=raw, tried=[1], within=exact("0.1"))
+        def same(x):
+            "It is itself."
+            return x
+        """
+    assert HELPER in messages(body)[0]
+
+
 @pytest.mark.parametrize("why", ["", "  ", None, 3])
 def test_a_gap_says_what_is_missing(why: object) -> None:
     with pytest.raises(ChemError, match="say what is still to be shown"):
         theorem(lambda: sorry(why))  # type: ignore[arg-type]
+
+
+def test_a_gap_without_words_says_what_to_write() -> None:
+    with pytest.raises(ChemError, match="say what is still to be shown"):
+        theorem(lambda: sorry())
 
 
 def test_a_question_cannot_judge_with_a_gap() -> None:

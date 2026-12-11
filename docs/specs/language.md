@@ -4,19 +4,17 @@
 
 ## Programs
 
-A program is a Python file named `*.chem.py` that starts with
-`from chemlean import *`. `chemlean FILE...` runs each one and reports problems as
-`file:line: error: message`. It exits with 1 if there were any. Given a folder, it
-checks every program inside.
+A program is a Python file named `*.chem.py` that starts with `from chemlean import *`. `chemlean FILE...` runs
+each one and reports problems as `file:line: error: message`. It exits with 1 if there were any. Given a folder,
+it checks every program inside.
 
 Every false theorem or assertion is reported. Any other error stops that program, because later
 lines may depend on the one that failed. Float literals are rejected before the
 program runs: `18.015` is not exactly 18.015, so write `exact("18.015")`.
 
-Two operators differ from Python, which would round them to floats. Dividing whole numbers
-gives an exact fraction, so `1 / 10 + 2 / 10 == 3 / 10` is true, and so does a negative power,
-such as `10**-1`. Comparing a float made any other way, such as by `math.sqrt(2)`, is an error.
-Printing one is fine.
+Two operators differ from Python, which would round them to floats. Dividing whole numbers gives an exact
+fraction, so `1 / 10 + 2 / 10 == 3 / 10` is true, and so does a negative power, such as `10**-1`. Comparing a
+float made any other way, such as by `math.sqrt(2)`, is an error. Printing one is fine.
 
 ## Where a program starts
 
@@ -42,8 +40,7 @@ def burn_methane():
 no problems, it calls the `@main` function, wherever in the file that is. So what a program shows
 never rests on a claim that turned out false.
 
-Write what the program prints in a comment just above `@main`, so a reader sees the result
-without running it:
+Write what the program prints in a comment just above `@main`, so a reader sees the result without running it:
 
 ```python
 # Prints:
@@ -66,8 +63,7 @@ the program really prints.
 
 ## Chemistry
 
-Chemistry is built from variables. Every element is one, named by its symbol, so a typo is an
-undefined name.
+Chemistry is built from variables. Every element is one, named by its symbol, so a typo is an undefined name.
 
 ```python
 methane = molecule(C + H * 4)
@@ -89,10 +85,9 @@ burn = reaction(methane + 2 * oxygen >> carbon_dioxide + 2 * water)
 | `2 * hydrogen + oxygen` | a mixture |
 | `2 * hydrogen + oxygen >> 2 * water` | a reaction |
 
-Adding atoms builds one molecule, and adding molecules makes a mixture. `molecule` and `ion`
-mark where one becomes the other: `H * 2 + O * 2` is hydrogen peroxide, while
-`molecule(H * 2) + molecule(O * 2)` is hydrogen and oxygen. Loose atoms cannot react, so write
-`molecule(Na)` for sodium metal.
+Adding atoms builds one molecule, and adding molecules makes a mixture. `molecule` and `ion` mark where one
+becomes the other: `H * 2 + O * 2` is hydrogen peroxide, while `molecule(H * 2) + molecule(O * 2)` is hydrogen
+and oxygen. Loose atoms cannot react, so write `molecule(Na)` for sodium metal.
 
 A formula is enough to balance and weigh. It does not tell isomers apart: two formulas are equal
 when they have the same atoms and charge, in any order. To say more, draw the bonds.
@@ -126,10 +121,9 @@ assert formula(ethanol) == formula(ether)
 Draw every hydrogen. An atom that cannot form its bonds is an error, so a forgotten one is
 found. Metals such as iron are not checked, because no simple rule covers them.
 
-Two drawings are equal when they show the same molecule, however each was written. Their atoms
-must be joined alike, with the same net charge, unpaired electrons, and hands. Where the double
-bonds and charges are drawn makes no difference, so both drawings of benzene are equal. Moving a
-hydrogen does.
+Two drawings are equal when they show the same molecule, however each was written. Their atoms must be joined
+alike, with the same net charge, unpaired electrons, and hands. Where the double bonds and charges are drawn
+makes no difference, so both drawings of benzene are equal. Moving a hydrogen does.
 
 Two comparisons are errors, because the answer is not known:
 
@@ -140,6 +134,10 @@ Two comparisons are errors, because the answer is not known:
 `read_smiles("CCO")` and `read_inchi("InChI=1S/...")` read molecules from databases, and
 `write_smiles(x)` writes one. They refuse what they cannot read exactly, such as several
 substances in one line. One molecule has many SMILES, so compare molecules and not their text.
+
+## Kinds of reactions
+
+A [`mechanism`](mechanisms.md) says which atoms react and where their electrons go, and finds the products.
 
 ## Ready-made molecules
 
@@ -157,14 +155,12 @@ Common molecules are ready to use, such as `water`, `methane`, and `glucose`:
 `water == H - O - H` is true and `water == H * 2 + O` is an error. `glucose` is the most common
 form in water, beta-D-glucopyranose. A program can give any of these names its own meaning.
 
-Results print as ordinary formulas, such as `CH4 + 2 O2 -> CO2 + 2 H2O`. Programs cannot be
-written that way: apart from `read_smiles` and `read_inchi`, text is not accepted where
-chemistry is expected.
+Results print as ordinary formulas, such as `CH4 + 2 O2 -> CO2 + 2 H2O`. Programs cannot be written that way:
+apart from `read_smiles` and `read_inchi`, text is not accepted where chemistry is expected.
 
 ## Vocabulary
 
-Functions that take a substance or mixture also take a formula or drawing, as in
-`mass(H * 2 + O)`.
+Functions that take a substance or mixture also take a formula or drawing, as in `mass(H * 2 + O)`.
 
 | Name | Result |
 | --- | --- |
@@ -181,6 +177,9 @@ Functions that take a substance or mixture also take a formula or drawing, as in
 | `count(element, x)` | number of atoms of an element, whatever their isotopes |
 | `amount(species, x)` | how much of a species a mixture holds |
 | `conserved(x, y)` | whether two mixtures have the same atoms and charge |
+| `site(C, joined=4)`, `site(Cl, Br, I)` | an atom that takes part in a kind of reaction; `charge`, `unpaired`, `joined`, and `hydrogens` narrow it |
+| `arrow(a, a - b)`, `arrow(a - b, b, electrons=1)` | a pair of electrons, or one, that moves |
+| `mechanism(sites, *arrows)` | a kind of reaction; call it with molecules for all it can do to them |
 | `simulate(reactions, start, steps)` | the mixture after up to `steps` firings |
 | `describe(x)` | a printable summary |
 | `exact(text)` | an exact number; a whole number or fraction stays as it is |
@@ -243,9 +242,8 @@ is a longer example.
 
 ## Quantities
 
-Quantities keep their units through arithmetic. Adding or comparing different kinds,
-such as metres and seconds, is an error. `energy.to("kJ/mol")` gives the plain number,
-and `energy.show("kJ/mol")` prints it.
+Quantities keep their units through arithmetic. Adding or comparing different kinds, such as metres and seconds,
+is an error. `energy.to("kJ/mol")` gives the plain number, and `energy.show("kJ/mol")` prints it.
 
 Units are SI, plus `g`, `L`, `bar`, `atm`, `cal`, `eV`, `min`, `h`, `day`, `yr` (365.25 days),
 `au`, and `ly`, with the usual prefixes from `a` to `T`. The ohm is written `ohm`. Write one unit after each `/`: `J/mol/K`, or `J mol^-1 K^-1`.
@@ -269,7 +267,8 @@ bound as needed, and printing shows it, as in `1.414213562 ± 3.8e-10`.
 - In `measured`, the digits in brackets are the standard uncertainty in the last digits. The
   bound is three times that. This is an assumption, not a guarantee: results hold if the true
   value is no further off, and measurements of the same thing have disagreed by more.
-- If only rounding leaves a question open, work with more digits: `with digits(100):`.
+- If only rounding leaves a question open, work with more digits, inside
+  `with digits(100):`.
 - Bounds assume the worst and never cancel, so `x - x` is not exactly zero if `x` is inexact.
 - A quantity prints ten digits, and an error prints two, rounded up, with the digits left out
   added to it. This is done on the exact fraction, not on a float, so `exp(-1000)` prints
@@ -364,9 +363,8 @@ lists every program in the library, what it claims, and where it holds.
 
 ## Reductions
 
-Much of science is compression. Nobody follows the light inside a body to learn what it weighs,
-because E = m c^2 gives the same answer in one line. A reduction is such a formula, tied to the
-raw physics that it replaces:
+Much of science is compression. Nobody follows the light inside a body to learn what it weighs, because E = m
+c^2 gives the same answer in one line. A reduction is such a formula, tied to the raw physics that it replaces:
 
 ```python
 def let_it_fall(height):
@@ -391,10 +389,9 @@ def fall_time(height):
 - `within` is the most the two may differ, as a share of the raw answer, and at most `1 / 10`.
 - `when` gives the range, as for a law.
 
-If a case is further off than `within`, the program stops with an error. Afterwards
-`fall_time(height)` uses the formula alone, and is an error outside its range.
-`fall_time.gap(height)` compares the two for another case, even outside the range, and
-`fall_time.raw(height)` runs the raw physics.
+If a case is further off than `within`, the program stops with an error. Afterwards `fall_time(height)` uses the
+formula alone, and is an error outside its range. `fall_time.gap(height)` compares the two for another case,
+even outside the range, and `fall_time.raw(height)` runs the raw physics.
 
 `chemlean --reductions FILE...` says how far off each formula was, and how much time it saves:
 

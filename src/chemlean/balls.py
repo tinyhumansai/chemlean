@@ -11,8 +11,7 @@ How many bits are kept can change while a program runs, so a ball may have more 
 work at hand keeps. No bound here relies on how long a ball is.
 """
 
-from collections.abc import Iterator
-from contextlib import contextmanager
+from contextlib import ContextDecorator
 
 Ball = tuple[int, int, int]
 
@@ -30,15 +29,24 @@ def precision() -> int:
     return _bits
 
 
-@contextmanager
-def working_to(bits: int) -> Iterator[None]:
-    """Keep this many bits inside the `with` block, and as many as before after it."""
-    global _bits
-    before, _bits = _bits, bits
-    try:
-        yield
-    finally:
-        _bits = before
+class Keeping(ContextDecorator):
+    """Keep this many bits inside the `with` block, and as many as before after it.
+
+    One of these can be used again, also inside itself.
+    """
+
+    def __init__(self, bits: int) -> None:
+        """Say how many bits to keep. Nothing changes until the block begins."""
+        self._kept, self._before = bits, list[int]()
+
+    def __enter__(self) -> None:
+        global _bits
+        self._before.append(_bits)
+        _bits = self._kept
+
+    def __exit__(self, *failure: object) -> None:
+        global _bits
+        _bits = self._before.pop()
 
 
 def rounded(middle: int, radius: int, exponent: int) -> Ball:

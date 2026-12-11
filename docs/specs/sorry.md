@@ -50,9 +50,22 @@ plan.chem.py: not finished (2 theorems; resting 2 on sorry)
   first, as above: a wrong plan then fails before anyone works on it.
 - **What a claim rests on is passed on.** A theorem that uses another rests on its gaps, and also on its
   measurements, agreements, reductions, and steps in time.
-- **A gap cannot be lost.** `sorry`, and using a theorem, are errors outside a claim, where a plain `True` could be
-  kept for later. A gap still counts if its theorem was replaced by another of the same name.
-- **A question has no gaps.** A `@question` judges the guesses of a search, so `sorry` in one is an error.
+- **A gap belongs to a claim.** Write `sorry`, and the use of a theorem, in the body of the theorem or `assert`
+  itself. A lambda, a comprehension, or a function written inside the body counts as the body. Elsewhere both
+  are errors: in a helper function, at the top of a program, and in `@main`. A helper that
+  remembers its answer would run only for the first claim that calls it, and the next would look finished. If
+  several claims need one step, make the step a theorem, and let each call it. For the same reason a theorem has to
+  be a plain function, with no other decorator on it.
+- **It is no guard against cheating.** A function that is written inside one claim, remembers its answer, and is
+  handed to another claim through a list still hides its gap from the second.
+- **A gap still counts** if its theorem was replaced by another of the same name, or was made inside another claim.
+  That other claim then rests on it too, whether or not it needed it.
+- **A gap that is not reached does not count.** `True or sorry("x")` never asks for it, and neither does a loop over
+  nothing.
+- **A gap in another program counts for the claims that use its theorem.** Using the rest of that program leaves
+  nothing open here.
+- **Questions and simulations have no gaps.** A `@question` judges the guesses of a search, and the raw side of a
+  `@reduction` judges a formula. So `sorry` in either is an error.
 
 ## The command
 
@@ -60,7 +73,7 @@ plan.chem.py: not finished (2 theorems; resting 2 on sorry)
 | --- | --- |
 | `chemlean FILE` | says `not finished` instead of `ok` if a step is missing, and exits with 0 |
 | `chemlean --sorries FILE` | lists each gap, what it has to show, and which claims wait for it |
-| `chemlean --no-sorry FILE` | makes each gap an error, and exits with 1 |
+| `chemlean --no-sorry FILE` | makes each gap an error, does not start the program, and exits with 1 |
 
 CI checks the library and the examples with `--no-sorry`, so neither can hold an unfinished proof.
 
@@ -79,4 +92,4 @@ CI checks the library and the examples with `--no-sorry`, so neither can hold an
   check an argument about every case. Read what replaced a `sorry` as carefully as any proof, or prove
   that piece in Lean and say where.
 - It does not know whether the pieces together imply the goal. `a() and b()` says that the author thinks so.
-- A law is only a test, so it can have no gap of its own unless a claim runs it.
+- A law is a test and not a claim, so `sorry` in one is an error.

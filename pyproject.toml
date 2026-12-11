@@ -28,7 +28,13 @@ Documentation = "https://tinyhumansai.github.io/chemlean/"
 Repository = "https://github.com/tinyhumansai/chemlean"
 
 [dependency-groups]
-dev = ["mypy>=1.11", "pytest>=8", "pytest-cov>=5", "ruff>=0.6"]
+dev = [
+    "mypy>=1.11",
+    "pytest>=8",
+    "pytest-cov>=5",
+    "pytest-xdist>=3.6",
+    "ruff>=0.6",
+]
 
 [tool.ruff]
 line-length = 100

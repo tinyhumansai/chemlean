@@ -6,12 +6,20 @@ Einstein made common: in "ik, kj -> ij" the index k is on the left only, so it i
 Entries are whole numbers of steps of 2^-56, and must stay below 2^7. One sum may need billions
 of products, so a row of a table is packed into one long whole number, with 128 bits for each
 entry. Multiplying that by a number multiplies the whole row at once. Each entry of a result is
-rounded down after adding up, so it is off by at most 2 steps, and by what the tables were off.
+rounded to the nearest step after adding up, so it is off by at most 2 steps, and by what the
+tables were off.
+
+Most entries for a symmetric molecule are zero, and its tables fall apart into blocks that have
+nothing to do with each other. Each block is multiplied on its own, which gives the same numbers
+sooner. Rounding down would lose the blocks: a product that should be zero, and is a hair below it,
+would become -1.
 """
 
 from array import array as _array
 from functools import cache as _cache
+from itertools import compress as _compress
 from math import prod as _prod
+from operator import itemgetter as _itemgetter
 
 from chemlean import *
 
@@ -25,6 +33,11 @@ _SLOT = 128
 def steps(x):
     """The nearest whole number of steps. This drops the bound on the error of `x`."""
     return round((x.value if isinstance(x, Quantity) else x) * ONE)
+
+
+def nearest(x, bits):
+    """A whole number over 2^bits, rounded to the nearest. It is off by at most half a step."""
+    return x + (1 << bits - 1) >> bits
 
 
 class Table:
@@ -117,6 +130,8 @@ def _packed(rows, width):
 def _unpacked(long, width):
     """The entries of such a number, after a product, in steps again."""
     size = width * _SLOT // 8
+    # Half a step more in every slot, so that cutting off the rest rounds to the nearest.
+    long += _everywhere(BITS - 1, width)
     # An entry below 2^7 is below 2^119 here. With 2^119 more, it is positive and leaves the
     # highest byte of its slot empty.
     raised = long + _everywhere(2 * BITS + 7, width)
@@ -124,6 +139,25 @@ def _unpacked(long, width):
         raise ChemError("an entry of a product is 2^7 or more, which is too large for a table")
     data = memoryview((long >> BITS).to_bytes(size, "little", signed=True))
     return data.cast("q")[::2].tolist()
+
+
+def _blocks(rows, width):
+    """Groups of columns that no row joins: which columns each has, and which rows reach it.
+
+    A row with entries in two groups makes them one. Outside of its group, a row is zero.
+    """
+    marks = [int.from_bytes(bytes(map(bool, row)), "big") for row in rows]
+    groups = []
+    for mark in marks:
+        if mark:
+            apart = []
+            for group in groups:
+                if group & mark:
+                    mark |= group
+                else:
+                    apart.append(group)
+            groups = [*apart, mark]
+    return [(group.to_bytes(width, "big"), [bool(m & group) for m in marks]) for group in groups]
 
 
 def _multiplied(left, right, shared, width):
@@ -134,13 +168,30 @@ def _multiplied(left, right, shared, width):
         raise ChemError("the entries of these tables are too large to multiply")
     if width == 1:
         return [
-            sum(map(int.__mul__, left[k : k + shared], right)) >> BITS
+            nearest(sum(map(int.__mul__, left[k : k + shared], right)), BITS)
             for k in range(0, len(left), shared)
         ]
-    rows = _packed((right[k : k + width] for k in range(0, len(right), width)), width)
+    rows = [right[k : k + width] for k in range(0, len(right), width)]
+    blocks, places = [], []
+    for columns, reached in _blocks(rows, width):
+        size = sum(columns)
+        places += _compress(range(width), columns)
+        some = (list(_compress(row, columns)) for row in _compress(rows, reached))
+        blocks.append((reached, _packed(some, size), size, [0] * size))
+    # Where each column is, once the blocks stand one after another with a zero at the end.
+    where = [len(places)] * width
+    for k, place in enumerate(places):
+        where[place] = k
+    in_order = None if places == list(range(width)) else _itemgetter(*where)
     found = []
     for k in range(0, len(left), shared):
-        found += _unpacked(sum(map(int.__mul__, left[k : k + shared], rows)), width)
+        row, made = left[k : k + shared], []
+        for reached, packed, size, nothing in blocks:
+            amounts = list(_compress(row, reached))
+            # What is multiplied by zero adds nothing.
+            long = sum(map(int.__mul__, filter(None, amounts), _compress(packed, amounts)))
+            made += _unpacked(long, size) if long else nothing
+        found += in_order([*made, 0]) if in_order else made
     return found
 
 
@@ -209,6 +260,25 @@ def packing_gives_the_same_sums():
     return found.sizes == (6, 3, 2) and all(
         abs(x * ONE - y) <= 2 * ONE for x, y in zip(found.entries, slowly, strict=True)
     )
+
+
+@theorem
+def blocks_give_the_same_sums():
+    """Half of the entries of b are zero, in two blocks that are mixed up. One column is empty."""
+    a, b = _made_up((5, 6), 8), _made_up((6, 7), 9)
+    kept = [
+        b.entries[k * 7 + j] if (k + j) % 2 == 0 and j != 3 else 0
+        for k in range(6)
+        for j in range(7)
+    ]
+    slowly = [
+        sum(a.entries[i * 6 + k] * kept[k * 7 + j] for k in range(6))
+        for i in range(5)
+        for j in range(7)
+    ]
+    rows = [kept[k : k + 7] for k in range(0, 42, 7)]
+    found = sums("ik, kj -> ij", a, Table((6, 7), kept)).entries
+    return len(_blocks(rows, 7)) == 2 and found == [nearest(x, BITS) for x in slowly]
 
 
 @theorem

@@ -11,11 +11,12 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
-from chemlean.balls import PRECISION, working_to
+from chemlean.balls import PRECISION, Keeping
 from chemlean.errors import ChemError, TheoremError
 from chemlean.evidence import Evidence, Sorry, gather, left_out
 from chemlean.exactness import FUNCTIONS, without_floats
 from chemlean.language import Law, Main, Theorem
+from chemlean.prover import Claim
 from chemlean.questions import Question
 from chemlean.records import Record, opened
 from chemlean.reductions import Reduction
@@ -116,7 +117,7 @@ def check(source: str, filename: str = "<chem>") -> Result:
 
     namespace = result.names = {"__name__": "__main__", "__file__": filename, **FUNCTIONS}
     # Others share what is found, so it must not depend on how many digits the first one wanted.
-    with working_to(PRECISION), opened() as records, left_out() as result.left_out:
+    with Keeping(PRECISION), opened() as records, left_out() as result.left_out:
         for statement in tree.body:
             try:
                 if isinstance(statement, ast.Assert):
@@ -215,8 +216,11 @@ def _check_assertion(
 ) -> Evidence:
     """Hold an `assert` to the same standard as a theorem: it must be `True`, not just truthy."""
     claim = " ".join((ast.get_source_segment(source, statement.test) or "").split())
-    with gather(f"assert {claim}") as evidence:
-        answer = eval(compile(ast.Expression(statement.test), filename, "eval"), namespace)
+    code = compile(ast.Expression(statement.test), filename, "eval")
+    with gather(f"assert {claim}", code) as evidence:
+        answer = eval(code, namespace)
+        if isinstance(answer, Claim):
+            answer = bool(answer)
     if not isinstance(answer, bool):
         raise TheoremError(f"'assert {claim}' must be True or False, not {answer!r}")
     if not answer:

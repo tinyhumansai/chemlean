@@ -18,20 +18,20 @@ function count(n: number, thing: string) {
 
 /** What the checker said: violet while anything is wrong, clear once all of it holds and nothing is left to prove. */
 export function Outcome({
-  outcome: { problems, claims, output },
+  outcome: { problems, claims, unproved, output },
   className,
 }: {
   outcome: Checked
   className?: string
 }) {
   const ok = problems.length === 0
-  const open = claims.filter(({ rests }) => rests.includes("sorry")).length
+  const open = unproved.length
   const title = !ok
     ? count(problems.length, "problem")
-    : claims.length === 0
-      ? "No problems"
-      : open
-        ? `${open} of ${count(claims.length, "claim")} not finished`
+    : open
+      ? `Not finished: ${count(open, "step")} still to be shown`
+      : claims.length === 0
+        ? "No problems"
         : claims.length === 1
           ? "The claim holds"
           : `All ${claims.length} claims hold`
@@ -45,6 +45,14 @@ export function Outcome({
       {problems.map(({ line, message }, i) => (
         <p key={i} className="mt-2 font-mono text-sm whitespace-pre-wrap">
           <span className="font-bold">line {line}:</span> {message}
+        </p>
+      ))}
+      {unproved.map(({ line, claim, why, file }, i) => (
+        <p key={i} className="mt-2 text-sm">
+          <span className="font-bold">
+            {file && `${file}, `}line {line}:
+          </span>{" "}
+          {claim} still has to show: {why}
         </p>
       ))}
       {output && (

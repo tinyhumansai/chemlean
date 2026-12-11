@@ -18,6 +18,8 @@ src/chemlean/
 ├── chemistry.py    # Structure, Species, Mixture, Reaction, and what they conserve
 ├── bonding.py      # drawing molecules with bonds, and which bonds atoms can form
 ├── graphs.py       # molecules as graphs, and when two are the same
+├── drawings.py     # every standard way to draw one molecule, for mechanisms to look at
+├── mechanisms.py   # kinds of reactions: which atoms take part, and where electrons go
 ├── matching.py     # pairs up atoms, to place double bonds
 ├── smiles.py       # reading and writing SMILES
 ├── inchi.py        # reading InChI
@@ -62,6 +64,10 @@ uv run mypy
 uv run pytest --cov=chemlean
 uv run chemlean --no-sorry src/lib examples/*.chem.py examples/experiments
 ```
+
+The tests take several minutes on one core. `uv run pytest -n 4 --dist loadgroup` runs the same ones
+on four, as CI does. Each process checks the library programs that its own tests need, so mark a test
+that needs all of them with `@pytest.mark.xdist_group("library")`, which keeps those in one process.
 
 The site is a Vite app. It imports `docs/`, `examples/`, and `src/lib/` directly, so edit those
 rather than copying them. Pages for laws and theorems are made from their names and docstrings.

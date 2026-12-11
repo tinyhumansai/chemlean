@@ -9,8 +9,11 @@ that they are easy to check by hand:
   first reduced to |x| < 4, so each term costs under 2 * e^4 < 128 ulps.
 - A series stops once its terms are at most 1 ulp and at least halving, so the terms left
   out add up to about 1 ulp. Because each term of a longer series gains bits faster, one
-  needs fewer than 2^12 terms, and loses fewer than the 2^20 ulps that `_LOST` allows. The
-  slowest series takes about 3200 of them at 3000 digits, the most that `digits` gives.
+  needs fewer than 2^12 terms, and loses fewer than the 2^20 ulps that `_LOST` allows.
+- At 3000 digits, the most that `digits` gives, the series for the logarithm of 2 takes about 3200
+  terms, and those for waves and powers about 1400. An angle needs as many more bits as it has
+  itself, so the count stays below 2^12 for angles up to about 10^5000 with 48 digits, and
+  10^2500 with 3000. Beyond that this argument says nothing.
 """
 
 from fractions import Fraction
@@ -20,7 +23,7 @@ from math import isqrt
 from chemlean import balls
 from chemlean.balls import Ball, precision
 from chemlean.errors import ChemError
-from chemlean.units import Quantity, as_quantity
+from chemlean.units import OwnArithmetic, Quantity, as_quantity
 
 _GUARD = 48
 _LOST = 2**20
@@ -246,6 +249,9 @@ def sqrt(x: object) -> Quantity:
 
     The root of a perfect square is exact.
     """
+    own = x.square_root() if isinstance(x, OwnArithmetic) else None
+    if own is not None:
+        return own  # type: ignore[return-value]  # It stands in for one everywhere.
     square = as_quantity(x)
     if square is None:
         raise ChemError(f"cannot take sqrt of {x!r}: it is not an exact number or quantity")

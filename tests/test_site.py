@@ -83,6 +83,32 @@ def test_says_everything_a_claim_rests_on(
     assert re.search(rf'^  {mark}: "[a-z ]+",$', words, re.M), f"say in words what '{mark}' is"
 
 
+def test_a_gap_is_reported_even_if_its_theorem_was_replaced(
+    check_program: Callable[[str], dict[str, Any]],
+) -> None:
+    """The page once said that the claim holds, as it looked only at the claims that are left."""
+    found = check_program(
+        "@theorem\ndef same():\n    return sorry('later')\n"
+        "@theorem\ndef same():\n    return 1 == 1\n"
+    )
+    assert found["unproved"] == [{"line": 4, "claim": "theorem 'same'", "why": "later", "file": ""}]
+    page = (DRIVER.parent.parent / "components/outcome.tsx").read_text(encoding="utf-8")
+    assert "unproved.map" in page
+    assert check_program("assert 1 == 1\n")["unproved"] == []
+
+
+def test_a_gap_in_another_program_says_which(
+    check_program: Callable[[str], dict[str, Any]], tmp_path: Path
+) -> None:
+    other = tmp_path / "plan.chem.py"
+    other.write_text("from chemlean import *\n\n@theorem\ndef step():\n    return sorry('later')\n")
+    found = check_program(
+        f"plan = use({str(other.with_name('plan'))!r})\n"
+        "@theorem\ndef whole():\n    return plan.step()\n"
+    )
+    assert [(gap["file"], gap["line"]) for gap in found["unproved"]] == [("plan.chem.py", 5)]
+
+
 def test_the_front_page_repeats_what_the_checker_says() -> None:
     scenes = Path(__file__).parent.parent / "site/scripts/scenes.py"
     answers = scenes.parent.parent / "src/lib/scenes/answers.json"

@@ -57,10 +57,13 @@ def _check(options: argparse.Namespace) -> int:
             failed = True
         for file in files:
             result = check_once(file)
-            problems = result.problems or run(result)
+            # A program that is refused for its gaps is not started. Its @main can have more.
+            refused = result.unproved if options.no_sorry and not result.problems else []
+            problems = result.problems or ([] if refused else run(result))
+            if options.no_sorry and not problems:
+                refused = result.unproved
             for problem in problems:
                 print(f"{file}:{problem.line}: error: {problem.message}", file=sys.stderr)
-            refused = result.unproved if options.no_sorry and not problems else []
             for gap in refused:
                 message = f"{gap.claim} is not finished, still to show: {gap.why}"
                 print(f"{_place(gap, file)}: error: {message}", file=sys.stderr)
