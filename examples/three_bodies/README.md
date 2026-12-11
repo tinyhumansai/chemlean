@@ -74,7 +74,7 @@ no time given, and five minutes for each. It settled 1,805 for ever: 1,156 *leav
 with energy above 0 are among them. The other 195 have energy below 0.
 [`tree_what_is_left.chem.py`](tree_what_is_left.chem.py) sends those down a tree of questions. For 176 of them the three
 are at about the same distance from each other at the start. Many need only more time.
-[With two hours each](data/any_start_longer.csv), 101 of them were settled so far (71 *leaves*, 30 *hit*), 53 were not, and 41
+[With two hours each](data/any_start_longer.csv), 106 of them were settled so far (75 *leaves*, 31 *hit*), 70 were not, and 19
 had not ended when this was written.
 
 **Can those that are left stay together for ever?** [`what_staying_needs.chem.py`](what_staying_needs.chem.py) shows
