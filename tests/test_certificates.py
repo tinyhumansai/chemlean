@@ -372,6 +372,25 @@ def test_a_root_is_the_one_that_is_not_below_zero() -> None:
     assert why(data) == "it: a root may be below zero"
 
 
+def test_refuses_a_tube_with_a_power_of_time_above_the_one_declared() -> None:
+    """`most` gives the highest power of time, so a tube that has a higher one is refused first."""
+    data = written(
+        """
+x, v = unknown("x"), unknown("v")
+
+@theorem
+def it():
+    return reaches(
+        [(x, v), (v, -x)], start=[x == 1, v == 0], goal=[x == 0, v < -exact("0.99")], within=2
+    )
+"""
+    )
+    assert not certificates.check(data).problems
+    # The second term of the first tube, which is a power of time, made far too high.
+    data["statements"][0]["steps"][0]["tubes"][0][0][1][0][0] = 10**9
+    assert why(data) == "it: a time power is above the declared order"
+
+
 def test_refuses_what_it_cannot_read() -> None:
     assert "another format" in why({"format": 2, "theorems": [], "statements": []})
     assert "cannot be read" in why({})

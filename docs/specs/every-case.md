@@ -26,6 +26,8 @@ bodies keep their energy, whatever they weigh and wherever they are.
 | `change(formula, [(x, v), (v, a)])` | how fast a formula changes, if `x` changes at the rate `v`, and `v` at `a` |
 | `lasts(rates, always=[...], never_falls=[...])` | what is true at the start is true at every later time |
 | `event(steps, when=[...])` | a sudden change, such as a bounce, for `lasts` to take in `events=[...]` |
+| `reasons(rates, always=[...], start=[...])` | [looks for](discovery.md) what `lasts` needs in `never_falls` |
+| `reaches(rates, start=[...], goal=[...], within=2)` | [follows](orbits.md) every motion from a box, in steps with a bound on each error |
 | `happens(goal, rates, counts_down=..., by=...)` | the goal comes true in the end, if the motion goes on |
 | `settles(formula, rates, at=w, within=e, never_below=...)` | what never rises and has a floor comes as near as you like to one number `w` |
 | `joined([a, b], rates, start=[...], always=[...])` | theorems about one motion, put together, with each join checked |
@@ -401,7 +403,8 @@ said to hold at every moment or step or just before an event, and what is taken 
     taken as fixed, having no rate: G M, c, start, w
 ```
 
-So that nothing goes missing, `given`, `lasts`, `happens`, `settles`, `joined`, and `repeats` have to be in the theorem or `assert`
+So that nothing goes missing, `given`, `lasts`, `happens`, `settles`, `joined`, `repeats`, and `reaches` have to be in the
+theorem or `assert`
 itself, and not in a helper outside it. An `event` assumes nothing until `lasts` takes it, so it can be made anywhere.
 `given` cannot be in a generator either. What a number is `above` is part of what
 the number is, and is not listed, but for a number that is new at each step.
