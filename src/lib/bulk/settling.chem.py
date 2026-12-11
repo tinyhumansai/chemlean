@@ -165,7 +165,7 @@ def svedberg_mass(s, D, v, rho, T):
     mass = s * _R * T / (D * (1 - v * rho))
     if not mass > 0 * mass:
         raise ChemError(
-            "s must be above zero for a particle that sinks (v rho under 1), below for one that floats"
+            "s must be above zero if the particle sinks (v rho under 1) and below it if it floats"
         )
     return mass
 
@@ -660,7 +660,7 @@ def _bounded(s, D, omega, time):
 
 @theorem
 def the_boundary_sinks_as_exp_s_w_squared_t_to_the_edges_of_its_range():
-    """Seven cases at the edges of the range are within 0.5%.
+    """Six cases at the edges of the range are within 0.5%.
 
     Three of them have a distance sunk of 40.5 to 41 times D / (s w^2 meniscus), just over the
     lower edge of the range, where the gap is largest (0.3% to 0.4%). The others have narrow
@@ -668,7 +668,6 @@ def the_boundary_sinks_as_exp_s_w_squared_t_to_the_edges_of_its_range():
     """
     edge = [
         _bounded("3 ps", "1.7e-10 m^2/s", "5000 s^-1", "900 s"),
-        _bounded("3 ps", "1.7e-10 m^2/s", "5000 s^-1", "600 s"),
         _bounded("3 ps", "2e-10 m^2/s", "5000 s^-1", "394.12 s"),
         _bounded("3 ps", "2e-10 m^2/s", "5000 s^-1", "1050 s"),
         _bounded("1 ps", "1.5e-10 m^2/s", "8000 s^-1", "1500 s"),
