@@ -610,6 +610,19 @@ class NotZero:
 
 
 @dataclass(frozen=True, eq=False)
+class Use:
+    """A claim is what a theorem about numbers showed, put in terms of what is here."""
+
+    shown: "Shown"
+    which: int
+    by: "Mapping[int, Unknown]"
+    needs: "tuple[Proof, ...]"
+    """Of each claim that the theorem was given, in order."""
+    bounds: "Mapping[int, Proof]"
+    """Of what unknowns are above there, where that is not known of them here."""
+
+
+@dataclass(frozen=True, eq=False)
 class Proof:
     """Why a claim is so, if all in `given` is."""
 
@@ -1337,11 +1350,12 @@ def show(claim: object, using: Sequence[object] = ()) -> bool:
         raise ChemError(f"show takes a comparison of unknowns, such as x > 0, not {claim!r}")
     before = len(_now.given)
     try:
-        if not claim.holds(_help_from(using, sys._getframe(1).f_code)):
+        proof = claim.proof(_help_from(using, sys._getframe(1).f_code))
+        if not proof:
             raise _not_shown(claim)
     finally:
         del _now.given[before:]
-    keep_shown(Shown(given=tuple(_now.given), always=(claim,)))
+    keep_shown(Shown("numbers", given=tuple(_now.given), always=(claim,), proofs=(proof,)))
     return True
 
 
@@ -1358,9 +1372,10 @@ def _help_from(using: Sequence[object], caller: CodeType) -> list[Polynomial]:
             helpers.append(hint.top)
             continue
         for step in _as_claims([hint], "using"):
-            if not step.holds():
+            proof = step.proof()
+            if not proof:
                 raise _not_shown(step)
-            _now.given.append(step)
+            _now.given.append(step.once_shown(proof))
     return helpers
 
 
@@ -1516,12 +1531,15 @@ def lasts(
         if not all(_is_defined(claim.of) for claim in strict):
             raise ChemError("a claim in `always` may divide by zero, so multiply it out")
         _use_if_defined(nature)
+        proofs: list[Proof] = []
         for claim in weak:
             rate = Claim(claim.of.change(changing), ">=")
-            if not _is_defined(claim.of) or not _holds_with(rate, helpers):
+            proof = _proof_with(rate, helpers) if _is_defined(claim.of) else None
+            if not proof:
                 raise ChemError(
                     f"cannot show that '{claim}' does not fall: its change is {rate.of}"
                 )
+            proofs.append(proof)
             _now.given.append(claim)
             _use_if_defined(nature)
         # At that one time, a formula may divide by what has just become zero. It says nothing then.
@@ -1533,16 +1551,30 @@ def lasts(
             raise ChemError("a claim in `always` may come to divide by zero, so multiply it out")
         waiting = [*strict]
         while waiting:
-            settled = [claim for claim in waiting if claim.holds(quickly=True)]
-            settled = settled or [claim for claim in waiting if _holds_with(claim, helpers)]
+            tried = [(claim, claim.proof(quickly=True)) for claim in waiting]
+            if not any(proof for _, proof in tried):
+                tried = [(claim, _proof_with(claim, helpers)) for claim in waiting]
+            settled = [claim.once_shown(proof) for claim, proof in tried if proof]
             if not settled:
                 raise ChemError(f"cannot show that '{waiting[0]}' lasts")
+            proofs += [proof for _, proof in tried if proof]
             _now.given.extend(settled)
-            waiting = [claim for claim in waiting if not any(claim is one for one in settled)]
+            waiting = [claim for claim, proof in tried if not proof]
     finally:
         _now.given[:], _now.moving = before, was_moving
     both = (*strict, *weak)
-    keep_shown(_about_motion(changing, still, fixed, start=both, throughout=nature, always=both))
+    keep_shown(
+        _about_motion(
+            "lasts",
+            changing,
+            still,
+            fixed,
+            start=both,
+            throughout=nature,
+            always=both,
+            proofs=proofs,
+        )
+    )
     return True
 
 
@@ -1623,43 +1655,63 @@ def happens(
                 f"`by` has the wrong unit: it is how much '{count}' falls in each unit of time, so "
                 f"it has the unit of its change, which is '{falls}'"
             )
-        if not _is_defined(rate) or not _holds_with(Claim(rate, ">"), helpers):
+        steady = _proof_with(Claim(rate, ">"), helpers) if _is_defined(rate) else None
+        if not steady:
             raise ChemError(f"cannot show that '{rate}' is above zero, and `by` has to be")
         if falls is None or not _is_defined(falls):
             raise ChemError(f"'{count}' or its change may have no value before the goal is met")
-        if not _holds_with(Claim(count, ">="), helpers):
+        left = _proof_with(Claim(count, ">="), helpers)
+        if not left:
             raise ChemError(f"'{count}' may be below zero before the goal is met, so it has no end")
-        if not _holds_with(Claim(-falls - rate, ">="), helpers):
+        falling = _proof_with(Claim(-falls - rate, ">="), helpers)
+        if not falling:
             raise ChemError(f"'{count}' may fall more slowly than '{rate}': its change is {falls}")
     finally:
         _now.given[:], _now.moving = before, was_moving
-    keep_shown(_about_motion(changing, still, fixed, throughout=nature, goal=[goal]))
+    keep_shown(
+        _about_motion(
+            "happens",
+            changing,
+            still,
+            fixed,
+            throughout=nature,
+            goal=[goal],
+            proofs=[steady, left, falling],
+            counts=(count, rate),
+        )
+    )
     return True
 
 
 def _use_if_defined(claims: Sequence[Claim]) -> None:
     """Take as given those that have a value in every case that is open now."""
     for claim in claims:
-        if not any(claim is one for one in _now.given) and _is_defined(claim.of):
+        if not _is_given(claim) and _is_defined(claim.of):
             _now.given.append(claim)
+
+
+def _is_given(claim: Claim) -> bool:
+    return any(claim is one or claim is one.same_as for one in _now.given)
 
 
 def _use_if_shown(claims: Sequence[Claim], quickly: bool = True) -> None:
     """Take as given those that follow from what is given now."""
     for claim in claims:
-        if any(claim is one for one in _now.given) or not _is_defined(claim.of):
+        if _is_given(claim) or not _is_defined(claim.of):
             continue
-        if claim.holds(quickly=quickly):
-            _now.given.append(claim)
+        proof = claim.proof(quickly=quickly)
+        if proof:
+            _now.given.append(claim.once_shown(proof))
 
 
-def _holds_with(claim: Claim, helpers: Sequence[Claim]) -> bool:
-    """Whether a claim is shown, with a long search for what helps only if it is needed."""
+def _proof_with(claim: Claim, helpers: Sequence[Claim]) -> Proof | None:
+    """A proof of a claim, with a long search for what helps only if it is needed."""
     _use_if_shown(helpers)
-    if claim.holds(quickly=True):
-        return True
+    quick = claim.proof(quickly=True)
+    if quick:
+        return quick
     _use_if_shown(helpers, quickly=False)
-    return claim.holds()
+    return claim.proof()
 
 
 # --- What was shown, for other theorems to build on. ---
@@ -1676,6 +1728,8 @@ class Shown:
     moment at which all of `goal` is true, and `always` is true from that one on.
     """
 
+    rule: str
+    """The rule that shows it: "numbers" for `show`, or the word that the program used."""
     given: tuple[Claim, ...]
     always: tuple[Claim, ...] = ()
     rates: Mapping[int, Unknown] | None = None
@@ -1683,9 +1737,41 @@ class Shown:
     start: tuple[Claim, ...] = ()
     throughout: tuple[Claim, ...] = ()
     goal: tuple[Claim, ...] = ()
+    proofs: tuple[Proof, ...] = ()
+    """Of all that the rule asks for, in its order."""
+    counts: tuple[Unknown, Unknown] | None = None
+    """What counts down to the goal, and by how much at least."""
+    steps: "Steps | None" = None
+    links: "tuple[Link, ...]" = ()
+
+
+@dataclass(frozen=True)
+class Steps:
+    """What `repeats` was told: where each unknown starts, what a step makes of it, what is new."""
+
+    first: Mapping[int, Unknown]
+    after: Mapping[int, Unknown]
+    fresh: tuple[int, ...]
+
+
+@dataclass(frozen=True, eq=False)
+class Link:
+    """One theorem about a motion in a chain, and why it fits where it is."""
+
+    shown: Shown
+    by: Mapping[int, Unknown]
+    rates: Mapping[int, Proof]
+    """That an unknown there changes here as it does there. Not for what is the same formula."""
+    bounds: Mapping[int, Proof]
+    given: tuple[Proof, ...]
+    throughout: tuple[Proof, ...]
+    start: tuple[Proof, ...]
+    always: tuple[Claim, ...]
+    goal: tuple[Claim, ...]
 
 
 def _about_motion(
+    rule: str,
     rates: Mapping[int, Unknown],
     still: Iterable[_Name],
     given: Iterable[Claim],
@@ -1693,8 +1779,12 @@ def _about_motion(
     throughout: Iterable[Claim] = (),
     always: Iterable[Claim] = (),
     goal: Iterable[Claim] = (),
+    proofs: Iterable[Proof] = (),
+    counts: tuple[Unknown, Unknown] | None = None,
+    links: Iterable[Link] = (),
 ) -> Shown:
     return Shown(
+        rule,
         given=tuple(given),
         always=tuple(always),
         rates=dict(rates),
@@ -1702,6 +1792,9 @@ def _about_motion(
         start=tuple(start),
         throughout=tuple(throughout),
         goal=tuple(goal),
+        proofs=tuple(proofs),
+        counts=counts,
+        links=tuple(links),
     )
 
 
@@ -1739,7 +1832,7 @@ def _used(what: "Usable | Placed", caller: CodeType) -> list[Claim]:
             f"theorem '{placed.of.name}' keeps nothing to build on; "
             "state what it shows with `show`, `lasts`, or `happens`"
         )
-    numbers = [one for one in about if one.rates is None]
+    numbers = [one for one in about if one.rule == "numbers"]
     if not numbers:
         raise ChemError(f"theorem '{placed.of.name}' is about a motion, so use it in `joined`")
     return _all_that_fit(placed, numbers, lambda shown: _fitted(placed, shown))
@@ -1763,19 +1856,26 @@ def _all_that_fit(
 
 def _fitted(placed: Placed, shown: Shown, helpers: Sequence[Claim] = ()) -> list[Claim]:
     """What a statement about numbers says here. All that it was given has to be shown here."""
-    _check_formulas(placed, _unknowns_in(claim.of for claim in (*shown.given, *shown.always)))
-    for claim in shown.given:
-        _need(_put_into(claim, placed.by), "it was given", helpers)
-    return [_put_into(claim, placed.by) for claim in shown.always]
+    names = _unknowns_in(claim.of for claim in (*shown.given, *shown.always))
+    bounds = _check_formulas(placed, names)
+    needs = tuple(
+        _need(_put_into(claim, placed.by), "it was given", helpers) for claim in shown.given
+    )
+    return [
+        _put_into(claim, placed.by).once_shown(Use(shown, which, placed.by, needs, bounds))
+        for which, claim in enumerate(shown.always)
+    ]
 
 
 def _check_formulas(
     placed: Placed, names: Iterable[_Name], bounded: Container[int] | None = None
-) -> None:
+) -> dict[int, Proof]:
     """Whether each formula may stand for its unknown: it has a value, its unit, and its bound.
 
-    The bound is what the unknown is `above`. It is asked of those in `bounded`, or of all.
+    The bound is what the unknown is `above`. It is asked of those in `bounded`, or of all. Gives
+    the proofs of those that had to be shown.
     """
+    shown: dict[int, Proof] = {}
     for name in names:
         value = placed.by.get(name.number)
         if value is not None:
@@ -1788,7 +1888,10 @@ def _check_formulas(
         if name.above is not None and (value is not None or name.number in _now.moving):
             one = _itself(name) if value is None else value
             bound = Unknown(constant(name.above), {}, one.dimension)
-            _need(Claim(one - bound, ">"), f"{name.text} is above a bound there")
+            shown[name.number] = _need(
+                Claim(one - bound, ">"), f"{name.text} is above a bound there"
+            )
+    return shown
 
 
 def _itself(name: _Name) -> Unknown:
@@ -1803,14 +1906,16 @@ def _put_into(claim: Claim, by: Mapping[int, Unknown]) -> Claim:
     return result
 
 
-def _need(claim: Claim, why: str, helpers: Sequence[Claim] = ()) -> None:
+def _need(claim: Claim, why: str, helpers: Sequence[Claim] = ()) -> Proof:
     """Show a claim that a theorem rests on, or say which one is missing."""
     before = len(_now.given)
     try:
-        if not _holds_with(claim, helpers):
+        proof = _proof_with(claim, helpers)
+        if not proof:
             case = _a_case([*_now.given, claim.opposite()])
             where = f"; it fails for {_spoken(case)}" if case else ""
             raise ChemError(f"cannot show '{claim}' here, and {why}{where}")
+        return proof
     finally:
         del _now.given[before:]
 
@@ -1899,9 +2004,12 @@ def repeats(
                     f"{_names[number].text} may have no value at the start, as {value} divides by "
                     "what could be zero, or takes a root of what could be below it"
                 )
+        proofs: list[Proof] = []
         for claim in kept:
-            if not Claim(_replaced(claim.of, first), claim.kind).holds():
+            proof = Claim(_replaced(claim.of, first), claim.kind).proof()
+            if not proof:
                 raise ChemError(f"'{claim}' is not so at the start, or that cannot be shown")
+            proofs.append(proof)
         for _ in range(len(kept) + len(true)):
             _use_if_defined([*kept, *true])
         for claim in [*kept, *true]:
@@ -1922,15 +2030,28 @@ def repeats(
         squares = _help_from(using, sys._getframe(1).f_code)
         for claim in kept:
             later = Claim(_replaced(claim.of, after), claim.kind)
-            if not later.holds(squares):
+            proof = later.proof(squares)
+            if not proof:
                 case = _a_case([*_now.given, later.opposite()])
                 raise ChemError(
                     f"'{claim}' is not kept by every step"
                     + (f": it fails after {_spoken(case)}" if case else ", or that cannot be shown")
                 )
-            _now.given.append(later)
+            proofs.append(proof)
+            _now.given.append(later.once_shown(proof))
     finally:
         _now.given[:], _now.moving = before, was_moving
+    in_steps = Steps(first, after, tuple(name.number for name in fresh))
+    keep_shown(
+        Shown(
+            "repeats",
+            given=tuple(fixed),
+            always=tuple(kept),
+            throughout=tuple(true),
+            proofs=tuple(proofs),
+            steps=in_steps,
+        )
+    )
     return True
 
 
