@@ -41,8 +41,8 @@ def space_charge_limit(voltage, gap, area):
         4
         * _constants.vacuum_permittivity
         / 9
-        * sqrt(2 * _e / _particles.electron.mass)
-        * voltage ** exact("3/2")
+        * sqrt(2 * _e * voltage / _particles.electron.mass)
+        * voltage
         / gap**2
         * area
     )
@@ -74,7 +74,7 @@ def stoletov(current, yield_, power, frequency, voltage, gap, area):
 
 
 def photocurrent(power, wavelength, hold, yield_):
-    """The saturation current of light on a metal of this work function. None below its threshold."""
+    """The saturation current of light on a metal with this work function, none below its threshold."""
     if _h * _c / wavelength < hold:
         return 0 * saturation_current(power, wavelength, yield_)
     return saturation_current(power, wavelength, yield_)
@@ -144,8 +144,8 @@ _watt, _tenth = quantity("1 uW"), exact("1/10")
 def a_calibrated_silicon_detector_follows_the_photon_count():
     """From 514 nm to 633 nm the current per watt rises by 24%, and it is the photons that do it.
 
-    Reading the yield off 514 nm gives 0.976, and it predicts the current at 633 nm to 1%, and at 672 nm
-    to within that reading's own 1.24%. A current in proportion to power alone would miss by 24%.
+    Reading the yield off 514 nm gives 0.976. It predicts the current at 633 nm to 1%, and at
+    672 nm to within that reading's own 1.24%. A current in proportion to power alone would miss by 24%.
     """
     eta = _yield_of(_at_514, quantity("514 nm"))
     power, there = quantity("1 mW"), quantity("632.8 nm")
