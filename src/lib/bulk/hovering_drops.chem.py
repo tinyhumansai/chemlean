@@ -374,7 +374,8 @@ def half_a_millilitre_boils_down_to_a_drop_in_about_the_measured_lifetime():
     """0.5 mL makes a puddle of 5.6 mm radius, which shrinks to one capillary length at 200 C in
     473 s. Pacheco-Vazquez et al. measured about 450 s in all, at 210 C and 2200 m. The model is 5%
     over though it leaves out the last 0.1 mL: of the right size, and not shown right. Twice or half
-    the time fails."""
+    the time fails. Down to half a capillary length the drop is no flat puddle, and the law does not
+    say how long that takes."""
     plate = quantity("473.15 K")
     steam = steam_in_the_gap(plate, _water)
     radius = sqrt(quantity("0.5 mL") / (pi * puddle_thickness(_water)))
@@ -386,6 +387,7 @@ def half_a_millilitre_boils_down_to_a_drop_in_about_the_measured_lifetime():
         and 2 * time < 3 * _half_a_millilitre
         and not leidenfrost_lifetime(2 * time, radius, last, plate, _water, steam)
         and not leidenfrost_lifetime(time / 2, radius, last, plate, _water, steam)
+        and not leidenfrost_lifetime.applies(time, radius, last / 2, plate, _water, steam)
     )
 
 
