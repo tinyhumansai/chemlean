@@ -350,8 +350,11 @@ def _made_from(
 
 
 def _kept(changing: Mapping[int, Unknown], parts: Sequence[Unknown], factors: int) -> list[Unknown]:
-    classes = _terms(parts, factors)
-    known = [_Term(one, 1) for one in parts if _is_plain_zero(one.change(changing))]
+    classes = {
+        dimension: [term for term in terms if _change_if_any(term.of, changing) is not None]
+        for dimension, terms in _terms(parts, factors).items()
+    }
+    known = [_Term(one, 1) for one in parts if _is_zero(_change_if_any(one, changing))]
     found: list[Unknown] = []
     for most in range(1, factors + 1):
         for dimension, terms in classes.items():
@@ -425,13 +428,16 @@ def _partners(many: int) -> Iterator[tuple[int, list[int]]]:
 
 def _rate_if_any(one: Unknown, changing: Mapping[int, Unknown]) -> Unknown | None:
     """How fast something changes, if both that and itself surely have a value."""
-    if not _has_value(one):
-        return None
+    rate = _change_if_any(one, changing) if _has_value(one) else None
+    return rate if rate is not None and _has_value(rate) else None
+
+
+def _change_if_any(one: Unknown, changing: Mapping[int, Unknown]) -> Unknown | None:
+    """The formula for how fast something changes. A root that may be zero has none."""
     try:
-        rate = one.change(changing)
-    except ChemError:  # A root that may be zero has no rate.
+        return one.change(changing)
+    except ChemError:
         return None
-    return rate if _has_value(rate) else None
 
 
 def _is_zero(rate: Unknown | None) -> bool:
