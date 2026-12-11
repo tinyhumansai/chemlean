@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 
-from chemlean import ChemError, quantity
+from chemlean import ChemError, quantity, unknown
 from chemlean.library import use
 
 pytestmark = pytest.mark.xdist_group("invented forces")
@@ -26,7 +26,7 @@ def test_a_force_names_its_parts_and_takes_exact_numbers() -> None:
 def test_a_shared_force_cannot_be_changed() -> None:
     """Every program that uses the library gets the same forces."""
     one = use("invented_forces").three_beats
-    for parts in (one.along, one.sideways):
+    for parts in (one.along, one.sideways, one.properties):
         with pytest.raises(TypeError, match="does not support item assignment"):
             parts["1"] = 100
     assert use("invented_forces").three_beats.along["1"] == 1
@@ -120,6 +120,39 @@ def test_only_a_force_has_a_fence() -> None:
             forces.fence(one, (0, 2), 1)
         with pytest.raises(ChemError, match="is not a force, so make one with `force`"):
             forces.changes(one, 0, 2)
+
+
+def test_a_fence_starts_and_ends_exactly_level_with_its_centre() -> None:
+    """Rounding the start moved it off the level of 4/7, and such a fence never counted."""
+    forces = use("invented_forces")
+    one = forces.force(sideways={"w": -2, "uu": Fraction(3, 2)})
+    centre, start = (Fraction(-4, 7), Fraction(4, 7)), Fraction("0.25")
+    edges = forces.fence(one, centre, start, 100)
+    assert edges[0][0] == edges[-1][3] == (centre[0] + start, centre[1])
+    assert forces.rhythms_shown(one, centre, (start, Fraction("0.35")), 100) == 1
+
+
+def test_fences_are_only_for_numbers_that_are_known() -> None:
+    forces = use("invented_forces")
+    one = forces.force({"1": -4, "u": unknown("a")})
+    edges = forces.fence(forces.force({"1": -4}), (0, 2), 1, 20)
+    for ask in (
+        lambda: forces.crossing(one, (0, 2), edges),
+        lambda: forces.fence(one, (0, 2), 1, 20),
+        lambda: forces.neutral_order(one, 0, 2),
+        lambda: forces.follow(one, 0, 2, 1, 10),
+    ):
+        with pytest.raises(ChemError, match="needs a number for each part, and `u` is unknown"):
+            ask()
+
+
+def test_starts_of_fences_go_outwards() -> None:
+    """The same two fences, listed twice, showed one rhythm twice."""
+    forces = use("invented_forces")
+    out, further = Fraction("1.5"), Fraction("2.3")
+    for starts in ((out, further, out, further), (further, out), (out, out)):
+        with pytest.raises(ChemError, match="each start has to be further out than the one before"):
+            forces.rhythms_shown(forces.one_twist, (-2, 1), starts)
 
 
 def test_a_fence_can_come_edge_by_edge_and_numbers_as_text() -> None:
