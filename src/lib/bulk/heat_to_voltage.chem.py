@@ -540,13 +540,12 @@ def _free(metal, scattering):
 
 @theorem
 def sodium_and_potassium_have_the_sign_of_free_electrons_and_a_few_times_the_size():
-    """At 300 K the measured numbers are -7 and -14 uV/K, against -2.3 to -3.5 and -3.6 to -5.4.
+    """At 300 K the measured numbers are XX and XX uV/K, against the free-electron XX and XX.
 
     The filling level is the Fermi energy of one electron per atom, from the lattice constant. The
-    measured numbers are Wikipedia's table against platinum, made absolute with -5 uV/K for
-    platinum, and have a bound of 3.4 uV/K. A paper on first-principles thermopower gives about
-    -6 uV/K for sodium (Xu and Verstraete, arXiv:1311.6805). So the formula is right in sign and
-    to a factor of 1 to 6 in size. That is all that is claimed. It is no 10% law.
+    measured numbers are the page's S against platinum, made absolute with Roberts' -4.92 uV/K for
+    platinum, with a bound of 0.4 for the page's rounding (see the constants above). So the formula is
+    right in sign, and its size is too small by XX to XX times. That is all that is claimed.
     """
     nothing = quantity("0 uV/K")
     for metal, measured_s in _ALKALI.items():
@@ -560,17 +559,20 @@ def sodium_and_potassium_have_the_sign_of_free_electrons_and_a_few_times_the_siz
 
 @theorem
 def copper_silver_and_gold_have_the_wrong_sign_for_free_electrons():
-    """Free electrons give -1.0 to -1.6 uV/K for copper, and the measured number is +1.5 uV/K.
+    """Free electrons give -1.0 to -1.6 uV/K for copper, and the measured number is +1.94 uV/K.
 
     Their electrons at the filling level move through bands that are not free, and the sign of
     S follows how the conductivity changes with energy there. The same is true of silver and
     gold: one electron per atom does not make them behave as the alkali metals do. So Mott's
     formula is a statement about free electrons and not about a metal because it has one
-    electron per atom.
+    electron per atom. Copper is Roberts' absolute scale, gold is the older scale of Cusack
+    and Kendall, and silver has no absolute number found: it is the page's number against
+    platinum plus platinum's, so only its sign is of use.
     """
     nothing = quantity("0 uV/K")
     return all(
-        _free(m, "1") < nothing < _NOBLE and _free(m, "3/2") < nothing for m in ("Cu", "Ag", "Au")
+        _free(m, "1") < nothing < _NOBLE[m] and _free(m, "3/2") < nothing
+        for m in ("Cu", "Ag", "Au")
     )
 
 
@@ -581,7 +583,7 @@ def metals_make_poor_generators_because_the_lorenz_number_is_large():
     L is `conduction`'s Sommerfeld Lorenz number. A generator of ZT = 0.02 between 500 K and
     300 K turns about 0.25% of heat into current, against the Carnot 40%.
     """
-    merits = [electronic_figure_of_merit(s) for s in (*_ALKALI.values(), _NOBLE)]
+    merits = [electronic_figure_of_merit(s) for s in (*_ALKALI.values(), _COPPER)]
     one_percent = generator_efficiency(exact("0.02"), quantity("500 K"), quantity("300 K"))
     return all(m < exact("0.02") for m in merits) and one_percent < exact("0.003")
 
