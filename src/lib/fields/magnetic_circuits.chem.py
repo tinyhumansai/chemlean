@@ -75,6 +75,29 @@ def gapped_ring_reluctance(iron_length, relative_permeability, gap, area):
     return in_series(iron, reluctance(gap, _mu0, area))
 
 
+def fringing_factor(gap, area, window):
+    """McLyman's factor for the extra flux round a gap: 1 + gap / sqrt(area) * ln(2 window / gap).
+
+    It multiplies the area of the gap. From R. Kasikowski, Arch. Elect. Eng. 72 (2023) 677,
+    equation 6, who credits McLyman: a fit for single-gap cores, in which `window` is the height
+    of the winding window. It needs a window of at least twice the gap, else it is below one.
+    """
+    _need("gap", gap, "1 m")
+    _need("area", area, "1 m^2")
+    _need("window", window, "1 m")
+    if not window >= 2 * gap:
+        raise ChemError(f"the window must be at least twice the gap: it is {window}, the gap {gap}")
+    return 1 + gap / sqrt(area) * log(2 * window / gap)
+
+
+def fringed_ring_reluctance(iron_length, relative_permeability, gap, area, window):
+    """A ring of iron with one air gap whose area is made larger by fringing (`fringing_factor`)."""
+    _count("relative_permeability", relative_permeability)
+    iron = reluctance(iron_length, relative_permeability * _mu0, area)
+    fringed = reluctance(gap, _mu0, area) / fringing_factor(gap, area, window)
+    return in_series(iron, fringed)
+
+
 def inductance(turns, reluctance_):
     """A coil on a magnetic circuit has N^2 over the reluctance as its inductance."""
     _count("turns", turns)
@@ -124,8 +147,8 @@ def hopkinson(mmf, flux, length, permeability, area, saturation):
     return agrees(mmf, flux * reluctance(length, permeability, area))
 
 
-def _narrow_gap(mmf, flux, iron_length, relative_permeability, gap, area):
-    """The gap is at most one fiftieth of the square root of the area, and the iron is above one."""
+def _gapped(mmf, flux, iron_length, relative_permeability, gap, area):
+    """The numbers of a ring with a gap are quantities of the right units, and the iron is above one."""
     return (
         _like(mmf, "1 A")
         and _like(flux, "1 T m^2")
@@ -138,23 +161,54 @@ def _narrow_gap(mmf, flux, iron_length, relative_permeability, gap, area):
         and isinstance(relative_permeability, int | Fraction)
         and not isinstance(relative_permeability, bool)
         and relative_permeability > 1
-        and 2500 * gap**2 <= area
     )
 
 
-@law(when=_narrow_gap)
-def gapped_ring(mmf, flux, iron_length, relative_permeability, gap, area):
-    """The flux through a ring of iron with a gap is the magnetomotive force over iron plus gap.
+def _thin_gap(mmf, flux, iron_length, relative_permeability, gap, area):
+    """The gap is at most one sixteenth of the square root of the area, and the iron is above one."""
+    return _gapped(mmf, flux, iron_length, relative_permeability, gap, area) and 256 * gap**2 <= area
 
-    Approximate: to 20%. The law has no fringing or leakage, and both only add paths for flux, so
-    the real flux is higher. Gapped ferrite pot cores inside the range have 13% to 17% more flux
-    than the law says (the theorem on P18/11 and P22/13/I cores), and the cores with wider gaps
-    up to 23% more. Fringing explains most of it: McLyman's correction takes the excess down to
-    1% to 6% of the data sheets, but 11% at the smallest gap, 85 um, which the sheet gives only
-    as a nominal value. A wrong factor of two, or a missing gap, is far outside 20% and fails.
+
+def _fringed(mmf, flux, iron_length, relative_permeability, gap, area, window):
+    """The gap is between one seventieth and one sixteenth of the square root of the area, the
+    window is at least four gaps high, and the iron is above one."""
+    return (
+        _gapped(mmf, flux, iron_length, relative_permeability, gap, area)
+        and _like(window, "1 m")
+        and window >= 4 * gap
+        and 256 * gap**2 <= area
+        and 4900 * gap**2 >= area
+    )
+
+
+@law(when=_thin_gap)
+def gapped_ring_floor(mmf, flux, iron_length, relative_permeability, gap, area):
+    """The flux through a ring of iron with a gap is not below the magnetomotive force over iron plus gap.
+
+    This is a lower bound, not an equality: fringing and leakage only add paths for flux, so the
+    real flux is higher, by 13% to 23% for the ferrite pot cores in the theorem. It has no upper
+    bound. It is held within the bounds of the data, and the range is the largest gap tried.
     """
     ideal = mmf / gapped_ring_reluctance(iron_length, relative_permeability, gap, area)
-    return abs(flux - ideal) * 100 <= 20 * abs(ideal)
+    return flux > ideal
+
+
+@law(when=_fringed)
+def gapped_ring(mmf, flux, iron_length, relative_permeability, gap, area, window):
+    """The flux through a ring of iron with a gap is the magnetomotive force over iron plus gap, fringed.
+
+    The reluctance of the gap is divided by McLyman's factor (`fringing_factor`), the gap's area
+    made larger by the flux that bulges out of it. Approximate: to 10%. The ferrite pot cores
+    P22/13/I and P18/11 with gaps from 1/59 to 1/16 of the root of the area are 2% to 7% off
+    (middle values), with the sheets' own tolerances of 3% to 5%, and a nominal gap that may be
+    a few micrometres out, so the tolerance is what those allow. At smaller gaps it fails:
+    at 1/82 (80 um) the law is 7% off, and at 1/100 (85 um) 12% off, so the range stops at
+    1/70. What may cause this is the nominal gap (1 um is 1% of 85 um, and ground faces that
+    do not touch in full add a gap), but nothing here tells it apart. A wrong factor of two,
+    or a missing gap, fails.
+    """
+    ideal = mmf / fringed_ring_reluctance(iron_length, relative_permeability, gap, area, window)
+    return abs(flux - ideal) * 100 <= 10 * abs(ideal)
 
 
 @law
@@ -473,15 +527,6 @@ _CORES = [
 ]
 
 
-def _fringing(gap, area, window):
-    """McLyman's factor for the extra flux round a gap: 1 + gap / sqrt(area) * ln(2 window / gap).
-
-    From R. Kasikowski, Arch. Elect. Eng. 72 (2023) 677, equation 6, who credits McLyman; it is
-    a fit for single-gap cores, and `window` is the height of the winding window.
-    """
-    return 1 + gap / sqrt(area) * log(2 * window / gap)
-
-
 @theorem
 def real_ferrite_cores_hold_more_flux_than_the_gapped_ring_law_says_and_fringing_explains_most():
     """Pot cores P22/13/I and P18/11 with gaps of 80 to 420 um: 13% to 23% more flux than the law.
@@ -506,7 +551,7 @@ def real_ferrite_cores_hold_more_flux_than_the_gapped_ring_law_says_and_fringing
             henries, gap = measured(factor_text, name), measured(gap_text, name)
             flux = henries * one
             ideal = 1 / gapped_ring_reluctance(length, mu_r, gap, area)
-            left = henries / (_fringing(gap, area, window) * ideal)
+            left = henries / (fringing_factor(gap, area, window) * ideal)
             if not (henries > ideal and left > exact("0.95")):
                 return False
             if gap > wide:
