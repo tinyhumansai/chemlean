@@ -459,7 +459,8 @@ def test_claims_can_come_one_at_a_time() -> None:
     """Looking at them once used them up, so that nothing was left to show."""
     x, rate = unknown("x"), unknown("p", above=0)
     with pytest.raises(ChemError, match="cannot show"):
-        lasts([(x, -rate)], always=(x > k for k in [0]))
+        one_at_a_time: Any = (x > k for k in [0])
+        lasts([(x, -rate)], always=one_at_a_time)
     with given(*(x > k for k in [1])):
         assert show(x > 0)
 
