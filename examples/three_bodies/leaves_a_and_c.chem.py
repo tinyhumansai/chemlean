@@ -3,8 +3,8 @@
 `the_end_state` reduces "do three bodies with E < 0 and no hit stay together for ever?" to three
 leaves over the turns of the far body beyond S1: A, the start is in a set J; B, the motion carries
 J from turn to turn; C, on J at a turn the pair that the far body left keeps back a margin e, and no
-two bodies are near. B is open. A and C were said to be easy once J is named, and they were joined by
-reading. Here each is a tree of small claims, for each kind of J that the folder uses, and every
+two bodies are near. B is open. A and C were said to be easy once J is named, and they were
+joined by reading. Here each is a tree of small claims, for each kind of J that the folder uses, and every
 claim that the prover or an exact run can carry is carried. This file proves no start to stay.
 
 **What came out.**
@@ -31,8 +31,8 @@ claim that the prover or an exact run can carry is carried. This file proves no 
   proved (`a_pair_over_its_bound_keeps_this_far_apart`), as the spin gives the distance.
 
 **The tree.** P: proved by the prover or an exact run. E: a theorem of another program that is
-named and checked to exist, and not run here, for it takes 7 minutes. O: open, with a `sorry`. Each P rests on
-`given`s that are named facts: the triangle inequality, the energy of three bodies, and the
+named and checked to exist, and not run here, for it takes 7 minutes. O: open, with a `sorry`.
+Each P rests on `given`s that are named facts: the triangle inequality, the energy of three bodies, and the
 theorems that the docstrings name.
 
 ```text
@@ -232,7 +232,8 @@ def the_far_body_is_far_from_each_at_a_turn():
 def beyond_s1_the_pair_has_energy_below_0():
     """C2b: if the third is D or more from both, with W D above B, the pair has E_pair < 0.
 
-    `a_far_third_leaves_the_pair_with_nearly_all` gives -E_pair >= W - B / D, called. That is above 0.
+    `a_far_third_leaves_the_pair_with_nearly_all` gives -E_pair >= W - B / D, called. That is above
+    0.
     """
     held, big = unknown("-E of the pair", _joule), unknown("B", _pull_unit, above=0)
     gone = unknown("D", "m", above=0)
@@ -304,8 +305,8 @@ def leaf_b2_no_hit_between_the_turns():
     whose bounds hold at all times, and open for every start without a symmetry.
     """
     return sorry(
-        "open: for J of a start with E < 0 and no symmetry, on each trip beyond S1 from a state of J"
-        " to the next turn, no two bodies come within d. C2 holds at the turns only"
+        "open: for J of a start with E < 0 and no symmetry, on each trip beyond S1 from a state of"
+        " J to the next turn, no two bodies come within d. C2 holds at the turns only"
     )
 
 
@@ -319,8 +320,8 @@ def leaf_c2_for_an_energy_margin():
     itself, and not a step towards it. J has to hold a spin bound or a distance as well.
     """
     return the_far_body_is_far_from_each_at_a_turn() and sorry(
-        "open: for J = {E_pair - E >= e} at turns, the pair is at least d apart. The margin does not"
-        " give a distance; this is NOHIT at the turns"
+        "open: for J = {E_pair - E >= e} at turns, the pair is at least d apart. The"
+        " margin does not give a distance; this is NOHIT at the turns"
     )
 
 
@@ -421,8 +422,8 @@ def a_pair_over_its_bound_keeps_this_far_apart():
     (1 + share) G m1 m2 / (4 W) apart.
 
     From `a_pair_with_spin_does_not_hit`, s^2 <= 2 n k r, and F = n k^2 / 2: 2 n k r W >=
-    s^2 W >= (1 + share) n k^2 / 2. So d = (1 + share) k / (4 W) is the same at every turn beyond S1,
-    as E_pair < 0 there (`beyond_s1_the_pair_has_energy_below_0`). It is above 0, and so a hit is
+    s^2 W >= (1 + share) n k^2 / 2. So d = (1 + share) k / (4 W) is the same at every turn beyond
+    S1,    as E_pair < 0 there (`beyond_s1_the_pair_has_energy_below_0`). It is above 0, and so a hit is
     refused at the turns. For d = 1/1000 m it asks (1 + share) k / (4 W) >= d.
     """
     share = unknown("share", above=0)
