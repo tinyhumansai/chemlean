@@ -302,8 +302,8 @@ def _try_every_lean(ratio, mach):
     """Follow gas at ever narrower ranges of leans, and keep the largest turn that is found.
 
     The speed across the front goes from the speed of sound to the whole flow. The turn rises and
-    then falls, so each round throws away the third where it is lower, 45 times. With 30 times the search fell
-    short by 3e-10 of the answer at Mach 55, which is too near to `within`; 45 leaves 1e-12.
+    then falls, so each round throws away the third where it is lower, 45 times. With 30 times the
+    search fell short by 3e-10 of the answer at Mach 55, too near to `within`. With 45 it is 2e-15.
     """
 
     def turn(across):
@@ -662,7 +662,8 @@ def the_turn_follows_from_the_lean_and_the_gas():
 
     The relation is held against gas that is followed through the three conservation laws (the
     reduction `oblique_turn`), which does not use it. The turn that it gives is not the same as
-    a turn that is twice as large. The reduction for the largest turn is held against the search only up to Mach 100.
+    a turn that is twice as large. The reduction for the largest turn is held against the search
+    only up to Mach 100.
     """
     right = all(oblique_turn.gap(r, m, t) < exact("1e-9") for r, m, t in _cases_of_the_relation())
     wrong = all(
