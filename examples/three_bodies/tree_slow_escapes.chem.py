@@ -1,9 +1,66 @@
-from chemlean import *
-import time
-_T0=time.time()
-def _tick(name):
-    print(name, round(time.time()-_T0,1), flush=True)
+"""Question 8: nobody leaves with speed to spare, and no size holds them. A branch of the tree.
 
+A part of `for_ever_cases.chem.py`. The start has E < 0 and no collision, and questions 5 and 6 have
+the answer no. Either one leaves for good with a speed that falls to 0, or one swings out farther and
+farther and comes back each time. Here is what that is split into:
+
+```text
+Far from the pair: r < A, the leaver at R >= 2 A, moving out (R' > 0).
+e = R'^2 / 2 - G M / R, and the bands m_lo(R) = 4 G M A / R^2, m_hi(R) = (H^2 + 8 G M A) / (2 R^2)
+
+8a. Is e above +m_lo(R)?                  yes: leaves, speed to spare = question 6   settled, a test
+    no
+8b. Is e below -m_hi(R)?                  yes: does not pass D on this swing         settled, a test
+    no: e is in the band, an interval that shrinks like 1 / R^2
+8c. In the band at every R it reaches?    no: some later test decides, and agrees    settled
+    (a later test never undoes an earlier one: `a_later_test_agrees_with_an_earlier_one`)
+    yes: then e has a limit, and that limit is exactly 0                              settled
+8d. If it is exactly 0 and R grows for ever: leaves with no speed to spare            OPEN: which starts
+8e. If R does not grow for ever: swings, with tops R_1, R_2, ...                      OPEN
+    8e1. Each top has e = -G M / R_top, and R_top > c / G M, a top is below the band  settled
+    8e2. Half way up the swing, e is within 3 c / 2 R_top^2 of -G M / R_top           settled
+    8e3. So e comes to 0 from below along the tops that go to infinity                settled
+    8e4. Does a start have infinitely many tops that go farther and farther?          OPEN
+```
+
+**What a run can find out** (`a_run_decides_every_start_but_the_borderline`). Follow the leaver out,
+and test at each R. If e has a limit that is not 0, some test decides, at R^2 above
+(c low + c high) / (2 |limit|). If the limit is exactly 0, no test ever does: a run finds out all
+starts but those, and a start with limit 0 stays "in between" at every R. That is all that is open for
+a leaver that goes out for ever, and 8e4 is all that is open for one that swings.
+
+**The two sides, in use at once.** `leaves_by_energy` and `stays_below` are tests for the solvers.
+"Stays below D" is new for them: no test of `three_body_fates` says that a leaver is turned back.
+`band` says in which part of the band an exact start is.
+
+**What this found about the question.** "e below -m(R) means it turns back" is *false* if e is made
+of the outward speed R' alone: with R' = 0 and a large sideways speed, e = -G M / R is below the
+band, and the leaver goes away. `the_radial_energy_alone_is_not_enough` has one. The turning test
+therefore bounds the spin h^2 = R^2 v^2 - (R v_R)^2, with H^2 in the band, and holds only for a
+`horizon` of time, since h can drift (`the_spin_of_the_leaver_grows_slowly`).
+
+**Assumed here, and where it comes from.** `--evidence` lists them.
+
+- The pull: `going_out_e_cannot_fall_far` takes R'' + G M / R^2 + c / R^3 >= 0 at every moment, with
+  c = 8 G M A. It comes from R'' >= -G M / (R - A)^2, shown in `for_ever_after`
+  (`the_pull_on_the_leaver_is_bounded`), by `far_out_the_pull_is_gravity_with_a_small_error`.
+- The upper pull: c / R^3 - R'' - G M / R^2 >= 0, with c = H^2 + 8 G M A, from
+  `far_out_the_tide_adds_a_small_error` and the open `the_tide_on_the_leaver_is_small`.
+- v > 0 (or v < 0) in `throughout` of a lemma means: the lemma is about a stretch of the motion on
+  which that holds, and says nothing past its end. A lemma that says R stays below D on a swing is
+  not a claim that the swing ends.
+- `lasts` takes the motion for granted, and that it has no jump. After a collision of the pair,
+  nothing is claimed.
+
+**How the pieces join (by hand).** The names in each lemma are those of the next one: x and y are
+1 / R1^2 and 1 / R2^2, `c low` is 8 G M A, `c high` is H^2 + 8 G M A, e1 and e2 are e at R1 and R2,
+and z is 1 / R at the top of a swing. The exact limits (R2 to infinity) take a limit of an inequality
+that holds for each R2.
+"""
+
+from chemlean import *
+
+from chemlean import *
 _gm = unknown("G M", "m^3 s^-2", above=0)
 _far, _speed, _gain = unknown("R", "m"), unknown("v", "m/s"), unknown("a", "m/s^2")
 _far0, _speed0 = unknown("R0", "m", above=0), unknown("v0", "m/s")
@@ -18,6 +75,11 @@ def _energy(far, speed):
 
 @theorem
 def a_positive_factor_can_be_divided_out():
+    """If y u is not below 0 and u > 0, then y is not below 0. Likewise for at most 0, and above 0.
+
+    It is a step of other theorems: the formula is y, and the factor u is said in each. The names
+    are matched by hand.
+    """
     y, u = unknown("y"), unknown("u", above=0)
     with given(y * u >= 0):
         not_below = show(y >= 0)
@@ -30,6 +92,13 @@ def a_positive_factor_can_be_divided_out():
 
 @theorem
 def far_out_the_pull_is_gravity_with_a_small_error():
+    """R'' >= -G M / (R - A)^2 gives R'' + G M / R^2 + 8 G M A / R^3 >= 0, for R >= 2 A.
+
+    `a` is R''. The first is shown in `for_ever_after.the_pull_on_the_leaver_is_bounded`, with e at
+    least R - A. Multiplied out: (R - A)^2 times the claim is R^3 times the fact, plus
+    G M A (6 R^2 - 15 A R + 8 A^2), and the last is not below 0 once R >= 2 A. Then the claim is
+    divided by (R - A)^2 > 0, by `a_positive_factor_can_be_divided_out` with y the claim.
+    """
     far, reach, gm, gain = unknown("R"), unknown("A", above=0), unknown("GM", above=0), unknown("a")
     with given(far >= 2 * reach):
         poly = gm * reach * (6 * far**2 - 15 * reach * far + 8 * reach**2)
@@ -41,11 +110,15 @@ def far_out_the_pull_is_gravity_with_a_small_error():
             shown = shown and show(far**3 * fact >= 0)
             shown = shown and show(claim * (far - reach) ** 2 >= 0, using=[poly >= 0, far**3 * fact >= 0])
         return shown and a_positive_factor_can_be_divided_out()
-_tick("T1")
 
 
 @theorem
 def far_out_the_tide_adds_a_small_error():
+    """R'' + G M / R^2 <= H^2 / R^3 + G M A / (R - A)^3 gives <= (H^2 + 8 G M A) / R^3.
+
+    That is for R >= 2 A, where R^3 <= 8 (R - A)^3. The first is `the_tide_on_the_leaver_is_small`,
+    which is open. H^2 is the most that h^2 = R^2 v^2 - (R v_R)^2 gets. Divided by (R - A)^3 as above.
+    """
     far, reach, gm, gain = unknown("R"), unknown("A", above=0), unknown("GM", above=0), unknown("a")
     spin = unknown("H2", above=0)
     with given(far >= 2 * reach):
@@ -60,11 +133,17 @@ def far_out_the_tide_adds_a_small_error():
             shown = shown and show(gm * reach * cube >= 0)
             shown = shown and show(claim * near**3 <= 0, using=[gm * reach * cube >= 0])
         return shown and a_positive_factor_can_be_divided_out()
-_tick("T2")
 
 
 @theorem
 def going_out_e_cannot_fall_far():
+    """On the way out, e - c / (2 R^2) does not fall, with e = R'^2 / 2 - G M / R.
+
+    So e >= e0 - c / (2 R0^2) + c / (2 R^2) at every later time, and e is never below its start by
+    more than c / (2 R0^2). `throughout` is the pull of the lemma before, with c = 8 G M A. At the
+    start, q = e0 - c / (2 R0^2) has to be above 0: that is "e above the band". Then R' > 0 lasts,
+    as R'^2 / 2 = e + G M / R is above q at every later time.
+    """
     spare = _energy(_far0, _speed0) - _kick / (2 * _far0**2)
     with given(_far > 0, spare > 0):
         return lasts(
@@ -76,11 +155,17 @@ def going_out_e_cannot_fall_far():
             ],
             throughout=[_gain + _gm / _far**2 + _kick / _far**3 >= 0],
         )
-_tick("T3")
 
 
 @theorem
 def going_out_e_cannot_rise_far():
+    """On the way out, e + c / (2 R^2) does not rise, as long as R' > 0.
+
+    So e <= e0 + c / (2 R0^2) - c / (2 R^2). Here c = H^2 + 8 G M A, and `throughout` has the upper
+    pull of `far_out_the_tide_adds_a_small_error` and R' > 0, which makes this about one swing out,
+    to where R' reaches 0. R'^2 / 2 > 0 and the bound give R < G M / (-q), q = e0 + c / (2 R0^2),
+    if q < 0: that is `stays_below`.
+    """
     top = _energy(_far0, _speed0) + _kick / (2 * _far0**2)
     with given(_far > 0):
         return lasts(
@@ -92,7 +177,6 @@ def going_out_e_cannot_rise_far():
             ],
             throughout=[_speed > 0, _kick / _far**3 - _gain - _gm / _far**2 >= 0],
         )
-_tick("T4")
 
 
 def _coming_in(sign):
@@ -104,6 +188,11 @@ def _coming_in(sign):
 
 @theorem
 def coming_in_e_cannot_fall_far():
+    """On the way in (R' < 0), e + c / (2 R^2) does not fall, down to a distance `R low`.
+
+    R1 and v1 are R and R' at the start. So e >= e1 - (c / 2) (1 / R^2 - 1 / R1^2) at each R.
+    Here c is the one of the upper pull. R >= R low is the end of the stretch that is meant.
+    """
     near, low, one = _coming_in(1)
     with given(_far > 0):
         return lasts(
@@ -112,11 +201,15 @@ def coming_in_e_cannot_fall_far():
             never_falls=[near >= _far, _energy(_far, _speed) + _kick / (2 * _far**2) - one >= 0],
             throughout=[_speed < 0, _far - low >= 0, _gain + _gm / _far**2 - _kick / _far**3 <= 0],
         )
-_tick("T5a")
 
 
 @theorem
 def coming_in_e_cannot_rise_far():
+    """On the way in (R' < 0), e - c / (2 R^2) does not rise, down to a distance `R low`.
+
+    So e <= e1 + (c / 2) (1 / R^2 - 1 / R1^2). With `coming_in_e_cannot_fall_far`, a swing comes
+    back from the top, where e = -G M / R_top, with e within (c / 2) (1 / R^2 - 1 / R_top^2).
+    """
     near, low, one = _coming_in(-1)
     with given(_far > 0):
         return lasts(
@@ -125,7 +218,6 @@ def coming_in_e_cannot_rise_far():
             never_falls=[near >= _far, one - (_energy(_far, _speed) - _kick / (2 * _far**2)) >= 0],
             throughout=[_speed < 0, _far - low >= 0, _gain + _gm / _far**2 + _kick / _far**3 >= 0],
         )
-_tick("T5b")
 
 _inner = unknown("G m1 m2", "kg m^3 s^-2", above=0)
 _outer = unknown("G m3 (m1 + m2)", "kg m^3 s^-2", above=0)
@@ -153,6 +245,13 @@ _pair_case = [
 
 @theorem
 def below_the_band_the_pair_stays_within_reach():
+    """On the way out, r < A lasts, if -E - G m3 (m1 + m2) / (R0 - A) is above G m1 m2 / A.
+
+    As `thrown_out_lasts` in `for_ever_after`: the pair is bound by at least that. The binding of
+    `the_pair_is_bound_by_at_least_this` is G m1 m2 / r >= n R'^2 / 2 - G m3 (m1 + m2) / e - E with
+    n R'^2 / 2 not below 0, and that is used here. e >= R - A holds while r < A. `room` is R - A.
+    The distance is not below R0 as R' > 0 (taken for the stretch). This is the slow step: 15 s.
+    """
     bound = -_total - _outer / _room0
     with given(_room > 0, _gap > 0, _within > 0, bound > _inner / _reach, example=_pair_case):
         return lasts(
@@ -168,11 +267,15 @@ def below_the_band_the_pair_stays_within_reach():
             using=[_gap >= _room, _outer / _room0 >= _outer / _gap, _inner / _within > _inner / _reach],
             example=_pair_case,
         )
-_tick("T6")
 
 
 @theorem
 def the_spin_of_the_leaver_grows_slowly():
+    """h = |D x D'| grows at most k t, if h' <= k, with k = 8 G M A / R0^2.
+
+    h' <= R |T| <= 8 G M A / R^2 <= k for R >= R0 (`the_tide_on_the_leaver_is_small`, and
+    R^3 <= 8 (R - A)^3). So after t, h^2 <= (h + k t)^2: the H^2 for a `horizon` t.
+    """
     clock, spin, rate = unknown("t"), unknown("h"), unknown("h'")
     first, pace = unknown("h at the start"), unknown("k", above=0)
     return lasts(
@@ -181,11 +284,16 @@ def the_spin_of_the_leaver_grows_slowly():
         never_falls=[clock >= 0, first + pace * clock - spin >= 0],
         throughout=[rate <= pace],
     )
-_tick("T7")
 
 
 @theorem
 def above_the_band_the_old_test_passes():
+    """If R^2 R'^2 - 2 G M R - 8 G M A > 0, then R'^2 - 2 G M / (R - A) > 0, for R >= 2 A.
+
+    The first is 2 R^2 times (e - 4 G M A / R^2) above 0, "e above the band". The second is the
+    `kept` of `least_speed`. So whatever is above the band, `least_speed` would find, but for the
+    choice of A. Multiplied out: R^2 kept (R - A) is (R - A) times the first plus 2 G M A (3 R - 4 A).
+    """
     far, reach, gm, speed = unknown("R"), unknown("A", above=0), unknown("GM", above=0), unknown("v")
     with given(far >= 2 * reach):
         near = far - reach
@@ -198,7 +306,6 @@ def above_the_band_the_old_test_passes():
             kept = speed**2 * near - 2 * gm
             shown = shown and show(far**2 * kept > 0, using=[near * given_band >= 0, gm * reach * (3 * far - 4 * reach) > 0])
         return shown and a_positive_factor_can_be_divided_out()
-_tick("T8")
 
 
 # The band, as plain numbers. x is 1 / R1^2 and y is 1 / R2^2, for R1 <= R2, so 0 < y <= x.
@@ -209,6 +316,11 @@ _e1, _e2, _e_end = unknown("e1"), unknown("e2"), unknown("e at the end")
 
 @theorem
 def the_band_is_an_interval_that_shrinks():
+    """The band [-c high y / 2, c low y / 2] sits inside the one at a nearer R, and is 4 times narrower
+    at twice the distance.
+
+    x = 1 / R1^2, y = 1 / R2^2, R1 <= R2. Its width is (c low + c high) / (2 R^2): of order 1 / R^2.
+    """
     with given(_y <= _x, _low <= _high):
         nested = show(_high * _y / 2 <= _high * _x / 2, using=[_high * (_x - _y) >= 0])
         nested = nested and show(_low * _y / 2 <= _low * _x / 2, using=[_low * (_x - _y) >= 0])
@@ -218,11 +330,17 @@ def the_band_is_an_interval_that_shrinks():
                 using=[(_low + _high) * (_x - 4 * _y) >= 0],
             )
         return nested and narrower
-_tick("T9")
 
 
 @theorem
 def a_later_test_agrees_with_an_earlier_one():
+    """Above the band at R1 stays above at R2, below stays below, and in at R2 means in at R1.
+
+    The step from R1 to R2 is the drift of `going_out_e_cannot_fall_far` (e2 - c low y / 2 >= e1 -
+    c low x / 2) and `going_out_e_cannot_rise_far`. So the tests are nested, and a leaver that is in
+    the band at every R it reaches is in every nearer band too. The drift is exactly the width of
+    the nesting, so there is no room lost.
+    """
     with given(_y <= _x):
         with given(_e1 > _low * _x / 2, _e2 - _low * _y / 2 >= _e1 - _low * _x / 2):
             above = show(_e2 > _low * _y / 2)
@@ -236,11 +354,18 @@ def a_later_test_agrees_with_an_earlier_one():
         ):
             inside = show(_e1 <= _low * _x / 2) and show(_e1 >= -_high * _x / 2)
         return above and below and inside
-_tick("T10")
 
 
 @theorem
 def a_run_decides_every_start_but_the_borderline():
+    """With e at the end of the way out (its limit), a test decides at R^2 above (c low + c high) / 2 |e|.
+
+    The limit of e2 - c low y / 2 >= e1 - c low x / 2 and e2 + c high y / 2 <= e1 + c high x / 2, as
+    R2 goes out, is `e at the end` >= e1 - c low x / 2 and <= e1 + c high x / 2; so e1 is within
+    reach of it. A limit above (c low + c high) x / 2 puts e1 above the band, and below minus that
+    puts it below. A limit of exactly 0 puts e1 in the band at every x: no test decides. The limit
+    exists, as the intervals e1 +- c x / 2 are nested closed intervals of lengths that go to 0.
+    """
     with given(
         _e_end - 0 >= _e1 - _low * _x / 2,
         _e_end <= _e1 + _high * _x / 2,
@@ -252,7 +377,6 @@ def a_run_decides_every_start_but_the_borderline():
         with given(_e_end == 0):
             middle = show(_e1 <= _low * _x / 2) and show(_e1 >= -_high * _x / 2)
         return above and below and middle
-_tick("T11")
 
 
 # A swing out to R at the top, with z = 1 / R there. Its e at the top is -G M z.
@@ -263,30 +387,49 @@ _acc = unknown("a")
 
 @theorem
 def a_start_in_the_band_goes_out_at_least_this_far_or_for_ever():
+    """In the band at R1, a top (z = 1 / R_top) is at least 2 G M R1^2 / (c low + c high) out.
+
+    From e1 >= -c high x / 2 and -G M z >= e1 - c low x / 2: G M z <= (c low + c high) x / 2.
+    So a swing that starts in the band does not turn back near, and if it turns, it is out there.
+    """
     with given(
         _e1 >= -_high * _x / 2,
         -_pull_plain * _z >= _e1 - _low * _x / 2,
     ):
         return show(_pull_plain * _z <= (_low + _high) * _x / 2)
-_tick("T12")
 
 
 @theorem
 def a_top_far_out_is_below_the_band():
+    """If R_top > c high / (2 G M), then -G M / R_top is below the band: -c high z^2 / 2.
+
+    So the test "stays below" finds each such top before it is reached (v > 0 there, and small).
+    A run therefore decides every swing whose top is further than that. In the band for good means
+    no top out there.
+    """
     with given(_z * _high < 2 * _pull_plain):
         return show(-_pull_plain * _z < -_high * _z**2 / 2, using=[_z * (2 * _pull_plain - _high * _z) > 0])
-_tick("T13")
 
 
 @theorem
 def beyond_c_over_GM_every_standstill_is_a_top():
+    """If R > c high / G M and R' = 0, then R'' < 0: a standstill so far out is a top, not a bottom.
+
+    `a` is R'', and R'' <= c / R^3 - G M / R^2 is the upper pull. So, past that distance, a swing goes
+    out once and comes back once. To go out farther, it has to come in below c / G M first.
+    """
     with given(_z * _high < _pull_plain, _acc <= _high * _z**3 - _pull_plain * _z**2):
         return show(_acc < 0, using=[_z**2 * (_pull_plain - _high * _z) > 0])
-_tick("T14")
 
 
 @theorem
 def half_way_up_a_swing_e_is_near_minus_GM_over_the_top():
+    """Half way up a swing (at R_top / 2), e is within 3 c z^2 / 2 of -G M z, and is below 0.
+
+    The lemmas of the drift give, from the top (e = -G M z, 1 / R^2 = z^2) to R_top / 2 (4 z^2), both
+    bounds. So along tops that go to infinity, e there goes to 0 from below, and e R_top goes to
+    -G M. Coming back is the same, by `coming_in_e_cannot_fall_far` and its twin.
+    """
     top = -_pull_plain * _z
     with given(
         top - _low * _z**2 / 2 >= _e1 - _low * 4 * _z**2 / 2,
@@ -297,7 +440,6 @@ def half_way_up_a_swing_e_is_near_minus_GM_over_the_top():
         with given(3 * _low * _z < 2 * _pull_plain):
             below = show(_e1 < 0, using=[_z * (2 * _pull_plain - 3 * _low * _z) > 0])
         return upper and lower and below
-_tick("T15")
 
 
 # --- The two tests, for an exact start. ---
@@ -461,7 +603,3 @@ def _visitor(out, across):
     return _row((1, (-1, 0), (0, "-1/2")), (1, (1, 0), (0, "1/2")), (1, (100, 0), (out, across)))
 
 
-import time
-for _speed_out, _across in (("1/2", 0), ("1/10", 0), ("1/4", 0), ("1/10", 1)):
-    _t=time.time()
-    print(_speed_out, _across, band(_visitor(exact(_speed_out), _across), _g, 2, _five, _ten_s)[0], time.time()-_t)
