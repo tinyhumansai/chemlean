@@ -216,15 +216,17 @@ def a_short_step_cannot_reach_a_near_distance():
         later >= moved,
     ):
         clear = show(later > gap, using=[speed * now <= speed * step])
-    return (
-        far
-        and clear
-        and sorry(
-            "textbook, the mean value inequality and the first time that a continuous function "
-            "reaches a value: a distance whose rate is at most V in size, until the first time "
-            "that it is d / 2, is at least r0 - V s until then"
+    start, clock = unknown("r at the sample"), unknown("t")
+    window, pace = unknown("h", above=0), unknown("r'")
+    with given(start > _FAR * gap, window * speed <= _SLACK * gap):
+        never = lasts(
+            [(clock, 1), (later, pace)],
+            always=[later > gap],
+            never_falls=[clock >= 0, later - start + speed * clock >= 0],
+            throughout=[pace >= -speed, clock <= window],
+            using=[speed * clock <= speed * window],
         )
-    )
+    return far and clear and never
 
 
 # --- 4. Few steps. ---

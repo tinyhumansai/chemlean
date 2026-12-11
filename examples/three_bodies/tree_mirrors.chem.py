@@ -357,35 +357,23 @@ def a_pair_without_spin_is_pulled_in_by_at_least_this():
 
 @theorem
 def what_bends_in_for_ever_reaches_zero():
-    """If r'' <= -k for ever, with k > 0, then r <= r0 + r0' t - k t^2 / 2, which goes below 0."""
-    clock, size, rate, bend = unknown("t"), unknown("r"), unknown("r'"), unknown("r''")
-    first, pace, least = unknown("r0"), unknown("r0'"), unknown("k", above=0)
-    return lasts(
-        [(clock, 1), (size, rate), (rate, bend)],
-        always=[clock > -1],
-        never_falls=[
-            clock >= 0,
-            pace - least * clock - rate >= 0,
-            first + pace * clock - least * clock**2 / 2 - size >= 0,
-        ],
-        throughout=[bend <= -least],
+    """If r'' <= -k for ever, with k > 0, then r is not above 0 at some time, or the motion ends.
+
+    First r' comes down to -1, as it falls by at least k a second, and then it stays there or below.
+    So r falls by at least 1 a second from then on, and gets to 0. The units are any that fit, so 1
+    stands for any speed. By `happens` this takes at most (r0' + 1) / k, if that is above 0, and
+    then at most what r is at that moment.
+    """
+    size, rate, bend, least = unknown("r"), unknown("r'"), unknown("r''"), unknown("k", above=0)
+    motion = [(size, rate), (rate, bend), (bend, unknown("r'''"))]
+    inward = [bend <= -least]
+    turns = happens(rate <= -1, motion, counts_down=rate + 1, by=least, throughout=inward)
+    stays = lasts(motion, always=[], never_falls=[-1 - rate >= 0], throughout=inward)
+    return (
+        turns
+        and stays
+        and happens(size <= 0, motion, counts_down=size, by=1, throughout=[rate <= -1])
     )
-
-
-@theorem
-def that_bound_goes_below_zero():
-    """At any time t above 1 with k t / 2 > r0 + |r0'|."""
-    clock, first, pace = unknown("t"), unknown("r0", above=0), unknown("r0'")
-    least, speed = unknown("k", above=0), unknown("|r0'|")
-    with given(pace <= speed, speed >= 0, clock > 1, least * clock / 2 > first + speed):
-        return show(
-            first + pace * clock - least * clock**2 / 2 < 0,
-            using=[
-                pace * clock <= speed * clock,
-                first * clock > first,
-                clock * (least * clock / 2 - first - speed) > 0,
-            ],
-        )
 
 
 @theorem
@@ -423,7 +411,6 @@ def without_spin_the_two_collide_if_the_energy_is_below_zero():
         and any_mirror_start_has_energy_above_minus_the_pull()
         and a_pair_without_spin_is_pulled_in_by_at_least_this()
         and what_bends_in_for_ever_reaches_zero()
-        and that_bound_goes_below_zero()
         and the_motion_goes_on()
     )
 

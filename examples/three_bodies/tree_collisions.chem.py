@@ -107,35 +107,23 @@ def with_energy_below_zero_the_pull_has_a_floor():
 
 @theorem
 def a_gap_that_bends_in_reaches_zero():
-    """If s'' <= -k for ever, with k > 0, then s <= s0 + s0' t - k t^2 / 2."""
-    clock, size, rate, bend = unknown("t"), unknown("s"), unknown("s'"), unknown("s''")
-    first, pace, least = unknown("s0"), unknown("s0'"), unknown("k", above=0)
-    return lasts(
-        [(clock, 1), (size, rate), (rate, bend)],
-        always=[clock > -1],
-        never_falls=[
-            clock >= 0,
-            pace - least * clock - rate >= 0,
-            first + pace * clock - least * clock**2 / 2 - size >= 0,
-        ],
-        throughout=[bend <= -least],
+    """If r'' <= -k for ever, with k > 0, then r is not above 0 at some time, or the motion ends.
+
+    First r' comes down to -1, as it falls by at least k a second, and then it stays there or below.
+    So r falls by at least 1 a second from then on, and gets to 0. The units are any that fit, so 1
+    stands for any speed. By `happens` this takes at most (r0' + 1) / k, if that is above 0, and
+    then at most what r is at that moment.
+    """
+    size, rate, bend, least = unknown("r"), unknown("r'"), unknown("r''"), unknown("k", above=0)
+    motion = [(size, rate), (rate, bend), (bend, unknown("r'''"))]
+    inward = [bend <= -least]
+    turns = happens(rate <= -1, motion, counts_down=rate + 1, by=least, throughout=inward)
+    stays = lasts(motion, always=[], never_falls=[-1 - rate >= 0], throughout=inward)
+    return (
+        turns
+        and stays
+        and happens(size <= 0, motion, counts_down=size, by=1, throughout=[rate <= -1])
     )
-
-
-@theorem
-def that_bound_goes_below_zero():
-    """At any time t above 1 with k t / 2 > s0 + |s0'|."""
-    clock, first, pace = unknown("t"), unknown("s0", above=0), unknown("s0'")
-    least, speed = unknown("k", above=0), unknown("|s0'|")
-    with given(pace <= speed, speed >= 0, clock > 1, least * clock / 2 > first + speed):
-        return show(
-            first + pace * clock - least * clock**2 / 2 < 0,
-            using=[
-                pace * clock <= speed * clock,
-                first * clock > first,
-                clock * (least * clock / 2 - first - speed) > 0,
-            ],
-        )
 
 
 @theorem
@@ -426,7 +414,6 @@ def a_mirror_without_spin_and_with_energy_below_zero_has_two_that_collide():
         and the_energy_bounds_the_gap()
         and with_energy_below_zero_the_pull_has_a_floor()
         and a_gap_that_bends_in_reaches_zero()
-        and that_bound_goes_below_zero()
     )
 
 
@@ -473,7 +460,6 @@ def from_rest_at_the_corners_of_an_equilateral_triangle_all_three_meet():
         an_equilateral_triangle_is_pulled_straight_at_its_centre()
         and a_scale_below_one_is_pulled_in_at_least_as_hard_as_at_one()
         and a_gap_that_bends_in_reaches_zero()
-        and that_bound_goes_below_zero()
     )
 
 

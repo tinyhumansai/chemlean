@@ -567,35 +567,23 @@ def with_no_spin_and_energy_below_zero_the_size_bends_in_by_a_fixed_amount():
 
 @theorem
 def what_bends_in_for_ever_reaches_zero():
-    """If s'' <= -c for ever, with c > 0, then s <= s0 + s0' t - c t^2 / 2."""
-    clock, size_, rate, bend = unknown("t"), unknown("D"), unknown("D'"), unknown("D''")
-    first, pace, least = unknown("D0"), unknown("D0'"), unknown("c", above=0)
-    return lasts(
-        [(clock, 1), (size_, rate), (rate, bend)],
-        always=[clock > -1],
-        never_falls=[
-            clock >= 0,
-            pace - least * clock - rate >= 0,
-            first + pace * clock - least * clock**2 / 2 - size_ >= 0,
-        ],
-        throughout=[bend <= -least],
+    """If r'' <= -k for ever, with k > 0, then r is not above 0 at some time, or the motion ends.
+
+    First r' comes down to -1, as it falls by at least k a second, and then it stays there or below.
+    So r falls by at least 1 a second from then on, and gets to 0. The units are any that fit, so 1
+    stands for any speed. By `happens` this takes at most (r0' + 1) / k, if that is above 0, and
+    then at most what r is at that moment.
+    """
+    size, rate, bend, least = unknown("r"), unknown("r'"), unknown("r''"), unknown("k", above=0)
+    motion = [(size, rate), (rate, bend), (bend, unknown("r'''"))]
+    inward = [bend <= -least]
+    turns = happens(rate <= -1, motion, counts_down=rate + 1, by=least, throughout=inward)
+    stays = lasts(motion, always=[], never_falls=[-1 - rate >= 0], throughout=inward)
+    return (
+        turns
+        and stays
+        and happens(size <= 0, motion, counts_down=size, by=1, throughout=[rate <= -1])
     )
-
-
-@theorem
-def that_bound_goes_below_zero():
-    """At any time t above 1 with c t / 2 > s0 + |s0'|."""
-    clock, first, pace = unknown("t"), unknown("s0", above=0), unknown("s0'")
-    least, speed = unknown("c", above=0), unknown("|s0'|")
-    with given(pace <= speed, speed >= 0, clock > 1, least * clock / 2 > first + speed):
-        return show(
-            first + pace * clock - least * clock**2 / 2 < 0,
-            using=[
-                pace * clock <= speed * clock,
-                first * clock > first,
-                clock * (least * clock / 2 - first - speed) > 0,
-            ],
-        )
 
 
 @theorem
@@ -634,7 +622,6 @@ def with_no_spin_they_all_meet():
         with_no_spin_and_energy_below_zero_the_size_bends_in_by_a_fixed_amount()
         and falling_in_with_no_spin_goes_on_until_the_size_is_0()
         and what_bends_in_for_ever_reaches_zero()
-        and that_bound_goes_below_zero()
     )
 
 
