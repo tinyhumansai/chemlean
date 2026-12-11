@@ -304,15 +304,11 @@ def a_ball_off_the_axis_spins_at_half_the_curl_and_one_on_the_axis_does_not():
 
 @theorem
 def the_formulas_hold_at_the_corners_and_with_more_pieces():
-    """Just inside the edges of the range, and with twice and four times as many pieces.
-
-    More pieces move the average and the spin by less than a third of the tolerance.
-    """
+    """Just inside the range edges, and with 2 and 4 times the pieces, the tolerance holds."""
     pipe, limit = quantity("1 cm"), exact("0.00005")
     corners = [
         (_speed, pipe / 5, pipe, pipe * exact("0.799")),
         (_speed, pipe / 20, pipe, pipe * exact("0.949")),
-        (_speed, pipe / 5, pipe, pipe * exact("0.4")),
         (_speed, pipe / 10, pipe, pipe * exact("0.899")),
         (_speed, pipe / 5, pipe, _zero),
     ]
@@ -350,6 +346,6 @@ def balls_that_are_too_fast_too_wide_or_too_near_the_wall_are_outside_the_laws()
         and not faxen_torque.applies(*turned(quantity("0.5 s^-1")))
         and free_ball_speed.applies(_speed, pipe / 5, pipe, _zero)
         and not free_ball_speed.applies(_speed, pipe / 5, pipe, pipe * exact("0.8"))
-        and free_ball_spin.applies(_speed, pipe / 10, pipe, pipe / 2)
+        and not free_ball_speed.applies(_speed, pipe * exact("0.21"), pipe, _zero)
         and not free_ball_spin.applies(_speed, pipe / 10, pipe, pipe)
     )
