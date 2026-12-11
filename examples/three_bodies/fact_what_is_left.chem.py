@@ -239,7 +239,7 @@ _mu12, _muf = unknown("mu12", "kg", above=0), unknown("mu_f", "kg", above=0)
 _tbar = unknown("T bar", "kg m^2 s^-2", above=0)
 _lam = unknown("Lambda", "kg m^2 s^-1")
 _lp = unknown("Lp", "kg m^2 s^-1")
-_r12, _v12 = unknown("r12", "m", above=0), unknown("v12", "m/s", above=0)
+_rp, _v12 = unknown("r12", "m", above=0), unknown("v12", "m/s", above=0)
 
 
 @theorem
@@ -253,13 +253,13 @@ def the_spin_of_the_far_body_is_bounded():
     mu12 v12^2 / 2 <= T <= T bar. So (Lp)^2 <= mu12^2 r^2 v^2 <= 2 mu12 rho^2 T bar. Then
     (L - Lp)^2 <= 2 L^2 + 2 Lp^2, as (L + Lp)^2 >= 0.
     """
-    with given(_lp**2 <= _mu12**2 * _r12**2 * _v12**2, _mu12 * _v12**2 <= 2 * _tbar, _r12 <= _rho_):
+    with given(_lp**2 <= _mu12**2 * _rp**2 * _v12**2, _mu12 * _v12**2 <= 2 * _tbar, _rp <= _rho_):
         spread = show((_lam - _lp) ** 2 <= 2 * _lam**2 + 2 * _lp**2, using=[(_lam + _lp) ** 2 >= 0])
         pair = show(
             _lp**2 <= 2 * _mu12 * _rho_**2 * _tbar,
             using=[
-                _mu12**2 * _r12**2 * _v12**2 <= _mu12 * _r12**2 * 2 * _tbar,
-                _r12**2 <= _rho_**2,
+                _mu12**2 * _rp**2 * _v12**2 <= _mu12 * _rp**2 * 2 * _tbar,
+                _rp**2 <= _rho_**2,
             ],
         )
         return spread and pair
