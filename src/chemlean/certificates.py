@@ -497,6 +497,8 @@ class Statement:
       `fixed` never change, and `given` and `throughout` are true at each moment. If `start` is true
       at a moment, there is a later one, or the same, at which all of `goal` is true, or the motion
       ends first. From that moment on, `always` is true. Without a `goal`, it is the first moment.
+      For "lasts", the motion may also jump at any of its `events`, at a moment at which the `when`
+      of that event is true. From there it goes on from what the event makes of the state.
     - "repeats": `always` is true after any number of steps, if `given` is true, and `throughout`
       is true at each step.
 
@@ -519,6 +521,8 @@ class Statement:
     """For "repeats": what each unknown starts at, and what a step makes it."""
     fresh: set[int] = field(default_factory=set)
     """For "repeats": the unknowns that are other numbers at each step."""
+    events: list[tuple[dict[int, Polynomial], list[Claim]]] = field(default_factory=list)
+    """For "lasts": what each event makes of the unknowns, and what is true just before it."""
 
 
 def _ask_unknowns(atoms: Sequence[Atom], numbers: Iterable[Json]) -> None:
@@ -617,15 +621,22 @@ def _check_fixed(s: Statement, *followed: Polynomial) -> None:
 
 
 def _check_lasts(s: Statement, data: Json, before: Sequence[Statement]) -> None:
-    """Two things, as in `lasts`.
+    """Two things, as in `lasts`, and one more for each event.
 
-    1. While all of `always` that is `>` is true, each of the others does not fall.
+    1. While all of `start` that is `>` is true, each of the others does not fall.
     2. If those were only just true, with `>=`, and the others are true, then they are true.
+    3. If all of `start` is true just before an event, with all of its `when`, then all of `start`
+       is true of what the event makes of the state.
+
+    The rest of `always`, after `start`, follows at each moment from `start`, without its proofs.
     """
-    strict = [claim for claim in s.always if claim[0] == ">"]
-    weak = [claim for claim in s.always if claim[0] == ">="]
-    _ask(len(strict) + len(weak) == len(s.always) and bool(s.always), "only > and >= can last")
-    _ask(not s.goal and all(claim in s.start for claim in s.always), "it has to be so at first")
+    lasting = s.start
+    strict = [claim for claim in lasting if claim[0] == ">"]
+    weak = [claim for claim in lasting if claim[0] == ">="]
+    first = bool(lasting) and s.always[: len(lasting)] == lasting
+    _ask(not s.goal and first, "it has to be so at first")
+    _ask(len(strict) + len(weak) == len(lasting), "only > and >= can last")
+    follows = s.always[len(lasting) :]
     proofs = data["proofs"]
     _ask(len(proofs) == len(s.always), "each claim needs a proof")
     always_so = [*s.given, *s.throughout]
@@ -638,13 +649,44 @@ def _check_lasts(s: Statement, data: Json, before: Sequence[Statement]) -> None:
     # have no value at it, so that has to be shown.
     waiting = strict[:]
     just = [(">=", goal) for _, goal in strict]
-    for steps in proofs[len(weak) :]:
+    for steps in proofs[len(weak) : len(lasting)]:
         run = _run(s, steps, before)
         _allow(run, always_so, [*just, *weak])
         _ask(run.last() in waiting, "a proof shows something else")
         waiting.remove(run.last())
     _ask(not waiting, "each claim needs a proof")
-    _check_fixed(s, *(goal for _, goal in s.always))
+    for (kind, goal), steps in zip(follows, proofs[len(lasting) :], strict=True):
+        run = _run(s, steps, before)
+        _allow(run, [*always_so, *lasting])
+        _shows(run, kind, goal)
+    for event in data.get("events", []):
+        _check_event(s, event, before)
+    _check_fixed(s, *(goal for _, goal in lasting))
+
+
+def _check_event(s: Statement, data: Json, before: Sequence[Statement]) -> None:
+    """At the last moment of a flight, all that holds at each moment holds, and the event's `when`.
+
+    So, if each claim of `start` is shown of what the event makes of that state, the next flight
+    starts with all of them true, as the first one did.
+    """
+    n = len(s.atoms)
+    steps = {atom: _polynomial(of, n) for atom, of in data["steps"]}
+    _ask_unknowns(s.atoms, steps)
+    _ask(bool(steps) and steps.keys() <= s.rates.keys(), "only what has a rate jumps at an event")
+    when = [(kind, _polynomial(of, n)) for kind, of in data["when"]]
+    _ask(all(kind in _KINDS for kind, _ in when), "a claim is of no known kind")
+    s.events.append((steps, when))
+    proofs = data["proofs"]
+    _ask(len(proofs) == len(s.start), "each claim needs a proof that the event keeps it")
+    for (kind, goal), proof in zip(s.start, proofs, strict=True):
+        run = _run(s, proof["steps"], before)
+        _allow(run, [*s.given, *s.throughout, *s.start, *when])
+        placed = Placed(run, s, proof["into"])
+        for atom in _unknowns(s.atoms, goal):
+            _ask(placed.by[atom] == steps.get(atom, _atom(atom)), "an event makes another state")
+        needed = {atom for one in steps.values() for atom in _atoms_in(one)}
+        _shows(run, kind, placed.put(goal), needed)
 
 
 def _check_happens(s: Statement, data: Json, before: Sequence[Statement]) -> None:
@@ -806,6 +848,13 @@ def in_words(s: Statement) -> list[str]:
         )
     if s.fresh:
         lines.append(f"each step has another {names(s.fresh)}")
+    for steps, when in s.events:
+        made = [
+            f"{s.atoms[atom].name} becomes {_formula_in_words(s.atoms, of)}"
+            for atom, of in sorted(steps.items())
+        ]
+        before = f", if {claims(when)} just before it" if when else ""
+        lines.append(f"at each event{before}: {', '.join(made)}")
     above = [(">", _add(_atom(n), _number(s.atoms[n].above or 0), -1)) for n in sorted(s.bounds)]
     words = {
         "numbers": "so",

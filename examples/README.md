@@ -18,6 +18,7 @@ program and fails if that comment is out of date.
 | [`carbon_monoxide_and_steam.chem.py`](carbon_monoxide_and_steam.chem.py) | A reaction that average bonds get wrong, worked out from electrons. Takes several minutes. |
 | [`combustion.chem.py`](combustion.chem.py) | Burning methane. Check this with `uv run chemlean examples/combustion.chem.py`. |
 | [`benzene.chem.py`](benzene.chem.py) | How much stronger benzene is than its bonds, from its nuclei and electrons. Takes about a minute. |
+| [`bouncing_ball.chem.py`](bouncing_ball.chem.py) | A ball that bounces is never above where it was dropped: a proof through every flight and every bounce. |
 | [`bond_strengths.chem.py`](bond_strengths.chem.py) | How strongly four small molecules hold together, found in four ways and measured. Takes about a minute. |
 | [`common_molecules.chem.py`](common_molecules.chem.py) | Unit tests for common molecules, one claim per line. |
 | [`counting_levels.chem.py`](counting_levels.chem.py) | A search for laws about how many levels a flat molecule can have: which were proved, which are open, and which needed a large molecule to break. It keeps a [record](counting_levels.jsonl). |

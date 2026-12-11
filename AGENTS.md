@@ -78,8 +78,10 @@ rather than copying them. Pages for laws and theorems are made from their names 
 Programs on the site are checked in the browser by Chemlean itself, on Pyodide. The build writes
 each page as HTML, with its Open Graph tags and the picture that a shared link shows, which
 `site/scripts/card.mjs` draws. The front page shows answers of the checker that
-`uv run python site/scripts/scenes.py` wrote down, and a test keeps them up to date. Check the
-site from `site/`:
+`uv run python site/scripts/scenes.py` wrote down, and a test keeps them up to date. The
+address of the site is `homepage` in `site/package.json`. It ends in the name of the repository, so
+change it when the repository is renamed; CI refuses a build for another name. Check the site from
+`site/`:
 
 ```sh
 npm ci

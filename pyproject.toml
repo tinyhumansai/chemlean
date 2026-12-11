@@ -24,7 +24,7 @@ include = ["/src", "/examples", "/tests", "/docs", "/uv.lock"]
 chemlean = "chemlean.cli:main"
 
 [project.urls]
-Documentation = "https://tinyhumansai.github.io/chemlean/"
+Documentation = "https://tinyhumansai.github.io/litmas/"
 Repository = "https://github.com/tinyhumansai/chemlean"
 
 [dependency-groups]

@@ -12,6 +12,7 @@ One file per area. Tests are deterministic and offline.
 | `test_chemistry.py` | Building molecules, mixtures, and reactions out of variables. |
 | `test_error_bounds.py` | How quantities that are not exact combine, compare, and print. |
 | `test_experiments.py` | What the raw sums in the experiments must get right beyond the cases that the programs show. |
+| `test_events.py` | Motion with events, such as a ball that bounces: what lasts through flights and jumps, and what is refused. |
 | `test_evidence.py` | What passing claims rest on, and when agreement is too weak to count. |
 | `test_functions.py` | Roots, exponentials, logarithms, and waves, against published digits. |
 | `test_graphs.py` | Telling graphs apart, where symmetry or size makes it hard. |

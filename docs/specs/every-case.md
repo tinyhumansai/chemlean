@@ -25,6 +25,7 @@ bodies keep their energy, whatever they weigh and wherever they are.
 | `show(claim, using=[...])` | shows a claim, with formulas whose squares may help, or claims to show first |
 | `change(formula, [(x, v), (v, a)])` | how fast a formula changes, if `x` changes at the rate `v`, and `v` at `a` |
 | `lasts(rates, always=[...], never_falls=[...])` | what is true at the start is true at every later time |
+| `event(steps, when=[...])` | a sudden change, such as a bounce, for `lasts` to take in `events=[...]` |
 | `happens(goal, rates, counts_down=..., by=...)` | the goal comes true in the end, if the motion goes on |
 | `joined([a, b], rates, start=[...], always=[...])` | theorems about one motion, put together, with each join checked |
 | `theorem.where([(x, 2 * y)])` | a theorem with formulas in for its unknowns, for `joined` and for `using` |
@@ -69,6 +70,54 @@ which one fails. All of them have to be true at the start, which is for you to c
 What is given about something that moves is not used, and neither is what it is `above`, as both may be true only
 at the start. A fact of nature that holds at every moment, such as a bound on a force, goes in
 `throughout=[...]`. **It is assumed, and not shown.**
+
+## Through sudden changes
+
+A ball in flight moves without a jump, and then it bounces. `event` says what a sudden change makes of the
+unknowns, and `lasts` takes any number of them in `events`. Here a floor gives back a share `e` of the speed:
+
+```python
+from chemlean import *
+
+height, speed = unknown("x", "m"), unknown("v", "m/s")
+pull, top = unknown("g", "m/s^2", above=0), unknown("top", "m")
+share = unknown("e")
+
+bounce = event([(speed, -share * speed)], when=[height == 0])
+
+
+@theorem
+def a_ball_never_rises_above_where_it_was_dropped():
+    with given(share >= 0, share <= 1):
+        return lasts(
+            [(height, speed), (speed, -pull)],
+            always=[],
+            never_falls=[speed**2 + 2 * pull * height <= 2 * pull * top],
+            throughout=[height >= 0],
+            events=[bounce],
+            so=[height <= top],
+        )
+```
+
+The motion is a row of *flights*. In a flight the unknowns change at their rates. Between two flights one event
+happens, and the next flight starts from what it makes of the last state. For each event, `lasts` shows one more
+thing: if every claim is true just before the event, then it is true just after. So the claims hold in every
+flight, after any number of events. [`bouncing_ball.chem.py`](../../examples/bouncing_ball.chem.py) has the
+whole program.
+
+- `when` holds what is true just before the event. **It is assumed, and not shown.** Nothing here says that the
+  event happens, or when. The claims hold for every mix of flights and events.
+- All of `throughout` is assumed at every moment of every flight, the first and the last too. So what keeps a
+  flight inside its bounds, such as a floor, goes there. An event is refused if it can never happen with all of
+  that true, and also if no flight could ever follow it.
+- An unknown that an event changes needs a rate, which can be 0. What is given about it is not used.
+- `so` holds claims that follow from the others at every moment, such as the height above. They do not have to be
+  true with room to spare, or to never fall, and nobody has to check them at the start.
+- If events pile up, as the bounces of a ball that comes to rest do, the claims hold at every moment before all
+  of them have happened. Nothing is said about what comes after.
+- An event that breaks a claim is refused with a case. For a floor that doubles the speed it says
+  `'- 2 x g - v^2 + 2 g top >= 0' is not kept by the event 'v -> - 2 v': it fails if the event happens at x = 0,
+  v = -5, g = 3, top = 5`.
 
 ## What happens in the end
 
@@ -229,7 +278,7 @@ on. This is *proof by induction*. All the steps in the list happen at once.
 ## What it assumes
 
 `chemlean --evidence` lists what each claim assumes: what is given, what has to be true at the start, what is
-said to hold at every moment or step, and what is taken as fixed.
+said to hold at every moment or step or just before an event, and what is taken as fixed.
 
 ```text
   theorem 'it_never_comes_back': rests on assumptions
@@ -243,7 +292,8 @@ said to hold at every moment or step, and what is taken as fixed.
 ```
 
 So that nothing goes missing, `given`, `lasts`, `happens`, `joined`, and `repeats` have to be in the theorem or `assert`
-itself, and not in a helper outside it. `given` cannot be in a generator either. What a number is `above` is part of what
+itself, and not in a helper outside it. An `event` assumes nothing until `lasts` takes it, so it can be made anywhere.
+`given` cannot be in a generator either. What a number is `above` is part of what
 the number is, and is not listed, but for a number that is new at each step.
 
 ## What you have to trust
@@ -254,18 +304,20 @@ the number is, and is not listed, but for a number that is new at each step.
 - **A second program can check each proof.** `chemlean --proofs FILE` writes them down with every step, and
   [a small checker](certificates.md) that shares no code with the prover goes through them. Then you have to trust that
   one file, and the arithmetic that brings a formula to its simplest form. CI does this for the library and the
-  examples.
+  examples. The checker knows events and `so` as well.
 - **Without that, this is trusted:** the arithmetic of formulas, the rules for roots and for change, and the rules of
-  `lasts`, `happens`, `joined`, and `repeats`. They are in `src/chemlean/prover.py` and `joins.py`, with the reason for
-  each beside it.
+  `lasts` with its events, `happens`, `joined`, and `repeats`. They are in `src/chemlean/prover.py` and `joins.py`,
+  with the reason for each beside it.
 - **We tried to fool it.** Of random claims with random things given, it showed 409. None failed on the cases
   tried. Of random motions, `lasts` showed 239, and none failed in 5,917 runs that followed them in small steps.
   Of random sums and steps, `repeats` showed over 1,000, and none failed in about 200,000 exact steps. Versions
   that we broke on purpose were caught in all three ways. Of random motions, `happens` showed over 1,000. None
   failed in about 9,000 runs, with forces picked to hold it up, and four broken versions were caught. Of 1,301 claims
   whose evidence names nothing as fixed, none failed when the unknowns without a rate changed at random. Of those
-  whose evidence names one, 41% failed when that one did. This finds mistakes, and cannot show that there are
-  none. Reviews found eight ways to a false theorem, which are now refused. Four of
+  whose evidence names one, 41% failed when that one did. Of random motions with random events, `lasts` showed 963.
+  None failed in 19,221 runs that followed them through 52,320 events, and five broken versions were caught, two of
+  them by one run each. This finds mistakes, and cannot show that there are none. Reviews found eight ways to a
+  false theorem, which are now refused. Four of
   them hung on what had been written before: after `abs(sqrt(x))`, the root of `x` was taken to exist for every `x`.
 - **We tried to fool `joined` too.** Random theorems about motions that can be followed exactly were put together at
   random. It accepted 11,721 of these, 6,031 of them with a goal, and none failed in about 132,000 runs. Four versions
@@ -280,8 +332,10 @@ the number is, and is not listed, but for a number that is new at each step.
 - It knows sums, products, quotients, whole powers, roots, and sizes. It has no waves, exponentials, or
   logarithms of an unknown, and no limits. `happens` says that a value is reached, and not that one is only
   come near to.
-- `lasts` takes for granted that the motion goes on, and that what moves does so without a jump. It says nothing
-  after a collision.
+- `lasts` takes for granted that the motion goes on, and that what moves does so without a jump, but for the
+  events that it is given. It does not find what a collision does: that has to be given as an event.
+- Nothing shows that an event happens, or when, and `happens` knows no events. So that a ball does come down
+  again is not shown. An event does the same each time: it has no number that is new each time, as `repeats` has.
 - A motion needs something to show. `lasts` with no claim in `always` and none in `never_falls` is refused.
 - Numbers have to be exact, so `pi` and measured numbers are refused.
 - Many facts at once are slow. A claim about 14 unknowns took 45 seconds with every step named. `using` helps.
