@@ -256,22 +256,23 @@ def _rising(g, m):
 
 
 def radial_average(n_r, l, z, power):
-    """The average of r^power in that state, from its weights: integrals of r^s e^(-2 k r)."""
+    """The average of r^power in that state, from the integrals of r^s e^(-2 k r) over r.
+
+    Each integral is a Gamma function, and all of them are written next to one of them, so the
+    numbers stay fractions.
+    """
     poly = _radial_part(n_r, l, z)
     k2 = 2 * z / (n_r + l + 1)
-    g = 2 * l + 3  # Gamma(2l + 3 + m) for the integral over r^(2l + 2 + m)
-    if g + power - 2 * 2 * 0 <= 0 or 2 * l + 3 + power - 2 <= 0 and power < -2:
-        raise ChemError("the average of such a power of r does not exist for this state")
+    g = 2 * l + 3  # The integral of u^2 is a sum of Gamma(g + m) / (2k)^(g + m), with m from 0 up.
+    if g + power <= 0:
+        raise ChemError(f"the average of r^{power} does not exist for l = {l}: u^2 r^{power} blows up")
 
-    def weight(m):
+    def total(extra):
         return sum(
-            a * b * _rising(g, int(e1 + e2 - 2 * l - 2 + power - 0 * m)) / k2 ** int(e1 + e2 - 2 * l - 2 + power)
+            a * b * _rising(g, m + extra) / k2 ** (m + extra)
             for e1, a in poly.items()
             for e2, b in poly.items()
+            for m in [int(e1 + e2 - 2 * l - 2)]
         )
 
-    return weight(0) / sum(
-        a * b * _rising(g, int(e1 + e2 - 2 * l - 2)) / k2 ** int(e1 + e2 - 2 * l - 2)
-        for e1, a in poly.items()
-        for e2, b in poly.items()
-    )
+    return total(power) / total(0)
