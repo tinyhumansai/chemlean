@@ -56,6 +56,8 @@ def fermat(wavelength, size, time_of_path, places):
     """
     if not callable(time_of_path) or not isinstance(places, (list, tuple)) or not places:
         raise ChemError("give the time as a function, and the free places as a non-empty list")
+    if not all(isinstance(x, Quantity) for x in (size, *places)):
+        raise ChemError("give `size` and each free place as a quantity: a length, or an angle")
     time = time_of_path(*_calculus.variables(*places, order=1))
     for k, place in enumerate(places):
         slope = _calculus.derivative(time, k).value
@@ -72,13 +74,10 @@ def _blur(time, place, size):
     is allowed. A wider bound would let a path that is far from stationary pass as zero, so
     `agrees` refuses it with a message instead.
     """
-    shown = as_quantity(place)
-    if shown is None or isinstance(place, bool):
-        raise ChemError(f"{place!r} is not a place: give a length or an angle")
-    if not any(shown.dimension):
+    if not any(place.dimension):
         return abs(time) / 1000000
-    if shown.dimension != as_quantity(size).dimension:
-        raise ChemError("a free place is a length or an angle, as a number or a quantity")
+    if place.dimension != size.dimension:
+        raise ChemError("a free place is a length like `size`, or an angle")
     return abs(time) / size / 1000000
 
 

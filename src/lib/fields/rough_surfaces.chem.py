@@ -255,7 +255,7 @@ def albedo(first, absorb, leave):
 
     A share `first` is thrown back at first touch. The rest goes in, and at each bounce between
     grains it is absorbed with chance `absorb`, or else leaves with chance `leave`. Adding over
-    every number of bounces is a geometric sum, with `absorb + (1 - absorb) * leave` ending the walk.
+    every number of bounces is a geometric sum, in which `absorb + (1 - absorb) * leave` ends it.
     """
     diffuse = (1 - first) * (1 - absorb) * leave / (absorb + (1 - absorb) * leave)
     return first + diffuse
