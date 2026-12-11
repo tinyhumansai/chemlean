@@ -217,7 +217,7 @@ def _majorant(m: tm.Model, near: tuple[Fraction, Fraction], rho: Fraction) -> Fr
 
 
 def cells(
-    record: dict[str, object], numbers: Numbers, splits: tuple[int, int] = (4, 10)
+    record: dict[str, object], numbers: Numbers, splits: tuple[int, int, int] = (4, 10, 3)
 ) -> dict[str, Fraction]:
     """The largest s_a, s_b, and |J' - J| over the region's part of this disc, cell by cell."""
     from chemlean import cos, digits, exp, pi, quantity, sin
@@ -231,8 +231,9 @@ def cells(
     two_pi = numbers.two_pi[1]
     wide = 1 / Fraction(2 * n)  # The width in theta of one disc.
     left = Fraction(2 * j + 1, 4 * n) - wide / 2
-    along, across = splits
-    side = BAND / (1 + _lower_root(1 - BAND)) / 3  # Half the side of each square of s.
+    along, across, squares = splits
+    side = BAND / (1 + _lower_root(1 - BAND)) / squares  # Half the side of each square of s.
+    half = squares // 2
     worst = {"a": Fraction(0), "b": Fraction(0), "size": Fraction(0)}
     with digits(50):
         for p in range(along):
@@ -253,8 +254,8 @@ def cells(
                 cos_c = (c_[0] * ch[0], -s_[0] * sh[0])
                 sin_c = (s_[0] * ch[0], c_[0] * sh[0])
                 error = 4 * (c_[1] + s_[1] + ch[1] + sh[1])  # all four are at most 2 in size
-                for a in (-1, 0, 1):
-                    for b in (-1, 0, 1):
+                for a in range(-half, half + 1):
+                    for b in range(-half, half + 1):
                         s_re, s_im = 1 + 2 * side * a, 2 * side * b
                         s_size = _modulus_up(s_re, s_im)
                         r0_mid = (r0_low + r0_high) / 2
@@ -268,7 +269,8 @@ def cells(
                         )
                         # Rounding of the centre, and of R0 and the waves.
                         slack = r0_high * s_size * error + (r0_high - r0_low) * s_size * 2
-                        rho = r0_high * (2 * side * cosh_top + s_size * two_pi * reach * cosh_top)
+                        diagonal = _upper_root(2) * side
+                        rho = r0_high * (diagonal * cosh_top + s_size * two_pi * reach * cosh_top)
                         rho = (rho + slack) / radius
                         xi = []
                         near = []
