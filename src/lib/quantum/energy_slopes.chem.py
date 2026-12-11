@@ -113,7 +113,9 @@ def level_gap(matrix, index):
     level_state(matrix, index)  # Refuses an index that is out of range.
     found = _levels(matrix, 12)
     mine = found[index]
-    return min(max(a.least - mine.most, mine.least - a.most, 0) for k, a in enumerate(found) if k != index)
+    return min(
+        max(a.least - mine.most, mine.least - a.most, 0) for k, a in enumerate(found) if k != index
+    )
 
 
 def state_average(dh, state):
@@ -181,7 +183,9 @@ def level_slope(h, dh, x, index):
 def _radial_part(nodes, ang, z):
     """P for a state with `nodes` nodes: a Laguerre polynomial of degree 2 l + 1 in 2 k r."""
     if not isinstance(nodes, int) or nodes < 0 or ang < 0 or z <= 0:
-        raise ChemError(f"need whole nodes and l from 0 and a charge above 0, not {nodes}, {ang}, {z}")
+        raise ChemError(
+            f"need whole nodes and l from 0 and a charge above 0, not {nodes}, {ang}, {z}"
+        )
     k2, top, found = 2 * z / (nodes + ang + 1), nodes + 2 * ang + 1, {}
     for j in range(nodes + 1):
         choose = exact(1)
@@ -282,7 +286,9 @@ def gaussian_inverse_radius(a):
 def swing_slope(level, frequency):
     """The slope of a level of a swing with its angular frequency, from levels to each side."""
     step = frequency / 1000
-    below, above = (_wells.harmonic_energy(level, (frequency + s) / (2 * pi)) for s in (-step, step))
+    below, above = (
+        _wells.harmonic_energy(level, (frequency + s) / (2 * pi)) for s in (-step, step)
+    )
     return slope_between(below, above, step)
 
 
@@ -546,7 +552,9 @@ def the_best_gaussian_of_its_family_obeys_the_theorem_and_another_does_not():
     """
     z, step, a = exact(1), exact("1/1000"), 8 / (9 * pi)
     slope = slope_between(-4 * (z - step) ** 2 / (3 * pi), -4 * (z + step) ** 2 / (3 * pi), step)
-    around = [gaussian_energy(a * (1 + s), z) > gaussian_energy(a, z) for s in (-step, step, 10 * step)]
+    around = [
+        gaussian_energy(a * (1 + s), z) > gaussian_energy(a, z) for s in (-step, step, 10 * step)
+    ]
     gap = hydrogen_gap(0, 0, z)
     return (
         all(around)
