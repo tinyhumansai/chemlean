@@ -500,13 +500,15 @@ def benzophenone_crosses_a_thousand_times_quicker_than_naphthalene():
 
 @theorem
 def el_sayed_is_false_for_the_wrong_way_round_and_refused_without_a_contrast():
-    """Swapping the two rates fails; two crossings that both change the orbital are outside the rule."""
+    """Giving the orbital change the slower rate fails; two crossings that both change the orbital are outside the rule."""
     fast = crossing(("n", "pi*"), ("pi", "pi*"), exact("2e11") * _per_s)
     slow = crossing(("pi", "pi*"), ("pi", "pi*"), exact("8e6") * _per_s)
     other = crossing(("pi", "pi*"), ("n", "pi*"), exact("1e9") * _per_s)
+    backwards = crossing(("n", "pi*"), ("pi", "pi*"), exact("1e6") * _per_s)
+    forwards = crossing(("pi", "pi*"), ("pi", "pi*"), exact("1e9") * _per_s)
     return (
         el_sayed_rule(fast, slow)
-        and not el_sayed_rule(slow, fast) is True
+        and not el_sayed_rule(backwards, forwards)
         and not el_sayed_rule.applies(fast, other)
         and not el_sayed_rule.applies(slow, slow)
         and _refuses(lambda: crossing(("n", "pi*"), ("pi", "pi*"), 0 * _per_s), "above zero")
