@@ -289,3 +289,75 @@ def test_nothing_is_left_given_after_a_join_fails() -> None:
         return show(v >= k)
     """
     assert "does not hold in every case" in why(run(body))
+
+
+@pytest.mark.parametrize(
+    "grows",
+    [
+        "lasts([(x, v)], always=[], never_falls=[x >= zero])",
+        "happens(x >= far, [(x, v)], counts_down=far - x, by=k)",
+    ],
+)
+def test_a_bound_is_kept_of_what_is_only_in_a_given(grows: str) -> None:
+    """For p = -2, v = -1 is above p, and x does not grow. So p > 0 has to be asked for."""
+    result = run(f"""
+        p = unknown("p", "m/s", above=0)
+        down = quantity("-1 m/s")
+
+        @theorem
+        def it_grows():
+            with given(v > p{", v >= k" if "happens" in grows else ""}):
+                return {grows}
+
+        @theorem
+        def whole():
+            with given(k <= quantity("1 m/s")):
+                return joined(
+                    [it_grows.where([(v, down), (p, 2 * down), (k, k)])],
+                    [(x, down)],
+                    start=[x >= zero],
+                    {"once=[x >= far]" if "happens" in grows else "always=[x >= zero]"},
+                )
+        """)
+    assert "'p' is above 0" in why(result)
+
+
+def test_what_is_so_at_once_can_be_built_on() -> None:
+    result = run("""
+        @theorem
+        def it_is_ahead():
+            return joined([], [(x, v)], start=[x >= far + 1 * quantity("1 m")], once=[x >= far])
+
+        @theorem
+        def whole():
+            return joined([it_is_ahead], [(x, v)], start=[x >= far + quantity("1 m")], once=[x >= far])
+        """)
+    assert result.ok, result.problems
+    assert "the motion goes on until: 'x - far >= 0'" not in result.theorems[-1].evidence.assumed
+
+
+def test_what_is_so_at_once_is_not_so_for_ever() -> None:
+    result = run("""
+        @theorem
+        def it_is_ahead():
+            return joined([], [(x, v)], start=[x >= far], once=[x >= far])
+
+        @theorem
+        def whole():
+            return joined([it_is_ahead], [(x, v)], start=[x >= far], always=[x >= far])
+        """)
+    assert "cannot show 'x - far >= 0' from then on" in why(result)
+
+
+def test_a_part_that_does_not_fit_adds_nothing_to_what_is_fixed() -> None:
+    """One part is about 1 / b, which is put in as 1 / 0 here. The other is used without it."""
+    result = run("""
+        b = unknown("b")
+
+        @theorem
+        def two_things():
+            with given(b != 0):
+                lasts([(x, v)], always=[], never_falls=[x / b >= zero / b], throughout=[v / b >= v / b - v / b])
+            return lasts([(x, v)], always=[], never_falls=[x >= zero], throughout=[v >= zero / quantity("1 s")])
+        """)
+    assert result is not None
