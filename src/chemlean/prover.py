@@ -1069,8 +1069,15 @@ def unknown(name: str, unit: str = "", above: object = None) -> Unknown:
     return Unknown(top, {}, size.dimension)
 
 
+def _listed(values: object, word: str, what: str) -> list[object]:
+    """All of them at once, as what gives them one at a time can be gone through only once."""
+    if not isinstance(values, Iterable):
+        raise ChemError(f"`{word}` takes a list of {what}, and not {values!r}")
+    return list(values)
+
+
 def _as_claims(claims: Iterable[object], word: str) -> list[Claim]:
-    claims = list(claims)  # What gives them one at a time can be gone through only once.
+    claims = _listed(claims, word, "claims")
     for claim in claims:
         if claim is False or not isinstance(claim, Claim | bool):
             raise ChemError(f"{word} takes comparisons of unknowns, such as x > 0, not {claim!r}")
@@ -1202,7 +1209,7 @@ def show(claim: object, using: Sequence[object] = ()) -> bool:
 def _help_from(using: Sequence[object]) -> list[Polynomial]:
     """Formulas whose squares may help. Claims are shown, and then given until the caller ends."""
     helpers = []
-    for hint in using:
+    for hint in _listed(using, "using", "claims and formulas"):
         if isinstance(hint, Unknown):
             if not _is_defined(hint):
                 raise ChemError(f"{hint} may divide by zero, so it cannot help")
@@ -1248,6 +1255,15 @@ def _rates(rates: object) -> dict[int, Unknown]:
             time = unit
         found[name.number] = rate
     return found
+
+
+def _taken_as_fixed(changing: Mapping[int, Unknown], *others: Unknown) -> list[str]:
+    """What a claim about motion says of the unknowns that it was given no rate for."""
+    formulas = [*changing.values(), *others]
+    names = _all_names_in(*(p for one in formulas for p in (one.top, *(k.base for k in one.below))))
+    plain = [one for one in names if one.square is None and one.inverse is None]
+    still = sorted({one.text for one in plain if one.number not in changing})
+    return ["taken as fixed, having no rate: " + ", ".join(still)] if still else []
 
 
 def change(formula: object, rates: object) -> Unknown:
@@ -1297,7 +1313,8 @@ def lasts(
     What is given and has an unknown that changes is not used, as it may be true only at the start.
     Nor is what such an unknown is `above`. If nature keeps it there, say so in `throughout`.
 
-    The evidence of the theorem says what has to be true at the start, and what is assumed.
+    The evidence of the theorem says what has to be true at the start, what is assumed, and which
+    unknowns have no rate, and so are taken to be fixed.
     """
     changing = _rates(rates)
     strict, weak = _as_claims(always, "always"), _as_claims(never_falls, "never_falls")
@@ -1308,6 +1325,7 @@ def lasts(
     nature, helpers = _as_claims(throughout, "throughout"), _as_claims(using, "using")
     starts = [f"at the start: '{claim}'" for claim in [*strict, *weak]]
     starts += [f"at every moment: '{claim}'" for claim in nature]
+    starts += _taken_as_fixed(changing, *(claim.of for claim in [*strict, *weak, *nature]))
     assume(starts, sys._getframe(1).f_code)
     was_moving = _now.moving
     before = _now.given[:]
@@ -1366,9 +1384,10 @@ def happens(
     """Show that something comes true in the end, as `lasts` shows that something stays true.
 
     `rates` says how the unknowns change. `counts_down` is a formula, and `by` a rate that does not
-    change with time. If the motion goes on for a time of `counts_down / by`, as it is at the start,
-    then `goal` is true at some moment up to then. This shows, for every state in which `goal` is
-    not true:
+    change with time. Take the time `counts_down / by`, as it is at the start. If the motion goes on
+    for longer than that, then `goal` has been true at some moment before any later time. It need
+    not be true by that time itself: with y' = -1 from y = 5, y < 0 comes just after 5. This shows,
+    for every state in which `goal` is not true:
 
     1. `counts_down` is at least zero.
     2. It falls at a rate of at least `by`, which is above zero.
@@ -1380,8 +1399,13 @@ def happens(
     `throughout` holds what is true at every moment until then. It is assumed, and not shown. It can
     be what `lasts` showed, or a fact of nature. The evidence of the theorem lists it.
 
-    It says nothing of a motion that ends first, as at a collision. So with a goal that no motion
-    can meet, it says that the motion ends. Nor does it say that the goal stays true: that is for
+    **An unknown without a rate is taken to be fixed**, and the evidence names each of them. One
+    that moves in a way nobody knows needs a rate too, as in `(speed, unknown("a", "m s^-2"))`.
+    Without it, this is only about motions in which it stays the same.
+
+    There are two other ways out. The motion may end first, as at a collision. Or something in
+    `throughout` stops being true first. So with a goal that no motion can meet, this says that one
+    of these two comes. Nor does it say that the goal stays true: that is for
     `lasts`. What is given about an unknown that changes is not used, nor what such an unknown is
     `above`, as both may be true only at the start. `using` holds claims that help, and `example`
     names one state in which all of `throughout` is true and `goal` is not.
@@ -1395,7 +1419,9 @@ def happens(
     if _mentions(rate, changing):
         raise ChemError(f"'{rate}' changes with time, and `by` has to be a fixed rate")
     nature, helpers = _as_claims(throughout, "throughout"), _as_claims(using, "using")
-    assume([f"at every moment until then: '{claim}'" for claim in nature], sys._getframe(1).f_code)
+    assumed = [f"at every moment until then: '{claim}'" for claim in nature]
+    assumed += _taken_as_fixed(changing, count, rate, goal.of, *(claim.of for claim in nature))
+    assume(assumed, sys._getframe(1).f_code)
     before, was_moving = _now.given[:], _now.moving
     _now.given[:] = [claim for claim in before if not _mentions(claim.of, changing)]
     _now.moving = was_moving | changing.keys()
@@ -1409,11 +1435,18 @@ def happens(
         if not _has_a_case(_as_claims(example, "example")):
             raise ChemError(
                 "no state was found that meets all claims of `throughout` before the goal is met. "
-                "If there is one, name it with example=[x == 2, ...]"
+                "If there is one, name it with example=[x == 2, ...]. If the goal is always true, "
+                "`show` it"
+            )
+        falls = count.change(changing) if _is_defined(count) else None
+        fits = falls is None or falls.dimension == rate.dimension
+        if not fits and not any(_is_plain_zero(one) for one in (falls, rate) if one is not None):
+            raise ChemError(
+                f"`by` has the wrong unit: it is how much '{count}' falls in each unit of time, so "
+                f"it has the unit of its change, which is '{falls}'"
             )
         if not _is_defined(rate) or not _holds_with(Claim(rate, ">"), helpers):
             raise ChemError(f"cannot show that '{rate}' is above zero, and `by` has to be")
-        falls = count.change(changing) if _is_defined(count) else None
         if falls is None or not _is_defined(falls):
             raise ChemError(f"'{count}' or its change may have no value before the goal is met")
         if not _holds_with(Claim(count, ">="), helpers):
@@ -1571,7 +1604,7 @@ def repeats(
 
 def _pairs(pairs: Sequence[object], word: str) -> dict[int, Unknown]:
     found: dict[int, Unknown] = {}
-    for pair in pairs:
+    for pair in _listed(pairs, word, "pairs"):
         if not isinstance(pair, tuple) or len(pair) != 2 or not isinstance(pair[0], Unknown):
             raise ChemError(f"`{word}` takes pairs of an unknown and a formula, as in [(x, x + 1)]")
         name, value = _alone(pair[0]), _formula(pair[1])
@@ -1585,7 +1618,7 @@ def _pairs(pairs: Sequence[object], word: str) -> dict[int, Unknown]:
 
 def _fresh(new: Sequence[object], after: Mapping[int, Unknown]) -> list[_Name]:
     found = []
-    for one in new:
+    for one in _listed(new, "new", "unknowns"):
         name = _alone(one) if isinstance(one, Unknown) else None
         if name is None:
             raise ChemError(f"`new` takes unknowns, not {one!r}")

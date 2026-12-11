@@ -77,14 +77,14 @@ other, at a speed `v` that nobody knows, but that is at least `w`:
 from chemlean import *
 
 gap, speed = unknown("s", "m"), unknown("v", "m/s")
-least = unknown("w", "m/s", above=0)
+least, push = unknown("w", "m/s", above=0), unknown("a", "m s^-2")
 
 
 @theorem
 def they_meet():
     return happens(
         gap <= quantity("0 m"),
-        [(gap, speed)],
+        [(gap, speed), (speed, push)],
         counts_down=gap,
         by=least,
         throughout=[speed <= -least],
@@ -92,13 +92,18 @@ def they_meet():
 ```
 
 `counts_down` is a formula of your choice. While the goal is not met, it has to be at least zero and to fall at a
-rate of at least `by`, which is fixed and above zero. So the goal is met after a time of at most
-`counts_down / by`, as it was at the start. Falling is not enough: `x' = -x` falls for ever and never gets to 0.
+rate of at least `by`, which is fixed and above zero. So if the motion goes on for longer than
+`counts_down / by`, as it was at the start, the goal has been met. A goal with `<` may be met only just after
+that time: with `y' = -1` from `y = 5`, `y < 0` is not yet true at 5. Falling is not enough: `x' = -x` falls
+for ever and never gets to 0.
 
 - `throughout` holds what is true at every moment until then. **It is assumed, and not shown.** Often `lasts`
   shows it, in a theorem of its own.
-- If the motion can end, as at a collision, the claim is that the goal is met or the motion ends first. With a
-  goal that no motion can meet, such as a gap below zero, that shows that the motion ends.
+- **What has no rate is taken as fixed,** here and in `lasts`. The speed has one above, `push`, which is a number
+  that nobody knows. Without it the theorem would be about speeds that never change. `--evidence` names all that
+  is taken as fixed, so look there for what is not.
+- There are two other ways out: the motion ends first, as at a collision, or something in `throughout` stops
+  being true first. With a goal that no motion can meet, such as a gap below zero, one of these has to come.
 - It does not say that the goal stays true after that.
 
 ## Any number of steps
@@ -138,8 +143,8 @@ on. This is *proof by induction*. All the steps in the list happen at once.
 
 ## What it assumes
 
-`chemlean --evidence` lists what each claim assumes: what is given, what has to be true at the start, and what is
-said to hold at every moment or step.
+`chemlean --evidence` lists what each claim assumes: what is given, what has to be true at the start, what is
+said to hold at every moment or step, and what is taken as fixed.
 
 ```text
   theorem 'it_never_comes_back': rests on assumptions
@@ -149,6 +154,7 @@ said to hold at every moment or step.
     at the start: 'R - 1/2 start > 0'
     at the start: 'R - start >= 0'
     at the start: '(- 2 G M + R v^2 - R c) / (R) >= 0'
+    taken as fixed, having no rate: G M, c, start, w
 ```
 
 So that nothing goes missing, `given`, `lasts`, `happens`, and `repeats` have to be in the theorem or `assert`
