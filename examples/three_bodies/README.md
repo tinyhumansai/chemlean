@@ -83,6 +83,15 @@ kinds of them out for starts with no symmetry (one step of each is in words). Wh
 the three stay exactly if the far body turns back on each long trip, and the pair that it left keeps back a fixed share of
 the energy each time. Nobody knows how to show that for every trip. None of the 195 has an exact symmetry now.
 
+**What a proof would have to show.** [`the_end_state.chem.py`](the_end_state.chem.py) writes the question as a
+formula, STAY and NOHIT, and builds the tree down to it. A proof is an induction over the turns of the far body,
+with a set J of states: A, the start is in J; B, the motion carries J from one turn to the next; C, in J the pair
+keeps back a fixed margin and no two hit. The induction and the step from the margin to staying are proved. B is
+the one open leaf, and the volume that the motion keeps says what J has to be: a set made of whole motions. All
+three leaves are closed for a mirror with spin below its floor, and for the shapes of Euler and Lagrange. For a
+mirror in the window they are closed for one named start. For each of the 195 it says which sub-claim is needed,
+and which were refuted by longer runs: 101, so far, and 94 are open.
+
 ## A yes or a no for every start
 
 "It leaves" shows up after finitely many steps. "It never leaves" does not, as one can always run a bit longer. So
