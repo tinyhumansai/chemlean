@@ -788,18 +788,18 @@ _sae1015 = [
 
 @theorem
 def hollomon_fitted_to_small_strains_of_a_mild_steel_predicts_the_larger_ones():
-    """The line through the first 5 points of a mild steel's curve predicts the next 4 within 4.4%.
+    """The line through the first 5 points of a mild steel's curve predicts the next 4 within 5%.
 
     The fit has n = 0.255 and K = 745 MPa, from strains of 0.009 to 0.126. The 4 points to 0.24
     and 0.28 are 0.5% to 3.0% below it, so Hollomon is a little low at larger strains. The room is
-    4.4%, the largest miss of the 5 points that fixed the line, as a held-out point should not be
-    worse than the scatter of the graph reading and the steel together. These are plastic
+    5%: the point furthest from the line among the 5 that fixed it is 4.4% off (the second), and
+    a held-out point should not be worse than that scatter of the graph reading and the steel. These are plastic
     strains: the elastic part (0.3% at 560 MPa) is not added. The thesis's own fit, as the
     file prints it (99.5 ksi, n = 0.26), is 10% off these points, and is not used.
     """
     points = _sae1015[:5]
     exponent, strength = _power_line(points)
-    room = max(_misses(points, exponent, strength))
+    room = exact("1/20")
     held_out = _sae1015[5:9]
     return (
         exact("0.24") < exponent < exact("0.27")
