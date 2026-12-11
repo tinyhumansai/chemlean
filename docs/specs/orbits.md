@@ -70,7 +70,7 @@ fast enough to get out within the step. So none can be the first to leave.
 **Why it does not get lost at once.** Two things would make a box grow without need:
 
 - A box of starts is stretched and turned. As the polynomials keep where in the box a motion began, that costs nothing.
-  Only what bends more than `bends` is an error.
+  Only what bends more than `bends` is an error. Makino and Berz call this a Taylor model.
 - Errors are stretched and turned too. They have a box of their own, which is laid along the directions in which they
   grow, after each step. Lohner found this in 1987. Without it, errors around a planet grew 400 times in each
   unit of time.
@@ -85,8 +85,8 @@ about a tenth of the time.
 | --- | --- | --- |
 | the stiff spring above | when it is in the middle, 1.31102877714..., to 11 digits. It is half of a number of Gauss | 0.1 s |
 | half an orbit, from one start | its far end, to 12 digits | 1 s |
-| half an orbit, for speeds from 1.1 to 1.11 | a far end from 1.531 to 1.605. The exact ones go from 1.5316 to 1.6047 | 2 s |
-| three bodies on the figure of eight, for all of its 6.3259 units of time | each is back where it began to within 0.0000002, with a bound of 0.00000005 | 2 min |
+| half an orbit, for speeds from 1.1 to 1.11 | a far end from 1.53 to 1.606. The exact ones go from 1.5316 to 1.6047 | 2 s |
+| three bodies on the figure of eight, for all of its 6.3259 units of time | each is back where it began, with its speed, to within 0.0000001 | 2 min |
 
 The far ends are known from energy and spin, which the program did not use.
 

@@ -15,6 +15,8 @@
   [a small checker](docs/specs/certificates.md) goes through without the prover
 - a [search](docs/specs/discovery.md) for what a motion never changes, which finds the energy, the spin, and the
   momentum of three bodies from the law of gravity, and for the reason why something lasts for ever
+- [every motion from a box](docs/specs/orbits.md) followed to a goal, with a bound on each error, such as three bodies
+  through a whole period of the figure of eight
 - `src/lib/`: the physical world from particles to the cosmos, as laid out in the
   [map of the world](docs/specs/world.md)
 - equations checked by solving them: Schrodinger, Dirac, Maxwell, Navier-Stokes, and Einstein, with

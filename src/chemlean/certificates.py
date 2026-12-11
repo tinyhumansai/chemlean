@@ -15,8 +15,9 @@ the sum of two atoms. A polynomial is `[[number, [[atom, power], ...]], ...]`, a
 Nearly all the work is done by one of them: a sum of products of known facts and squares is the
 goal. `_vanishes` decides whether two formulas are the same, wherever they have a value.
 
-**What has to be trusted.** This file: about a dozen kinds of steps, and the four rules at the end
-for motion and for steps, which the docstrings of `lasts`, `happens`, `repeats`, and `joined` argue.
+**What has to be trusted.** This file: about a dozen kinds of steps, and the rules at the end
+for motion and for steps, which the docstrings of `lasts`, `happens`, `repeats`, and `joined` argue,
+and here those of `_check_reaches` and `_turned`.
 And that the formulas written down are those of the program, which is up to `witness.py`. A claim
 says nothing of units, as the prover has checked those.
 """

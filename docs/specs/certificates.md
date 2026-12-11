@@ -107,7 +107,10 @@ authors.
 - We changed 480,000 of these files at random, in one or two places. It took 102,771 of them. That can be right, as
   a theorem with one more or one less thing given may still follow. So we looked for a case in which such a
   theorem is false, with random numbers, motions in small steps, and repeated steps. There was none. This does not try
-  out theorems that say that something happens in the end.
+  out `happens`.
+- For `reaches`, we changed another 196,000. It took 60,885, of which 6,077 said something else than before. We followed
+  motions from each of those boxes in small steps, and all came to the goal. The same test found false statements among
+  those that were refused.
 - An earlier version was caught in this way. It took `repeats` from a start that has no value, such as the root
   of a number below zero.
 - A review found what these changes did not: a goal that `joined` took over from another theorem was not asked to
@@ -119,7 +122,7 @@ authors.
   that the rate of an energy is 0 is written as `0 == 0`, and all of its work was in the arithmetic. Say it
   with `lasts` instead, and the checker works out the rate itself.
 - Units are not in the file. The prover has checked them.
-- It covers comparisons with an unknown in them, `show`, `lasts`, `happens`, `repeats`, and `joined`, where they are
+- It covers comparisons with an unknown in them, `show`, `lasts`, `happens`, `repeats`, `joined`, and `reaches`, where they are
   used in a theorem. What a theorem does with them in Python is not in the file. Nor are comparisons of numbers, measurements, and
   claims in an `assert`.
 - If what is given can never be true, anything follows. The prover looks for a case, and the checker does not.
