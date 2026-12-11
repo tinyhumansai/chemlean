@@ -120,11 +120,11 @@ def _classical_beam(limit, time, energy, radius):
     """The electron has a Lorentz factor above 100, and a photon takes under 1% of its energy.
 
     The share of the energy that a photon takes, at the critical energy, is
-    3 hbar gamma^2 / (2 m c rho), which Mohanmurthy and Dutta (arXiv:1309.6711) call xi. The 1% is a chosen
-    margin and not a computed limit: no raw physics here tests it. For the radiated power the first
-    quantum correction is 1 - (55 sqrt 3 / 24) xi, about 4% at xi = 1% (same source, equation 4).
-    The size of the correction to the flip rates is not known to this program. LEP at 45 GeV
-    has xi = 1.5e-6, so no ring in the library is near the edge.
+    3 hbar gamma^2 / (2 m c rho), which Mohanmurthy and Dutta (arXiv:1309.6711) call xi. The 1%
+    is a chosen margin and not a computed limit: no raw physics here tests it. For the radiated
+    power the first quantum correction is 1 - (55 sqrt 3 / 24) xi, about 4% at xi = 1% (same
+    source, equation 4). The size of the correction to the flip rates is not known to this
+    program. LEP at 45 GeV has xi = 1.5e-6.
     """
     return _in_range(energy, radius)
 
