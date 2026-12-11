@@ -563,7 +563,7 @@ def gas_through_a_shock_keeps_mass_momentum_and_energy():
     density, speed, pressure = _STATE
     isothermal = (density * 3, speed / 3, pressure * 3)
     not_enough = (density * 2, speed / 2, pressure * 2)
-    p, d, slow = exact("9/2"), exact("8/3"), sqrt(exact("5/11"))  # Worked by hand for Mach 2.
+    p, d, slow = exact("9/2"), exact("8/3"), sqrt(exact("1/3"))  # Worked by hand for Mach 2.
     return (
         normal_shock(air, exact(2), p, d, slow)
         and normal_shock(air, exact(3), exact("31/3"), exact("27/7"), sqrt(exact("7/31")))
