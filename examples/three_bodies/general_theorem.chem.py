@@ -109,8 +109,8 @@ def by_any_time_there_is_an_answer():
     one answer for T is `hit`, if it is not asked with `first`
     (`after_a_hit_the_answer_for_a_later_time_is_a_hit`).
 
-    With `together` comes a sentence on what is known of after T. It is from `the_tree.chem.py`, which
-    has its own steps that are not shown. This theorem says nothing about that sentence.
+    With `together` comes a sentence on what is known of after T. It is from `the_tree.chem.py`,
+    which has its own steps that are not shown. This theorem says nothing about that sentence.
 
     **Joined by reading:** that `ask` in `any_start._search` returns only these answers.
     """

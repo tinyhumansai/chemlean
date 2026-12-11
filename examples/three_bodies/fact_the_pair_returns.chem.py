@@ -34,16 +34,17 @@ k_c = G m3 A^2 / (w L(t)^2). Two sizes of the value of P: at d and at d1 = 1.001
 5. `the_pair_comes_down_to_d2_in_a_time`: z = r r' / (r - d1) falls at a fixed rate until r <= d2.
 6. `a_step_that_is_passed_never_came_within_1003_thousandths`.
 
-**Why there is no tie.** One of two numbers is below a bound, or it is not: B, N, or F. In B the test
-holds with room to spare, at least k_c^2. So bounds that are tight enough say yes as well.
+**Why there is no tie.** One of two numbers is below a bound, or it is not: B, N, or F. In B the
+test holds with room to spare, at least k_c^2. So bounds that are tight enough say yes as well.
 
-**What "late" is.** All is said at one moment t, with its A, w, S, and L = R - A. Late means that L is
-at least as great as each of these asks: `from_a_named_size_of_L_every_smallness_holds` (N and B),
-`the_push_fades_enough` with e = 3 mu / 4 (F), `for_ever_parting.the_length_from_the_energy_passes_
-in_the_end` (that this A may be used), and d, which the code asks. Which of them asks for most
-depends on the start: for a slow leaver it is the first, and for a fast one the second. A may be
-another number at a later t. It tends to a number above 0, as the leaver's speed does, so what is
-asked of L stays below some number, and L grows past it. From then on every moment is late.
+**What "late" is.** All is said at one moment t, with its A, w, S, and L = R - A. Late means that L
+is at least as great as each of these asks: `from_a_named_size_of_L_every_smallness_holds` (N and
+B), `the_push_fades_enough` with e = 3 mu / 4 (F),
+`for_ever_parting.the_length_from_the_energy_passes_ in_the_end` (that this A may be used), and d,
+which the code asks. Which of them asks for most depends on the start: for a slow leaver it is the
+first, and for a fast one the second. A may be another number at a later t. It tends to a number
+above 0, as the leaver's speed does, so what is asked of L stays below some number, and L grows past
+it. From then on every moment is late.
 
 **Why d2 is 1.002 d and not 1.01 d.** A is said for a distance within 1.01 d *at the end of a step*.
 In the middle of a step a distance of 1.009 d may be passed over, and rightly. Only one below
@@ -55,8 +56,8 @@ In the middle of a step a distance of 1.009 d may be passed over, and rightly. O
 - That the code of `never_this_near` computes the test of `the_test_says_yes_when_the_value_at_d_
   is_below_minus_delta`, with p = c - k_c, q' = h + k_h. It looks at reaches A of three kinds, from
   `every_hold`. The third, 5/4 and 2 times G m1 m2 / (n R'^2 / 2 - E), does not depend on where the
-  pair is in its turn, by `for_ever_parting.the_length_from_the_energy_passes_in_the_end`. It has to be at least g / |h|, which
-  `the_pair_stays_bound_by_g_over_A` gives.
+  pair is in its turn, by `for_ever_parting.the_length_from_the_energy_passes_in_the_end`. It has to
+  be at least g / |h|, which `the_pair_stays_bound_by_g_over_A` gives.
 - That h and c here are those of the pair, with the push of `for_ever_parting`:
   |f| <= 2 G m3 A / L^3.
 - The three cases of the moment t, and that the run gets to that moment with errors below d / 2000
@@ -372,8 +373,8 @@ def the_test_says_yes_when_the_value_at_d_is_below_minus_delta():
     - The last: p^2 >= c^2 - 2 c' k_c, and P(d) < -2 k_h d^2 - 2 c' k_c says 2 (h + k_h) d^2 + 2 g d
       < c^2 - 2 c' k_c.
 
-    It holds with k_c^2 to spare, so bounds on p and q' that are tight enough say it too. This is the
-    whole of B, and it needs no limit and no later time.
+    It holds with k_c^2 to spare, so bounds on p and q' that are tight enough say it too. This is
+    the whole of B, and it needs no limit and no later time.
     """
     with given(
         _level < 0,

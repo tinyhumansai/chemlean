@@ -22,7 +22,8 @@ the method with no time ends, at E > 0, or on a hit, or with a leaver of two tha
 **What is logic, and what is motion.** The logic is the case splits below, which are checked by
 going through every true-or-false assignment of the facts, and by the prover for the doubling. A
 premise of a case split is a claim about motion. With no T, `any_start` makes one walk with no end,
-and starts over with more bits when it has too few. It does not try one T after the other. For each, the theorem that shows it:
+and starts over with more bits when it has too few. It does not try one T after the other. For each,
+the theorem that shows it:
 
 - "an answer of `stay`, `part`, or `leaves` and `final` says that no two ever hit":
   `general_theorem.what_is_final_is_true` and `settled_by_proof.a_found_b_is_true`.
@@ -69,8 +70,8 @@ def after_a_hit_the_answer_for_a_later_time_is_a_hit():
     and together. Each of the last five says that no two hit: for ever for the second to the fourth,
     and before T for the last two. A hit at T0 < T is a hit before T, and a hit at all.
 
-    **This is not for `first=True`.** Then the walk stops as soon as it is known who leaves, which can
-    be before the other two hit. Its answer says so: "unless two of them hit later".
+    **This is not for `first=True`.** Then the walk stops as soon as it is known who leaves, which
+    can be before the other two hit. Its answer says so: "unless two of them hit later".
     """
     kinds = ("hit", "stay", "part", "leaves_final", "leaves_open", "together")
     names = (*kinds, "hit_before_T", "hit_ever")

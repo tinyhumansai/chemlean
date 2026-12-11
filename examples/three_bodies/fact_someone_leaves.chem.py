@@ -440,7 +440,8 @@ def a_test_says_yes_some_day():
     `leaves_a_loose_pair` says yes at some time.
 
     Rests on one `sorry`, `each_place_is_a_speed_times_time`. The steps below are joined by reading,
-    and some of them take a limit (of a speed, and of the energy H), with the centre of mass at 0 and M the sum of the masses:
+    and some of them take a limit (of a speed, and of the energy H), with the centre of mass at 0
+    and M the sum of the masses:
 
     0. The unknowns above are the quantities of the three bodies: the speeds are bounded by V,
        and I = sum of m_i |x_i|^2 / 2 is at least E t^2 / 2 from some time on, by the first two
