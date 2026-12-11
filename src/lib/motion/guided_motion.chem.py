@@ -23,7 +23,8 @@ _PAPER = (
     "one standard uncertainty"
 )
 _PULLEY = (
-    "the same paper: the 1.8e-6 kg m^2 of the PASCO Smart Pulley that it quotes from the maker, and "
+    "the same paper: the 1.8e-6 kg m^2 of the PASCO Smart Pulley that it quotes from the maker, "
+    "and "
     "its circumference of 0.15225(8) m from six turns of string; no uncertainty is printed for "
     "the 1.8, so the last digit is taken as one standard uncertainty"
 )
@@ -97,7 +98,8 @@ def atwood_with_pulley(first, second, pulley_mass, gravity):
     """The same, when the pulley turns: its moment of inertia / radius^2 adds to the mass moved.
 
     The pulley turns by d / R when the masses move d, so the principle adds I a d / R^2 to the
-    work of the motion and (m1 - m2) g = (m1 + m2 + I / R^2) a. Friction in the bearing is not in it.
+    work of the motion and (m1 - m2) g = (m1 + m2 + I / R^2) a. Friction in the bearing is not
+    in it.
     """
     return (first - second) * gravity / (first + second + pulley_mass)
 
@@ -459,7 +461,7 @@ def an_atwood_machine_does_no_net_work_for_any_masses_and_needs_no_tension():
 
 @theorem
 def a_block_on_a_wedge_obeys_both_routes_for_any_masses_and_any_angle():
-    """The wedge and block of any masses on any 3-4-5-like angle (sin^2 + cos^2 = 1) fit both routes.
+    """A wedge and a block of any masses, on any angle (sin^2 + cos^2 = 1), fit both routes.
 
     The wedge goes -m g sin cos / (M + m sin^2) and the block along the face (M + m) g sin /
     (M + m sin^2). The push between them is M m g cos / (M + m sin^2). These solve the two equations

@@ -342,15 +342,16 @@ def a_lopsided_body_feels_no_drag_as_the_panels_get_finer():
 def the_pressure_of_a_ball_pulls_its_front_half_and_cancels_overall():
     """The whole sum is 0 by the mirror symmetry of the ball, which the lopsided body above lacks.
 
-    The front half alone feels a pull of more than a twentieth of the density x speed squared x
-    frontal area, and the back half the same push.
+    The front half alone feels a pull of a sixteenth of the density x speed squared x frontal area,
+    to 1% of that, as adding up the pressure 1 - (9/4) sin^2(angle) by hand gives, and the back half
+    the same push.
     """
     radius, speed = quantity("0.1 m"), quantity("50 m/s")
     whole, front = sphere_pressure_force(radius, _AIR, speed)
     size = pi * radius**2
     return (
         abs(whole) < _AIR * speed**2 * size / 10**9
-        and abs(front) > _AIR * speed**2 * size / 20
+        and abs(front + _AIR * speed**2 * size / 16) < _AIR * speed**2 * size / 1600
         and d_alembert(whole, _AIR, speed, size, _sound)
     )
 
