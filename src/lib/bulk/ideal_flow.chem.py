@@ -554,10 +554,10 @@ def a_loop_that_moves_with_the_fluid_keeps_its_circulation_and_a_fixed_one_does_
     2.5 s the pair has turned, the whirl has gone 0.36 m, and the loop went with it and was bent:
     its points are now 0.294 to 0.313 m from the whirl. Its circulation is still the 3 of the whirl
     inside, to 0.5%. The same loop held at its first place has the whirls outside it, and counts
-    less than a hundredth of that. At the start the loop is 0.2% short, as a polygon of 64 sides, and
-    the 0.4% short at the end is that too, and not the steps: with 128 points and half the step it
-    is 0.10% short, with 256 points and a quarter of the step 0.03% (a run of 17 s, so not done
-    here), and with 64 points and half the step it is 0.41% short, as before.
+    less than a hundredth of that. At the start the loop is 0.2% short, as a polygon of 64 sides,
+    and the 0.4% short at the end is that too, and not the steps: with 128 points and half the
+    step it is 0.10% short, with 256 points and a quarter of the step 0.03% (a run of 17 s, so not
+    done here), and with 64 points and half the step it is 0.41% short, as before.
     """
     strengths = [_THREE, quantity("1 m^2/s")]
     places = [(0 * _METRE, 0 * _METRE), (_METRE, 0 * _METRE)]
