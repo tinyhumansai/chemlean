@@ -21,7 +21,9 @@ masses, d, G are fixed above 0, and the energy E and the spin (angular momentum)
   to be so. That is `sorry` below, and **I am not sure that it is a textbook fact for E = 0**.
 - "All speeds tend to 0" follows from "all three part" at E = 0: T = U, and U tends to 0.
 
-**What is shown, with one `sorry` for limits and the real line** (`the_real_line`):
+**What is shown, with two `sorry` below E = 0**: the completeness of the real numbers
+(`a_falling_number_with_a_floor_has_an_infimum`) and a plain induction
+(`a_property_that_passes_to_every_near_moment_lasts_to_the_end_of_the_stretch`):
 
 1. E < 0: the nearest distance is at most `G (m1 m2 + m1 m3 + m2 m3) / |E|`. With a size above
    twice that, exactly one pair is near and which one cannot change.
@@ -34,7 +36,8 @@ masses, d, G are fixed above 0, and the energy E and the spin (angular momentum)
 
 - the vector calculus behind `R''` and the spin of the far body (the docstrings give the lines),
 - that the unknowns of one theorem stand for the same quantity in the next one,
-- the use of `the_real_line` to go from "for every time" to "in the limit" and back,
+- the use of the infimum fact to pick, for each margin, a time after which `Phi` is within it,
+- that the distance sets used in `an_unbounded_size_is_unbounded_from_any_time` cover all t,
 - the order of the cases in `the_three_kinds_below_zero` and `the_kind_at_zero`.
 """
 
@@ -55,7 +58,7 @@ def a_falling_number_with_a_floor_has_an_infimum():
     The three other facts that were here are now said with numbers and shown below: (b) in
     `the_near_pair_stays_near_for_a_short_while`, (c) in `a_size_is_at_most_its_start_plus_speed_times_time`
     and `an_unbounded_size_is_unbounded_from_any_time`, and (d) in
-    `the_speed_of_a_far_body_is_near_its_limit`.
+    `a_far_body_that_goes_out_has_a_limit_speed`.
     """
     return sorry(
         "textbook: completeness of the real numbers (monotone convergence). A number F(t) that"
@@ -523,7 +526,7 @@ def a_far_body_that_goes_out_has_a_slowly_changing_energy():
     Phi' = R' (R'' + K / R^2 - C / R^3), which is at most 0 when R' >= 0 and
     R'' + K / R^2 <= C / R^3. That is `the_far_body_is_pulled_as_by_one_mass`. So Phi has a
     total fall that is at most Phi(start) minus what it is later, and with a bound below,
-    -K / R >= -K / S1, it tends to a number: (a) of `the_real_line`.
+    -K / R >= -K / S1, it tends to a number: `a_falling_number_with_a_floor_has_an_infimum`.
     """
     with given(_R > 0):
         return lasts(
@@ -534,19 +537,39 @@ def a_far_body_that_goes_out_has_a_slowly_changing_energy():
         )
 
 
+_phi_inf, _eps = unknown("Phi inf", "m^2 s^-2"), unknown("e", "m^2 s^-2", above=0)
+_phi_now = unknown("Phi", "m^2 s^-2")
+
+
 @theorem
 def a_far_body_that_goes_out_has_a_limit_speed():
     """R'^2 / 2 is within K / R of Phi, for R * K >= 2 C and R > 0. And Phi >= -K / R.
 
-    So if R tends to infinity, as it does if R' >= 0 and R is not bounded, R'^2 / 2 tends to what
-    Phi tends to, which is at least 0. So R' tends to a number l >= 0. The limits are (a) and (d) of
-    `the_real_line`.
+    Then, for each margin e > 0 and from the time at which both R >= 2 K / e and Phi <= Phi_inf +
+    e / 2 (the first by `a_far_body_in_a_bounded_stretch_turns_back`'s alternative, R is above
+    every B and R' >= 0 keeps it there; the second by
+    `a_falling_number_with_a_floor_has_an_infimum`), R'^2 / 2 lies in [Phi_inf - e / 8, Phi_inf + e],
+    and Phi_inf >= -e. As e is any margin above 0, Phi_inf >= 0, and R' is within a margin of the
+    root of 2 Phi_inf from then on. That is the limit speed l = sqrt(2 Phi_inf) >= 0, said with
+    margins and with no rule of limits: the three claims are plain inequalities, below.
     """
     with given(_R > 0, _R * _K >= 2 * _C):
         near = show(_w**2 / 2 - _phi <= _K / _R, using=[_C / (2 * _R**2) <= _K / (4 * _R)])
         low = show(_w**2 / 2 - _phi >= -_K / (4 * _R), using=[_C / (2 * _R**2) <= _K / (4 * _R)])
         floor = show(_phi >= -_K / _R, using=[_w**2 >= 0, _C / (2 * _R**2) >= 0])
-        return near and low and floor and the_real_line()
+    with given(
+        _R > 0,
+        _R * _eps >= 2 * _K,
+        _w**2 / 2 - _phi_now <= _K / _R,
+        _w**2 / 2 - _phi_now >= -_K / (4 * _R),
+        _phi_now <= _phi_inf + _eps / 2,
+        _phi_now >= _phi_inf,
+        _phi_now >= -_K / _R,
+    ):
+        up = show(_w**2 / 2 <= _phi_inf + _eps, using=[_K / _R <= _eps / 2])
+        down = show(_w**2 / 2 >= _phi_inf - _eps / 8, using=[_K / (4 * _R) <= _eps / 8])
+        base = show(_phi_inf >= -_eps, using=[_K / _R <= _eps / 2])
+    return near and low and floor and up and down and base
 
 
 @theorem
@@ -561,7 +584,7 @@ def a_far_body_goes_out_or_turns_back():
       `a_far_body_that_goes_out_has_a_slowly_changing_energy` and `..._a_limit_speed` give it.
     """
     return (
-        the_real_line()
+        a_falling_number_with_a_floor_has_an_infimum()
         and the_far_body_is_pulled_between_two_bounds_beyond_an_explicit_size()
         and a_far_body_in_a_bounded_stretch_turns_back()
         and a_far_body_that_has_turned_back_comes_below_S1()
@@ -585,7 +608,8 @@ def the_split_is_by_plain_logic():
       it go out with a limit speed l >= 0. If l > 0, one body leaves with a speed above 0, and the
       other two are within rho0 of each other for ever: that is excluded. So l = 0: kind 2.
     - Not bounded, and again and again at most L1: the size is not bounded from any time on, by (c)
-      of `the_real_line`, so it goes out beyond any size and comes back to L1 or less, each time.
+      of `an_unbounded_size_is_unbounded_from_any_time`, so it goes out beyond any size and comes
+      back to L1 or less, each time.
       That is kind 3, and which body is far may differ from trip to trip.
     """
     return all(
@@ -838,8 +862,9 @@ def at_zero_energy_all_three_part_and_the_speeds_tend_to_0():
 @theorem
 def what_goes_on_for_ever_is_one_of_three_kinds():
     """The sorry of `general_theorem.chem.py`, with its parts shown. E < 0: kind 1, 2, or 3. E = 0:
-    all three part, and all speeds tend to 0. Nothing but `the_real_line` rests below E < 0, and
-    for E = 0 also the step in `what_is_left_at_zero_energy`.
+    all three part, and all speeds tend to 0. Below E < 0 two `sorry` are left: `a_falling_number_with_a_floor_has_an_infimum` and the
+    induction in `a_property_that_passes_to_every_near_moment_lasts_to_the_end_of_the_stretch`.
+    For E = 0 also the step in `what_is_left_at_zero_energy`.
 
     The statement there is right if "one goes out" in kind 3 is read as a body for each trip.
     """

@@ -180,5 +180,5 @@ def a_distance_that_is_far_for_ever_has_a_speed_in_the_end():
                 once=[_rr < _s * _t],
                 always=[_pr <= _p1 + _k / _t1],
                 start=[_t >= _t1, -_pr - _k / _t >= -_p1 - _k / _t1],
-                throughout=[_k / _t**2 - _br >= 0],
+                throughout=[_t > 0, _k / _t**2 - _br >= 0],
             )
