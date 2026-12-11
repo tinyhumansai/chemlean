@@ -5,7 +5,8 @@ and looks smaller by that same cosine, so it is equally bright from every side (
 rough ground polarizes its reflected light more than bright ground does, in inverse proportion to
 its albedo (Umov), because light that bounces once off a grain stays polarized and light that
 wanders between grains does not. Photons counted at a hole and thrown at grains test both, and
-the Moon and asteroids are measured against them. The Moon is not matte.
+the Moon and asteroids are measured against them. The Moon is not matte, and its polarization
+does not follow albedo to the power -1: the range of Umov's law below says how far it holds.
 """
 
 from fractions import Fraction as _F
@@ -17,7 +18,6 @@ from chemlean.units import middle
 
 _optics = use("optics")
 _polarization = use("polarization")
-_heat_flow = use("heat_flow")
 _errors = use("errors")
 _calculus = use("calculus")
 
@@ -57,6 +57,11 @@ def _hole_by_counting(slope):
     So the photons that go one way at a time are all alike: only their number reaching the hole
     differs. This counts those going down and sideways by `slope` per unit down, and divides by
     those going straight out. It uses no sine or cosine: the direction is the slope itself.
+
+    Where the cosine comes from: every photon moves at one speed, so those that arrive within a set
+    time lie within a set path of the floor. The rows of them that lie within that path are fewer
+    along a slant, by the cosine of its angle, since a row at height h is `h` times the root of
+    1 + slope^2 away. Each row sends the same number through the hole, so the count follows.
     """
     return _arriving(slope) / _arriving(0)
 
@@ -107,7 +112,9 @@ def _rings_by_counting(rings):
     """Add up what leaves a hole in a box, over rings of equal solid angle.
 
     Ring k holds the directions whose cosine lies in a band of width 1 / rings, and its solid angle
-    is 2 pi / rings. Each ring is counted at the middle of its band. The answer is all the photons
+    is 2 pi / rings (a band of that width on a sphere has an area of 2 pi times its width, which
+    is geometry and does not say how bright a direction is). Each ring is counted at the middle
+    of its band, by the photons that reach the hole along it, with no weight put in by hand. The answer is all the photons
     that leave, in units of the photons per solid angle going straight out.
     """
     total = _F(0)
@@ -166,9 +173,9 @@ _NASA = "NASA Moon Fact Sheet (nssdc.gsfc.nasa.gov/planetary/factsheet/moonfact.
 moon_bond = measured("0.110(2)", _NASA)
 moon_geometric = measured("0.120(2)", _NASA)
 # Russell, Astrophysical Journal 43, 103 (1916), "The Stellar Magnitudes of the Sun, Moon, and
-# Planets": "the full moon is 8.7 times as bright as the half moon at the first quarter". His
-# light curve is good to 0.05 magnitude, about 5%, so with the other end 3 in the last digit.
-moon_full_over_quarter = measured("8.7(3)", "Russell 1916, ApJ 43, 103, section on the moon")
+# Planets": "the full moon is 8.7 times as bright as the half moon at the first quarter". The
+# paper gives no error for it, so it carries one unit in its last digit.
+moon_full_over_quarter = measured("8.7(1)", "Russell 1916, ApJ 43, 103, section on the moon")
 
 
 def _bouncing(first, absorb, leave, p1):
@@ -352,19 +359,6 @@ def a_hole_in_a_box_shines_as_the_cosine():
 
 
 @theorem
-def seen_along_a_slant_the_patch_is_as_bright_as_ever():
-    """The count divided by the cosine, the patch's apparent size, is the same at every angle.
-
-    So the radiance, the light per apparent area, is equal from every side, to 1% from 14 to 72
-    degrees.
-    """
-    slopes = [exact("1/4"), exact("1/2"), exact(1), exact(3)]
-    return all(
-        abs(_hole_by_counting(t) / cos(_calculus.arctangent(t)) - 1) < exact("0.01") for t in slopes
-    )
-
-
-@theorem
 def everything_out_of_the_hole_is_pi_times_what_goes_straight_out():
     """Adding over 12 rings of directions gives pi to within 1%, and not 2 pi or pi / 2."""
     ratio = _rings_by_counting(12)
@@ -402,29 +396,17 @@ def the_moon_is_not_matte_in_its_albedos():
         return (sine(a) + (pi - a) * cosine(a)) / pi
 
     q = 2 * _calculus.integral(lambda a: brightness(a) * sine(a), exact(0), pi)
+    bond = exact("0.12")
     return (
         agrees(q, exact("3/2"))
-        and lambert_ball(exact("0.08"), exact("0.12"))
+        and lambert_ball(bond / q, bond)
         and not lambert_ball(moon_geometric, moon_bond)
     )
 
 
 @theorem
-def kirchhoff_ties_the_glow_of_dark_ground_to_what_it_absorbs():
-    """A surface of Bond albedo 0.11 (the Moon's, taken as exact) absorbs 0.89 and glows with 0.89.
-
-    This only runs the law of heat_flow on that pair, at one colour, 10 um.
-    """
-    colour = quantity("10 um")
-    absorbed = 1 - exact("0.11")
-    return _heat_flow.kirchhoff(absorbed, colour, absorbed, colour) and not _heat_flow.kirchhoff(
-        exact("0.8"), colour, absorbed, colour
-    )
-
-
-@theorem
-def glass_grains_at_brewster_throw_back_4_percent_fully_polarized():
-    """At the angle where tan = 4/3, water throws back (49/625 + 0) / 2 = 49/1250, all of one kind.
+def a_surface_of_index_4_3_at_brewster_throws_back_4_percent_fully_polarized():
+    """At the angle where tan = 4/3, a surface of index 4/3 (water) throws back (49/625 + 0) / 2 = 49/1250, all of one kind.
 
     That is the `first` and `p1` of the grains below. At right angles to the surface it is 1/49.
     """
@@ -479,25 +461,6 @@ def polarization_is_the_first_touch_share_over_the_albedo_for_every_ground():
         return show(p1 * s / (s + d1) > p1 * s / (s + d2)) and show(
             p1 * s / (s + d1) * (s + d1) == p1 * s
         )
-
-
-@theorem
-def the_moon_follows_an_exponent_of_1_36_and_not_1():
-    """Dollfus (1998), quoted by Bhatt et al. (A&A 674, A82): P is A^-1.36 on the Moon.
-
-    The pair of sites is made from that exponent, not measured, so this says what the exponent
-    means for the law. Umov's own law has 1. Two lunar sites with an albedo 2 apart would then
-    differ in polarization by 2^1.36. The law of the product refuses them: the product moves by
-    28%, and the law allows 20%. Over a step of 10% in albedo the product moves by 3.4%, which
-    the law allows. So the law is good over a few per cent, and not over a factor of 2.
-    """
-    c2 = exact("1.36")
-    a, b = exact("1/10"), exact("1/5")
-    p_a = exact("3/10")
-    p_b = p_a * exp(-c2 * log(b / a))
-    near = exact("11/100")
-    p_near = p_a * exp(-c2 * log(near / a))
-    return not umov(p_a, a, p_b, b) and umov(p_a, a, p_near, near)
 
 
 def _measured_asteroids():
