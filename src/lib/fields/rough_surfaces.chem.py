@@ -431,7 +431,7 @@ def glass_grains_at_brewster_throw_back_4_percent_fully_polarized():
 
 @theorem
 def dark_grains_polarize_more_and_the_product_stays_put():
-    """Throw 40000 photons at grains that bounce 49/1250 of them off the top, with fresh dice each time.
+    """Throw 40000 photons at grains that bounce 49/1250 off the top, with new dice each time.
 
     Dark grains (absorbing 3/4 per bounce) send back 0.13 of the light, polarized 0.30. Pale ones
     (absorbing 1/4) send back 0.51, polarized 0.075. The products agree to 20%. Ground whose
@@ -476,7 +476,7 @@ def polarization_is_the_first_touch_share_over_the_albedo_for_every_ground():
 
 @theorem
 def the_moon_follows_an_exponent_of_1_36_and_not_1():
-    """Dollfus (1998), quoted by Bhatt et al. (A&A 674, A82): Pmax = C1 A^-C2, C2 = 1.36 on the Moon.
+    """Dollfus (1998), quoted by Bhatt et al. (A&A 674, A82): P is A^-1.36 on the Moon.
 
     The pair of sites is made from that exponent, not measured, so this says what the exponent
     means for the law. Umov's own law has 1. Two lunar sites with an albedo 2 apart would then
