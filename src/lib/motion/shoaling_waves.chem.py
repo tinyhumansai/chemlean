@@ -197,9 +197,9 @@ def shoaled_height(height, period, depth1, depth2, width1, width2, length):
     Approximate: to 1% of the stepped equations, which are linear and have no dispersion. At the
     edge of the range, the slowest slope that is allowed, it is up to 0.8% off (worst for a
     depth change of 4 to 8 times with a width change of 4; 0.7% at 16 and 4), and doubling or
-    quadrupling the cells moves that by under 0.1%. A wave of finite height, and the dispersion at the short end of the long
-    waves, are not in the stepped equations: the height is held to 1/20 of the shallow depth and
-    the wavelength to 20 depths, and this is not tested here.
+    quadrupling the cells moves that by under 0.1%. A wave of finite height, and the dispersion at
+    the short end of the long waves, are not in the stepped equations: the height is held to 1/20
+    of the shallow depth and the wavelength to 20 depths, and this is not tested here.
     """
     _refuse_senseless(_NAMES, (height, period, depth1, depth2, width1, width2, length), _UNITS)
     return height * sqrt(sqrt(depth1 / depth2)) * sqrt(width1 / width2)

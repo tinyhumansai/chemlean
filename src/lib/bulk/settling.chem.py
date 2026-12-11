@@ -320,10 +320,9 @@ _lysozyme_h = measured("0.34(2) g/g", f"{_ARAGON}, Table 2: experimental hydrati
 def measured_s_and_d_give_the_mass_of_haemoglobin():
     """The mass from s and D is the mass from the structure.
 
-    The mass of 64.6 kg/mol is from the amino acids, and s and D are from the cell. It comes out
-    62.7 kg/mol, 3% under. `s` was quoted by Erickson without an error, so its bound of 2% is a
-    guess
-    that covers the other value, 4.31 S.
+    The mass of 64.6 kg/mol is from the structure (the file 1HHO), and s and D are from the cell.
+    The two come out within 3% of each other. `s` was quoted by Erickson without an error, so its
+    bound of 2% is a guess that covers the other value, 4.31 S.
     """
     return svedberg_equation(
         _haemoglobin_M, _haemoglobin_s, _haemoglobin_D, _haemoglobin_v, _rho, _warm
