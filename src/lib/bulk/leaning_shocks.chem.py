@@ -17,6 +17,7 @@ from chemlean import *
 
 _blast_waves = use("blast_waves")
 _gases = use("gases")
+_simulation = use("simulation")
 _waves = use("waves")
 
 air = exact("7/5")
@@ -208,11 +209,16 @@ def _largest(ratio, mach_squared):
     return sin_squared, sqrt((1 - sin_squared) / sin_squared)
 
 
+def _largest_turn(ratio, mach_squared):
+    """The slope of the largest turn, from the square of the Mach number."""
+    sin_squared, cot = _largest(ratio, mach_squared)
+    return _turn(ratio, mach_squared, sin_squared, cot)
+
+
 def largest_turn(ratio, mach):
     """The slope of the largest turn that one shock can give to gas at this Mach number."""
     _need_shock(ratio, mach)
-    sin_squared, cot = _largest(ratio, mach**2)
-    return _turn(ratio, mach**2, sin_squared, cot)
+    return _largest_turn(ratio, mach**2)
 
 
 def _front_turn(ratio, across, along):
@@ -314,7 +320,7 @@ def _can_turn_back(ratio, mach, slope):
     turn, behind = _behind(ratio, mach, slope)
     if not behind > 1:
         return False
-    return turn <= largest_turn(ratio, sqrt(behind))
+    return turn <= _largest_turn(ratio, behind)
 
 
 def _bounds_of_reflection(ratio, mach, slope):
@@ -340,14 +346,15 @@ def reflected_slope(ratio, mach, slope):
     if not _can_turn_back(ratio, mach, slope):
         raise ChemError("no second shock can turn the gas back: the reflection cannot be regular")
     turn, behind = _behind(ratio, mach, slope)
-    sin_squared, cot = _largest(ratio, behind)
-    ends = _line_of_sound(behind), 1 / cot
+    ends = _line_of_sound(behind), 1 / _largest(ratio, behind)[1]
+    # Only the ends of a search, which `_bisect` checks, so a number without its bound will do.
+    ends = [_simulation.middle(x).value for x in ends]
 
     def enough(t):
         """The second shock leaning at this slope turns the gas at least this far."""
         return _turn(ratio, behind, t**2 / (1 + t**2), 1 / t) >= turn
 
-    return _bisect(enough, ends[0], ends[1], 60)
+    return _bisect(enough, ends[0], ends[1], 40)
 
 
 def _regular(ratio, mach, slope, reflected):
@@ -405,7 +412,8 @@ def kind_of_reflection(ratio, mach, slope):
 
 def _in_the_wedge(ratio, mach, steps, holds):
     """Slope of the shock where `holds` turns from False to True, between sound and a square front."""
-    return _bisect(holds, _line_of_sound(mach**2) * exact("1.000000001"), exact(20), steps)
+    low = _simulation.middle(_line_of_sound(mach**2) * exact("1.000000001")).value
+    return _bisect(holds, low, exact(20), steps)
 
 
 def detachment_slope(ratio, mach):
@@ -416,13 +424,14 @@ def detachment_slope(ratio, mach):
         """No regular reflection is possible for a shock this steep."""
         return not _can_turn_back(ratio, mach, t)
 
-    return _in_the_wedge(ratio, mach, 45, beyond)
+    return _in_the_wedge(ratio, mach, 36, beyond)
 
 
 def von_neumann_slope(ratio, mach):
     """The flattest shock from which a Mach stem can grow, if there is one that can also reflect regularly."""
     top = detachment_slope(ratio, mach)
-    low = _line_of_sound(mach**2) * exact("1.0001")
+    top = _simulation.middle(top).value
+    low = _simulation.middle(_line_of_sound(mach**2) * exact("1.0001")).value
 
     def stem(t):
         """A Mach stem is possible."""
@@ -430,4 +439,4 @@ def von_neumann_slope(ratio, mach):
 
     if not stem(top * exact("0.999999")):
         raise ChemError(f"at Mach {mach} no shock both reflects regularly and can form a Mach stem")
-    return _bisect(stem, low, top * exact("0.999999"), 30)
+    return _bisect(stem, low, top * exact("0.999999"), 24)

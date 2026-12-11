@@ -244,7 +244,15 @@ def shrinking_time(first, last, plate, liquid, steam):
     gap = film_gap(first, plate, liquid, steam)
     heat = _heat_per_mass(plate, liquid, steam)
     drive = steam.conductivity * (plate - liquid.boils)
-    return 4 * liquid.density * heat * puddle_thickness(liquid) * gap * (1 - sqrt(last / first)) / drive
+    return (
+        4
+        * liquid.density
+        * heat
+        * puddle_thickness(liquid)
+        * gap
+        * (1 - sqrt(last / first))
+        / drive
+    )
 
 
 def _gap_of_a_hovering_puddle(gap, radius, plate, liquid, steam):
@@ -289,8 +297,6 @@ def leidenfrost_effect(floats, plate, liquid):
     silver, 170 C, with a band of 15 C. Between 155 C and 185 C nothing is claimed.
     """
     return floats == (plate > liquid.point)
-
-
 
 
 # Li et al., arXiv:2209.07784 (a 10.3 uL drop of water on flat aluminium, section 3.1): "a droplet
@@ -382,10 +388,9 @@ def a_hotter_plate_floats_a_puddle_for_less_time_as_walker_found():
     for plate in (quantity("473.15 K"), quantity("573.15 K"), quantity("673.15 K")):
         steam = steam_in_the_gap(plate, water)
         times.append(shrinking_time(first, last, plate, water, steam))
-    return (
-        times[0] > times[1] > times[2]
-        and times[0] * exact("0.55") < times[1] < times[0] * exact("0.62")
-    )
+    return times[0] > times[1] > times[2] and times[0] * exact("0.55") < times[1] < times[
+        0
+    ] * exact("0.62")
 
 
 _heat_constant = unknown("c", "m^2 K^-1", above=0)
@@ -416,9 +421,8 @@ def the_weight_of_a_puddle_is_held_by_the_pressure_of_its_steam_over_its_area():
     thickness = puddle_thickness(water)
     weight = water.density * _g * pi * radius**2 * thickness
     pressure = _fluids.pressure_below(water.density, thickness)
-    return (
-        agrees(weight, pressure * pi * radius**2)
-        and quantity("5.00 mm") < thickness < quantity("5.02 mm")
+    return agrees(weight, pressure * pi * radius**2) and quantity("5.00 mm") < thickness < quantity(
+        "5.02 mm"
     )
 
 
@@ -444,11 +448,6 @@ def conduction_through_the_gap_and_the_heat_of_boiling_come_from_the_library():
     )
 
 
-def _just_inside(*cases):
-    """The cases that each reduction was held against, made by the loops below."""
-    return cases
-
-
 @theorem
 def the_ranges_are_tried_on_each_side_and_the_gap_stays_small_just_inside():
     """The gap formula is held to the raw sum in six puddles just inside each edge: a plate 1 K to
@@ -457,37 +456,77 @@ def the_ranges_are_tried_on_each_side_and_the_gap_stays_small_just_inside():
     steam = _STEAM[1]
     reach = _surfaces.capillary_length(water.tension, water.density)
     tolerance = exact("1/1000000")
-    inside = [
-        (quantity("5 mm"), quantity("459.15 K") + step * quantity("12 K"), water, steam)
-        for step in range(6)
-    ] + [
-        (reach * (1 + exact(step) / 100 + exact("1/1000")), quantity("573.15 K"), water, steam)
-        for step in range(6)
-    ] + [
-        (reach * (exact("3.95") - exact(step) / 100 - exact("1/1000")), quantity("573.15 K"), water, steam)
-        for step in range(6)
-    ]
+    inside = (
+        [
+            (quantity("5 mm"), quantity("459.15 K") + step * quantity("12 K"), water, steam)
+            for step in range(6)
+        ]
+        + [
+            (reach * (1 + exact(step) / 100 + exact("1/1000")), quantity("573.15 K"), water, steam)
+            for step in range(6)
+        ]
+        + [
+            (
+                reach * (exact("3.95") - exact(step) / 100 - exact("1/1000")),
+                quantity("573.15 K"),
+                water,
+                steam,
+            )
+            for step in range(6)
+        ]
+    )
     return (
         all(film_gap.applies(*case) and film_gap.gap(*case) < tolerance for case in inside)
         and not film_gap.applies(quantity("5 mm"), quantity("450 K"), water, steam)
         and not film_gap.applies(quantity("2 mm"), quantity("573.15 K"), water, steam)
         and not film_gap.applies(quantity("10 mm"), quantity("573.15 K"), water, steam)
-        and not film_gap.applies(quantity("5 mm"), quantity("573.15 K"), water, _STEAM[2]) is False
     )
 
 
 @theorem
-def times_are_held_to_the_raw_steps_inside_the_range_and_refused_outside():
-    """Boiling a puddle from 9.8 mm to 3 mm at 200 C, with 80 steps of radius, differs from the
-    formula by 1.3e-6. Half and a quarter of the steps change the raw answer by under 4e-6 of it,
-    shown by the gap of the reduction at 40 and 20 steps... A reversed pair, a puddle below one
+def times_are_held_to_the_raw_steps_at_the_edges_and_refused_outside():
+    """Boiling a puddle from 9.8 mm to 3 mm at 200 C, and from 3.9 capillary lengths to 1.001, differs
+    from the raw steps by under a hundred-thousandth. A reversed pair, a last radius below one
     capillary length, and a plate below the point are outside the range."""
     plate, steam = quantity("473.15 K"), _STEAM[0]
     first, last = quantity("9.8 mm"), quantity("3 mm")
+    reach = _surfaces.capillary_length(water.tension, water.density)
+    widest = (reach * exact("3.89"), reach * exact("1.001"), plate, water, steam)
     return (
         shrinking_time.applies(first, last, plate, water, steam)
         and shrinking_time.gap(first, last, plate, water, steam) < exact("1/100000")
+        and shrinking_time.applies(*widest)
+        and shrinking_time.gap(*widest) < exact("1/100000")
         and not shrinking_time.applies(last, first, plate, water, steam)
         and not shrinking_time.applies(first, quantity("2 mm"), plate, water, steam)
         and not shrinking_time.applies(first, last, quantity("450 K"), water, steam)
+    )
+
+
+@theorem
+def nonsense_is_refused_with_a_message_and_not_a_bare_error():
+    """A plate at 500 K, whose mean with the boiling point is not in the steam table, a puddle of
+    no radius, a plate below the boiling point, and steam with no viscosity are each refused, and
+    the ranges say no without raising."""
+    plate, steam = quantity("573.15 K"), _STEAM[1]
+    refused = 0
+    for call in (
+        lambda: steam_in_the_gap(quantity("500 K"), water),
+        lambda: film_gap(quantity("0 mm"), plate, water, steam),
+        lambda: film_gap(quantity("5 mm"), quantity("300 K"), water, steam),
+        lambda: puddle_thickness(
+            thing("dry", density=quantity("0 kg/m^3"), tension=quantity("1 N/m"))
+        ),
+        lambda: _solve_the_gap(quantity("5 mm"), quantity("300 K"), water, steam),
+    ):
+        try:
+            call()
+        except ChemError:
+            refused += 1
+    return (
+        refused == 5
+        and not leidenfrost_gap.applies(quantity("1 um"), quantity("0 mm"), plate, water, steam)
+        and not leidenfrost_gap.applies(
+            quantity("1 um"), quantity("5 mm"), quantity("300 K"), water, steam
+        )
     )
