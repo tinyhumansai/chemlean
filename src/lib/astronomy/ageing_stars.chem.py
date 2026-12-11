@@ -24,7 +24,8 @@ Stars here burn hydrogen in their middle, and do not turn, lose gas, or have mag
 gas has lost all of its electrons, and helium does not sink. Bounds do not say what the cut into
 layers and steps leaves out. Twice as many layers move the power of the Sun by 2%. In heavier stars
 they move the power by up to 1%, the radius by 2%, the hydrogen left in the middle by 4%, and the
-size of the part that boils there by 5%.
+size of the part that boils there by 5%. Against 722 layers, in a separate program outside of the
+library, the last two are off by 5% and 6%.
 """
 
 from itertools import pairwise
