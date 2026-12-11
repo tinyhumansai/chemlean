@@ -160,7 +160,7 @@ def peak_load(curve):
 
     The bar has a first area of 1 and keeps its volume, so the load is the true stress
     `curve(strain)` times exp(-strain). Doubling finds a strain past the peak, and then the
-    interval is cut by thirds, 40 times. It knows nothing of Considere's rule, and returns an exact strain.
+    interval is cut by thirds, 40 times. It knows nothing of Considere's rule. The answer is exact.
     """
     past = exact("1/64")
     while curve(past) * exp(-past) > curve(past / 2) * exp(-past / 2):
@@ -495,7 +495,7 @@ def hooke_ends_before_the_steel_starts_to_flow():
 
 @theorem
 def true_stress_at_the_neck_is_a_third_above_what_the_machine_reads():
-    """At Hollomon's neck the true strain 0.2884 is a stretch of 33.4%, and the stress as much higher."""
+    """At Hollomon's neck, strain 0.2884 is a stretch of 33.4%, and true stress is as much higher."""
     n = exact("0.288422")
     stress = _hollomon_fit(n)
     stretch = exp(n) - 1
@@ -514,12 +514,12 @@ def true_stress_at_the_neck_is_a_third_above_what_the_machine_reads():
 _METALS = "Metals 16 (2026) 733, https://www.mdpi.com/2075-4701/16/7/733"
 # The paper fitted Q, alpha, n, and A to the peak stresses of every temperature and rate that it
 # ran, so these four stresses, which the text quotes, are among what the constants were fitted to.
-_alloy = {
-    "energy": quantity("179350 J/mol"),
-    "alpha": quantity("0.0133 MPa^-1"),
-    "exponent": exact("5.33"),
-    "prefactor": quantity("2.24e13 s^-1"),
-}
+_alloy = (
+    quantity("179350 J/mol"),  # Q
+    quantity("0.0133 MPa^-1"),  # alpha
+    exact("5.33"),  # n
+    quantity("2.24e13 s^-1"),  # A
+)
 _aluminium_melts = quantity("933.47 K")  # Wikipedia, Aluminium, infobox: pure aluminium
 # The text says "about", so the last digit is bounded and nothing finer.
 _peak_stresses = [
@@ -533,7 +533,7 @@ _peak_stresses = [
 
 def _hot_flow(stress, rate, temperature):
     """The law of Zener and Hollomon for the 7050 alloy, at a case."""
-    return zener_hollomon(stress, rate, temperature, _aluminium_melts, **_alloy)
+    return zener_hollomon(stress, rate, temperature, _aluminium_melts, *_alloy)
 
 
 @theorem
@@ -544,11 +544,11 @@ def the_four_published_peak_stresses_of_7050_follow_the_sinh_law_to_20_percent()
     well one straight fit serves, and not an independent prediction. A Q that is wrong by a fifth
     puts the stress at 250 C off by half, so a wrong activation energy fails.
     """
-    wrong = dict(_alloy, energy=_alloy["energy"] * exact("0.8"))
+    wrong = (_alloy[0] * exact("0.8"), *_alloy[1:])
     cold = _peak_stresses[0]
     return all(
         _hot_flow(stress, rate, t) for t, rate, stress in _peak_stresses
-    ) and not zener_hollomon(cold[2], cold[1], cold[0], _aluminium_melts, **wrong)
+    ) and not zener_hollomon(cold[2], cold[1], cold[0], _aluminium_melts, *wrong)
 
 
 @theorem
@@ -556,7 +556,7 @@ def the_measured_stress_rises_with_z_in_the_order_that_z_gives():
     """Z runs from 9e9 to 8e16 per second over the four tests, and the stress from 15 to 174 MPa."""
     by_z = sorted(
         _peak_stresses,
-        key=lambda case: middle(zener_hollomon_parameter(case[1], case[0], _alloy["energy"])),
+        key=lambda case: middle(zener_hollomon_parameter(case[1], case[0], _alloy[0])),
     )
     return all(low[2] < high[2] for low, high in _pairwise(by_z)) and len(by_z) == 4
 
@@ -565,11 +565,11 @@ def the_measured_stress_rises_with_z_in_the_order_that_z_gives():
 def heating_by_200_kelvin_is_worth_nine_thousand_times_the_strain_rate():
     """At equal Z, 250 C at 0.1 per second is 450 C at 8970 per second, with the same Q."""
     cold, hot = quantity("523.15 K"), quantity("723.15 K")
-    rate = quantity("0.1 s^-1") * exp(_alloy["energy"] / _R * (1 / cold - 1 / hot))
+    rate = quantity("0.1 s^-1") * exp(_alloy[0] / _R * (1 / cold - 1 / hot))
     return (
         agrees(
-            zener_hollomon_parameter(rate, hot, _alloy["energy"]),
-            zener_hollomon_parameter(quantity("0.1 s^-1"), cold, _alloy["energy"]),
+            zener_hollomon_parameter(rate, hot, _alloy[0]),
+            zener_hollomon_parameter(quantity("0.1 s^-1"), cold, _alloy[0]),
         )
         and 8900 < rate * quantity("1 s") < 9000
     )
@@ -579,7 +579,7 @@ def heating_by_200_kelvin_is_worth_nine_thousand_times_the_strain_rate():
 def cold_aluminium_is_not_a_function_of_z():
     """At room temperature the law is refused, and Hollomon's curve is the one to use."""
     return not zener_hollomon.applies(
-        quantity("100 MPa"), quantity("0.1 s^-1"), quantity("293.15 K"), _aluminium_melts, **_alloy
+        quantity("100 MPa"), quantity("0.1 s^-1"), quantity("293.15 K"), _aluminium_melts, *_alloy
     )
 
 
