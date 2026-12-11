@@ -206,19 +206,34 @@ def each_kind_of_leaving_is_found():
 def a_later_hit_is_decided_too():
     """Once one has left two that are bound, it is found whether they ever come within d.
 
-    Their energy h and spin c tend to two numbers, by `what_a_far_leaver_can_still_do...`, with
-    h < 0 in the end. So their nearest point of each turn tends to a distance q. The checks of
-    `never_this_near` can be made with a length A that stays bounded as the leaver goes, wherever
-    the pair is in its turn: A = 5 G m1 m2 / (4 S), by
-    `the_length_from_the_energy_passes_in_the_end`. So the loss G m3 A^2 / (w L^2) tends to 0.
+    The proof has no limits. The tree and the cases are at the top of `fact_the_pair_returns`,
+    which has no `sorry`. From any time t on, h and c (the energy and the spin of the pair for each
+    unit of its mass) stay within k_h and k_c of what they are at t, and those shrink as the leaver
+    goes, by `the_spin_and_energy_settle_both_ways`. A late moment t is then in one of three cases,
+    and there is no tie, as a number is below a bound or it is not:
 
-    - If q > d, then 2 h d^2 + 2 g d < c^2 in the end, as d is nearer than the nearest. That is
-      strict, so `never_this_near` says yes some day.
-    - If q <= d, then in some turn they come within d (1 + 1/100), and the steps see it.
+    - B: the value P_t(d) is below -Delta_t. `never_this_near` says yes some day, and the two never
+      come within d. Below is the first of the two parts of this case for the last orbit: with a e
+      the distance from q to the middle, and q = a (1 - e), the test at d is h (d - q) (d - Q) 2 < 0
+      with Q = a (1 + e), for d below q and h below 0.
+    - N: P_t(d) is not below it, and P_t(d1) is small, d1 = 1.001 d. Then r < 1.002 d now.
+    - F: P_t(d1) is not small. Then it is not small for any later s, and r is at most d2 = 1.002 d
+      within a time that can be worked out.
 
-    So there is no tie: the margin of the hit takes it. Below is the first of the two, for the
-    last orbit: with a e the distance from q to the middle, and q = a (1 - e), the test at d is
-    h (d - q) (d - Q) 2 < 0 with Q = a (1 + e), for d below q and h below 0.
+    In N and F the pair is shown to come within 1.002 d. The steps see a distance of at most
+    1.003 d for sure, and so a hit is said (`a_step_that_is_passed_never_came_within_1003_
+    thousandths`). Not 1.01 d: a step may pass over 1.009 d in its middle, and be right, and A is
+    said only for a distance within 1.01 d at the end of a step.
+
+    Joined by hand, from the top of `fact_the_pair_returns`: that the unknowns of its small theorems
+    are the same numbers as in `for_ever_parting`; that `never_this_near` computes the test of
+    `the_test_says_yes_when_the_value_at_d_is_below_minus_delta`, with p = c - k_c and
+    q' = h + k_h, for the reaches A of `every_hold`, the third of which does not depend on where
+    the pair is in its turn (`the_length_from_the_energy_passes_in_the_end`), so A is one number for
+    all later moments, at least g / |h| by `the_pair_stays_bound_by_g_over_A`; that h and c are
+    those of the pair with the push of `for_ever_parting`, |f| <= 2 G m3 A / L^3; the three cases
+    of the moment t, and that the run gets there with errors below d / 2000 (`settled_by_proof`,
+    for enough bits).
     """
     level, d = unknown("-h", "m^2 s^-2", above=0), unknown("d", "m", above=0)
     q, far = unknown("q", "m"), unknown("Q", "m")
