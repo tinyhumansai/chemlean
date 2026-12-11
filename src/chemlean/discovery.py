@@ -16,6 +16,7 @@ finds less, and makes nothing false.
 """
 
 import itertools
+import random
 from collections.abc import Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -24,13 +25,17 @@ from fractions import Fraction
 from chemlean.errors import ChemError
 from chemlean.polynomials import ONE, Monomial, Polynomial, add, over, solve_nonnegative
 from chemlean.prover import (
+    _SIZES,
     Claim,
     Unknown,
-    _as_claims,
+    _a_case,
     _all_names_in,
+    _as_claims,
     _Below,
+    _Case,
     _dimension,
     _formula,
+    _is_met,
     _is_not_zero,
     _is_plain_zero,
     _itself,
@@ -51,6 +56,8 @@ _MOST = 3000
 """How many products are looked at. More take minutes, so the parts have to be named then."""
 _COLUMNS = 600
 """How many products of facts one linear program may use."""
+_TRIES = 150
+"""How many cases are tried, for some that meet what is given."""
 _ROUNDS = 3
 """How often `reasons` looks again, with what it found before taken for true."""
 
@@ -185,8 +192,8 @@ def _take(claim: Claim) -> bool:
 
 
 def _has_value(formula: Unknown) -> bool:
-    """Whether a quick search shows that it has a value. The prover looks longer, and much slower."""
-    roots = [name for name in _all_names_in(formula.top, *(key.base for key in formula.below))]
+    """Whether a quick search shows that it has a value. The prover looks for longer."""
+    roots = [name for name in _all_names_in(formula.top, *_bases(formula))]
     return all(
         name.square is None or name.sure or _shown(name.square, False, quick=True) for name in roots
     ) and all(
@@ -362,6 +369,7 @@ def _rising(
 ) -> list[Unknown]:
     classes = _terms(parts, factors)
     known = [_Term(one, 1) for one in parts if _is_plain_zero(one.change(changing))]
+    cases = _some_cases([*parts, *changing.values()])
     found: list[Unknown] = []
     for dimension, terms in classes.items():
         same = [one for one in never if one.dimension == dimension]
@@ -380,7 +388,7 @@ def _rising(
         single: set[int] = set()
         for at, rate in enumerate(rates):
             for sign in (1, -1):
-                if Claim(sign * rate, ">=").holds(quickly=True):
+                if _rises(sign * rate, cases):
                     found.append(sign * here[at])
                     single.add(at)
                     break
@@ -396,10 +404,47 @@ def _rising(
                 if shares is None:
                     continue
                 one = _sum(shares, here)
-                if Claim(one.change(changing), ">=").holds(quickly=True):
+                if _rises(one.change(changing), cases):
                     settled |= shares.keys()
                     found.append(one)
     return found
+
+
+def _some_cases(formulas: Sequence[Unknown]) -> list[_Case]:
+    """A few cases that meet all that is given, if one is found.
+
+    A formula that is below zero in one of them is not worth a search for a proof, and a search that
+    fails is what takes long. From the first case on, one number at a time is changed.
+    """
+    chance = random.Random(0)
+    # Each formula is asked to be itself, so that its unknowns get a number too.
+    first = _a_case([*_now.given, *(Claim(one - one, "==") for one in formulas)], 3000)
+    if first is None:
+        return []
+    for name in _all_names_in(*(a for one in formulas for a in (one.top, *_bases(one)))):
+        if name.square is None and name.inverse is None:
+            first.setdefault(name.number, (name.above or 0) + chance.choice(_SIZES))
+    cases = [first]
+    for _ in range(_TRIES):
+        case = dict(chance.choice(cases))
+        number = chance.choice(list(case))
+        low = None if number in _now.moving else _names[number].above
+        size = chance.choice(_SIZES)
+        case[number] = size * chance.choice((1, -1, 0)) if low is None else size + low
+        if case not in cases and _is_met(_now.given, case):
+            cases.append(case)
+    return cases
+
+
+def _bases(formula: Unknown) -> list[Polynomial]:
+    return [key.base for key in formula.below]
+
+
+def _rises(rate: Unknown, cases: Sequence[_Case]) -> bool:
+    """Whether a rate is shown not to be below zero, after a look for a case in which it is."""
+    claim = Claim(rate, ">=")
+    top = Claim(-rate, ">")
+    return not any(_is_met([top], case) for case in cases) and claim.holds(quickly=True)
 
 
 def _facts_for(goals: Sequence[Polynomial]) -> list[Polynomial]:
