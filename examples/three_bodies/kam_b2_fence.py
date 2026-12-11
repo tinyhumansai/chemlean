@@ -413,8 +413,8 @@ def main() -> None:
             flush=True,
         )
         worst = {k: max(worst[k], _rounded_up(one[k])) for k in worst}
-        first = max(first, Fraction(records[j]["first"]))
-        second = max(second, Fraction(records[j]["second"]))
+        first = max(first, _rounded_up(Fraction(records[j]["first"])))
+        second = max(second, _rounded_up(Fraction(records[j]["second"])))
     if len(records) < n:
         print(f"only {len(records)} of {n} discs are done")
         return
