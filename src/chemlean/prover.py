@@ -2775,8 +2775,8 @@ def _used(what: "Usable | Placed", caller: CodeType) -> list[Claim]:
     numbers = [one for one in about if one.rule in ABOUT_NUMBERS]
     if not numbers and all(one.rule == "repeats" for one in about):
         raise ChemError(
-            f"theorem '{placed.of.name}' holds after any number of steps, and not for every number. "
-            "Use it in `repeats` with the same steps, as in repeats(..., using=[it])"
+            f"theorem '{placed.of.name}' holds after any number of steps, and not for every "
+            "number. Use it in `repeats` with the same steps, as in repeats(..., using=[it])"
         )
     if not numbers:
         raise ChemError(f"theorem '{placed.of.name}' is about a motion, so use it in `joined`")
