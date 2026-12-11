@@ -1,7 +1,7 @@
 """A gas out of balance and how collisions bring it back: Boltzmann's equation.
 
 Boltzmann's equation says how the share of molecules with each velocity changes: molecules fly
-freely, and change velocity when two meet. Here the velocities form a small grid, and the gas is
+freely, and change velocity when two meet. Here the velocities form a small grid. First the gas is
 the same everywhere, so only collisions act, and they are a finite sum. They keep the number, the
 momentum and the energy. H, the sum of share times its logarithm, never rises (the H theorem). The
 state that stays is the Maxwell distribution. A lopsided gas of four velocities is solved exactly
