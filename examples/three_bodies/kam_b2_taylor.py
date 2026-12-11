@@ -44,16 +44,11 @@ run it, and its tests are in `test_kam_b2_taylor.py` beside it.
 
 from __future__ import annotations
 
-import argparse
-import json
 import math
-import sys
-import time
 from dataclasses import dataclass
 from fractions import Fraction
 from functools import cache
 from math import isqrt
-from pathlib import Path
 
 BITS = 160
 ONE = 1 << BITS
@@ -113,10 +108,10 @@ class Shape:
         table = []
         for i, j, k in self.powers:
             row = []
-            for b, (m, n, l) in enumerate(self.powers):
-                if k and l:
+            for b, (m, n, other) in enumerate(self.powers):
+                if k and other:
                     continue
-                kind = k or l
+                kind = k or other
                 if i + j + m + n > (eta_degree if kind else degree):
                     continue
                 row.append((b, self.place[(i + m, j + n, kind)]))
@@ -161,7 +156,10 @@ class Model:
         """The polynomial in xi at a point of the polydisc, with the etas folded into the bound."""
         m = self.folded()
         total = sum(
-            (Fraction(c) * xi[0] ** i * xi[1] ** j for c, (i, j, _) in zip(m.c, m.s.powers, strict=True)),
+            (
+                Fraction(c) * xi[0] ** i * xi[1] ** j
+                for c, (i, j, _) in zip(m.c, m.s.powers, strict=True)
+            ),
             Fraction(0),
         )
         return total / ONE, Fraction(m.e, ONE)

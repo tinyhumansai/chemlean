@@ -33,8 +33,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 
-import kam_b2_fence as fence  # noqa: E402
-import kam_b2_taylor as tm  # noqa: E402
+import kam_b2_fence as fence
+import kam_b2_taylor as tm
 
 POINT_SETTING = tm.Setting(fence.ENERGY, fence.SCALE, order=48, share=Fraction(1, 6))
 CURVE = fence.DATA / "kam_b2_curve.json"

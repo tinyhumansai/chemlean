@@ -31,6 +31,7 @@ CORNERS = [(Fraction(a), Fraction(b)) for a in (-1, 0, 1) for b in (-1, 0, 1)]
 
 
 def test_a_product_holds_the_product_at_every_corner() -> None:
+    """A product holds the product at every corner."""
     s = tm.shape(2, 1)
     a = _model(s, Fraction(2), (Fraction(1, 3), Fraction(1, 5)))
     b = _model(s, Fraction(-1, 2), (Fraction(1, 7), Fraction(-1, 4)))
@@ -44,6 +45,7 @@ def test_a_product_holds_the_product_at_every_corner() -> None:
 
 
 def test_one_over_a_model_holds_one_over_each_value() -> None:
+    """One over a model holds one over each value."""
     s = tm.shape(4, 2)
     a = _model(s, Fraction(5, 2), (Fraction(1, 2), Fraction(-1, 3)))
     for f, exact in (
@@ -58,12 +60,14 @@ def test_one_over_a_model_holds_one_over_each_value() -> None:
 
 
 def test_refuses_a_power_of_a_model_that_may_be_0() -> None:
+    """Refuses a power of a model that may be 0."""
     s = tm.shape(2, 1)
     with pytest.raises(ValueError, match="too wide"):
         tm.inverse(_model(s, Fraction(1, 2), (Fraction(1, 3), Fraction(1, 4))))
 
 
 def test_kantorovich_refuses_a_slope_that_is_too_flat() -> None:
+    """Kantorovich refuses a slope that is too flat."""
     assert tm._kantorovich(tm.ONE, tm.ONE // 100, Fraction(10)) is None
     assert tm._kantorovich(tm.ONE // 10**6, tm.ONE, Fraction(10)) is not None
 
@@ -81,6 +85,8 @@ def named(monkeypatch: pytest.MonkeyPatch) -> dict[str, object]:
 def test_a_point_agrees_with_the_200_bit_stepper_of_the_named_start(
     named: dict[str, object],
 ) -> None:
+    """A point agrees with the 200 bit stepper of the named start."""
+    """A point agrees with the 200 bit stepper of the named start."""
     setting = tm.Setting(Fraction(named["_ENERGY"]), Fraction(named["_SCALE"]), 36, Fraction(1, 5))
     start = (Fraction(1, 10), Fraction(1, 50))
     mine = tm.point_return(start, Fraction(0), setting)
@@ -99,7 +105,8 @@ def _small_disc() -> tuple[tm.Disc, tm.Setting]:
 
 
 def test_a_disc_holds_the_return_of_each_point_and_a_wrong_rest_is_caught() -> None:
-    disc, setting = _small_disc()
+    """A disc holds the return of each point and a wrong rest is caught."""
+    disc, _ = _small_disc()
     points = tm.Setting(fence.ENERGY, fence.SCALE, 30, Fraction(1, 5))
     wrong = tm.Model(disc.x.s, disc.x.c, 0)  # the rest of degree 4 and beyond, dropped
     caught = False
@@ -117,12 +124,14 @@ def test_a_disc_holds_the_return_of_each_point_and_a_wrong_rest_is_caught() -> N
 
 
 def test_the_discs_cover_the_region_with_room() -> None:
+    """The discs cover the region with room."""
     radius = fence.needed_radius(20)
     assert Fraction(74, 1000) < radius < Fraction(76, 1000)
     assert fence.needed_radius(40) < radius
 
 
 def test_refuses_a_return_that_is_not_the_next_nearest_moment() -> None:
+    """Refuses a return that is not the next nearest moment."""
     setting = tm.Setting(fence.ENERGY, fence.SCALE, 24, Fraction(1, 5))
     centre = (Fraction(1779, 10000), Fraction(0))
     first = tm.return_time(centre, setting)

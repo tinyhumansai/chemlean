@@ -52,7 +52,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 
-import kam_b2_taylor as tm  # noqa: E402
+import kam_b2_taylor as tm
 
 DATA = Path(__file__).resolve().parent / "data"
 
@@ -391,7 +391,9 @@ def main() -> None:
                     [records[j] for j in sorted(records)],
                     [numbers] * len(records),
                     [splits] * len(records),
-                ), strict=True)
+                ),
+                strict=True,
+            )
         )
     for j in sorted(records):
         one = found[j]
