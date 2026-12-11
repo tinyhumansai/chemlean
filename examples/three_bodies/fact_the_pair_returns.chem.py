@@ -1,59 +1,75 @@
-"""The two that stay come back to their nearest point, and what that says about a later hit.
+"""The two that stay come back near their nearest point, and what that says about a later hit.
 
 A part of `general_theorem.chem.py`, for `a_later_hit_is_decided_too`. One body has left for good.
 The two that stay, with the distance r and the pull g = G (m1 + m2) on each other, are bound, and
 are pushed a little by the leaver, with a push that fades. For each unit of their mass, `h` is
-their energy and `c` their spin, so that (r r')^2 = 2 h r^2 + 2 g r - c^2 and
-`h = |x'|^2 / 2 - g / r`. What the method needs:
+their energy and `c` their spin, so that (r r')^2 = P(r) for P(x) = 2 h x^2 + 2 g x - c^2, and
+`h = |x'|^2 / 2 - g / r`. A hit is a moment with r = d, where P(d) = (d r')^2 is not below 0.
 
-- **A.** If the limit of the nearest distance is at most d, then some time the two are within
-  d (1 + 1/100), so that the steps of `settled_by` see a hit.
-- **B.** If the limit is above d, then `never_this_near` says yes some day.
+**No limits are used any more.** The old version of this file took the limits H and C of h and c
+(a `sorry` of completeness), and a limit of the nearest distance. Both are gone. What is used is
+the bound that `the_spin_and_energy_settle_both_ways` gives from any time t on: for every later s,
+h and c are within k_h and k_c of what they are at t, with k_h = G m3 S / (w L(t)^2) and
+k_c = G m3 A^2 / (w L(t)^2). Two sizes of the value of P: at d and at d1 = 1.005 d.
 
-The limit q of the nearest distance is the smaller root of 2 H x^2 + 2 g x = C^2, for H and C the
-limits of h and c. With `d` the size:
+**TREE of `the_pair_that_stays_is_decided_in_the_end`** (shown / textbook / in words / open)
 
-    q <= d  is   2 H d^2 + 2 g d >= C^2,  or  2 (-H) d >= g     (d is not below the smaller root)
-    q > d   is   2 H d^2 + 2 g d <  C^2  and  2 (-H) d <  g     (d is below it)
+    the pair that stays is decided in the end ........................... from the parts
+    |- B: P_t(d) < -Delta_t, the test of `never_this_near` says yes .... shown (3.1 to 3.4)
+    |    Delta_t = 2 k_h d^2 + 2 c' k_c, c' = S / 2, S^2 = 2 g A
+    |- N: P_t(d) >= -Delta_t and P_t(d1) < 7 mu / 8: r_t < 1.01 d now ... shown (4)
+    |    mu = g d^2 / (20000 A)
+    |- F: P_t(d1) >= 7 mu / 8: then P_s(d1) >= 3 mu / 4 for all s >= t ... shown (3.3, 3.5)
+    |    |- r <= d1 within a time ........................................ the sorry below
+    |         |- the regions of (u, y) cover every state ................. shown (5)
+    |         |- each stage ends in a time, if its rate bound holds ...... shown (5, `happens`)
+    |         |- the rate bounds kappa_a, kappa_b ........................ in words, algebra
+    |         |- a region stays until the goal of its stage .............. in words (the sorry)
+    |- the three cases leave no gap: Y, N, or F, by the sign of two numbers ... trivial, by reading
+    |- the time: L(t) >= L* (3.5), and L(t) >= L(0) + w t, so t >= (L* - L(0)) / w .... shown
 
 **What is shown here, for every case**
 
-1. `the_spin_and_energy_settle_both_ways`, `a_part_of_the_runge_lenz_vector_settles_too`: after
-   a time, c, h, and each part of the vector e of Laplace, Runge, and Lenz can change by at most
-   K / L^2, both up and down, for L the distance of the leaver, as `the_spin_and_energy_settle`
-   of `for_ever_parting` says it for two of the four directions.
-2. `the_pair_stays_bound_by_g_over_A`: **the limit of h cannot be 0**. For a pair that
-   `leaves_sooner` calls bound, with r < A for ever, h < -g / A at every moment, and so H is at
-   most -g / A.
-3. `a_turning_point_is_not_far_above_d`: where r' = 0 and r'' is not below 0, r is within
-   epsilon of d if the pair has a nearest point not above d, and h and c are near H and C.
-   `the_push_on_a_turning_point_is_small` gives the size of the push there.
-4. `a_circle_is_not_far_above_d`: if the limit is a circle, then r is within epsilon of d at
-   every moment from some time on. No turning point is needed.
-5. `the_test_says_yes_above_d`: if q > d, the test of `never_this_near`, with values that are
-   near enough to the limits, says yes. `a_nearest_point_above_d_leaves_a_margin` gives C > 0.
-6. Small steps: `the_square_of_c_moves_little`, `the_value_at_d_moves_little`,
-   `the_roots_are_real`, `the_value_at_the_middle`, `r_r_double_prime_is_a_pull_and_a_push`.
+1. `the_spin_and_energy_settle_both_ways`: after a time, c and h change by at most K / L^2, both
+   up and down, as `the_spin_and_energy_settle` of `for_ever_parting` says it for two directions.
+2. `the_pair_stays_bound_by_g_over_A`: for a pair that `leaves_sooner` calls bound, with r < A for
+   ever, h < -g / A at every moment. So k = -2 h >= 2 g / A.
+3. No limits. `the_spin_is_at_most_so_much` (c <= S / 2), `the_value_at_d_is_at_least_minus_c_
+   squared`, `the_test_says_yes_when_the_value_at_d_is_below_minus_delta` (B, whole),
+   `the_value_at_x_moves_little_later` (P_s(x) >= P_t(x) - 2 x^2 k_h - 2 c' k_c for every later s)
+   and `from_a_named_size_of_L_every_smallness_holds` (the named time).
+4. `a_pair_with_a_small_value_at_the_first_margin_is_below_the_second`: the value at d1 is above
+   -Delta + mu if r >= 1.01 d, from a parabola that opens down. The chord lemma is proved first,
+   by small steps, for any three points.
+5. Stages of F: `no_state_has_both_u_and_y_small`, and three `happens` with an explicit time each.
 
-**What is not shown. Two `sorry` of textbook facts, and nothing else**
+**Why there is no tie.** B asks for P_t(d) < -Delta_t. If that is false, P_t(d) >= -Delta_t, and
+then either P_t(d1) < 7 mu / 8, and N shows that r_t < 1.01 d: a hit within the margin of
+`settled_by`; or P_t(d1) >= 7 mu / 8, and F. One of two numbers is below or not below a bound.
+The old "q <= d or q > d" with its limit is not needed. The margin 1/100 is what N uses: d2 = 1.01 d.
 
-- `the_elements_of_the_pair_have_limits`: the Cauchy criterion, a real number that is approached.
-  The prover has no limits. It rests on 1.
-- `the_turns_of_the_pair_come_again`: if the limit of e is not 0, then r has a nearest and a
-  farthest point after every time. That is a fact about a Kepler orbit with a push that fades.
-  The text of the `sorry` has the plan: the part of x along e is a wave that has to turn.
+**What is not shown. One `sorry`, in `the_pair_comes_down_to_d1_in_a_time`.** The old
+`the_elements_of_the_pair_have_limits` is gone (it was the completeness sorry), and with it the
+Runge-Lenz vector. The turning is the sorry. What it lacks is words for "a region stays true until
+the goal of its stage" (a `lasts` that ends where a `happens` ends, as the circle u^2 + k y^2 = D
+asks), and the algebra of the two rates kappa_a and kappa_b, which is as that of `the_pair_goes_in_
+if_y_is_below_minus_b_y` but with k' and x.f in it.
 
-**What is joined by hand,** by reading, in `the_pair_comes_within_d_if_its_limit_does` and in
-`the_test_says_yes_when_the_limit_is_above_d`, whose docstrings say how:
+**What is joined by hand,** by reading:
 
-- That the unknowns of the small theorems are the same numbers, as in `for_ever_parting`.
-- That `r'' r^2 = g + 2 h r + r (x.f)` at a nearest point and `r (x.f) >= -E` there. See 3.
-- That the code of `never_this_near` computes the test of `the_test_says_yes_above_d`. **It looks
-  at reaches A of three kinds, from `every_hold`:** shares of R, multiples of r, and 5/4 and 2 times
-  G m1 m2 / (n R'^2 / 2 - E). A reach has to be at least g / |h| = q + Q, since 6c of
-  `tree_escapes_sooner` needs it, and it must not grow with R. The third kind is so at each late
-  moment, by `for_ever_parting.the_length_from_the_energy_passes_in_the_end`.
-- That the two cases of the limit, a circle or not, and the choice of d, are the cases of the text.
+- That the unknowns of the small theorems are the same numbers, as in `for_ever_parting`, and that
+  the lemma `a_parabola_that_opens_down_is_above_its_chord...` is put in with `.where` for N.
+- That the code of `never_this_near` computes the test of `the_test_says_yes_when_the_value_at_d_
+  is_below_minus_delta`, with p = c - k_c, q' = h + k_h. **It looks at reaches A of three kinds,
+  from `every_hold`:** shares of R, multiples of r, and 5/4 and 2 times G m1 m2 / (n R'^2 / 2 - E).
+  The last does not depend on where the pair is in its turn, by `for_ever_parting.the_length_from_
+  the_energy_passes_in_the_end`, so no farthest point of a turn is needed, and A can be taken as
+  one number for all later moments. A reach has to be at least g / |h|, which `the_pair_stays_bound_
+  by_g_over_A` gives for A.
+- That h and c here are the h and c of the pair, and that the h' and x.f of the turn stage are
+  those of `for_ever_parting`: |h'| <= 2 G m3 S / L^3 and |x.f| <= 2 G m3 A^2 / L^3.
+- That the three cases are cases of the moment t, and that a hit within 1.01 d is seen by a step of
+  `settled_by`, whose bounds near the end of a step are within d / 200 of the truth.
 
     uv run chemlean --sorries examples/three_bodies/fact_the_pair_returns.chem.py
 
@@ -141,75 +157,6 @@ def the_spin_and_energy_settle_both_ways():
             ],
             example=_case,
         )
-
-
-_part, _part_rate = unknown("e1"), unknown("e1'", "s^-1")
-_part_low, _part_high = unknown("e1 low"), unknown("e1 high")
-_vector_case = [
-    _third == quantity("1 m^3 s^-2"),
-    _pull == quantity("4 m^3 s^-2"),
-    _part == quantity("0.5"),
-    _part_rate == quantity("0 s^-1"),
-    _room == quantity("10 m"),
-    _room_rate == quantity("1 m/s"),
-    _slow == quantity("1 m/s"),
-    _reach == quantity("2 m"),
-    _root == quantity("3 m^2/s"),
-    _start == quantity("10 m"),
-    _part_low == quantity("0.4"),
-    _part_high == quantity("1"),
-]
-
-
-@theorem
-def a_part_of_the_runge_lenz_vector_settles_too():
-    """Each part e1 of e = x' x (x x x') / g - x / r changes by at most K' / L^2 either way.
-
-    e is the vector of Laplace, Runge, and Lenz, and does not change at all under the pull g alone.
-    Its length is the eccentricity: |e|^2 = 1 + 2 h c^2 / g^2 exactly, so e = 0 is a circle. Under
-    the push f it changes as
-
-        e' = (f x (x x x') + x' x (x x f)) / g,   |e'| <= 2 |f| r |x'| / g <= 4 G m3 A S / (g L^3)
-
-    from |f| <= 2 G m3 r / L^3, r < A, and r |x'| <= S. So a part of it has |e1'| below that,
-    and e1 - K' / L^2 does not fall, for K' = 2 G m3 A S / (g w) and L' >= w. The same for -e1.
-    """
-    with given(_room > 0, example=_vector_case):
-        return lasts(
-            [(_part, _part_rate), (_room, _room_rate)],
-            always=[_room > 0],
-            never_falls=[
-                _room >= _start,
-                _part - 2 * _third * _reach * _root / (_pull * _slow * _room**2) >= _part_low,
-                -_part - 2 * _third * _reach * _root / (_pull * _slow * _room**2) >= -_part_high,
-            ],
-            throughout=[
-                _room_rate >= _slow,
-                _part_rate + 4 * _third * _reach * _root / (_pull * _room**3) >= 0,
-                -_part_rate + 4 * _third * _reach * _root / (_pull * _room**3) >= 0,
-            ],
-            example=_vector_case,
-        )
-
-
-@theorem
-def the_elements_of_the_pair_have_limits():
-    """c, h, and e tend to numbers C, H, and E, with C >= 0, H < 0, and |E| < 1 or more.
-
-    By `the_spin_and_energy_settle_both_ways` and `a_part_of_the_runge_lenz_vector_settles_too`,
-    each of them is within K / L(t)^2 of what it was at t, for ever after, with L(t) >= L(0) + w t.
-    That K / L(t)^2 tends to 0. Such a quantity is a Cauchy sequence, and so tends to a limit.
-    """
-    return (
-        the_spin_and_energy_settle_both_ways()
-        and a_part_of_the_runge_lenz_vector_settles_too()
-        and sorry(
-            "textbook: completeness of the real numbers. If F(s) is within K / L(t)^2 of F(t) for"
-            " all s >= t, and L(t) >= L(0) + w t with w > 0, then F tends to a number as t grows,"
-            " and F(t) is within K / L(t)^2 of that number. It is not open: the prover has no"
-            " limits, and no real numbers that are not given"
-        )
-    )
 
 
 # --- 2. The limit of h is below 0. ---
@@ -339,258 +286,22 @@ def the_pair_stays_bound_by_g_over_A():
     )
 
 
-# --- 3. A turning point of r that is not a nearest point is not far above d. ---
+# --- 3. No limits: a late moment either says yes, or the pair comes near d. ---
+#
+# P_s(x) = 2 h x^2 + 2 g x - c^2 is the value at x at the time s. At each moment (r r')^2 = P(r), so
+# P(r) >= 0, and a hit is a moment with r = d, where P(d) = (d r')^2 is not below 0.
 
-_turn, _push = unknown("u", "m"), unknown("k", "m^3 s^-2")
-_slack = unknown("E'", "m^3 s^-2", above=0)
-_size = unknown("eps", "m", above=0)
-_wide = unknown("theta", "m^4 s^-2")
 _r, _s2 = unknown("r", "m"), unknown("c^2", "m^4 s^-2")
-
-
-@theorem
-def a_turn_of_this_size_is_below_epsilon():
-    """With u = r - d and k = g + 2 h r: 2 u k + 2 (-h) u^2 <= theta and k >= -E' give u < epsilon.
-
-    If u >= epsilon, then 2 u (-h u - E') is at most theta. But -h u >= (g / A) epsilon, which is
-    at least 2 E', so that is at least -h u^2, so at least g epsilon^2 / A, and that is above theta.
-    """
-    with given(
-        _level < 0,
-        _level * _reach <= -_pull,
-        2 * _turn * _push + 2 * (-_level) * _turn**2 <= _wide,
-        _push + _slack >= 0,
-        2 * _slack * _reach <= _pull * _size,
-        _wide * _reach < _pull * _size**2,
-        example=[
-            _level == quantity("-1 m^2 s^-2"),
-            _reach == quantity("10 m"),
-            _pull == quantity("6 m^3 s^-2"),
-            _turn == quantity("0.05 m"),
-            _push == quantity("3 m^3 s^-2"),
-            _size == quantity("1 m"),
-            _slack == quantity("0.01 m^3 s^-2"),
-            _wide == quantity("0.4 m^4 s^-2"),
-        ],
-    ):
-        return show(_turn < _size)
-
-
-@theorem
-def the_value_at_d_is_a_turn():
-    """At a standstill of r, 2 h r^2 + 2 g r = c^2, so the value at d is an exact sum in u = r - d.
-
-    It is 2 h d^2 + 2 g d - c^2 = -2 u (g + 2 h r) - 2 (-h) u^2. If the value is at least
-    -theta, then 2 u (g + 2 h r) + 2 (-h) u^2 <= theta.
-    """
-    with given(
-        2 * _level * _r**2 + 2 * _pull * _r == _s2,
-        2 * _level * _near**2 + 2 * _pull * _near - _s2 >= -_wide,
-    ):
-        return show(
-            2 * (_r - _near) * (_pull + 2 * _level * _r) + 2 * (-_level) * (_r - _near) ** 2
-            <= _wide
-        )
-
-
-@theorem
-def a_turning_point_is_not_far_above_d():
-    """If r' = 0 and r'' >= 0, and the value at d is at least -theta, then r < d + epsilon.
-
-    The value 2 h x^2 + 2 g x - c^2 at x = d, written in the limit values of its parts, is above
-    0 if the nearest point q of the limit is at most d (and d is not above the farthest), and the
-    limit moves it by at most theta = 2 eta d^2 + eta2 if h is within eta of H and c^2 within eta2
-    of C^2. See `the_value_at_d_moves_little`. At r' = 0, r is a root of the quadratic, and r''
-    not below 0 says that the slope there is not below -2 E' / r (see
-    `r_r_double_prime_is_a_pull_and_a_push`), so r is not far above the smaller root, and so not
-    above d + epsilon. For this E' bounds the push of f there, and it is a part of `throughout`
-    that it fades.
-
-    The smallness is 2 E' A <= g epsilon and theta A < g epsilon^2, which holds from some time on
-    for any epsilon above 0, since E' and theta are as small as asked after some time.
-    """
-    with given(
-        _level < 0,
-        _level * _reach <= -_pull,
-        _r > 0,
-        2 * _level * _r**2 + 2 * _pull * _r == _s2,
-        _pull + 2 * _level * _r + _slack >= 0,
-        2 * _level * _near**2 + 2 * _pull * _near - _s2 >= -_wide,
-        2 * _slack * _reach <= _pull * _size,
-        _wide * _reach < _pull * _size**2,
-        example=[
-            _level == quantity("-1 m^2 s^-2"),
-            _reach == quantity("10 m"),
-            _pull == quantity("6 m^3 s^-2"),
-            _r == quantity("1.001 m"),
-            _near == quantity("1 m"),
-            _s2 == quantity("10.007998 m^4 s^-2"),
-            _size == quantity("1 m"),
-            _slack == quantity("0.01 m^3 s^-2"),
-            _wide == quantity("0.4 m^4 s^-2"),
-        ],
-    ):
-        return show(
-            _r - _near < _size,
-            using=[
-                the_value_at_d_is_a_turn,
-                a_turn_of_this_size_is_below_epsilon.where(
-                    [(_turn, _r - _near), (_push, _pull + 2 * _level * _r)]
-                ),
-            ],
-        )
-
-
-_v2, _xf = unknown("|x'|^2", "m^2 s^-2"), unknown("x.f", "m^2 s^-2")
-_f_size = unknown("|f|", "m s^-2", above=0)
-
-
-@theorem
-def r_r_double_prime_is_a_pull_and_a_push():
-    """At r' = 0: r'' r^2 = g + 2 h r + r (x.f), for r'' = |x'|^2 / r - g / r^2 + x.f / r.
-
-    In general r'' = (|x'|^2 - r'^2) / r + x.x'' / r, and x'' = -g x / r^3 + f. At r' = 0 the
-    first has no r'^2, and h = |x'|^2 / 2 - g / r gives |x'|^2 r = 2 h r + 2 g. So r'' >= 0
-    says g + 2 h r >= -r (x.f), where the right side has the size of the push.
-    """
-    with given(
-        _r > 0,
-        example=[
-            _r == quantity("1 m"),
-            _v2 == quantity("2 m^2 s^-2"),
-            _pull == quantity("1 m^3 s^-2"),
-            _xf == quantity("0 m^2 s^-2"),
-        ],
-    ):
-        h = _v2 / 2 - _pull / _r
-        return show(_r**2 * (_v2 / _r - _pull / _r**2 + _xf / _r) == _pull + 2 * h * _r + _r * _xf)
-
-
-@theorem
-def the_push_on_a_turning_point_is_small():
-    """r (x.f) >= -2 G m3 A^3 / L^3, from |x.f| <= r |f| and |f| <= 2 G m3 r / L^3 and r <= A.
-
-    So E' = 2 G m3 A^3 / L^3 does. It tends to 0 as L grows.
-    """
-    with (
-        given(_room > 0),
-        given(
-            _xf >= -_r * _f_size,
-            _f_size <= 2 * _third * _r / _room**3,
-            _r <= _reach,
-            example=[
-                _r == quantity("1 m"),
-                _reach == quantity("2 m"),
-                _room == quantity("10 m"),
-                _third == quantity("1 m^3 s^-2"),
-                _xf == quantity("0 m^2 s^-2"),
-                _f_size == quantity("0.001 m s^-2"),
-            ],
-        ),
-    ):
-        a = show(_r**3 <= _reach**3, using=[_r**2 <= _reach**2])
-        b = show(
-            _r**2 * _f_size <= 2 * _third * _r**3 / _room**3,
-            using=[_r * (_r * _f_size) <= _r * (_r * 2 * _third * _r / _room**3)],
-        )
-        return (
-            a
-            and b
-            and show(
-                _r * _xf >= -2 * _third * _reach**3 / _room**3,
-                using=[
-                    _r**3 <= _reach**3,
-                    _r**2 * _f_size <= 2 * _third * _r**3 / _room**3,
-                    _r * (_xf + _r * _f_size) >= 0,
-                ],
-            )
-        )
-
-
-_limit = unknown("H", "m^2 s^-2")
-_spin2, _limit2 = unknown("c^2", "m^4 s^-2"), unknown("C^2", "m^4 s^-2")
-_eta, _eta2 = unknown("eta", "m^2 s^-2", above=0), unknown("eta2", "m^4 s^-2", above=0)
-
-
-@theorem
-def the_value_at_d_moves_little():
-    """If 2 H d^2 + 2 g d >= C^2, h >= H - eta, and c^2 <= C^2 + eta2, the value is >= -theta.
-
-    So theta = 2 eta d^2 + eta2. Here d is any size at which the limit has the value 0 or above.
-    """
-    with given(
-        2 * _limit * _near**2 + 2 * _pull * _near - _limit2 >= 0,
-        _level - _limit >= -_eta,
-        _spin2 - _limit2 <= _eta2,
-    ):
-        return show(
-            2 * _level * _near**2 + 2 * _pull * _near - _spin2 >= -(2 * _eta * _near**2 + _eta2),
-            using=[(_level - _limit + _eta) * _near**2 >= 0],
-        )
-
-
-_spin_value, _spin_limit = unknown("c", "m^2/s"), unknown("C", "m^2/s", above=0)
-_spin_err = unknown("eta_c", "m^2/s", above=0)
-
-
-@theorem
-def the_square_of_c_moves_little():
-    """If c is within eta_c of C, then c^2 <= C^2 + eta_c (2 C + eta_c): that is eta2 above."""
-    with given(
-        _spin_value - _spin_limit <= _spin_err,
-        _spin_value - _spin_limit >= -_spin_err,
-        example=[
-            _spin_value == quantity("3.1 m^2/s"),
-            _spin_limit == quantity("3 m^2/s"),
-            _spin_err == quantity("0.2 m^2/s"),
-        ],
-    ):
-        return show(
-            _spin_value**2 <= _spin_limit**2 + _spin_err * (2 * _spin_limit + _spin_err),
-            using=[
-                (_spin_err - (_spin_value - _spin_limit))
-                * (_spin_err + (_spin_value - _spin_limit))
-                >= 0
-            ],
-        )
-
-
-_middle = unknown("g / (2 (-H))", "m", above=0)
-
-
-@theorem
-def the_value_at_the_middle():
-    """At d = g / (2 (-H)), the top of the parabola, the value is >= 0 if g^2 + 2 H C^2 >= 0.
-
-    It is g^2 / (2 (-H)) - C^2, so this is for the case in which the size is above the farthest
-    point of the limit, or the limit is a circle: use the top as the size d.
-    """
-    with given(
-        _limit < 0,
-        (-2 * _limit) * _middle == _pull,
-        _pull**2 + 2 * _limit * _limit2 >= 0,
-        example=[
-            _limit == quantity("-1 m^2 s^-2"),
-            _middle == quantity("1 m"),
-            _pull == quantity("2 m^3 s^-2"),
-            _limit2 == quantity("2 m^4 s^-2"),
-        ],
-    ):
-        return show(
-            2 * _limit * _middle**2 + 2 * _pull * _middle - _limit2 >= 0,
-            using=[
-                _pull * _middle == 2 * (-_limit) * _middle**2,
-                (-_limit) * (_pull * _middle - _limit2) >= 0,
-            ],
-        )
+_cmax = unknown("c most", "m^2/s", above=0)  # S / 2, so c^2 <= g A / 2, see below
+_kc, _kh = unknown("k_c", "m^2/s", above=0), unknown("k_h", "m^2 s^-2", above=0)
+_gap_h, _gap_c = unknown("h at s", "m^2 s^-2"), unknown("c at s", "m^2/s")
 
 
 @theorem
 def the_roots_are_real():
     """g^2 + 2 h c^2 = (g + 2 h r)^2 + 2 (-h) (2 h r^2 + 2 g r - c^2) >= 0, as (r r')^2 is that.
 
-    So the nearest point and the farthest are real numbers at every moment, and in the limit
-    too: a number that is at least -(anything above 0) is not below 0.
+    So the nearest point and the farthest are real numbers at every moment.
     """
     with given(_level < 0, 2 * _level * _r**2 + 2 * _pull * _r - _s2 >= 0):
         return show(
@@ -602,270 +313,562 @@ def the_roots_are_real():
         )
 
 
-# --- 4. A circle. ---
-
-_center = unknown("p0", "m", above=0)
-_gap = unknown("v", "m")
-
-
 @theorem
-def a_gap_that_is_small_is_below_epsilon():
-    """2 (-H) v^2 <= theta' < 2 (-H) epsilon^2 gives v < epsilon."""
-    with given(
-        _limit < 0,
-        2 * (-_limit) * _gap**2 <= _wide,
-        _wide < 2 * (-_limit) * _size**2,
-        example=[
-            _limit == quantity("-1 m^2 s^-2"),
-            _gap == quantity("0.1 m"),
-            _wide == quantity("0.1 m^4 s^-2"),
-            _size == quantity("1 m"),
-        ],
-    ):
-        first = show(_gap**2 < _size**2)
-        return first and show(_gap < _size, using=[_gap**2 < _size**2])
+def the_spin_is_at_most_so_much():
+    """c^2 <= g A / 2, if h A <= -g, A > 0 and (r r')^2 >= 0 at some r > 0.
 
-
-@theorem
-def a_circle_makes_the_value_a_square():
-    """If the limit has g = -2 H p0 and C^2 = -2 H p0^2, then 2 (-H) (r - p0)^2 <= 2 eta A^2 + eta2.
-
-    Its value is 2 H x^2 + 2 g x - C^2 = 2 H (x - p0)^2, which is the case of one root. At r the
-    value of the moving pair is at least 0, as (r r')^2 is that, and is the value of the limit
-    plus 2 (h - H) r^2 - (c^2 - C^2) <= 2 eta A^2 + eta2 for r <= A.
+    Here (r r')^2 = 2 h r^2 + 2 g r - c^2 >= 0, so c^2 <= 2 h r^2 + 2 g r, which has the largest
+    value g^2 / (2 (-h)) over r, and (-h) >= g / A makes that at most g A / 2. So c <= S / 2 for
+    S^2 = 2 g A, which is `c most` here.
     """
-    pull, whole = -2 * _limit * _center, -2 * _limit * _center**2
     with given(
-        _limit < 0,
-        _r > 0,
-        _r <= _reach,
-        _level - _limit <= _eta,
-        _spin2 - whole >= -_eta2,
-        2 * _level * _r**2 + 2 * pull * _r - _spin2 >= 0,
+        _reach > 0,
+        _level * _reach <= -_pull,
+        _level < 0,
+        _s2 >= 0,
+        2 * _level * _r**2 + 2 * _pull * _r - _s2 >= 0,
         example=[
-            _limit == quantity("-1 m^2 s^-2"),
-            _r == quantity("2 m"),
-            _reach == quantity("3 m"),
-            _center == quantity("2 m"),
+            _reach == quantity("2 m"),
             _level == quantity("-1 m^2 s^-2"),
-            _spin2 == quantity("8 m^4 s^-2"),
-            _eta == quantity("0.1 m^2 s^-2"),
-            _eta2 == quantity("0.1 m^4 s^-2"),
-        ],
-    ):
-        return show(2 * (-_limit) * (_r - _center) ** 2 <= 2 * _eta * _reach**2 + _eta2)
-
-
-@theorem
-def a_circle_is_not_far_above_d():
-    """If the limit is a circle with p0 <= d, then r < d + epsilon from some time on, with no turn.
-
-    The limit is a circle if g^2 + 2 H C^2 = 0. Then g = -2 H p0 for p0 = g / (2 (-H)), and
-    C^2 = -2 H p0^2: the quadratic of the limit is 2 H (x - p0)^2. The nearest point q and the
-    farthest Q of the limit are p0, so p0 <= d is q <= d. The pair is at most epsilon above p0 at
-    every moment where 2 eta A^2 + eta2 < 2 (-H) epsilon^2, which is from some time on.
-    """
-    return a_circle_makes_the_value_a_square() and a_gap_that_is_small_is_below_epsilon()
-
-
-# --- 5. The test says yes if q is above d. ---
-
-_margin = unknown("gamma", "m^4 s^-2", above=0)
-_test_spin, _test_level = unknown("p", "m^2/s"), unknown("q'", "m^2 s^-2")
-_err_c, _err_h = unknown("s", "m^2/s"), unknown("t", "m^2 s^-2")
-
-
-@theorem
-def a_nearest_point_above_d_leaves_a_margin():
-    """If 2 (-H) d < g and 2 H d^2 + 2 g d < C^2, then C^2 > g d, so C > 0.
-
-    `2 (-H) d < g` is that d is below the top of the parabola, so that the point d, where the value
-    is below 0, is below the smaller root and not above the larger. Then H d + g > g / 2.
-    """
-    with given(
-        _limit < 0,
-        2 * (-_limit) * _near < _pull,
-        2 * _limit * _near**2 + 2 * _pull * _near - _spin_limit**2 < 0,
-        example=[
-            _limit == quantity("-1 m^2 s^-2"),
-            _near == quantity("1 m"),
-            _pull == quantity("6 m^3 s^-2"),
-            _spin_limit == quantity("3.5 m^2/s"),
+            _pull == quantity("1 m^3 s^-2"),
+            _r == quantity("0.5 m"),
+            _s2 == quantity("0.25 m^4 s^-2"),
         ],
     ):
         return show(
-            _spin_limit**2 > _pull * _near, using=[_near * (_pull + 2 * _limit * _near) > 0]
+            2 * _s2 * _reach <= _pull * _reach**2,
+            using=[_s2 * (-_level * _reach - _pull) >= 0, the_roots_are_real],
         )
 
 
 @theorem
-def the_test_says_yes_above_d():
-    """With p = c - u and q' = h + v the tests p > 0, q' < 0, and 2 q' d^2 + 2 g d < p^2 hold.
+def the_value_at_d_is_at_least_minus_c_squared():
+    """If r > d > 0, h < 0 and P(r) >= 0, then P(d) >= -c^2.
 
-    `never_this_near` asks for these, with u = G m3 A^2 / (w L^2) and v = G m3 S / (w L^2).
-    Here s >= eta_c + u and t >= eta + v: how far p and q' can be from C and H. They hold if
-    2 t d^2 + 2 C s < gamma, for gamma = C^2 - 2 H d^2 - 2 g d, which is above 0 if q > d, and
-    s < C and t < -H. All three tend to 0 as L grows, and the limit is above 0.
+    Both are the values of the parabola P, which opens down. P(0) = -c^2 and P(r) >= 0, so at d
+    between 0 and r it is at least the chord, which is at least -c^2. Exactly:
+    r P(d) = d P(r) + 2 (-h) d r (r - d) - c^2 (r - d).
     """
     with given(
-        _limit < 0,
-        _err_c >= 0,
-        _err_h >= 0,
-        _err_c < _spin_limit,
-        _err_h < -_limit,
-        2 * _limit * _near**2 + 2 * _pull * _near - _spin_limit**2 <= -_margin,
-        _test_spin >= _spin_limit - _err_c,
-        _test_level <= _limit + _err_h,
-        2 * _err_h * _near**2 + 2 * _spin_limit * _err_c < _margin,
+        _r > _near,
+        _near > 0,
+        _level < 0,
+        _s2 >= 0,
+        2 * _level * _r**2 + 2 * _pull * _r - _s2 >= 0,
         example=[
-            _limit == quantity("-1 m^2 s^-2"),
-            _err_c == quantity("0.01 m^2/s"),
-            _err_h == quantity("0.01 m^2 s^-2"),
-            _spin_limit == quantity("3 m^2/s"),
+            _r == quantity("2 m"),
             _near == quantity("1 m"),
-            _pull == quantity("2 m^3 s^-2"),
-            _margin == quantity("0.5 m^4 s^-2"),
-            _test_spin == quantity("2.995 m^2/s"),
-            _test_level == quantity("-0.995 m^2 s^-2"),
+            _level == quantity("-1 m^2 s^-2"),
+            _pull == quantity("3 m^3 s^-2"),
+            _s2 == quantity("1 m^4 s^-2"),
         ],
     ):
-        a = show(_test_spin > 0)
-        b = show(_test_level < 0)
-        c = show(
-            _test_spin**2 >= _spin_limit**2 - 2 * _spin_limit * _err_c,
+        return show(
+            2 * _level * _near**2 + 2 * _pull * _near - _s2 >= -_s2,
             using=[
-                _test_spin > 0,
-                (_test_spin - (_spin_limit - _err_c)) * (_test_spin + (_spin_limit - _err_c)) >= 0,
-                _err_c**2 >= 0,
+                _near * (2 * _level * _r**2 + 2 * _pull * _r - _s2) >= 0,
+                (-_level) * _near * _r * (_r - _near) >= 0,
+                _s2 * (_r - _near) >= 0,
             ],
         )
+
+
+@theorem
+def the_test_says_yes_when_the_value_at_d_is_below_minus_delta():
+    """If P(d) < -(2 k_h d^2 + 2 c' k_c) for c <= c', then the test of `never_this_near` says yes.
+
+    The test asks p = c - k_c > 0, q' = h + k_h < 0, and 2 q' d^2 + 2 g d < p^2. Here k_c and k_h
+    are the fading terms G m3 A^2 / (w L^2) and G m3 S / (w L^2) of the code, and c' = S / 2.
+
+    - p > 0: if c <= k_c then c^2 <= c' k_c, and P(d) >= -c^2 (`the_value_at_d_is_at_least_minus_c_
+      squared`) would not be below -2 c' k_c. So c > k_c, and in fact c > 2 k_c.
+    - q' < 0 is asked: k_h <= g / A < -h.
+    - The last: p^2 >= c^2 - 2 c' k_c, and P(d) < -2 k_h d^2 - 2 c' k_c says 2 (h + k_h) d^2 + 2 g d
+      < c^2 - 2 c' k_c.
+
+    This is the whole of B, and it needs no limit and no later time.
+    """
+    with given(
+        _level < 0,
+        _spin >= 0,
+        _spin <= _cmax,
+        _kh < -_level,
+        2 * _level * _near**2 + 2 * _pull * _near - _spin**2 >= -(_spin**2),
+        2 * _level * _near**2 + 2 * _pull * _near - _spin**2
+        < -(2 * _kh * _near**2 + 2 * _cmax * _kc),
+        example=[
+            _level == quantity("-1 m^2 s^-2"),
+            _spin == quantity("3 m^2/s"),
+            _cmax == quantity("4 m^2/s"),
+            _kh == quantity("0.01 m^2 s^-2"),
+            _kc == quantity("0.01 m^2/s"),
+            _near == quantity("1 m"),
+            _pull == quantity("2 m^3 s^-2"),
+        ],
+    ):
+        big = show(_spin > 2 * _kc, using=[(_cmax - _spin) * _kc >= 0])
         return (
-            a
-            and b
-            and c
+            big
+            and show(_spin - _kc > 0)
+            and show(_level + _kh < 0)
             and show(
-                2 * _test_level * _near**2 + 2 * _pull * _near - _test_spin**2 < 0,
-                using=[
-                    _test_spin**2 >= _spin_limit**2 - 2 * _spin_limit * _err_c,
-                    _test_level * _near**2 <= (_limit + _err_h) * _near**2,
-                ],
+                2 * (_level + _kh) * _near**2 + 2 * _pull * _near < (_spin - _kc) ** 2,
+                using=[(_cmax - _spin) * _kc >= 0, _kc**2 >= 0],
             )
         )
 
 
-# --- 6. The two facts, joined. ---
+@theorem
+def the_value_at_x_moves_little_later():
+    """If h and c are within k_h and k_c of h and c at s, then P_s(x) >= P(x) - 2 x^2 k_h - 2 c' k_c.
+
+    For c and c at s both in 0 to c'. This is after the time, for each s later: it is the bound
+    that `the_spin_and_energy_settle_both_ways` gives, and nothing about a limit. P_s(x) - P(x)
+    = 2 (h at s - h) x^2 - (c at s^2 - c^2) and (c at s^2 - c^2) = (c at s - c)(c at s + c).
+    """
+    x = _near
+    with given(
+        _near > 0,
+        _gap_h - _level >= -_kh,
+        _gap_c - _spin <= _kc,
+        _gap_c - _spin >= -_kc,
+        _spin >= 0,
+        _gap_c >= 0,
+        _spin <= _cmax,
+        _gap_c <= _cmax,
+        example=[
+            _near == quantity("1 m"),
+            _gap_h == quantity("-1 m^2 s^-2"),
+            _level == quantity("-1 m^2 s^-2"),
+            _kh == quantity("0.1 m^2 s^-2"),
+            _gap_c == quantity("3 m^2/s"),
+            _spin == quantity("3 m^2/s"),
+            _kc == quantity("0.1 m^2/s"),
+            _cmax == quantity("4 m^2/s"),
+        ],
+    ):
+        return show(
+            2 * _gap_h * x**2 + 2 * _pull * x - _gap_c**2
+            >= 2 * _level * x**2 + 2 * _pull * x - _spin**2 - 2 * _kh * x**2 - 2 * _cmax * _kc,
+            using=[
+                (_gap_h - _level + _kh) * x**2 >= 0,
+                (_kc - (_gap_c - _spin)) * (_gap_c + _spin) >= 0,
+                (_kc + (_gap_c - _spin)) * (_gap_c + _spin) >= 0,
+                _kc * (2 * _cmax - _gap_c - _spin) >= 0,
+            ],
+        )
+
+
+# --- 4. A parabola that opens down, about its chord. ---
+_ck_, _cg_, _cc2_ = unknown("k", "m^2 s^-2"), unknown("g", "m^3 s^-2"), unknown("c2", "m^4 s^-2")
+_ca_, _cb_, _cr_ = unknown("a", "m"), unknown("b", "m"), unknown("r", "m")
+_ckk_ = unknown("kappa", "m^2 s^-2", above=0)
+_cm1_, _cm2_ = unknown("m1", "m", above=0), unknown("m2", "m", above=0)
+_cdelta_ = unknown("Delta", "m^4 s^-2", above=0)
+_cw_ = (_cb_ - _ca_) * (_cr_ - _cb_)
+
+
+def _cP_(x):
+    return -_ck_ * x**2 + 2 * _cg_ * x - _cc2_
+
+
+_cEX_ = [
+    _ca_ == quantity("1 m"),
+    _cb_ == quantity("2 m"),
+    _cr_ == quantity("4 m"),
+    _ck_ == quantity("2 m^2 s^-2"),
+    _ckk_ == quantity("1 m^2 s^-2"),
+    _cg_ == quantity("5 m^3 s^-2"),
+    _cc2_ == quantity("1 m^4 s^-2"),
+    _cm1_ == quantity("1 m"),
+    _cm2_ == quantity("1 m"),
+    _cdelta_ == quantity("5 m^4 s^-2"),
+]
 
 
 @theorem
-def the_turns_of_the_pair_come_again():
-    """If the limit of e is not 0, r has a nearest point and a farthest after every time.
+def the_two_gaps_multiply():
+    """(b - a) (r - b) >= m1 m2 if b - a >= m1 and r - b >= m2."""
+    with given(_cb_ - _ca_ >= _cm1_, _cr_ - _cb_ >= _cm2_, example=_cEX_):
+        return show(_cw_ >= _cm1_ * _cm2_, using=[(_cb_ - _ca_ - _cm1_) * (_cr_ - _cb_) >= 0])
 
-    A nearest point is a time with r' = 0 and r'' >= 0, a farthest one with r' = 0 and r'' <= 0.
-    The plan of a proof, which the prover cannot follow for want of functions of time: for u the
-    unit vector of the limit E of e, the part X = x.u has X'' = -g X / r^3 + f.u, and
-    r = c^2 / g - x.e, so X is r's mirror up to a part that fades. If X were above m > 0 from some
-    time on, then X'' <= -g m / A^3 + (what fades) would send X below 0. So X is below 0 at times
-    as late as asked, and likewise above 0. A largest value of X in a stretch where it is above 0
-    is a time with X' = 0 and X'' <= 0, which is a nearest point to within what fades, and a
-    smallest below 0 is a farthest. The condition r > rho is that no hit comes, which is assumed.
-    """
-    return sorry(
-        "textbook, as an argument that is not yet in this language: x'' = -g x / r^3 + f with"
-        " r < A, r > rho > 0, |f| <= 2 G m3 r / L^3, L' >= w > 0 and e tending to a vector E that"
-        " is not 0 gives, for every T, times t1 and t2 above T at which r' = 0 and r'' >= 0 at t1,"
-        " and r' = 0 and r'' <= 0 at t2. Nearest to Chazy 1922 and to the averaging theorems for"
-        " a perturbed Kepler orbit; the sketch is in the docstring"
+
+@theorem
+def the_chord_identity():
+    """(r - a) P(b) = (r - b) P(a) + (b - a) P(r) + k (b - a) (r - b) (r - a)."""
+    return show(
+        (_cr_ - _ca_) * _cP_(_cb_)
+        == (_cr_ - _cb_) * _cP_(_ca_) + (_cb_ - _ca_) * _cP_(_cr_) + _ck_ * _cw_ * (_cr_ - _ca_)
     )
 
 
 @theorem
-def the_pair_comes_within_d_if_its_limit_does():
-    """A: if q <= d, then some time r < d (1 + 1/100), so that the steps of `settled_by` see a hit.
+def the_curve_term_is_at_least():
+    """k (b - a) (r - b) >= kappa m1 m2."""
+    with given(_ck_ >= _ckk_, _cw_ >= _cm1_ * _cm2_, example=_cEX_):
+        return show(
+            _ck_ * _cw_ >= _ckk_ * _cm1_ * _cm2_,
+            using=[(_ck_ - _ckk_) * _cw_ >= 0, _ckk_ * (_cw_ - _cm1_ * _cm2_) >= 0],
+        )
 
-    Take d' = the d of the first case below, and epsilon = d' / 200. Then r < d' + epsilon <= d
-    (1 + 1/100), as d' <= d. For every eta, eta2, and E' above 0 there is a time after which
-    |h - H| <= eta, |c^2 - C^2| <= eta2, and E' is at most what is asked: by
-    `the_elements_of_the_pair_have_limits`, `the_square_of_c_moves_little`, and
-    `the_push_on_a_turning_point_is_small`. Take them with 2 E' A <= g epsilon and
-    (2 eta d'^2 + eta2) A < g epsilon^2. By `the_pair_stays_bound_by_g_over_A`, h < -g / A, so the
-    unknown `h * A <= -g` there holds. By `the_roots_are_real` and the limit, g^2 + 2 H C^2 >= 0.
 
-    The cases, with no gap between them, are the cases of q <= d from the top of this file:
+@theorem
+def the_chord_terms_are_not_below_minus_delta():
+    """(r - b) (P(a) + Delta) + (b - a) P(r) + (b - a) Delta >= 0, for b > a, r > b."""
+    with given(_cb_ > _ca_, _cr_ > _cb_, _cP_(_ca_) >= -_cdelta_, _cP_(_cr_) >= 0, example=_cEX_):
+        return show(
+            (_cr_ - _cb_) * (_cP_(_ca_) + _cdelta_)
+            + (_cb_ - _ca_) * _cP_(_cr_)
+            + (_cb_ - _ca_) * _cdelta_
+            >= 0,
+            using=[
+                (_cr_ - _cb_) * (_cP_(_ca_) + _cdelta_) >= 0,
+                (_cb_ - _ca_) * _cP_(_cr_) >= 0,
+                (_cb_ - _ca_) * _cdelta_ >= 0,
+            ],
+        )
 
-    1. 2 H d^2 + 2 g d >= C^2: d' = d, and `the_value_at_d_moves_little` gives the value.
-    2. Not 1, and 2 (-H) d >= g: d' = g / (2 (-H)) <= d, and `the_value_at_the_middle` is the
-       value at d'. It is a circle exactly when g^2 + 2 H C^2 = 0.
 
-    For a circle (2 with g^2 + 2 H C^2 = 0), `a_circle_is_not_far_above_d` gives r < d' + epsilon
-    at every moment from some time on. Not a circle: by `the_turns_of_the_pair_come_again` there
-    is a time, as late as asked, with r' = 0 and r'' >= 0. At it, `r_r_double_prime_is_a_pull_and_a
-    _push` and `the_push_on_a_turning_point_is_small` give the unknown `_pull + 2 h r + E' >= 0` of
-    `a_turning_point_is_not_far_above_d`, whose value is at least -theta by the cases above, and
-    so r < d' + epsilon there. If r were at least d (1 + 1/100) at every time, then r > d' there,
-    which does not matter: this says that there is a time with r < d (1 + 1/100), and a hit is
-    r <= d (1 + 1/100), which is `settled_by`'s margin. A step of `settled_by` that passes this
-    time sees it, as its bounds near the end of a step are within d / 200 of the truth.
+@theorem
+def the_curve_term_times_the_span_is_not_below_0():
+    """(r - a) (k (b - a) (r - b) - kappa m1 m2) >= 0."""
+    with given(_cr_ - _ca_ > 0, _ck_ * _cw_ >= _ckk_ * _cm1_ * _cm2_, example=_cEX_):
+        return show(
+            (_cr_ - _ca_) * (_ck_ * _cw_ - _ckk_ * _cm1_ * _cm2_) >= 0,
+            using=[(_cr_ - _ca_) * (_ck_ * _cw_ - _ckk_ * _cm1_ * _cm2_) >= 0],
+        )
 
-    **Joined by hand:** the names and units of this file's unknowns with those of the code, that
-    the h and c here are the h and c of the pair, the cases, and the last step to `settled_by`.
+
+@theorem
+def the_value_at_b_times_the_span_is_not_below_0():
+    """(r - a) (P(b) + Delta - kappa m1 m2) >= 0, by the identity and the two parts."""
+    with given(
+        _cb_ > _ca_,
+        _cr_ > _cb_,
+        _cr_ - _ca_ > 0,
+        _cP_(_ca_) >= -_cdelta_,
+        _cP_(_cr_) >= 0,
+        _ck_ * _cw_ >= _ckk_ * _cm1_ * _cm2_,
+        example=_cEX_,
+    ):
+        return show(
+            (_cr_ - _ca_) * (_cP_(_cb_) + _cdelta_ - _ckk_ * _cm1_ * _cm2_) >= 0,
+            using=[
+                the_chord_identity,
+                the_chord_terms_are_not_below_minus_delta,
+                the_curve_term_times_the_span_is_not_below_0,
+            ],
+        )
+
+
+_cp_, _cx_ = unknown("p", "m", above=0), unknown("x", "m^4 s^-2")
+
+
+@theorem
+def a_positive_factor_can_be_taken_off():
+    """If p > 0 and p x >= 0 then x >= 0."""
+    with given(_cp_ * _cx_ >= 0, example=[_cp_ == quantity("1 m"), _cx_ == quantity("1 m^4 s^-2")]):
+        return show(_cx_ >= 0)
+
+
+@theorem
+def a_parabola_that_opens_down_is_above_its_chord_by_k_times_the_gaps():
+    """P(b) >= -Delta + kappa m1 m2, for P(x) = -k x^2 + 2 g x - c^2 with k >= kappa > 0."""
+    with given(
+        _cb_ - _ca_ >= _cm1_,
+        _cr_ - _cb_ >= _cm2_,
+        _ck_ >= _ckk_,
+        _cP_(_ca_) >= -_cdelta_,
+        _cP_(_cr_) >= 0,
+        example=_cEX_,
+    ):
+        return show(
+            _cP_(_cb_) >= -_cdelta_ + _ckk_ * _cm1_ * _cm2_,
+            using=[
+                the_two_gaps_multiply,
+                the_curve_term_is_at_least,
+                the_value_at_b_times_the_span_is_not_below_0,
+                a_positive_factor_can_be_taken_off.where(
+                    [(_cp_, _cr_ - _ca_), (_cx_, _cP_(_cb_) + _cdelta_ - _ckk_ * _cm1_ * _cm2_)]
+                ),
+            ],
+        )
+
+
+_d1, _d2 = 201 * _near / 200, 101 * _near / 100
+_delta = unknown("Delta", "m^4 s^-2", above=0)
+
+
+@theorem
+def a_pair_with_a_small_value_at_the_first_margin_is_below_the_second():
+    """If P(d) >= -Delta, P(r) >= 0 and r >= 1.01 d, then P(1.005 d) >= -Delta + g d^2 / (20000 A).
+
+    The contrapositive says: if P(1.005 d) + Delta is below g d^2 / (20000 A), then r is below
+    1.01 d. This is the case "N" of the file: the value at d1 = 1.005 d is small, so that the whole
+    orbit is nearer than d2 = 1.01 d, and the pair is within the margin of a hit now.
+
+    P opens down with 2 (-h) >= 2 g / A, so at d1, between d and r by at least d / 200 on each
+    side, it is above the chord by at least (2 g / A) (d / 200)^2: that is the lemma above.
     """
-    return (
-        the_pair_stays_bound_by_g_over_A()
-        and the_roots_are_real()
-        and the_value_at_d_moves_little()
-        and the_value_at_the_middle()
-        and the_square_of_c_moves_little()
-        and the_push_on_a_turning_point_is_small()
-        and r_r_double_prime_is_a_pull_and_a_push()
-        and a_turning_point_is_not_far_above_d()
-        and a_circle_is_not_far_above_d()
-        and the_elements_of_the_pair_have_limits()
-        and the_turns_of_the_pair_come_again()
+    with given(
+        _near > 0,
+        _reach > 0,
+        _level * _reach <= -_pull,
+        _r >= _d2,
+        2 * _level * _near**2 + 2 * _pull * _near - _s2 >= -_delta,
+        2 * _level * _r**2 + 2 * _pull * _r - _s2 >= 0,
+        example=[
+            _near == quantity("1 m"),
+            _reach == quantity("4 m"),
+            _level == quantity("-1 m^2 s^-2"),
+            _pull == quantity("2 m^3 s^-2"),
+            _r == quantity("1.5 m"),
+            _s2 == quantity("1 m^4 s^-2"),
+            _delta == quantity("1 m^4 s^-2"),
+        ],
+    ):
+        return show(
+            2 * _level * _d1**2 + 2 * _pull * _d1 - _s2
+            >= -_delta + 2 * _pull / _reach * (_near / 200) * (_near / 200),
+            using=[
+                a_parabola_that_opens_down_is_above_its_chord_by_k_times_the_gaps.where(
+                    [
+                        (_ck_, -2 * _level),
+                        (_cg_, _pull),
+                        (_cc2_, _s2),
+                        (_ca_, _near),
+                        (_cb_, _d1),
+                        (_cr_, _r),
+                        (_ckk_, 2 * _pull / _reach),
+                        (_cm1_, _near / 200),
+                        (_cm2_, _near / 200),
+                        (_cdelta_, _delta),
+                    ]
+                )
+            ],
+        )
+
+
+_root, _slow_w = unknown("S", "m^2/s", above=0), unknown("w", "m/s", above=0)
+_big = unknown("L", "m", above=0)
+
+
+@theorem
+def from_a_named_size_of_L_every_smallness_holds():
+    """From L^2 g d^2 w >= 160000 A G m3 S (8 d^2 + A^2): Theta <= mu / 8 and k_h < g / A.
+
+    Here k_h = G m3 S / (w L^2), k_c = G m3 A^2 / (w L^2), c' = S / 2, Theta = 8 d^2 k_h + 2 c' k_c,
+    and mu = g d^2 / (20000 A). With L(t) >= L(0) + w t this is a named time: every t with
+    L(0) + w t >= L*, for L*^2 = 160000 A G m3 S (8 d^2 + A^2) / (g d^2 w). Nothing is a limit: after
+    this time, and for every s later than t, `the_value_at_x_moves_little_later` gives
+    P_s(x) >= P_t(x) - Theta for x up to 2 d.
+    """
+    k_h = _third * _root / (_slow_w * _big**2)
+    k_c = _third * _reach**2 / (_slow_w * _big**2)
+    mu = _pull * _near**2 / (20000 * _reach)
+    with given(
+        _big > 0,
+        _big**2 * _pull * _near**2 * _slow_w
+        >= 160000 * _reach * _third * _root * (8 * _near**2 + _reach**2),
+        example=[
+            _big == quantity("10000 m"),
+            _pull == quantity("1 m^3 s^-2"),
+            _slow_w == quantity("1 m/s"),
+            _third == quantity("1 m^3 s^-2"),
+            _root == quantity("1 m^2/s"),
+            _near == quantity("1 m"),
+            _reach == quantity("2 m"),
+        ],
+    ):
+        small = show(8 * _near**2 * k_h + 2 * (_root / 2) * k_c <= mu / 8)
+        return small and show(k_h < _pull / _reach, using=[8 * _near**2 * k_h <= mu / 8])
+
+
+# --- 5. Where the pair turns: a plan with numbers, and what is left. ---
+#
+# State of the pair: u = g + 2 h r = g - k r (k = -2 h) and y = r r'. Then, exactly,
+#     r' = y / r,   y' = u / r + (x.f),   u' = -k y / r - k' r,   u^2 + k y^2 = g^2 + 2 h c^2 = D,
+# and P(x) = (D - (g + 2 h x)^2) / k, so that P(d1) = (D - (g - k d1)^2) / k.
+# From P_s(d1) >= eps / 2 at every later s: D >= k eps / 2 + (g - k d1)^2. With b_y^2 <= eps / 4 and
+# b_u^2 <= k_lo eps / 4 no state has |u| < b_u and |y| < b_y. And r <= d1 is u >= g - k d1.
+
+_u, _ud = unknown("u", "m^3 s^-2"), unknown("u'", "m^3 s^-3")
+_yy, _yd = unknown("y", "m^2/s"), unknown("y'", "m^2 s^-2")
+_ku = unknown("k", "m^2 s^-2", above=0)
+_by, _bu = unknown("b_y", "m^2/s", above=0), unknown("b_u", "m^3 s^-2", above=0)
+_ke, _klo = unknown("eps", "m^4 s^-2", above=0), unknown("k_lo", "m^2 s^-2", above=0)
+
+
+@theorem
+def no_state_has_both_u_and_y_small():
+    """If u^2 + k y^2 >= k eps / 2, b_y^2 <= eps / 4, b_u^2 <= k_lo eps / 4, k >= k_lo: |u| >= b_u or
+    |y| >= b_y. Said without `or`: u^2 < b_u^2 and y^2 < b_y^2 cannot both hold.
+    """
+    with given(
+        _u**2 + _ku * _yy**2 >= _ku * _ke / 2,
+        _by**2 <= _ke / 4,
+        _bu**2 <= _klo * _ke / 4,
+        _ku >= _klo,
+        example=[
+            _u == quantity("3 m^3 s^-2"),
+            _yy == quantity("0 m^2/s"),
+            _ku == quantity("2 m^2 s^-2"),
+            _ke == quantity("1 m^4 s^-2"),
+            _by == quantity("0.4 m^2/s"),
+            _bu == quantity("0.5 m^3 s^-2"),
+            _klo == quantity("1 m^2 s^-2"),
+        ],
+    ):
+        return show(
+            _u**2 + _ku * _yy**2 >= _bu**2 + _ku * _by**2,
+            using=[(_ku - _klo) * _ke >= 0, _ke * _klo >= 0],
+        )
+
+
+_rd = unknown("r'", "m/s")
+_kc_by = unknown("kappa_c", "m/s", above=0)
+
+
+@theorem
+def the_pair_goes_in_if_y_is_below_minus_b_y():
+    """r' <= -b_y / A, from r' r = y <= -b_y and 0 < r <= A. This is the rate of the last stage."""
+    with given(
+        _r > 0,
+        _r <= _reach,
+        _yy <= -_by,
+        _rd * _r == _yy,
+        example=[
+            _r == quantity("1 m"),
+            _reach == quantity("2 m"),
+            _yy == quantity("-1 m^2/s"),
+            _by == quantity("1 m^2/s"),
+            _rd == quantity("-1 m/s"),
+        ],
+    ):
+        return show(_rd * _reach <= -_by, using=[(-_rd) * (_reach - _r) >= 0, _rd * _r <= -_by])
+
+
+_motion_r = [(_r, _rd)]
+_motion_u = [(_u, _ud)]
+_motion_y = [(_yy, _yd)]
+
+
+@theorem
+def the_last_stage_gets_down_to_d1_in_a_time():
+    """From r above d1 = 1.005 d and r' <= -kappa_c at every moment, r <= d1 within (r - d1) / kappa_c.
+
+    `happens` with counts_down = r - d1. The rate bound is `the_pair_goes_in_if_y_is_below_minus_b_y`
+    with kappa_c = b_y / A, and holds while y <= -b_y.
+    """
+    return happens(
+        _r <= _d1, _motion_r, counts_down=_r - _d1, by=_kc_by, throughout=[_rd <= -_kc_by]
     )
 
 
 @theorem
-def the_test_says_yes_when_the_limit_is_above_d():
-    """B: if q > d, then `never_this_near` says yes some day.
+def the_first_stage_turns_u_down_in_a_time():
+    """While y >= b_y and u' <= -kappa_a at every moment, u <= -b_u within (u + b_u) / kappa_a."""
+    ka = unknown("kappa_a", "m^3 s^-3", above=0)
+    return happens(_u <= -_bu, _motion_u, counts_down=_u + _bu, by=ka, throughout=[_ud <= -ka])
 
-    q > d is 2 (-H) d < g and 2 H d^2 + 2 g d < C^2. So gamma = C^2 - 2 H d^2 - 2 g d is above 0,
-    and C > 0 by `a_nearest_point_above_d_leaves_a_margin`. Take s and t as in
-    `the_test_says_yes_above_d`: they are below any size asked from some time on, as eta_c + u
-    and eta + v are, by `the_elements_of_the_pair_have_limits` and `the_spin_and_energy_settle_both
-    _ways`. Then the three tests of `never_this_near` hold, with the values of p and q' of its
-    code, from `the_spin_and_energy_of_the_pair_settle`, which has the same fading terms.
 
-    **Not at every time.** The code asks for a reach A of `every_hold` at the time at which it
-    is asked, and one A of the first yes does not carry on, as the list depends on R and r. A reach
-    at least q + Q = g / |h| is needed, and the list has A = k r / 8 up to 4 r, so it has to be
-    that r >= (q + Q) / 4, and a share of R does not fade. So the yes comes at the times at which
-    the pair is far from its nearest point. By `the_turns_of_the_pair_come_again`, r has a farthest
-    point after every time, where r is near Q, and then 4 r >= 4 Q - small is above q + Q. For a
-    circle, r is near p0 = (q + Q) / 2 always, and 4 r is above q + Q. So some day it says yes.
-    That the code takes the A of a farthest point, and keeps h < 0 and c > 0, was checked by
-    reading, with the formulas of `the_pair_stays_bound_by_g_over_A` for what 6c asks.
+@theorem
+def the_second_stage_turns_y_down_in_a_time():
+    """While u <= -b_u and y' <= -kappa_b at every moment, y <= -b_y within (y + b_y) / kappa_b."""
+    kb = unknown("kappa_b", "m^2 s^-2", above=0)
+    return happens(_yy <= -_by, _motion_y, counts_down=_yy + _by, by=kb, throughout=[_yd <= -kb])
 
-    **Joined by hand:** `never_this_near` is the test of `the_test_says_yes_above_d`, the choice
-    of reach just described, and the unknowns with those of the code.
+
+@theorem
+def the_pair_comes_down_to_d1_in_a_time():
+    """F: if P_s(d1) >= 3 mu / 4 for every s from t on, then r <= d1 = 1.005 d some time after t.
+
+    The plan, in (u, y) with u = g - k r, y = r r': a circle u^2 + k y^2 = D with D >= k eps / 2 +
+    u1^2, for u1 = g - k d1 and eps / 2 = 3 mu / 4, turned at the rate k^(1/2) / r, with the push
+    x.f small. By `no_state_has_both_u_and_y_small` each state is in one of y >= b_y, u <= -b_u,
+    y <= -b_y, or u >= b_u. From y >= b_y, u falls to -b_u (first stage); then y falls to -b_y
+    (second); then r falls to d1 (last). From u >= b_u with r above d1, y is not above -b_y by
+    reason of D, so it is in an earlier case. Each stage is a theorem above, with its time.
+
+    The time is at most the sum of (u0 + b_u) / kappa_a, (y0 + b_y) / kappa_b, (r0 - d1) / kappa_c
+    where kappa_c = b_y / A, and the others are from the same kind of line as the third.
     """
     return (
-        a_nearest_point_above_d_leaves_a_margin()
-        and the_test_says_yes_above_d()
-        and the_spin_and_energy_settle_both_ways()
-        and the_elements_of_the_pair_have_limits()
-        and the_turns_of_the_pair_come_again()
+        no_state_has_both_u_and_y_small()
+        and the_pair_goes_in_if_y_is_below_minus_b_y()
+        and the_first_stage_turns_u_down_in_a_time()
+        and the_second_stage_turns_y_down_in_a_time()
+        and the_last_stage_gets_down_to_d1_in_a_time()
+        and sorry(
+            "in words, with numbers: for a pair with u^2 + k y^2 = D >= k eps / 2 + (g - k d1)^2 at"
+            " every moment, 2 g / A <= k, |k'| and |x.f| at most the sizes of for_ever_parting for"
+            " L from the named size on: (1) y >= b_y stays true while u > -b_u, as y = 0 would need"
+            " |u| = D^(1/2) >= b_u and u only falls there; (2) u <= -b_u stays true while y >="
+            " -b_y, and (3) y <= -b_y stays true while u < g - k d1, by the same circle; and the"
+            " rates u' <= -kappa_a for y >= b_y and y' <= -kappa_b for u <= -b_u, with kappa_a ="
+            " k_lo b_y / A - 2 eta A and kappa_b = b_u / A - psi. Missing in the language: a"
+            " `lasts` whose claim holds until a goal is met (this is `always` that ends at the"
+            " goal of the next `happens`); each such region claim is not monotone over a whole"
+            " turn of a circle, so `lasts` cannot hold it for ever"
+        )
+    )
+
+
+@theorem
+def a_late_moment_that_is_not_a_yes_has_a_hit_to_come():
+    """A: at a late moment t where the test does not say yes, r < 1.01 d now, or r <= 1.005 d later.
+
+    - The moment is late: L(t) >= L*, `from_a_named_size_of_L_every_smallness_holds`.
+    - Not yes: P_t(d) >= -Delta_t. By `the_value_at_d_is_at_least_minus_c_squared`, B above covers
+      c <= k_c too.
+    - Case N, P_t(d1) < 7 mu / 8: `a_pair_with_a_small_value_at_the_first_margin_is_below_the_
+      second` with Delta = Delta_t <= mu / 8 shows r_t < d2, so r_t < 1.01 d now.
+    - Case F, P_t(d1) >= 7 mu / 8: for each s >= t, `the_value_at_x_moves_little_later` with x = d1
+      gives P_s(d1) >= 7 mu / 8 - Theta >= 3 mu / 4, and `the_pair_comes_down_to_d1_in_a_time`.
+
+    **Joined by hand:** the case split, the values of Delta_t and Theta from k_h and k_c, x = d1 in
+    `the_value_at_x_moves_little_later` (that lemma is for x between 0 and 2 d), and that a
+    moment at which the pair is at r < 1.01 d is a hit for `settled_by`.
+    """
+    return (
+        the_roots_are_real()
+        and the_spin_is_at_most_so_much()
+        and the_value_at_d_is_at_least_minus_c_squared()
+        and the_value_at_x_moves_little_later()
+        and a_pair_with_a_small_value_at_the_first_margin_is_below_the_second()
+        and from_a_named_size_of_L_every_smallness_holds()
+        and the_pair_comes_down_to_d1_in_a_time()
+    )
+
+
+@theorem
+def the_test_says_yes_when_the_value_at_d_is_low_enough():
+    """B: at a late moment with P_t(d) < -Delta_t, `never_this_near` says yes. No later time.
+
+    The three parts: `the_value_at_d_is_at_least_minus_c_squared` (the case c <= k_c),
+    `the_test_says_yes_when_the_value_at_d_is_below_minus_delta`, and k_h < g / A from
+    `from_a_named_size_of_L_every_smallness_holds`, with `the_pair_stays_bound_by_g_over_A`.
+    The reach A is one number, from the third kind of `every_hold` (see the top). **Joined by
+    hand:** that the code computes p and q' as here.
+    """
+    return (
+        the_spin_and_energy_settle_both_ways()
         and the_pair_stays_bound_by_g_over_A()
+        and the_value_at_d_is_at_least_minus_c_squared()
+        and the_test_says_yes_when_the_value_at_d_is_below_minus_delta()
+        and from_a_named_size_of_L_every_smallness_holds()
     )
 
 
 @theorem
 def the_pair_that_stays_is_decided_in_the_end():
-    """A and B together: there is no tie, as in `general_theorem.a_later_hit_is_decided_too`.
+    """A and B together: no tie, as in `general_theorem.a_later_hit_is_decided_too`.
 
-    The cases are `q <= d` and `q > d` of the top of this file, and they cover every d. In the
-    first, some time r < d (1 + 1/100). In the second, the test says yes some day.
+    At a late moment, P_t(d) < -Delta_t (B: the test says yes, for ever) or not (A: a hit within
+    1.01 d, now or later). Two numbers are compared, and there is no case left over. There is no
+    limit in either, and the margin 1/100 is used by N.
     """
     return (
-        the_pair_comes_within_d_if_its_limit_does()
-        and the_test_says_yes_when_the_limit_is_above_d()
+        a_late_moment_that_is_not_a_yes_has_a_hit_to_come()
+        and the_test_says_yes_when_the_value_at_d_is_low_enough()
     )
