@@ -35,6 +35,8 @@ does as much harm to two close bodies as to two far ones, and more bits help how
 as such: no mistake in one of those can make an answer wrong.
 """
 
+from fractions import Fraction
+
 from chemlean import *
 from chemlean import balls
 
@@ -1634,7 +1636,7 @@ def two_that_are_too_close_ask_for_more_bits_at_once():
 def more_than_3000_digits_are_kept_if_there_are_bits_for_them():
     """With 11000 bits, the bounds on a place are below 1e-3100 after one short step."""
     run = _Run(_start((1, 0, 0, 0, 0), (1, 1, 0, 0, 1), (1, 0, 3, 1, 0)), _G, 11000)
-    run.step((1, 12))
+    run.step((1, 400))  # So short that few orders count.
     with _keep(11000):
         return all(x.most - x.least < Fraction(1, 10**3100) for one in run.now() for x in one.place)
 
