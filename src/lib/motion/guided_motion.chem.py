@@ -25,7 +25,9 @@ _PAPER = (
 def _dot(row, shift):
     """The sum of products of two lists of the same length, as one number with a unit."""
     if len(row) != len(shift) or not shift:
-        raise ChemError("give one number per direction in the row and in the shift, and at least one")
+        raise ChemError(
+            "give one number per direction in the row and in the shift, and at least one"
+        )
     total = None
     for a, b in zip(row, shift, strict=True):
         total = a * b if total is None else total + a * b
@@ -173,7 +175,9 @@ def lagranges_equations_give_the_same_wedge():
             + 0 * x
         )
 
-    along, slide = _least_action.accelerations(lagrangian, (exact(0), exact(0)), (exact(1), exact(2)))
+    along, slide = _least_action.accelerations(
+        lagrangian, (exact(0), exact(0)), (exact(1), exact(2))
+    )
     return agrees(along, exact("-7/5")) and agrees(slide, exact(7))
 
 
@@ -346,8 +350,15 @@ def _let_go_on_a_stiff_string(first, second, time):
     ring. Each changes the speeds for half a step, then the places, then the speeds again.
     """
     with digits(_DIGITS):
-        one = pi / pi  # As near to one as the digits kept: exact fractions would grow. Plain numbers in kg, m, s are far faster.
-        m1, m2, total, pull = first / _KG * one, second / _KG * one, time / _S * one, _g / _ACC * one
+        one = (
+            pi / pi
+        )  # As near to one as the digits kept: exact fractions would grow. Plain numbers in kg, m, s are far faster.
+        m1, m2, total, pull = (
+            first / _KG * one,
+            second / _KG * one,
+            time / _S * one,
+            _g / _ACC * one,
+        )
         ring = (m1 + m2) * pull * 5000
         steps = 20
         while total > steps * sqrt(m1 * m2 / (m1 + m2) / ring) / 32:
@@ -422,7 +433,9 @@ def the_formula_holds_inside_its_range_and_is_refused_outside():
     ]
     near = (quantity("50 g"), quantity("51 g"), quantity("0.4 s"))
     return (
-        all(atwood_fall.applies(*case) and atwood_fall.gap(*case) < exact("0.003") for case in edges)
+        all(
+            atwood_fall.applies(*case) and atwood_fall.gap(*case) < exact("0.003") for case in edges
+        )
         and not atwood_fall.applies(*near)
         and atwood_fall.gap(*near) > exact("0.003")
         and not atwood_fall.applies(quantity("1 kg"), quantity("1 kg"), quantity("0.4 s"))
