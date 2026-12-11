@@ -11,7 +11,7 @@ hartrees.
 """
 
 from fractions import Fraction as _Fraction
-from functools import lru_cache as _lru_cache
+from functools import cache as _cache
 from math import factorial as _fact
 
 from chemlean import *
@@ -224,7 +224,7 @@ def _crossing_dh(x):
 
 @theorem
 def levels_of_matrices_of_any_setting_have_the_slope_of_their_state_average():
-    """Every level of two matrices, at two settings of each: slope from levels, average from states."""
+    """Every level of two matrices at two settings each: slope from levels, average from states."""
     cases = [(_two_h, _two_dh, exact("3/4"), 2), (_three_h, _three_dh, exact("-1/3"), 3)]
     cases += [(_three_h, _three_dh, exact("1/2"), 3), (_two_h, _two_dh, exact("-2"), 2)]
     return all(hellmann_feynman(h, dh, x, i) for h, dh, x, size in cases for i in range(size))
@@ -383,7 +383,8 @@ def the_charge_slope_of_a_hydrogen_level_is_minus_the_average_of_one_over_r():
         for state in _STATES
     ]
     return all(
-        agrees(slope, -radial_average(*state, -1)) for slope, state in zip(slopes, _STATES)
+        agrees(slope, -radial_average(*state, -1))
+        for slope, state in zip(slopes, _STATES, strict=True)
     ) and not agrees(slopes[0], -radial_average(1, 0, 1, -1))
 
 
@@ -402,7 +403,7 @@ def the_slope_of_a_level_in_l_is_the_average_of_one_over_r_squared():
     return all(
         agrees(slope, (2 * state[1] + 1) / 2 * radial_average(*state, -2))
         and not agrees(slope, radial_average(*state, -2))
-        for slope, state in zip(slopes, cases)
+        for slope, state in zip(slopes, cases, strict=True)
     )
 
 
@@ -426,7 +427,7 @@ def _best_gaussian_energy(z):
 
 @theorem
 def the_best_gaussian_of_its_family_obeys_the_theorem_and_another_does_not():
-    """The trial state e^(-a r^2) has its least energy at a = 8 z^2 / (9 pi), above the exact -z^2/2.
+    """The trial state e^(-a r^2) has its least energy at a = 8 z^2 / (9 pi).
 
     There the slope of that least energy in z is -<1/r>. With a = 1/2, which is not the best,
     the average is -1.128, not the slope -0.849. The least energy lying above the exact level is
@@ -518,7 +519,7 @@ def the_slope_of_a_box_level_with_its_width_is_minus_the_push_on_the_wall():
 _REACH = exact("2/5")  # How fast each Gaussian falls off. It is not tuned: any would do.
 
 
-@_lru_cache(maxsize=None)
+@_cache
 def _table(centre, nucleus, /):
     """H and the overlaps for Gaussians at 0 and `centre`, with protons at 0 and `nucleus`."""
     shells = [_gaussians.Shell((0, 0, z), [_REACH], [1]) for z in (0, centre)]
@@ -547,7 +548,7 @@ def _even_energy(centre, nucleus):
 
 
 def _best_energy(centre, nucleus):
-    """The lower level of the two functions, as the lower root of det(H - E S) = 0, with the push."""
+    """The lower level of the two functions: the lower root of det(H - E S) = 0, with the push."""
     h, s, rounding = _table(centre, nucleus)
     a = s[0][0] * s[1][1] - s[0][1] ** 2
     b = -(h[0][0] * s[1][1] + h[1][1] * s[0][0] - 2 * h[0][1] * s[0][1])
