@@ -185,7 +185,9 @@ Functions that take a substance or mixture also take a formula or drawing, as in
 | `exact(text)` | an exact number; a whole number or fraction stays as it is |
 | `@theorem` | checks that a function returns `True`; call it inside another claim to use it there |
 | `sorry(why)` | stands in for a step of a proof that is [still missing](sorry.md) |
-| `unknown(name, unit)`, `given(x > y)`, `show(x > y)`, `change(x, rates)`, `lasts(rates, always)`, `event(steps, when)`, `happens(goal, rates, counts_down, by)`, `joined(theorems, rates, always, once)`, `repeats(steps, start, keeps, using=[earlier])` | proofs [for every case](every-case.md), and after any number of steps |
+| `unknown(name, unit)`, `given(x > y)`, `show(x > y)`, `change(x, rates)`, `lasts(rates, always)`, `event(steps, when)`, `happens(goal, rates, counts_down, by)`, `settles(formula, rates, at, within, never_below)`, `joined(theorems, rates, always, once)`, `repeats(steps, start, keeps, using=[earlier])` | proofs [for every case](every-case.md), and after any number of steps |
+| `kept(rates)`, `rising(rates, during)`, `reasons(rates, always, start)` | [searches](discovery.md) for what a motion never changes, and for why something lasts |
+| `reaches(rates, start, goal, within)`, `arrival(rates, start, goal, within)` | [follows](orbits.md) every motion from a box to a goal, with a bound on each error; `reaches` shows it, while `arrival` only gives the bounds, which show nothing until they are passed to `reaches` |
 | `assert x == y` | checks one line, without a name |
 | `quantity(text)` | an exact number with a unit, such as `quantity("8.314 J/mol/K")` |
 | `measured(text, source)` | a measured number, such as `measured("9.1093837139(28)e-31 kg", "CODATA 2022")` |
@@ -477,6 +479,8 @@ time, unless they kept only a number from it outside the claim.
 
 ## Limits
 
+- `kept`, `rising`, and `reasons` give data, not proofs. An empty list does not show that nothing is kept
+  or rises, and `rising` looks at only some sums; see [discovery](discovery.md).
 - Chemlean takes laws as given. Testing a case against a law does not show that nature
   obeys it, and several laws are approximations, as their docstrings say.
 - The raw physics behind a reduction is itself a model, such as molecules as hard balls. It may cut

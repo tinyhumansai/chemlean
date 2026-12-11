@@ -79,8 +79,19 @@ number.
 | `numbers` | each claim, from what is given |
 | `lasts` | that each claim with `>=` does not fall, and that each with `>` is not lost when it is only just true. Each claim of `always` after those of `start` follows from them at each moment. For each of its `events`, that each claim of `start` is true of what the event makes of a state in which they are, with its `when` |
 | `happens` | that the count is not below zero, and falls at a fixed rate above zero, until the goal is met |
+| `settles` | that the formula is never beyond its `bound`, and that it never turns back, with `falls` for which way it goes. The `margin` has to be above 0, and it and the limit may be in nothing that is assumed |
 | `repeats` | each claim for what the unknowns start at, and for what one step makes of them |
 | `joined` | that each theorem speaks of this motion, and that what it needs is true at that moment |
+| `reaches` | that no motion from the box can leave a tube, step by step, and that the goal is true at the end |
+
+The reason why each is enough is in [proofs for every case](every-case.md), and for the last in
+[following motions](orbits.md).
+
+`reaches` has tubes in place of steps. `many`, `most`, and `bits` say how many places and errors there are, which powers
+are kept, and that all numbers are whole multiples of 1 / 2^`bits`. Each of its `steps` has its `time`, a tube for each
+atom, how much each may `grow`, and how the errors are `turned` from the step before. A tube is a list of terms and a
+width. A term has a power of time, then one for each place and error. `when` is the time in the last step at which an
+equality comes true.
 
 **In proportion to itself.** In `lasts`, the proof of a claim `p > 0` may be
 `{"lasts": [">", p], "share": g, "rest": steps, "value": steps}` instead of a list of steps. Then `rest` has to show
@@ -98,7 +109,12 @@ All of those have to come before the first `kept` fact of the proof, so that non
 earlier statement whose steps and claims are polynomials in unknowns can be kept. See
 [one induction that rests on others](every-case.md#one-induction-that-rests-on-others).
 
-The reason why each is enough is in [proofs for every case](every-case.md).
+**Limits.** `limits` has a pair for each unknown that stands for where something settles: the atom, and the formula that
+settles there. Only `settles` and `joined` may have it. In `joined`, each has to come from a statement before it, for
+the same formula. Such an unknown has no bound, and is not in the rates. Until the link that shows that it is there, no
+proof may use what is taken for true of it. So `w is where v settles`, as the checker prints it, is part of what is said:
+the theorem is not about any other `w`. If a theorem shows several things, each is printed by itself, and `w` in one may
+be another number than `w` in the next. The prover refuses such a theorem.
 
 ## Using another prover
 
@@ -116,11 +132,16 @@ authors.
 - We changed 480,000 of these files at random, in one or two places. It took 102,771 of them. That can be right, as
   a theorem with one more or one less thing given may still follow. So we looked for a case in which such a
   theorem is false, with random numbers, motions in small steps, and repeated steps. There was none. This does not try
-  out theorems that say that something happens in the end.
+  out `happens`.
+- For `reaches`, we changed another 196,000. It took 60,885, of which 6,077 said something else than before. We followed
+  motions from each of those boxes in small steps, and all came to the goal. The same test found false statements among
+  those that were refused.
 - An earlier version was caught in this way. It took `repeats` from a start that has no value, such as the root
   of a number below zero.
 - A review found what these changes did not: a goal that `joined` took over from another theorem was not asked to
   have a value, so one with the root of -1 in it was accepted. Now each goal needs a proof of its own.
+- For `settles`, we changed 1,948,047 files with limits in them. It took 36,250. We tried 30,323 of those against motions
+  whose limits are known, in 528,108 runs, and none was false.
 
 ## Limits
 
@@ -128,8 +149,9 @@ authors.
   that the rate of an energy is 0 is written as `0 == 0`, and all of its work was in the arithmetic. Say it
   with `lasts` instead, and the checker works out the rate itself.
 - Units are not in the file. The prover has checked them.
-- It covers comparisons with an unknown in them, `show`, `lasts`, `happens`, `repeats`, and `joined`, where they are
-  used in a theorem. What a theorem does with them in Python is not in the file. Nor are comparisons of numbers, measurements, and
+- It covers comparisons with an unknown in them, `show`, `lasts`, `happens`, `settles`, `repeats`, `joined`, and
+  `reaches`, where they are used in a theorem. What a theorem does with them in Python is not in the file. Nor are
+  comparisons of numbers, measurements, and
   claims in an `assert`.
 - If what is given can never be true, anything follows. The prover looks for a case, and the checker does not.
 - Nor does it look for a state in which an event can happen, or from which a flight can follow it. An event
