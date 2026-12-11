@@ -25,8 +25,10 @@ from chemlean.prover import (
     _as_claims,
     _check_formulas,
     _first_that_fits,
+    _fitted,
     _has_a_case,
     _is_defined,
+    _is_plain_zero,
     _itself,
     _listed,
     _mentions,
@@ -155,7 +157,6 @@ def joined(
     still = _taken_as_fixed(changing, told.followed, seen)
     goes_on = [f"the motion goes on until: '{claim}'" for claim in waited]
     assume([*_said_of_fixed(still), *goes_on], caller)
-    goal = [*waited[-1:], *at_last] if waited else []
     if waited or wanted:
         keep_shown(
             _about_motion(
@@ -165,7 +166,7 @@ def joined(
                 start=begun,
                 throughout=nature,
                 always=wanted,
-                goal=at_last or goal,
+                goal=[*told.now, *at_last] if waited else (),
             )
         )
     return True
@@ -210,3 +211,87 @@ def _follow(told: _Told, placed: Placed) -> list[Claim]:
         )
     _first_that_fits(placed, [lambda shown=shown: one(shown) for shown in about])
     return waited
+
+
+def _about_numbers(told: _Told, placed: Placed, shown: Shown) -> list[Claim]:
+    """What a theorem about numbers says: of every moment if it can, and otherwise of this one."""
+    why: ChemError | None = None
+    for moment, known in ((False, told.ever), (True, told.now)):
+        try:
+            with told.at(moment):
+                found = _fitted(placed, shown, told.helpers)
+        except ChemError as error:
+            why = error
+            continue
+        known += found
+        return found
+    assert why is not None
+    raise why
+
+
+def _about_this_motion(
+    told: _Told, placed: Placed, shown: Shown
+) -> tuple[list[Claim], list[Claim]]:
+    """What a theorem about a motion says of this one: its goal, and what is true from then on."""
+    rates = shown.rates or {}
+    claims = (*shown.given, *shown.start, *shown.throughout, *shown.always, *shown.goal)
+    inside = _unknowns_in([*rates.values(), *(claim.of for claim in claims)])
+    names = {name.number: name for name in (*inside, *(_names[x] for x in (*rates, *shown.fixed)))}
+    followed = []
+    with told.at(False):
+        # What it takes as fixed may be `above` a number. It never used that of what moves.
+        _check_formulas(placed, names.values(), bounded=shown.fixed)
+        for number, name in names.items():
+            if number in rates or number in shown.fixed:
+                value = _in_place_of(name, placed)
+                followed.append(value)
+                here = value.change(told.rates)
+                there = _replaced(rates[number], placed.by) if number in rates else here * 0
+                _need(_same(here, there, name), _why_the_rate(name, number in rates), told.helpers)
+    for claim in shown.given:
+        told.need(claim, placed, "it was given")
+    for claim in shown.throughout:
+        told.need(claim, placed, "it is taken for true at every moment")
+    for claim in shown.start:
+        told.need(claim, placed, "it has to be true when that begins", moment=True)
+    told.followed += followed
+    return (
+        _known_from_then_on(told, placed, shown.goal),
+        _known_from_then_on(told, placed, shown.always),
+    )
+
+
+def _in_place_of(name: _Name, placed: Placed) -> Unknown:
+    return placed.by.get(name.number, _itself(name))
+
+
+def _same(here: Unknown, there: Unknown, name: _Name) -> Claim:
+    if _is_plain_zero(here) or _is_plain_zero(there) or here.dimension == there.dimension:
+        return here == there
+    raise ChemError(f"{name.text} changes at '{there}' there, which has another unit here")
+
+
+def _why_the_rate(name: _Name, moves: bool) -> str:
+    if moves:
+        return f"{name.text} changes at that rate there"
+    return f"{name.text} is taken as fixed there"
+
+
+def _known_from_then_on(told: _Told, placed: Placed, claims: Sequence[Claim]) -> list[Claim]:
+    """Claims put in terms of this motion. One may say why another has a value."""
+    found: list[Claim] = []
+    waiting = list(claims)
+    with told.at(False):
+        while waiting:
+            left, why = [], None
+            for claim in waiting:
+                try:
+                    found.append(_put_into(claim, placed.by))
+                    _now.given.append(found[-1])
+                except ChemError as error:
+                    left.append(claim)
+                    why = error
+            if why is not None and len(left) == len(waiting):
+                raise why
+            waiting = left
+    return found

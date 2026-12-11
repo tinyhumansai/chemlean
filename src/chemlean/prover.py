@@ -1611,9 +1611,7 @@ def _used(what: "Usable | Placed", caller: CodeType) -> list[Claim]:
     return _first_that_fits(placed, [lambda one=one: _fitted(placed, one) for one in numbers])
 
 
-def _first_that_fits(
-    placed: Placed, tries: Sequence[Callable[[], list[Claim]]]
-) -> list[Claim]:
+def _first_that_fits(placed: Placed, tries: Sequence[Callable[[], list[Claim]]]) -> list[Claim]:
     """All that the fitting ones say. A theorem can show steps that it needed for itself alone."""
     found: list[Claim] = []
     why: ChemError | None = None
@@ -1627,16 +1625,21 @@ def _first_that_fits(
     return found
 
 
-def _fitted(placed: Placed, shown: Shown) -> list[Claim]:
+def _fitted(placed: Placed, shown: Shown, helpers: Sequence[Claim] = ()) -> list[Claim]:
     """What a statement about numbers says here. All that it was given has to be shown here."""
     _check_formulas(placed, _unknowns_in(claim.of for claim in (*shown.given, *shown.always)))
     for claim in shown.given:
-        _need(_put_into(claim, placed.by), "it was given")
+        _need(_put_into(claim, placed.by), "it was given", helpers)
     return [_put_into(claim, placed.by) for claim in shown.always]
 
 
-def _check_formulas(placed: Placed, names: Iterable[_Name]) -> None:
-    """Whether each formula may stand for its unknown: it has a value, its unit, and its bound."""
+def _check_formulas(
+    placed: Placed, names: Iterable[_Name], bounded: Container[int] | None = None
+) -> None:
+    """Whether each formula may stand for its unknown: it has a value, its unit, and its bound.
+
+    The bound is what the unknown is `above`. It is asked of those in `bounded`, or of all.
+    """
     for name in names:
         value = placed.by.get(name.number)
         if value is not None:
@@ -1644,6 +1647,8 @@ def _check_formulas(placed: Placed, names: Iterable[_Name]) -> None:
                 raise ChemError(f"{name.text} has another unit than '{value}'")
             if not _is_defined(value):
                 raise ChemError(f"'{value}', put in for {name.text}, may have no value here")
+        if bounded is not None and name.number not in bounded:
+            continue
         if name.above is not None and (value is not None or name.number in _now.moving):
             one = _itself(name) if value is None else value
             bound = Unknown(constant(name.above), {}, one.dimension)

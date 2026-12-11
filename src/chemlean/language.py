@@ -22,7 +22,7 @@ from chemlean.chemistry import Mixture, Reaction, Species, Structure, difference
 from chemlean.errors import ChemError, TheoremError
 from chemlean.evidence import Evidence, body_of, gather, leave_out, use_theorem
 from chemlean.graphs import match, without_marks
-from chemlean.prover import Claim, nothing_given
+from chemlean.prover import Claim, Usable, nothing_given
 from chemlean.solver import solve
 from chemlean.units import Quantity, agrees, as_quantity
 
