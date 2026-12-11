@@ -224,26 +224,19 @@ def space_filled(run, pairs):
 
 
 def _middle(x):
-    return float((x.least + x.most) / 2)  # Floats only to guess which turns to try.
+    """The middle of the bounds, rounded to 2^-32, only to guess which turns to try."""
+    return _Bounds(*(2 * [Fraction(round((x.least + x.most) * 2**31), 2**32)]))
 
 
 def four_that_fill_space(run, tries=40):
-    """Search four pairs of consecutive turns whose changes fill space, then check them exactly."""
+    """Guess four pairs of consecutive turns whose changes fill space, then check them exactly.
+
+    The guess uses the middles of the bounds. Only `space_filled`, on the bounds, decides.
+    """
     steps = [(k, k + 1) for k in range(min(len(run) - 1, tries))]
-    guesses = []
+    rough = [{key: _middle(turn[key]) for key in ("u", "v", "R")} for turn in run]
     for four in combinations(steps, 4):
-        d = [[_middle(x) for x in row] for row in _changes(run, four)]
-        a, b, c = d[:3]
-        whole = (
-            a[0] * (b[1] * c[2] - b[2] * c[1])
-            - a[1] * (b[0] * c[2] - b[2] * c[0])
-            + a[2] * (b[0] * c[1] - b[1] * c[0])
-        )
-        if abs(whole) < 1e-12:
-            continue
-        guesses.append(four)
-    for four in guesses:
-        if space_filled(run, four):
+        if space_filled(rough, four) and space_filled(run, four):
             return four
     return None
 
