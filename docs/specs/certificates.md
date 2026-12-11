@@ -102,7 +102,8 @@ equality comes true.
 that the change of `p`, less `g p`, is not below zero, from what is true while every claim of `start` is. And `value`
 has to give each atom of `g` a value, from what is true where they are only just true. That is the rule of
 [what never runs out](every-case.md#what-never-runs-out). Without `value`, `x' = -1` would pass with the share
-`-1 / x`, and `x` reaches 0. The proofs of claims with `>` come in the order in which they were shown, and each may
+`-1 / x`, and `x` reaches 0. Each unknown in `g` has a rate or is in `fixed`, as one that may be any number at each
+moment could grow without bound. The proofs of claims with `>` come in the order in which they were shown, and each may
 take those before it for true at that moment, but not those after it, so that no two lean on each other.
 
 **Limits.** `limits` has a pair for each unknown that stands for where something settles: the atom, and the formula that

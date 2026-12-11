@@ -707,6 +707,14 @@ def test_refuses_a_share_with_no_value_where_the_claim_is_only_just_true(
     assert message in why(data)
 
 
+def test_refuses_a_share_of_what_may_grow_without_bound() -> None:
+    """x' = -y x, for a y with no rate. x = (1 - t)^2 obeys it, and is 0 at 1 s."""
+    data = one("lasts([(x, -y * x)], always=[x > 0], throughout=[y >= 0])")
+    assert not certificates.check(data).problems
+    data["statements"][0]["fixed"] = []
+    assert why(data) == "it: an unknown has no rate, and is not said to be fixed"
+
+
 def test_refuses_a_rest_that_assumes_what_it_may_not() -> None:
     """x' = -1 is 0 times x, plus -1, and -1 is not >= 0."""
     minus_one = [["-1", []]]
