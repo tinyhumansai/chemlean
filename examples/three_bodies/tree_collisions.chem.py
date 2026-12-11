@@ -1,4 +1,42 @@
-"""draft"""
+"""Question 5 of `for_ever_cases`, "do two of them ever collide?", split into smaller questions.
+
+A part of `for_ever.chem.py`. Bounds on a start only show that two bodies come near, as every box
+of starts holds starts that never collide (`a_bound_alone_never_shows_a_collision`). What shows a
+collision, or shows that there is none, is an **exact** question about the start: an equation. So
+each question below is one that exact numbers settle. Where both answers can be found, the first
+is a collision, and the second a proof that nothing collides, which a run never gives.
+
+```text
+5. Do two of them ever collide?
+   5.1 At rest, at the corners of an equilateral triangle?    yes: all three meet     settled
+       no
+   5.2 Two equal ones that mirror each other, the third on the axis?
+       spin about the axis not 0?                             yes: nothing collides   settled
+       spin 0, and E < 0?                                     yes: two (or three) meet settled
+       spin 0, and E >= 0?                                    open (E > 0 is question 1)
+       no
+   5.3 Is the spin L about the centre not 0?                  yes: no triple collision partly shown
+                                                                     (one step with a limit)
+                                                                     two may still meet: OPEN
+       no
+   5.4 A pair with spin, far from the third?                  yes: apart until a time  partly shown
+   5.5 None of these (no equation of symmetry)?               OPEN, and bounds cannot do it
+```
+
+**What follows from each answer.** A yes to 5.1 or to the second of 5.2 ends the motion: the
+answer to question 5 is yes, and nothing else is asked. A yes to the first of 5.2 is a proof of a
+no to question 5 for that start. A yes to 5.3 takes the triple collision out of what may end the
+motion: what is left is two bodies meeting, which is a leaf that is still open. 5.4 says that a
+pair with spin cannot meet before a stated time, if it stays together and the third stays away.
+
+**What is not checked by the machine.** The pieces of each theorem join by the names written in
+its docstring. The motions in the mirror start stay in a plane, and a start has one motion: those
+are `the_mirror_stays`, `the_spin_stays`, and `a_start_has_one_motion` in `for_ever_after`. They
+are not called here, as `use("for_ever_after")` runs all of that program, which takes minutes.
+
+`--evidence` lists what is assumed. Most of it is `throughout` facts that are shown in another
+theorem here, or in `for_ever_after`.
+"""
 
 from chemlean import *
 
@@ -48,8 +86,7 @@ def the_energy_bounds_the_gap():
     far = unknown("d", "m", above=0)
     with given(far**2 == _gap**2 / 4 + _up**2, 2 * far >= _gap):
         move = (
-            _m * _m * (2 * _vx) ** 2 / (2 * every)
-            + _m * _m3 * (_vx**2 + _vh**2) / (2 * every) * 2
+            _m * _m * (2 * _vx) ** 2 / (2 * every) + _m * _m3 * (_vx**2 + _vh**2) / (2 * every) * 2
         )
         energy = move - _g * _m * _m / _gap - 2 * _g * _m * _m3 / far
         return show(energy + _tug / _gap >= 0, using=[_vx**2 >= 0, _vh**2 >= 0, 2 * far >= _gap])
@@ -111,7 +148,11 @@ def a_small_enough_floor_is_given_by_a_formula():
         least = twist / (2 * (tug + root))
         return show(
             most * least**2 + tug * least < twist,
-            using=[least * (tug + root) == twist / 2, root * least <= twist / 2, tug * least <= twist / 2],
+            using=[
+                least * (tug + root) == twist / 2,
+                root * least <= twist / 2,
+                tug * least <= twist / 2,
+            ],
         )
 
 
@@ -177,7 +218,9 @@ def a_body_has_a_dot_and_a_cross_that_make_its_size():
     """(x.v)^2 + |x x v|^2 = |x|^2 |v|^2, so p = (x.v, x x v), four numbers, has |p| = |x| |v|."""
     place, speed = _arrow("x"), _arrow("v")
     cross = _cross(place, speed)
-    return show(_dot(place, speed) ** 2 + _dot(cross, cross) == _dot(place, place) * _dot(speed, speed))
+    return show(
+        _dot(place, speed) ** 2 + _dot(cross, cross) == _dot(place, place) * _dot(speed, speed)
+    )
 
 
 @theorem
@@ -196,7 +239,9 @@ def a_number_whose_square_is_small_is_small():
     """If d^2 <= (n n')^2 and n, n' >= 0, then d <= n n'."""
     size, other, dot = unknown("n"), unknown("n'"), unknown("d")
     with given(size >= 0, other >= 0, dot**2 <= (size * other) ** 2):
-        return show(dot <= abs(dot)) and show(abs(dot) <= size * other, using=[abs(dot) ** 2 == dot**2])
+        return show(dot <= abs(dot)) and show(
+            abs(dot) <= size * other, using=[abs(dot) ** 2 == dot**2]
+        )
 
 
 @theorem
@@ -218,9 +263,9 @@ def the_spin_and_the_slide_are_at_most_the_size_times_the_motion():
         *(v >= 0 for v in speeds),
         *(dots[i, j] <= sizes[i] * speeds[i] * sizes[j] * speeds[j] for i, j in pairs),
     ):
-        left = sum(
-            masses[i] ** 2 * (sizes[i] * speeds[i]) ** 2 for i in range(3)
-        ) + 2 * sum(masses[i] * masses[j] * dots[i, j] for i, j in pairs)
+        left = sum(masses[i] ** 2 * (sizes[i] * speeds[i]) ** 2 for i in range(3)) + 2 * sum(
+            masses[i] * masses[j] * dots[i, j] for i, j in pairs
+        )
         right = sum(m * s**2 for m, s in zip(masses, sizes, strict=True)) * sum(
             m * v**2 for m, v in zip(masses, speeds, strict=True)
         )
@@ -231,13 +276,19 @@ def the_spin_and_the_slide_are_at_most_the_size_times_the_motion():
         return show(
             left <= right,
             using=[
-                masses[i] * masses[j] * (sizes[i] * speeds[i] * sizes[j] * speeds[j] - dots[i, j]) >= 0
+                masses[i] * masses[j] * (sizes[i] * speeds[i] * sizes[j] * speeds[j] - dots[i, j])
+                >= 0
                 for i, j in pairs
             ]
             + [t >= 0 for t in turns]
             + [
-                right - sum(m**2 * (s * v) ** 2 for m, s, v in zip(masses, sizes, speeds, strict=True))
-                - 2 * sum(masses[i] * masses[j] * sizes[i] * speeds[i] * sizes[j] * speeds[j] for i, j in pairs)
+                right
+                - sum(m**2 * (s * v) ** 2 for m, s, v in zip(masses, sizes, speeds, strict=True))
+                - 2
+                * sum(
+                    masses[i] * masses[j] * sizes[i] * speeds[i] * sizes[j] * speeds[j]
+                    for i, j in pairs
+                )
                 == sum(turns),
             ],
         )
@@ -303,7 +354,7 @@ def a_bounded_k_keeps_the_size_above_zero():
 
 @theorem
 def with_spin_not_zero_the_three_never_meet_at_one_point():
-    """Question 5a. Suppose that the motion ends at a time t* with I -> 0, and that |L| > 0.
+    """Question 5.3. Suppose that the motion ends at a time t* with I -> 0, and that |L| > 0.
 
     Then three things. (1) E and L are fixed, so for I below L2 / (4 |E|) the `throughout` fact
     of `the_fourth_root_is_not_driven_to_zero` holds, with c = L2 / 2: that is the algebra above,
@@ -340,7 +391,7 @@ def the_third_on_the_axis_is_never_nearer_than_half_the_gap():
 
 @theorem
 def a_mirror_without_spin_and_with_energy_below_zero_has_two_that_collide():
-    """Question 5b, yes. Two equal bodies, a third on the axis, no spin about it, and E < 0.
+    """Question 5.2, spin 0 and E < 0, yes. Two equal bodies, a third on the axis, no spin about it, and E < 0.
 
     The motion stays in one plane, with the third on the axis and the two the same height: by
     hand, from `the_mirror_stays`, `the_spin_stays`, and `a_start_has_one_motion` in `for_ever_after`.
@@ -371,7 +422,7 @@ def a_mirror_without_spin_and_with_energy_below_zero_has_two_that_collide():
 
 @theorem
 def a_mirror_with_spin_never_has_a_collision_whatever_the_energy():
-    """Question 5b, no. Two equal bodies, a third on the axis, spin c about it, c not 0.
+    """Question 5.2, spin not 0, yes: nothing collides. Two equal bodies, a third on the axis, spin c about it, c not 0.
 
     For E <= 0 and E above 0 alike, `the_two_never_meet` in `for_ever_after` says r > f for any
     f > 0 with E f^2 + T f < c^2 / m (E is "E or 0" there). It needs no sign of E. The first
@@ -387,7 +438,7 @@ def a_mirror_with_spin_never_has_a_collision_whatever_the_energy():
 
 @theorem
 def from_rest_at_the_corners_of_an_equilateral_triangle_all_three_meet():
-    """Question 5a, yes. Three bodies of any masses, at rest, at the corners of an equilateral triangle.
+    """Question 5.1, yes. Three bodies of any masses, at rest, at the corners of an equilateral triangle.
 
     Take x(i)(t) = c + L(t) (x(i)(0) - c), with c the centre of mass, L(0) = 1, and L'(0) = 0.
     `an_equilateral_triangle_is_pulled_straight_at_its_centre` is the pull at L = 1. A pull is
@@ -400,8 +451,8 @@ def from_rest_at_the_corners_of_an_equilateral_triangle_all_three_meet():
        and L <= 1 holds as long as that does, as t^2 is not below 0.
     2. `that_bound_goes_below_zero`: it is below 0 at any t above 1 with kappa t / 2 > 1.
 
-    So L reaches 0 before then, and all three meet at c. No spin: L = 0 here, as Sundman says it
-    has to be. The exact time is (pi / 2) sqrt(D^3 / (2 G M)), not shown.
+    So L reaches 0 before then, and all three meet at c. The spin is 0 here too, as `with_spin_not_zero`
+    says that it has to be. The exact time is (pi / 2) sqrt(D^3 / (2 G M)), not shown.
     """
     return (
         an_equilateral_triangle_is_pulled_straight_at_its_centre()
@@ -463,12 +514,14 @@ def a_pair_whose_spin_has_lost_at_most_half_stays_apart():
     with given(
         spin >= first - kappa * clock, clock >= 0, 2 * kappa * clock <= first, spin <= reach * top
     ):
-        return show(spin >= first / 2) and show(reach >= first / (2 * top), using=[reach * top >= first / 2])
+        return show(spin >= first / 2) and show(
+            reach >= first / (2 * top), using=[reach * top >= first / 2]
+        )
 
 
 @theorem
 def a_pair_far_from_the_third_keeps_its_spin_for_a_while():
-    """Question 5c. Two bodies, far from the third, with a relative spin l0 about each other.
+    """Question 5.4. Two bodies, far from the third, with a relative spin l0 about each other.
 
     Let q be the arrow from one to the other, r = |q|, l = q x q' / 1 in the plane of the pair (the
     spin per unit of reduced mass), and f the pull of the third on the one less on the other. Then:
@@ -501,7 +554,7 @@ def a_pair_far_from_the_third_keeps_its_spin_for_a_while():
 
 @theorem
 def a_bound_alone_never_shows_a_collision():
-    """Question 5d. A start with no symmetry, and no line, and L not 0.
+    """Question 5.5. A start with no symmetry, and no line, and L not 0.
 
     A claim from bounds on the start holds for every start in a box. Starts that end in a collision
     are of measure 0 (Saari, 1971), so every box holds starts that never collide. So no bound on
