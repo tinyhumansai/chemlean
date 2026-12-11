@@ -258,7 +258,7 @@ def warm_atoms_hold_3r(light, heavy, stiffness, temperature):
     Every swing then holds about k, and each atom has three, whatever its mass and whatever its
     bonds. This is why the heat of a compound is a sum over its atoms. Approximate: the swings
     hold slightly less than k, by about x^2 / 12 for a swing of energy x kT. At the edge of the
-    range the chain as a whole is 1.04% short, and at 4.5 times that temperature 0.5%.
+    range the chain as a whole is 1.04% short, and 0.46% at 1.5 times that temperature.
     """
     if not _above_zero(light, heavy, stiffness, temperature):
         raise ChemError("give masses, a stiffness and a temperature above zero")
