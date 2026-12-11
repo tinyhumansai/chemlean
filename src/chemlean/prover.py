@@ -642,6 +642,20 @@ class Use:
 
 
 @dataclass(frozen=True, eq=False)
+class Kept:
+    """A claim is what an earlier induction over the same steps keeps, at one state of them.
+
+    `at` is "start", or "now" for the state before a step, or "next" for the one after it.
+    """
+
+    shown: "Shown"
+    which: int
+    at: str
+    needs: "tuple[Proof, ...]"
+    """Of each claim that it was given, then, but at the start, of each that it takes at a step."""
+
+
+@dataclass(frozen=True, eq=False)
 class Proof:
     """Why a claim is so, if all in `given` is."""
 
@@ -1216,7 +1230,7 @@ class Claim:
     def __init__(self, of: Unknown, kind: str) -> None:
         """Claim that `of` is `kind` zero."""
         self.of, self.kind = of, kind
-        self.shown_by: Proof | Use | None = None
+        self.shown_by: Proof | Use | Kept | None = None
         """Why it may be used, if it is not assumed but follows from what was given before it."""
         self.same_as: Claim | None = None
         self._parts: Polynomial | None = None
@@ -1237,7 +1251,7 @@ class Claim:
             facts.append(_Fact(add({}, top, -1), False, FromClaim(self, split, True)))
         return facts
 
-    def once_shown(self, by: "Proof | Use") -> "Claim":
+    def once_shown(self, by: "Proof | Use | Kept") -> "Claim":
         """The same claim, to be given to what comes next, with why it is so."""
         known = Claim(self.of, self.kind)
         known.shown_by, known.same_as = by, self
