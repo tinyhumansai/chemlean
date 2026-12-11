@@ -1068,3 +1068,34 @@ def steps_reach_every_time():
         and a_small_error_passes_the_checks()
         and a_run_with_too_few_bits_ends()
     )
+
+
+@theorem
+def steps_reach_every_time_when_the_floor_is_given():
+    """The same as `steps_reach_every_time`, for distances that are all at least d, given.
+
+    In `general_theorem` no two bodies come within d of each other before a hit ends the motion.
+    So there d is given, and is the floor. The fact that a continuous distance, never 0, has a
+    least value on a closed stretch (`a_motion_ends_only_in_a_collision`) is not needed, and is
+    not called here. The steps after it are those of `steps_reach_every_time`, one for one.
+
+    What is left of that sorry is that the motion goes on until two meet. Here the motion is
+    given: for all time in a clean escape, and in `settled_by_proof` by
+    `a_motion_goes_on_while_it_stays_apart`. The `d` of `energy_bounds_the_speeds` and of
+    `one_length_is_always_safe` is that d, or d / 2 for the run (see `few_steps_pass_any_time`).
+    That these `d` are one number is joined by hand: the names are private to each theorem.
+    """
+    return (
+        energy_bounds_the_speeds()
+        and one_length_is_always_safe()
+        and a_safe_step_is_never_too_long()
+        and no_step_is_shorter_than_a_floor()
+        and a_taken_step_has_a_greatest_length()
+        and enough_bits_make_enough_tries()
+        and enough_steps_pass_any_time()
+        and a_step_adds_an_error_that_falls_with_the_bits()
+        and enough_bits_outlast_any_number_of_steps()
+        and the_linear_part_is_not_lost()
+        and a_small_error_passes_the_checks()
+        and a_run_with_too_few_bits_ends()
+    )
