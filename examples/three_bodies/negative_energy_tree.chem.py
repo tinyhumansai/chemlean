@@ -280,7 +280,7 @@ SURE_ON = {"hit": {"hit"}, "escape": {"HE"}, "J": set()}
 
 
 def settled(kind, family):
-    """"no", "yes", or `None`: what the certificates of this folder say of a start of this kind."""
+    """What the certificates of this folder say of a start of this kind: "no", "yes", or `None`."""
     if kind not in KINDS:
         raise ChemError(f"no final motion {kind!r}: use one of {', '.join(KINDS)}")
     fires = {name for name, kinds in SURE_ON.items() if kind in kinds}
