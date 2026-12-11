@@ -1,109 +1,193 @@
 family,p,q,leaf,last question,note,seconds
-mirror,1/12,1/4,open,8,a run shows neither yes nor no,82
-mirror,1/12,3/4,thrown out,6,"body 2 leaves, after 112 steps",2
-mirror,1/12,5/4,thrown out,6,"body 2 leaves, after 284 steps",5
-mirror,1/12,7/4,open,8,a run shows neither yes nor no,15
-mirror,1/12,9/4,thrown out,6,"body 2 leaves, after 572 steps",12
-mirror,1/12,11/4,thrown out,6,"body 2 leaves, after 584 steps",11
-mirror,1/4,1/4,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
-mirror,1/4,3/4,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
-mirror,1/4,5/4,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
-mirror,1/4,7/4,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
-mirror,1/4,9/4,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
-mirror,1/4,11/4,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
-mirror,5/12,1/4,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
-mirror,5/12,3/4,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
-mirror,5/12,5/4,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
-mirror,5/12,7/4,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
-mirror,5/12,9/4,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
-mirror,5/12,11/4,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
-mirror,7/12,1/4,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
-mirror,7/12,3/4,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
-mirror,7/12,5/4,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
-mirror,7/12,7/4,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
-mirror,7/12,9/4,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
-mirror,7/12,11/4,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
-mirror,3/4,1/4,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
-mirror,3/4,3/4,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
-mirror,3/4,5/4,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
-mirror,3/4,7/4,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
-mirror,3/4,9/4,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
-mirror,3/4,11/4,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
-mirror,11/12,1/4,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
-mirror,11/12,3/4,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
-mirror,11/12,5/4,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
-mirror,11/12,7/4,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
-mirror,11/12,9/4,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
-mirror,11/12,11/4,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
-plane,1/12,1/12,open,8,a run shows neither yes nor no,15
-plane,1/12,1/4,open,8,a run shows neither yes nor no,16
-plane,1/12,5/12,open,8,a run shows neither yes nor no,15
-plane,1/12,7/12,open,8,a run shows neither yes nor no,15
-plane,1/12,3/4,open,8,a run shows neither yes nor no,14
-plane,1/12,11/12,parts or collides,1,E is above 0,0
-plane,1/4,1/12,open,8,a run shows neither yes nor no,18
-plane,1/4,1/4,open,8,a run shows neither yes nor no,19
-plane,1/4,5/12,open,8,a run shows neither yes nor no,17
-plane,1/4,7/12,open,8,a run shows neither yes nor no,15
-plane,1/4,3/4,open,8,a run shows neither yes nor no,11
-plane,1/4,11/12,parts or collides,1,E is above 0,0
-plane,5/12,1/12,open,8,a run shows neither yes nor no,16
-plane,5/12,1/4,open,8,a run shows neither yes nor no,11
-plane,5/12,5/12,open,8,a run shows neither yes nor no,15
-plane,5/12,7/12,open,8,a run shows neither yes nor no,12
-plane,5/12,3/4,open,8,a run shows neither yes nor no,16
-plane,5/12,11/12,parts or collides,1,E is above 0,0
-plane,7/12,1/12,open,8,a run shows neither yes nor no,16
-plane,7/12,1/4,open,8,a run shows neither yes nor no,14
-plane,7/12,5/12,open,8,a run shows neither yes nor no,12
-plane,7/12,7/12,open,8,a run shows neither yes nor no,15
-plane,7/12,3/4,parts or collides,1,E is above 0,0
-plane,7/12,11/12,parts or collides,1,E is above 0,0
-plane,3/4,1/12,open,8,a run shows neither yes nor no,10
-plane,3/4,1/4,open,8,a run shows neither yes nor no,12
-plane,3/4,5/12,open,8,a run shows neither yes nor no,14
-plane,3/4,7/12,parts or collides,1,E is above 0,0
-plane,3/4,3/4,parts or collides,1,E is above 0,0
-plane,3/4,11/12,parts or collides,1,E is above 0,0
-plane,11/12,1/12,parts or collides,1,E is above 0,0
-plane,11/12,1/4,parts or collides,1,E is above 0,0
-plane,11/12,5/12,parts or collides,1,E is above 0,0
-plane,11/12,7/12,parts or collides,1,E is above 0,0
-plane,11/12,3/4,parts or collides,1,E is above 0,0
-plane,11/12,11/12,parts or collides,1,E is above 0,0
-triangle,1/12,-5/12,thrown out,6,"body 2 leaves, after 308 steps",5
-triangle,1/12,-1/4,open,8,a run shows neither yes nor no,16
-triangle,1/12,-1/12,thrown out,6,"body 1 leaves, after 608 steps",8
-triangle,1/12,1/12,open,8,a run shows neither yes nor no,9
-triangle,1/12,1/4,open,8,a run shows neither yes nor no,9
-triangle,1/12,5/12,open,8,a run shows neither yes nor no,12
-triangle,1/4,-5/12,thrown out,6,"body 2 leaves, after 156 steps",2
-triangle,1/4,-1/4,thrown out,6,"body 2 leaves, after 232 steps",4
-triangle,1/4,-1/12,open,8,a run shows neither yes nor no,22
-triangle,1/4,1/12,thrown out,6,"body 2 leaves, after 260 steps",4
-triangle,1/4,1/4,thrown out,6,"body 2 leaves, after 288 steps",4
-triangle,1/4,5/12,open,8,a run shows neither yes nor no,9
-triangle,5/12,-5/12,thrown out,6,"body 2 leaves, after 92 steps",2
-triangle,5/12,-1/4,thrown out,6,"body 2 leaves, after 112 steps",1
-triangle,5/12,-1/12,thrown out,6,"body 2 leaves, after 144 steps",2
-triangle,5/12,1/12,thrown out,6,"body 2 leaves, after 228 steps",4
-triangle,5/12,1/4,open,8,a run shows neither yes nor no,9
-triangle,5/12,5/12,open,8,a run shows neither yes nor no,12
-triangle,7/12,-5/12,open,8,a run shows neither yes nor no,14
-triangle,7/12,-1/4,thrown out,6,"body 2 leaves, after 376 steps",6
-triangle,7/12,-1/12,open,8,a run shows neither yes nor no,12
-triangle,7/12,1/12,open,8,a run shows neither yes nor no,15
-triangle,7/12,1/4,thrown out,6,"body 0 leaves, after 740 steps",16
-triangle,7/12,5/12,open,8,a run shows neither yes nor no,16
-triangle,3/4,-5/12,open,8,a run shows neither yes nor no,9
-triangle,3/4,-1/4,open,8,a run shows neither yes nor no,13
-triangle,3/4,-1/12,open,8,a run shows neither yes nor no,17
-triangle,3/4,1/12,open,8,a run shows neither yes nor no,11
-triangle,3/4,1/4,open,8,a run shows neither yes nor no,15
-triangle,3/4,5/12,open,8,a run shows neither yes nor no,11
-triangle,11/12,-5/12,parts or collides,1,E is above 0,0
-triangle,11/12,-1/4,thrown out,6,"body 1 leaves, after 84 steps",1
-triangle,11/12,-1/12,open,8,a run shows neither yes nor no,13
-triangle,11/12,1/12,thrown out,6,"body 1 leaves, after 440 steps",6
-triangle,11/12,1/4,thrown out,6,"body 1 leaves, after 96 steps",1
-triangle,11/12,5/12,parts or collides,1,E is above 0,0
+mirror,1/16,3/16,"open, out of time",,more than 120 s,120
+mirror,1/16,9/16,thrown out,6,"body 2 leaves, after 100 steps",2
+mirror,1/16,15/16,thrown out,6,"body 2 leaves, after 160 steps",3
+mirror,1/16,21/16,open,8,a run shows neither yes nor no,24
+mirror,1/16,27/16,thrown out,6,"body 2 leaves, after 216 steps",3
+mirror,1/16,33/16,open,8,a run shows neither yes nor no,23
+mirror,1/16,39/16,open,8,a run shows neither yes nor no,23
+mirror,1/16,45/16,open,8,a run shows neither yes nor no,22
+mirror,3/16,3/16,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
+mirror,3/16,9/16,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
+mirror,3/16,15/16,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
+mirror,3/16,21/16,open,8,a run shows neither yes nor no,20
+mirror,3/16,27/16,open,8,a run shows neither yes nor no,20
+mirror,3/16,33/16,open,8,a run shows neither yes nor no,22
+mirror,3/16,39/16,open,8,a run shows neither yes nor no,15
+mirror,3/16,45/16,open,8,a run shows neither yes nor no,21
+mirror,5/16,3/16,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
+mirror,5/16,9/16,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
+mirror,5/16,15/16,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
+mirror,5/16,21/16,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
+mirror,5/16,27/16,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
+mirror,5/16,33/16,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
+mirror,5/16,39/16,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
+mirror,5/16,45/16,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
+mirror,7/16,3/16,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
+mirror,7/16,9/16,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
+mirror,7/16,15/16,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
+mirror,7/16,21/16,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
+mirror,7/16,27/16,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
+mirror,7/16,33/16,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
+mirror,7/16,39/16,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
+mirror,7/16,45/16,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
+mirror,9/16,3/16,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
+mirror,9/16,9/16,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
+mirror,9/16,15/16,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
+mirror,9/16,21/16,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
+mirror,9/16,27/16,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
+mirror,9/16,33/16,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
+mirror,9/16,39/16,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
+mirror,9/16,45/16,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
+mirror,11/16,3/16,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
+mirror,11/16,9/16,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
+mirror,11/16,15/16,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
+mirror,11/16,21/16,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
+mirror,11/16,27/16,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
+mirror,11/16,33/16,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
+mirror,11/16,39/16,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
+mirror,11/16,45/16,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
+mirror,13/16,3/16,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
+mirror,13/16,9/16,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
+mirror,13/16,15/16,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
+mirror,13/16,21/16,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
+mirror,13/16,27/16,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
+mirror,13/16,33/16,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
+mirror,13/16,39/16,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
+mirror,13/16,45/16,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
+mirror,15/16,3/16,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
+mirror,15/16,9/16,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
+mirror,15/16,15/16,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
+mirror,15/16,21/16,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
+mirror,15/16,27/16,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
+mirror,15/16,33/16,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
+mirror,15/16,39/16,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
+mirror,15/16,45/16,stay together,4,"bodies 0 and 1 mirror each other, with spin, and E is under the floor",0
+plane,1/16,1/16,open,8,a run shows neither yes nor no,15
+plane,1/16,3/16,open,8,a run shows neither yes nor no,15
+plane,1/16,5/16,open,8,a run shows neither yes nor no,13
+plane,1/16,7/16,thrown out,6,"body 2 leaves, after 956 steps",9
+plane,1/16,9/16,open,8,a run shows neither yes nor no,14
+plane,1/16,11/16,thrown out,6,"body 2 leaves, after 1332 steps",12
+plane,1/16,13/16,open,8,a run shows neither yes nor no,38
+plane,1/16,15/16,parts or collides,1,E is above 0,0
+plane,3/16,1/16,open,8,a run shows neither yes nor no,14
+plane,3/16,3/16,open,8,a run shows neither yes nor no,15
+plane,3/16,5/16,open,8,a run shows neither yes nor no,15
+plane,3/16,7/16,open,8,a run shows neither yes nor no,15
+plane,3/16,9/16,open,8,a run shows neither yes nor no,14
+plane,3/16,11/16,open,8,a run shows neither yes nor no,15
+plane,3/16,13/16,open,8,a run shows neither yes nor no,15
+plane,3/16,15/16,parts or collides,1,E is above 0,0
+plane,5/16,1/16,open,8,a run shows neither yes nor no,15
+plane,5/16,3/16,open,8,a run shows neither yes nor no,15
+plane,5/16,5/16,open,8,a run shows neither yes nor no,14
+plane,5/16,7/16,open,8,a run shows neither yes nor no,16
+plane,5/16,9/16,open,8,a run shows neither yes nor no,15
+plane,5/16,11/16,open,8,a run shows neither yes nor no,13
+plane,5/16,13/16,thrown out,6,"body 2 leaves, after 156 steps",1
+plane,5/16,15/16,parts or collides,1,E is above 0,0
+plane,7/16,1/16,open,8,a run shows neither yes nor no,14
+plane,7/16,3/16,open,8,a run shows neither yes nor no,14
+plane,7/16,5/16,open,8,a run shows neither yes nor no,12
+plane,7/16,7/16,open,8,a run shows neither yes nor no,16
+plane,7/16,9/16,open,8,a run shows neither yes nor no,14
+plane,7/16,11/16,open,8,a run shows neither yes nor no,15
+plane,7/16,13/16,parts or collides,1,E is above 0,0
+plane,7/16,15/16,parts or collides,1,E is above 0,0
+plane,9/16,1/16,open,8,a run shows neither yes nor no,13
+plane,9/16,3/16,open,8,a run shows neither yes nor no,16
+plane,9/16,5/16,open,8,a run shows neither yes nor no,13
+plane,9/16,7/16,open,8,a run shows neither yes nor no,15
+plane,9/16,9/16,thrown out,6,"body 0 leaves, after 368 steps",4
+plane,9/16,11/16,thrown out,6,"body 2 leaves, after 100 steps",1
+plane,9/16,13/16,parts or collides,1,E is above 0,0
+plane,9/16,15/16,parts or collides,1,E is above 0,0
+plane,11/16,1/16,open,8,a run shows neither yes nor no,11
+plane,11/16,3/16,open,8,a run shows neither yes nor no,14
+plane,11/16,5/16,open,8,a run shows neither yes nor no,16
+plane,11/16,7/16,open,8,a run shows neither yes nor no,14
+plane,11/16,9/16,thrown out,6,"body 2 leaves, after 80 steps",1
+plane,11/16,11/16,parts or collides,1,E is above 0,0
+plane,11/16,13/16,parts or collides,1,E is above 0,0
+plane,11/16,15/16,parts or collides,1,E is above 0,0
+plane,13/16,1/16,thrown out,6,"body 0 leaves, after 232 steps",2
+plane,13/16,3/16,thrown out,6,"body 0 leaves, after 232 steps",3
+plane,13/16,5/16,open,8,a run shows neither yes nor no,15
+plane,13/16,7/16,parts or collides,1,E is above 0,0
+plane,13/16,9/16,parts or collides,1,E is above 0,0
+plane,13/16,11/16,parts or collides,1,E is above 0,0
+plane,13/16,13/16,parts or collides,1,E is above 0,0
+plane,13/16,15/16,parts or collides,1,E is above 0,0
+plane,15/16,1/16,parts or collides,1,E is above 0,0
+plane,15/16,3/16,parts or collides,1,E is above 0,0
+plane,15/16,5/16,parts or collides,1,E is above 0,0
+plane,15/16,7/16,parts or collides,1,E is above 0,0
+plane,15/16,9/16,parts or collides,1,E is above 0,0
+plane,15/16,11/16,parts or collides,1,E is above 0,0
+plane,15/16,13/16,parts or collides,1,E is above 0,0
+plane,15/16,15/16,parts or collides,1,E is above 0,0
+triangle,1/16,-7/16,thrown out,6,"body 2 leaves, after 240 steps",2
+triangle,1/16,-5/16,thrown out,6,"body 2 leaves, after 276 steps",3
+triangle,1/16,-3/16,thrown out,6,"body 2 leaves, after 380 steps",4
+triangle,1/16,-1/16,open,8,a run shows neither yes nor no,15
+triangle,1/16,1/16,open,8,a run shows neither yes nor no,16
+triangle,1/16,3/16,open,8,a run shows neither yes nor no,41
+triangle,1/16,5/16,open,8,a run shows neither yes nor no,11
+triangle,1/16,7/16,thrown out,6,"body 0 leaves, after 424 steps",5
+triangle,3/16,-7/16,thrown out,6,"body 2 leaves, after 136 steps",1
+triangle,3/16,-5/16,thrown out,6,"body 2 leaves, after 152 steps",2
+triangle,3/16,-3/16,thrown out,6,"body 2 leaves, after 208 steps",2
+triangle,3/16,-1/16,thrown out,6,"body 2 leaves, after 328 steps",4
+triangle,3/16,1/16,thrown out,6,"body 2 leaves, after 348 steps",3
+triangle,3/16,3/16,open,8,a run shows neither yes nor no,14
+triangle,3/16,5/16,open,8,a run shows neither yes nor no,12
+triangle,3/16,7/16,thrown out,6,"body 0 leaves, after 852 steps",8
+triangle,5/16,-7/16,thrown out,6,"body 2 leaves, after 140 steps",1
+triangle,5/16,-5/16,thrown out,6,"body 2 leaves, after 160 steps",2
+triangle,5/16,-3/16,thrown out,6,"body 2 leaves, after 172 steps",2
+triangle,5/16,-1/16,thrown out,6,"body 2 leaves, after 1472 steps",14
+triangle,5/16,1/16,open,8,a run shows neither yes nor no,13
+triangle,5/16,3/16,open,8,a run shows neither yes nor no,16
+triangle,5/16,5/16,open,8,a run shows neither yes nor no,15
+triangle,5/16,7/16,thrown out,6,"body 2 leaves, after 1460 steps",31
+triangle,7/16,-7/16,thrown out,6,"body 2 leaves, after 96 steps",1
+triangle,7/16,-5/16,thrown out,6,"body 2 leaves, after 104 steps",1
+triangle,7/16,-3/16,thrown out,6,"body 2 leaves, after 120 steps",1
+triangle,7/16,-1/16,thrown out,6,"body 2 leaves, after 156 steps",1
+triangle,7/16,1/16,thrown out,6,"body 2 leaves, after 216 steps",2
+triangle,7/16,3/16,open,8,a run shows neither yes nor no,13
+triangle,7/16,5/16,open,8,a run shows neither yes nor no,16
+triangle,7/16,7/16,open,8,a run shows neither yes nor no,12
+triangle,9/16,-7/16,thrown out,6,"body 1 leaves, after 1400 steps",15
+triangle,9/16,-5/16,thrown out,6,"body 2 leaves, after 400 steps",4
+triangle,9/16,-3/16,thrown out,6,"body 0 leaves, after 524 steps",6
+triangle,9/16,-1/16,thrown out,6,"body 2 leaves, after 1348 steps",14
+triangle,9/16,1/16,open,8,a run shows neither yes nor no,15
+triangle,9/16,3/16,open,8,a run shows neither yes nor no,14
+triangle,9/16,5/16,thrown out,6,"body 0 leaves, after 456 steps",3
+triangle,9/16,7/16,open,8,a run shows neither yes nor no,13
+triangle,11/16,-7/16,thrown out,6,"body 2 leaves, after 476 steps",3
+triangle,11/16,-5/16,thrown out,6,"body 2 leaves, after 1352 steps",12
+triangle,11/16,-3/16,open,8,a run shows neither yes nor no,16
+triangle,11/16,-1/16,open,8,a run shows neither yes nor no,14
+triangle,11/16,1/16,open,8,a run shows neither yes nor no,13
+triangle,11/16,3/16,open,8,a run shows neither yes nor no,15
+triangle,11/16,5/16,open,8,a run shows neither yes nor no,17
+triangle,11/16,7/16,thrown out,6,"body 0 leaves, after 264 steps",2
+triangle,13/16,-7/16,open,8,a run shows neither yes nor no,35
+triangle,13/16,-5/16,open,8,a run shows neither yes nor no,15
+triangle,13/16,-3/16,open,8,a run shows neither yes nor no,16
+triangle,13/16,-1/16,open,8,a run shows neither yes nor no,39
+triangle,13/16,1/16,open,8,a run shows neither yes nor no,14
+triangle,13/16,3/16,open,8,a run shows neither yes nor no,15
+triangle,13/16,5/16,thrown out,6,"body 2 leaves, after 988 steps",10
+triangle,13/16,7/16,open,8,a run shows neither yes nor no,16
+triangle,15/16,-7/16,parts or collides,1,E is above 0,0
+triangle,15/16,-5/16,parts or collides,1,E is above 0,0
+triangle,15/16,-3/16,thrown out,6,"body 1 leaves, after 80 steps",1
+triangle,15/16,-1/16,thrown out,6,"body 1 leaves, after 148 steps",2
+triangle,15/16,1/16,thrown out,6,"body 1 leaves, after 104 steps",1
+triangle,15/16,3/16,thrown out,6,"body 1 leaves, after 92 steps",1
+triangle,15/16,5/16,parts or collides,1,E is above 0,0
+triangle,15/16,7/16,parts or collides,1,E is above 0,0
