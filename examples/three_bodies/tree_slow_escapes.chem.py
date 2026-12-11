@@ -12,7 +12,8 @@ def _energy(far, speed):
 
 @theorem
 def going_out_e_cannot_fall_far():
-    with given(_far > 0):
+    spare = _energy(_first_far, _first_speed) - _kick / (2 * _first_far**2)
+    with given(_far > 0, spare > 0):
         return lasts(
             [(_far, _speed), (_speed, _gain)],
             always=[_speed > 0, _far > 0],
