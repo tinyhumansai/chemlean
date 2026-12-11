@@ -124,3 +124,48 @@ def coming_in_e_cannot_rise_far():
             throughout=[_speed < 0, _far - low >= 0, _gain + _gm / _far**2 + _kick / _far**3 >= 0],
         )
 _tick("T5b")
+
+_inner = unknown("G m1 m2", "kg m^3 s^-2", above=0)
+_outer = unknown("G m3 (m1 + m2)", "kg m^3 s^-2", above=0)
+_share = unknown("n", "kg", above=0)
+_total = unknown("E", "kg m^2 s^-2")
+_within, _within_rate = unknown("r", "m"), unknown("r'", "m/s")
+_gap, _gap_rate = unknown("e", "m"), unknown("e'", "m/s")
+_room, _room0 = unknown("R - A", "m"), unknown("R0 - A", "m", above=0)
+
+
+def _binding(near, speed, nearer):
+    """G m1 m2 / r >= n R'^2 / 2 - G m3 (m1 + m2) / e - E, as a formula that is not below 0."""
+    return _inner / near + _outer / nearer + _total - _share * speed**2 / 2
+
+
+@theorem
+def below_the_band_the_pair_stays_within_reach():
+    bound = -_total - _outer / _room0
+    with given(_room > 0, _gap > 0, _within > 0, bound > _inner / _reach):
+        return lasts(
+            [(_room, _speed), (_speed, _gain), (_within, _within_rate), (_gap, _gap_rate)],
+            always=[_within < _reach],
+            never_falls=[_room >= _room0],
+            throughout=[
+                _speed > 0,
+                _within > 0,
+                _gap + _within - _reach - _room >= 0,
+                _binding(_within, _speed, _gap) >= 0,
+            ],
+            using=[_gap >= _room, _outer / _room0 >= _outer / _gap],
+        )
+_tick("T6")
+
+
+@theorem
+def the_spin_of_the_leaver_grows_slowly():
+    clock, spin, rate = unknown("t", "s"), unknown("h", "m^2 s^-1"), unknown("h'", "m^2 s^-2")
+    first, pace = unknown("h at the start", "m^2 s^-1"), unknown("k", "m^2 s^-2", above=0)
+    return lasts(
+        [(clock, exact(1)), (spin, rate)],
+        always=[clock > -1],
+        never_falls=[clock >= 0, first + pace * clock - spin >= 0],
+        throughout=[rate <= pace],
+    )
+_tick("T7")

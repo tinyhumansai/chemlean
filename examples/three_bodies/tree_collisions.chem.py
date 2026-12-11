@@ -53,3 +53,47 @@ def the_energy_bounds_the_gap():
         )
         energy = move - _g * _m * _m / _gap - 2 * _g * _m * _m3 / far
         return show(energy + _tug / _gap >= 0, using=[_vx**2 >= 0, _vh**2 >= 0, 2 * far >= _gap])
+
+
+@theorem
+def with_energy_below_zero_the_pull_has_a_floor():
+    """If E < 0 and E + T/s >= 0, with T = G m (m + 4 m3), then 2 G m / s^2 >= 2 G m E^2 / T^2."""
+    spare = unknown("-E", "kg m^2 s^-2", above=0)
+    with given(_tug / _gap - spare >= 0):
+        return show(
+            2 * _g * _m / _gap**2 >= 2 * _g * _m * spare**2 / _tug**2,
+            using=[_gap * spare <= _tug, _tug**2 >= (_gap * spare) ** 2],
+        )
+
+
+@theorem
+def a_gap_that_bends_in_reaches_zero():
+    """If s'' <= -k for ever, with k > 0, then s <= s0 + s0' t - k t^2 / 2."""
+    clock, size, rate, bend = unknown("t"), unknown("s"), unknown("s'"), unknown("s''")
+    first, pace, least = unknown("s0"), unknown("s0'"), unknown("k", above=0)
+    return lasts(
+        [(clock, 1), (size, rate), (rate, bend)],
+        always=[clock > -1],
+        never_falls=[
+            clock >= 0,
+            pace - least * clock - rate >= 0,
+            first + pace * clock - least * clock**2 / 2 - size >= 0,
+        ],
+        throughout=[bend <= -least],
+    )
+
+
+@theorem
+def that_bound_goes_below_zero():
+    """At any time t above 1 with k t / 2 > s0 + |s0'|."""
+    clock, first, pace = unknown("t"), unknown("s0", above=0), unknown("s0'")
+    least, speed = unknown("k", above=0), unknown("|s0'|")
+    with given(pace <= speed, speed >= 0, clock > 1, least * clock / 2 > first + speed):
+        return show(
+            first + pace * clock - least * clock**2 / 2 < 0,
+            using=[
+                pace * clock <= speed * clock,
+                first * clock > first,
+                clock * (least * clock / 2 - first - speed) > 0,
+            ],
+        )
