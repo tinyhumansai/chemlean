@@ -41,6 +41,17 @@ def _is(x, unit):
     return isinstance(x, Quantity) and x.dimension == quantity(f"1 {unit}").dimension
 
 
+def _must_be_numbers(**values):
+    """The mix and energies of the pair matrix are plain numbers, not units or truth values."""
+    plain = quantity("1").dimension
+    for name, x in values.items():
+        ok = (isinstance(x, int) and not isinstance(x, bool)) or (
+            isinstance(x, Quantity) and x.dimension == plain
+        )
+        if not ok:
+            raise ChemError(f"the {name} must be a plain number, such as exact('3/4'): {x!r}")
+
+
 def _all_above_zero(*values):
     return all(x > 0 * x for x in values)
 
@@ -76,6 +87,7 @@ def bogoliubov_keeps_swapping(u, v, kind):
     worked out with the operators of `many_particles` on states of
     several particles, so it does not rest on the two sums.
     """
+    _must_be_numbers(u=u, v=v)
     up, down, _, _ = _operators(kind, u, v)
     sign = -1 if kind == "bosons" else 1
     return all(
@@ -108,6 +120,7 @@ def bogoliubov_separates_excitations(u, v, kinetic, push, energy, kind):
     gap). The check is made with the operators of `many_particles` on states of several
     particles. So the pair energy has become excitations that stand alone, each costing E.
     """
+    _must_be_numbers(u=u, v=v, kinetic=kinetic, push=push, energy=energy)
     up, _, _, _ = _operators(kind, u, v)
     h = _hamiltonian(kind, kinetic, push)
     return all(
