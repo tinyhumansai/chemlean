@@ -222,9 +222,14 @@ _SAND_AND_HEAD = (
 )
 _GRAIN = quantity("0.75 mm")
 # The slope of the water level per length (alpha) and the speed, in m/day, that Hazen's sand gave.
-# Speeds are given in whole m/day, so each is taken to be off by up to 0.6 m/day. The table does not
-# give the water's temperature; 10 C is taken, and then the largest Reynolds number of the
-# table, 9.0 for 1310 m/day, is found again to 4%.
+# Speeds are given in whole m/day, so rounding alone leaves each off by up to 0.5 m/day. "20.0(2)"
+# has a bound of three times 0.2, which is 0.6: just over the rounding. It is not one unit of the
+# last digit (that would be 3 m/day, six times the rounding). The table gives no error of its own,
+# so Hazen's real scatter may be larger. It does not give the water's temperature either. 10 C is
+# taken, and the Reynolds numbers follow from that. The paper's own number for this sand, 9.0 at
+# 1310 m/day, is 3.4% above the 8.7 that 10 C gives (it implies 1.26e-6 m^2/s, about 11.5 C), and
+# its numbers for the 0.9 and 1.35 mm sands are 8% to 9% above those that 10 C gives (about
+# 14 C). So the Reynolds numbers here may be low by up to 9%.
 _HAZEN = [
     (exact("0.0005"), measured("20.0(2) m", _SAND_AND_HEAD) / _DAY),
     (exact("0.001"), measured("41.0(2) m", _SAND_AND_HEAD) / _DAY),
@@ -232,6 +237,14 @@ _HAZEN = [
     (exact("0.004"), measured("150.0(2) m", _SAND_AND_HEAD) / _DAY),
     (exact("0.006"), measured("207.0(2) m", _SAND_AND_HEAD) / _DAY),
     (exact("0.01"), measured("300.0(2) m", _SAND_AND_HEAD) / _DAY),
+]
+
+
+# The same table for the 0.9 mm sand (experiment IV), first three runs.
+_HAZEN_IV = [
+    (exact("0.0005"), measured("30.0(2) m", _SAND_AND_HEAD) / _DAY),
+    (exact("0.001"), measured("58.0(2) m", _SAND_AND_HEAD) / _DAY),
+    (exact("0.002"), measured("110.0(2) m", _SAND_AND_HEAD) / _DAY),
 ]
 
 
@@ -272,19 +285,39 @@ def sand_falls_below_the_line_when_the_water_swirls():
 
 
 @theorem
+def wider_grains_of_hazen_fall_short_by_8_percent_before_a_number_of_one():
+    """Hazen's 0.9 mm sand, at Reynolds number 0.88 (110 m/day), is below the line of its slowest run.
+
+    The shortfall is 8%, and rounding leaves it anywhere from 6% to 11%. So the 10% of `darcy`
+    cannot be shown to hold here: this is the sand that puts it at its edge.
+    """
+    k = _HAZEN_IV[0][1] * _VISCOSITY / (_DENSITY * _gravity * _HAZEN_IV[0][0])
+    slope, speed = _HAZEN_IV[2]
+    gradient = _DENSITY * _gravity * slope
+    shortfall = 1 - speed / darcy_flux(k, _VISCOSITY, gradient)
+    number = _fluids.reynolds(_DENSITY, speed, quantity("0.9 mm"), _VISCOSITY)
+    return _below(number, 1) and exact("0.05") < shortfall < exact("0.12")
+
+
+@theorem
 def a_wrong_permeability_is_refused_by_darcy():
     """Twice the permeability, or half, gives a false law in the range."""
     return not darcy(*_hazen_case(1, 2 * _SLOWEST)) and not darcy(*_hazen_case(1, _SLOWEST / 2))
 
 
 @theorem
-def grains_need_a_width():
+def senseless_grains_and_pushes_are_outside_darcy_and_refused_by_the_helpers():
+    """Zero, negative, text, None, True and a wrong unit are outside the range, and are not flux."""
     case = list(_hazen_case(1, _SLOWEST))
-    case[4] = quantity("0 m")
+    outside = all(
+        not darcy.applies(*case[:i], bad, *case[i + 1 :])
+        for i in range(6)
+        for bad in (quantity("0 m"), quantity("-1 m"), "text", None, True, quantity("1 s"), 0, -1)
+    )
     try:
-        darcy.applies(*case)
+        darcy_flux(_SLOWEST, quantity("0 Pa s"), case[5])
     except ChemError as err:
-        return "width" in str(err)
+        return outside and "above zero" in str(err)
     return False
 
 
@@ -302,9 +335,14 @@ _RUNS = [
 def darcys_own_first_runs_are_in_proportion_and_the_last_falls_short():
     """Runs 1 and 2 of Darcy's 0.58 m column agree to 2%, and run 10 gives 17% less flow per head.
 
-    The numbers are Darcy's, from the table of Firdaouss, Guermond and Le Quere. The grain width of
-    his sand is not known, so the Reynolds range cannot be checked. He put the drift down to flaws,
-    but the later work finds it real.
+    The numbers are Darcy's, from the table of Firdaouss, Guermond and Le Quere. They give two
+    decimals, so each is taken to be off by up to 0.006 (rounding is 0.005). This shows that the
+    flow per head fell by 17% while the flow grew eightfold (if the sand filled the 0.35 m column,
+    from 54 to 440 m/day). It does not show why. The grain width of his sand is not known, so the
+    Reynolds number of run 10 is not known and the range of `darcy` cannot be applied to it. Run 1
+    is marked "Sand was not washed", and runs 5 to 9 have oscillations in the pressure column;
+    Darcy put the drift down to such flaws. The paper reads it as a real nonlinear deviation, from
+    few points.
     """
     (q1, h1), (q2, h2), (q10, h10) = _RUNS
     return (

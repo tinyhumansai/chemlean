@@ -238,8 +238,8 @@ def a_bead_in_still_water_feels_the_drag_that_stokes_found():
 
 
 @theorem
-def a_ball_in_a_shear_flow_goes_with_the_fluid_but_spins_at_half_the_shear():
-    """In u = (g y, 0, 0) the flow does not curve, so only the spin changes (Jeffery, 1922).
+def a_ball_in_a_linear_flow_goes_with_the_fluid_and_spins_at_half_the_curl():
+    """In u = (g y, 2g z, 3g x) the flow does not curve, so only the spin changes (Jeffery, 1922).
 
     A ball turning at w in still fluid, or held still in flow that spins at w, feels a torque of
     8 pi mu a^3 w, as in the textbooks.
@@ -247,7 +247,7 @@ def a_ball_in_a_shear_flow_goes_with_the_fluid_but_spins_at_half_the_shear():
     shear, where = quantity("3 s^-1"), (quantity("0.2 m"),) * 3
 
     def flow(x, y, z):
-        return (shear * y, 0 * shear * y, 0 * shear * y)
+        return (shear * y, 2 * shear * z, 3 * shear * x)
 
     here, turning, spin = flow(*where), curl(flow, where), quantity("0.0002 s^-1")
     half = tuple(c / 2 for c in turning)
@@ -259,7 +259,7 @@ def a_ball_in_a_shear_flow_goes_with_the_fluid_but_spins_at_half_the_shear():
         and faxen_force(_still, _water, _mu, _bead, here, here, laplacian(flow, where))
         and faxen_torque(_calm, _water, _mu, _bead, half, turning)
         and not faxen_torque(_calm, _water, _mu, _bead, _free, turning)
-        and agrees(half[2], -shear / 2)
+        and _all_agree(half, (-shear, -3 * shear / 2, -shear / 2))
         and faxen_torque((off, off, no), _water, _mu, _bead, turn, _free)
         and faxen_torque((off, off, torque), _water, _mu, _bead, _free, double)
         and not faxen_torque((off, off, no * 3 / 4), _water, _mu, _bead, turn, _free)
