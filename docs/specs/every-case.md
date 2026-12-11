@@ -125,6 +125,9 @@ also adds the share times the formula.
 - A rest that may be below zero is refused with a case. For an `x` that falls by 1 each second it says
   `cannot show that 'x > 0' lasts: its change is x times a share, plus - 1, which may be below zero, as for x = 1/5`.
   So is `x' = -sqrt(x)`, which empties `x` in a finite time.
+- An unknown in the share that has no rate is taken as fixed, and `--evidence` names it. For `v' = -d v`, a `d` that
+  may be any number at each moment could grow without bound, and bring `v` to zero: `v = (1 - t)^2` has
+  `d = 2 / (1 - t)`. If it is not fixed, give it a rate, such as `(d, unknown("d'"))`. Then `d` changes without a jump.
 - A share that has no value where the unknown is zero is refused, as the unknown may reach zero in a finite time.
   `x' = -x / x^2` is `x` times `-1 / x^2`, and empties `x` as `x' = -1 / x` does. Only tests check this, as the
   random motions below have no share without a value.

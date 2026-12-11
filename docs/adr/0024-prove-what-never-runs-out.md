@@ -38,8 +38,7 @@ by Newton's law, never gets colder than the room: there the claim is about a gap
   `d = 2 / (1 - t)`, and any `d` at the moment 1, where `v` is 0. So an unknown in a share that has no rate is taken
   as fixed, as one in `always` is, and `--evidence` names it. With a rate it changes without a jump, and so it is
   bounded up to any moment. The first version of this rule did not ask for that, here and in the checker, and showed
-  `v > 0` for every `d >= 0`. The tries with random motions missed it, as all the unknowns in them had a rate or were
-  fixed. It was found while `settles` was tried.
+  `v > 0` for every `d >= 0`. The tries with random motions missed it. It was found while `settles` was tried.
 - It is tried only when rule 2 cannot show the claim. The evidence of the theorem does not change: what has to
   be true at the start is the same.
 - When `lasts` cannot show a claim in `always`, it now names all of those it cannot show, and not only the first.
