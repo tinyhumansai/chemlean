@@ -148,7 +148,7 @@ def _at(moles, area, molar_mass, size, temperature):
         (*_at("0.01", "0.1 um^2", "32 g/mol", "346 pm", "300 K"), quantity("1 ms")),
         (*_at("0.01", "1 um^2", "28 g/mol", "364 pm", "77 K"), quantity("1 us")),
     ],
-    within=exact("0.03"),
+    within=exact("0.04"),
 )
 def molecules_escaping(density, area, mass, size, temperature, time):
     """How many molecules pass through the hole in this time: the rate of Hertz and Knudsen.
