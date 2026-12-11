@@ -315,7 +315,8 @@ def _rate_of(gas, density=_thin):
 
 @theorem
 def light_gases_escape_faster_by_the_root_of_the_mass():
-    """Hydrogen leaves 3.98 times faster than oxygen: sqrt(31.998 / 2.016). A rate going as 1/m gives 16."""
+    """Hydrogen leaves 3.98 times faster than oxygen: sqrt(31.998 / 2.016). A rate
+    going as 1/m would give 16."""
     fast, slow = _rate_of(hydrogen_gas), _rate_of(oxygen_gas)
     return (
         graham(fast, hydrogen_gas, slow, oxygen_gas, _thin, _hole, _room)
