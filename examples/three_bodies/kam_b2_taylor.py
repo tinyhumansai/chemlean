@@ -92,38 +92,51 @@ def _ball_scaled(a: tuple[int, int], q: Fraction) -> tuple[int, int]:
 
 
 class Shape:
-    """The monomials xi1^i xi2^j with i + j <= degree, and the table for products."""
+    """The monomials of a model, and the table for products.
 
-    def __init__(self, degree: int) -> None:
-        """Monomials of degree d are at d (d + 1) / 2 + j, for j = 0 .. d."""
-        self.degree = degree
-        self.powers = [(d - j, j) for d in range(degree + 1) for j in range(d + 1)]
+    There are two kinds. xi1^i xi2^j with i + j <= `degree`, and xi1^i xi2^j eta_k with
+    i + j <= `eta_degree` and k = 1 .. 4. The four etas are the errors of W, W', y, y', laid along
+    the directions in which they grew (`absorb`). A product with two etas, or with more powers of xi
+    than its kind keeps, goes into the rest.
+    """
+
+    def __init__(self, degree: int, eta_degree: int) -> None:
+        """Monomials are (i, j, k), with k = 0 for none of the etas."""
+        self.degree, self.eta_degree = degree, eta_degree
+        plain = [(d - j, j) for d in range(degree + 1) for j in range(d + 1)]
+        self.powers = [(i, j, 0) for i, j in plain]
+        for k in range(1, 5):
+            self.powers += [(i, j, k) for i, j in plain if i + j <= eta_degree]
         self.size = len(self.powers)
-        self.of = [i + j for i, j in self.powers]
-        place = {p: n for n, p in enumerate(self.powers)}
-        self.table = [
-            [
-                (b, place[(i + k, j + m)])
-                for b, (k, m) in enumerate(self.powers)
-                if i + j + k + m <= degree
-            ]
-            for i, j in self.powers
-        ]
-        self.place = place
+        self.place = {p: n for n, p in enumerate(self.powers)}
+        self.of = [(i + j, 1 if k else 0) for i, j, k in self.powers]
+        table = []
+        for i, j, k in self.powers:
+            row = []
+            for b, (m, n, l) in enumerate(self.powers):
+                if k and l:
+                    continue
+                kind = k or l
+                if i + j + m + n > (eta_degree if kind else degree):
+                    continue
+                row.append((b, self.place[(i + m, j + n, kind)]))
+            table.append(row)
+        self.table = table
 
 
 @cache
-def shape(degree: int) -> Shape:
-    """The shape of models of this degree, made once."""
-    return Shape(degree)
+def shape(degree: int, eta_degree: int = -1) -> Shape:
+    """The shape of models of this degree, made once. eta_degree is degree // 2 unless given."""
+    return Shape(degree, degree // 2 if eta_degree < 0 else eta_degree)
 
 
 @dataclass(frozen=True)
 class Model:
-    """A polynomial in xi1, xi2 with whole coefficients in units of 2^-BITS, and a bound e on the rest.
+    """A polynomial in xi1, xi2 (and the etas) with whole coefficients in units of 2^-BITS, and e.
 
-    It stands for every function f, analytic on the complex polydisc |xi1|, |xi2| <= 1, with
-    |f(xi) - p(xi)| <= e / 2^BITS there.
+    It stands for a set of values for each start xi: those within e / 2^BITS of p(xi, eta), for some
+    eta with |eta_k| <= 1, the same eta for all numbers of one state. For real starts eta is real.
+    So |value| <= sum |c| + e, the `norm`.
     """
 
     s: Shape
@@ -135,16 +148,23 @@ class Model:
         return sum(map(abs, self.c)) + self.e
 
     def spread(self) -> int:
-        """A bound on |f - f(0)|... less exactly: on |f - c0| over the polydisc."""
+        """A bound on |f - c0| over the whole polydisc, where c0 is the constant coefficient."""
         return sum(map(abs, self.c[1:])) + self.e
 
+    def folded(self) -> Model:
+        """The same, with the etas moved into the rest: a bound on f less a polynomial in xi."""
+        keep = tuple(c if k == 0 else 0 for c, (_, _, k) in zip(self.c, self.s.powers))
+        moved = sum(abs(c) for c, (_, _, k) in zip(self.c, self.s.powers) if k)
+        return Model(self.s, keep, self.e + moved)
+
     def at(self, xi: tuple[Fraction, Fraction]) -> tuple[Fraction, Fraction]:
-        """The polynomial at a point of the polydisc, and the bound e, both as fractions."""
+        """The polynomial in xi at a point of the polydisc, with the etas folded into the bound."""
+        m = self.folded()
         total = sum(
-            (Fraction(c) * xi[0] ** i * xi[1] ** j for c, (i, j) in zip(self.c, self.s.powers)),
+            (Fraction(c) * xi[0] ** i * xi[1] ** j for c, (i, j, _) in zip(m.c, m.s.powers)),
             Fraction(0),
         )
-        return total / ONE, Fraction(self.e, ONE)
+        return total / ONE, Fraction(m.e, ONE)
 
 
 def constant(s: Shape, b: tuple[int, int]) -> Model:
@@ -157,7 +177,7 @@ def linear(s: Shape, centre: tuple[int, int], which: int, r: int) -> Model:
     c = [0] * s.size
     c[0] = centre[0]
     if s.degree:
-        c[1 + which] = r
+        c[s.place[(1, 0, 0) if which == 0 else (0, 1, 0)]] = r
         return Model(s, tuple(c), centre[1])
     return Model(s, tuple(c), centre[1] + r)
 
@@ -195,18 +215,18 @@ def times_ball(a: Model, b: tuple[int, int]) -> Model:
     return Model(a.s, c, ((whole * r + a.e * (abs(m) + r)) >> BITS) + 1 + a.s.size)
 
 
-def _by_degree(s: Shape, c: tuple[int, ...]) -> list[int]:
-    sums = [0] * (s.degree + 1)
-    for x, d in zip(c, s.of):
-        sums[d] += abs(x)
-    return sums
+def _by_degree(s: Shape, c: tuple[int, ...]) -> tuple[list[int], list[int]]:
+    plain, eta = [0] * (s.degree + 1), [0] * (s.degree + 1)
+    for x, (d, k) in zip(c, s.of):
+        (eta if k else plain)[d] += abs(x)
+    return plain, eta
 
 
 def times(a: Model, b: Model) -> Model:
-    """a times b. The terms above the degree are bounded by their sizes and go into the rest.
+    """a times b. The terms that the shape does not keep are bounded by their sizes, into the rest.
 
-    |p q + p R' + q R + R R' - trunc(p q)| <= |high(p q)| + |p| e' + |q| e + e e', and each of
-    |high| is at most the sum of |a_i| |b_j| with deg i + deg j above the degree.
+    |p q + p R' + q R + R R' - kept(p q)| <= |dropped(p q)| + |p| e' + |q| e + e e', and |dropped|
+    is at most the sum of |a_i| |b_j| over the pairs whose product is not kept.
     """
     s = a.s
     out = [0] * s.size
@@ -217,11 +237,16 @@ def times(a: Model, b: Model) -> Model:
                 y = bc[j]
                 if y:
                     out[k] += x * y
-    da, db = _by_degree(s, a.c), _by_degree(s, b.c)
-    high = sum(
-        da[i] * db[j] for i in range(s.degree + 1) for j in range(s.degree + 1) if i + j > s.degree
-    )
-    na, nb = sum(da), sum(db)
+    (pa, ea), (pb, eb) = _by_degree(s, a.c), _by_degree(s, b.c)
+    d, d1 = s.degree, s.eta_degree
+    high = sum(ea) * sum(eb)
+    for i in range(d + 1):
+        for j in range(d + 1):
+            if i + j > d:
+                high += pa[i] * pb[j]
+            if i + j > d1:
+                high += pa[i] * eb[j] + ea[i] * pb[j]
+    na, nb = sum(pa) + sum(ea), sum(pb) + sum(eb)
     rest = high + na * b.e + nb * a.e + a.e * b.e
     return Model(s, tuple(x >> BITS for x in out), (rest >> BITS) + 1 + s.size)
 
