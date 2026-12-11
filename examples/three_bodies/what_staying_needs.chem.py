@@ -157,9 +157,7 @@ def the_size_is_pushed_by_the_motion_and_held_by_the_pull():
         stored = stored + _G * both / far
     with given(*(far > 0 for far in apart)):
         rates = _motion()
-        return show(change(size, rates) == 2 * lean) and show(
-            change(lean, rates) == twice - stored
-        )
+        return show(change(size, rates) == 2 * lean) and show(change(lean, rates) == twice - stored)
 
 
 _J, _I = unknown("J", _action), unknown("I", "kg m^2", above=0)
@@ -176,18 +174,84 @@ def the_push_is_also_this():
 
 
 @theorem
-def the_lean_is_at_most_the_size_times_the_motion():
-    """J^2 <= 2 I T, from (r . v)^2 <= r^2 v^2 in each pair. Here 2 T = sum of n v^2 / M."""
-    lean = sum(n * x for n, x in zip(_weights, _lean, strict=True))
-    size = sum(n * r**2 for n, r in zip(_weights, _r, strict=True))
-    twice = sum(n * v for n, v in zip(_weights, _v2, strict=True))
-    slack = unknown("a", "s", above=0)
-    # For any a > 0: 2 a x <= r^2 + a^2 v^2. With a = sqrt(size / twice) the sum is the claim.
-    each = [2 * slack * x <= r**2 + slack**2 * v for x, r, v in zip(_lean, _r, _v2, strict=True)]
-    with given(*each):
-        up = show(
-            2 * slack * lean <= size + slack**2 * twice,
-            using=[n * (2 * slack * x) <= n * (r**2 + slack**2 * v)
-                   for n, x, r, v in zip(_weights, _lean, _r, _v2, strict=True)],
+def the_lean_is_at_most_this():
+    """For any time a > 0: J and -J are at most I / (2 a) + a T, with 2 T = sum of n v^2 / M.
+
+    As (r - a v)^2 and (r + a v)^2 are not below 0, in each pair. With a^2 = I / (2 T) this is
+    J^2 <= 2 I T. Below, B is any number that is at least P S^2 / (2 a M) + a G P / d for some a: by
+    `speeds_have_a_bound_in_the_set`, J is between -B and B for as long as the three are in K(d, S).
+    """
+    a = unknown("a", "s", above=0)
+    size = sum(n * r**2 for n, r in zip(_weights, _r, strict=True)) / _M
+    motion = sum(n * v for n, v in zip(_weights, _v2, strict=True)) / _M / 2
+    shown = []
+    for sign in (1, -1):
+        lean = sign * sum(n * x for n, x in zip(_weights, _lean, strict=True)) / _M
+        each = [2 * a * sign * x <= r**2 + a**2 * v for x, r, v in zip(_lean, _r, _v2, strict=True)]
+        with given(*each):
+            parts = [
+                n * (r**2 + a**2 * v - 2 * a * sign * x) / _M >= 0 * _size
+                for n, x, r, v in zip(_weights, _lean, _r, _v2, strict=True)
+            ]
+            twice = show(2 * a * lean <= size + 2 * a**2 * motion, using=parts)
+            shown.append(
+                twice
+                and show(
+                    lean <= size / (2 * a) + a * motion,
+                    using=[2 * a * lean <= size + 2 * a**2 * motion],
+                )
+            )
+    return all(shown)
+
+
+# --- 3. One idea: a bounded number cannot keep rising. ---
+
+_clock = unknown("clock", "s")
+_F, _f = unknown("F", _action), unknown("f", _joule)
+_sum = unknown("sum of f", _action)
+_B = unknown("B", _action, above=0)
+_F0 = unknown("F at the start", _action)
+_still = 0 * _F
+_course = [(_clock, quantity("1")), (_F, _f), (_sum, _f)]
+
+
+@theorem
+def _what_is_added_up_is_what_it_rose():
+    """F less the sum of its rate stays what it was."""
+    return lasts(_course, always=[], never_falls=[_F - _sum >= _F0, _sum - _F >= -_F0])
+
+
+@theorem
+def _so_the_sum_is_small():
+    """If F starts and stays between -B and B, it rose by at most 2 B."""
+    with given(_F - _sum >= _F0, _sum - _F >= -_F0, _F <= _B, _F >= -_B, _F0 <= _B, _F0 >= -_B):
+        return show(_sum <= 2 * _B) and show(_sum >= -2 * _B)
+
+
+@theorem
+def the_rate_of_a_bounded_number_averages_to_nothing():
+    """If F is between -B and B at every time, the sum of its rate f is between -2 B and 2 B.
+
+    So the mean of f over any time t is within 2 B / t of 0. F may be any number of the state.
+    """
+    with given(_F0 <= _B, _F0 >= -_B):
+        return joined(
+            [_what_is_added_up_is_what_it_rose, _so_the_sum_is_small],
+            _course,
+            always=[_sum <= 2 * _B, _sum >= -2 * _B],
+            start=[_F == _F0, _sum == _still],
+            throughout=[_F <= _B, _F >= -_B],
         )
-    return up
+
+
+_least = unknown("g", _joule, above=0)
+
+
+@theorem
+def a_bounded_number_cannot_keep_rising():
+    """If f >= g > 0 for as long as F <= B, then F > B after a time of at most (B - F) / g.
+
+    From F >= -B that is 2 B / g at most. The same for a number that falls, with -F for F. This is
+    how each test below says no: it names a number that has to rise, and the time when it is too big.
+    """
+    return happens(_F > _B, _course, counts_down=_B - _F, by=_least, throughout=[_f >= _least])
