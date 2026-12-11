@@ -374,8 +374,16 @@ def _add_up_the_quanta(light, heavy, stiffness, temperature):
     return 3 * _R * total / (2 * cells)
 
 
-def _above_zero(*values):
-    return all(isinstance(v, Quantity) and middle(v) > 0 * middle(v) for v in values)
+_kg, _spring = quantity("1 kg"), quantity("1 N/m")
+
+
+def _above_zero(light, heavy, stiffness, temperature):
+    """The masses, the stiffness and the temperature are quantities of the right kind above zero."""
+    return (
+        all(_is(v, u) for v, u in ((light, _kg), (heavy, _kg), (stiffness, _spring)))
+        and _is(temperature, _K)
+        and all(middle(v) > 0 * middle(v) for v in (light, heavy, stiffness, temperature))
+    )
 
 
 def _top_temperature(light, heavy, stiffness):
