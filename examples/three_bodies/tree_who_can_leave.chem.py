@@ -1,69 +1,67 @@
 """Question 6, from the side of the NO: which of the three can never leave?
 
 A branch of `for_ever_cases.chem.py`. Question 6 asks "does one ever leave with speed to spare?".
-A run can only find a yes. A NO has to be a fact that holds for ever, and here it is **Hill
-stability**. A start has an energy E and a spin c (the length of the spin vector), both kept for
-ever. From them one number is made, K = -2 E c^2. Every shape of the three, at every time, has
+A run can only find a yes. A NO has to be a fact that holds for ever, and the one used here is
+**Hill stability**. A start has an energy E < 0 and a spin c, and both are kept for ever. Make one
+number of them, K = -2 E c^2. Then at every time, for every shape of the three,
 
-    U^2 I >= K,        U = the stored energy,   I = the sum of m |x|^2 about the centre.
+    U^2 I >= K,    U = the stored energy,    I = the sum of m |x|^2 about the centre.
 
-U^2 I does not change if all lengths grow alike, so it is a number of the *shape* alone. A shape
-close to a Lagrange or Euler shape makes it small. So K cuts those shapes out of reach for ever.
+If all lengths grow alike, U^2 I does not change, so it is a number of the *shape* alone. It is small
+near a Lagrange or an Euler shape, and large when two bodies are close. So K keeps the three away
+from the shapes where it is small, for ever.
 
 ```text
 6.   Does one ever leave with speed to spare?
-6.1  Is -E c^2 above 2 G^2 P^3 / M, with P = m1 m2 + m1 m3 + m2 m3 and M all mass?
-     (K = -2 E c^2 is above 4 G^2 P^3 / M; both numbers are exact, and the test is for the start)
-     yes: the widest of the three distances is more than twice the narrowest, at every time,   shown
-          so the two narrowest are never equal, so the closest pair never changes   shown, with a
-          step by hand (continuity, below)
-          so two of the three can never leave: only the body outside the closest pair can         NO for two
-          so only the closest pair can ever collide, and it stays within G P / (-E)               NO for two
-          does the body outside it leave?                                                         OPEN
-     no:  this test says nothing. The sharp test (the Euler shape, not the rough bound) would      OPEN
-          be the same kind of claim with a better number.
-6.2  Does energy stop a given body from leaving, if there is no Hill gate?
-     E alone: no. A pair can bind as tightly as it likes, if it has little spin.         shown (floor)
-     E and the spin of the pair: if the pair keeps a spin s, E < -G^2 (m1 m2)^2 mu / (2 s^2)   shown, with
-          stops the third from leaving. Nothing here says that the pair keeps a spin.          the spin open
+6.1  Is K = -2 E c^2 above 4 G^2 P^3 / M? (P = m1 m2 + m1 m3 + m2 m3, M = all mass; exact)
+     yes: the widest distance is more than twice the narrowest, at every time      shown
+          so the closest pair never changes (a step by hand, see 6 below)          shown, by hand
+          so body 1 and body 2 never leave if they are the closest pair            NO for two bodies
+          so only the closest pair can ever collide, and it stays within
+          G P / (-E) of each other                                                 NO for two bodies
+          does the body outside the closest pair leave?                            OPEN
+     no:  nothing is said. Starts with a no may still be stable, with a sharp
+          number in place of 4 G^2 P^3 / M                                         OPEN
+6.2  Does energy stop a given body from leaving, if there is no Hill test?
+     E alone: no. A pair can bind as tightly as it likes, if it has little spin    shown (floor)
+     E and the spin s of the pair: E < -(G m1 m2)^2 mu / (2 s^2) stops the third   shown, but the
+          from leaving. Nothing here says that the pair keeps a spin               pair spin is OPEN
 ```
 
-**What is a NO to question 6, and what is not.** Only 6.1 and 6.2 give a no, and each gives a no for
-*some* of the bodies, not for the question. After 6.1 the question is still open for the third body,
-and with a no to 6.1 for all three. So question 6 as a whole is not answered by a no here: it is
-split into "two of them never" and "this one, perhaps".
+**What is a NO to question 6, and what is not.** 6.1 gives a no for two of the three bodies, and
+6.2 a no for one body if its pair keeps a spin. Neither is a no to question 6, which still asks
+about the third body, and about starts that do not pass the test. The test is rough: it is
+about 3 times too high for three equal masses. Its number is an exact upper bound for the greatest
+U^2 I at the gate where the closest pair changes, and the sharp number is not worked out here.
 
-**The theorems, and how they join by hand.** The machine checks each theorem. It does not check
-that one theorem is about what the next one uses, so here is how the names match.
+**How the theorems join.** The machine checks each theorem, and not that one is about what the next
+one uses. So here are the names that match.
 
-1. `the_energy_stays_the_same`, `the_spin_stays`: for the gravity of the library, E and the spin
-   vector c do not change. c is written as the sum over pairs of m_i m_j / M times (x_j - x_i) x (v_j - v_i),
-   and `the_spin_is_that_about_the_centre` shows that it is the spin about the centre.
+1. `the_energy_stays_the_same` and `the_spin_stays`: E and the three parts of the spin vector
+   c do not change. c is the sum over pairs of m_i m_j / M times (x_j - x_i) x (v_j - v_i), and
+   `the_spin_is_that_about_the_centre` shows that this is the spin about the centre.
 2. `a_turn_is_at_most_the_product_of_sizes` and `a_sum_of_turns_is_at_most_the_product_of_sums`
-   give c^2 <= I (2 T). Names: u_p = a_p x b_p, with a_p = x_j - x_i, b_p = v_j - v_i, A_p = |a_p| = d_p,
-   B_p = |b_p|, mu_p = m_i m_j / M. Then the sum of mu_p A_p^2 is I, and that of mu_p B_p^2 is 2 T.
-3. `the_stored_energy_squared_times_the_size_is_at_least_K` (Sundman): c^2 <= 2 I T and T = U - w
-   (w = -E > 0) give U^2 I >= 2 w c^2 = K.
-4. `the_widest_is_more_than_twice_the_narrowest`, in two steps: with all the distances between m
-   and L, U m <= G P and I M <= P L^2, so K M m^2 <= G^2 P^3 L^2. Names: weights w_p = m_i m_j, W = P,
-   `_d` = the distances.
-5. `the_middle_is_farther_than_the_narrowest`: that, and the triangle, make the middle distance
-   larger than the smallest, with room.
-6. `the_closest_pair_is_the_same_for_ever`: **by hand** (the first-time argument): the three distances
+   give c^2 <= I (2 T). With u_p = a_p x b_p, a_p = x_j - x_i, b_p = v_j - v_i, A_p = |a_p| = d_p,
+   B_p = |b_p|, mu_p = m_i m_j / M: the sum of mu_p A_p^2 is I, and that of mu_p B_p^2 is 2 T.
+3. `the_stored_energy_squared_times_the_size_is_at_least_K` (Sundman's inequality): c^2 <= 2 I T and
+   T = U - w, with w = -E, give U^2 I >= 2 w c^2 = K.
+4. `the_widest_squared_is_at_least_K_over_this_times_the_narrowest_squared` and
+   `the_widest_is_more_than_twice_the_narrowest`: with all distances between m and L, K M m^2 <=
+   G^2 W^3 L^2 and then L > 2 m. W = P, the weights are w_p = m_i m_j, x = G^2 W^3.
+5. `the_triangle_holds_for_the_distances` and `the_middle_is_farther_than_the_narrowest`: with
+   the triangle, L > 2 m gives mid > m, at every time.
+6. `the_closest_pair_is_the_same_for_ever`: **by hand**, the first-time argument. The distances
    change without a jump. If the closest pair changed, there would be a first time at which the two
-   smallest are equal. By 5 that never happens, at any time. So the closest pair at the start is the
-   closest pair at every time, as long as the motion goes on, and it ends only in a collision. The
-   theorem then shows what follows.
+   smallest are equal, and by 5 that never happens. So the closest pair of the start is the closest
+   pair at every time, as long as the motion goes on.
 
-**What is assumed, and where it comes from.** `--evidence` lists the `given` of each theorem. All of
-them are claims about the numbers that follow, and none of them is the claim to be shown. What nature
-is said to do at every moment is nothing here: no `lasts` is used, as the first-time step is by
-hand (a `lasts` would need the order of the distances as a fact that holds at every moment, and
-that is true only until the order changes).
+**What is assumed.** `--evidence` lists the `given` of each theorem. They are claims about the
+numbers of the next step, such as `c^2 <= 2 I T`, and none is the claim that is shown. There is no
+`lasts` here, as it would need the order of the distances to hold at every moment, and it holds
+only until the order changes. That is why the first-time step is by hand.
 
-**What is not shown.** That a motion goes on for ever, up to a collision, is the one step
-that `for_ever_after.chem.py` leaves open too. A triple collision needs c = 0 (Sundman, 1909): here
-that is only said, since it is a named fact of the textbooks and is not needed by what is shown.
+**Not shown.** That the motion goes on for ever, up to a collision: this is the one step that
+`for_ever_after.chem.py` leaves open too. Also not needed: a triple collision needs c = 0 (Sundman).
 """
 
 from chemlean import *
