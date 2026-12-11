@@ -1,0 +1,297 @@
+"""Magnetic circuits: flux in iron and gaps, worked like current in a circuit (Hopkinson's law).
+
+The magnetomotive force N I plays the part of the voltage, the flux that of the current, and the
+reluctance l / (mu A) that of the resistance, so reluctances add in series and in parallel. A ring of
+iron with a gap holds nearly all its reluctance in the gap, and the energy there gives the pull of
+an electromagnet. The analogy stops in two places. A reluctance holds a field and spends no power,
+whereas a resistor turns its current into heat. And iron's permeability changes with the field,
+so the reluctance is not constant, and the law is given a range below saturation.
+"""
+
+from fractions import Fraction
+
+from chemlean import *
+
+_mu0 = use("constants").vacuum_permeability
+_magnetism = use("magnetism")
+_coils = use("coils")
+_electromagnetism = use("electromagnetism")
+
+_ROUND = Quantity.bounded(exact(1), pi.dimension, exact("1e-9"))
+_SHARE = exact("3/4")
+
+
+def _like(value, unit):
+    """Whether `value` is a quantity in this unit, such as "1 m", and not a bare number."""
+    return isinstance(value, Quantity) and value.dimension == quantity(unit).dimension
+
+
+def _above_zero(**parts):
+    """Refuse a part that is not above zero, naming it: the area must be above zero."""
+    for name, value in parts.items():
+        if not value > 0 * value:
+            raise ChemError(f"the {name} must be above zero: it is {value}")
+
+
+def reluctance(length, permeability, area):
+    """The reluctance of a uniform piece: its length over its permeability times its area."""
+    _above_zero(length=length, permeability=permeability, area=area)
+    return length / (permeability * area)
+
+
+def in_series(*parts):
+    """Reluctances that carry one flux, one after another, add."""
+    if not parts:
+        raise ChemError("give at least one reluctance to add in series")
+    return sum(parts[1:], parts[0])
+
+
+def in_parallel(*parts):
+    """Reluctances that share one magnetomotive force: their reciprocals add."""
+    if not parts:
+        raise ChemError("give at least one reluctance to add in parallel")
+    _above_zero(**{f"reluctance {i + 1}": part for i, part in enumerate(parts)})
+    return 1 / sum((1 / part for part in parts[1:]), 1 / parts[0])
+
+
+def gapped_ring_reluctance(iron_length, relative_permeability, gap, area):
+    """A ring of iron with one air gap: the iron, then the gap, in series, with one area."""
+    _above_zero(relative_permeability=relative_permeability)
+    iron = reluctance(iron_length, relative_permeability * _mu0, area)
+    return in_series(iron, reluctance(gap, _mu0, area))
+
+
+def inductance(turns, reluctance_):
+    """A coil on a magnetic circuit has N^2 over the reluctance as its inductance."""
+    _above_zero(reluctance=reluctance_)
+    return turns**2 / reluctance_
+
+
+def pull(flux, area):
+    """The pull across a gap of a flux through an area: B^2 A / (2 mu0), with B = flux / area."""
+    _above_zero(area=area)
+    return flux**2 / (2 * _mu0 * area)
+
+
+# Laws
+
+
+def _unsaturated(mmf, flux, length, permeability, area, saturation):
+    """The flux density is below three quarters of the density where the material saturates."""
+    return (
+        _like(mmf, "1 A")
+        and _like(flux, "1 T m^2")
+        and _like(length, "1 m")
+        and _like(permeability, "1 H/m")
+        and _like(area, "1 m^2")
+        and _like(saturation, "1 T")
+        and length > 0 * length
+        and permeability > 0 * permeability
+        and area > 0 * area
+        and abs(flux) < _SHARE * saturation * area
+    )
+
+
+@law(when=_unsaturated)
+def hopkinson(mmf, flux, length, permeability, area, saturation):
+    """The magnetomotive force along a uniform piece is its flux times its reluctance.
+
+    This is Ampere's law (H l = N I) with B = mu H and flux = B A. It holds while the permeability is
+    a constant, which it is not near saturation. The range is a flux density below three quarters of
+    the saturation one given, which for iron (1.6 to 2 T) is about 1.5 T. Beyond it, the real flux is
+    smaller than the law says, as the theorem for ferrite N27 shows.
+    """
+    return agrees(mmf, flux * reluctance(length, permeability, area))
+
+
+def _narrow_gap(mmf, flux, iron_length, relative_permeability, gap, area):
+    """The gap is at most one fiftieth of the square root of the area, and the iron is above one."""
+    return (
+        _like(mmf, "1 A")
+        and _like(flux, "1 T m^2")
+        and _like(iron_length, "1 m")
+        and _like(gap, "1 m")
+        and _like(area, "1 m^2")
+        and area > 0 * area
+        and iron_length > 0 * iron_length
+        and gap > 0 * gap
+        and not isinstance(relative_permeability, Quantity)
+        and relative_permeability > 1
+        and 2500 * gap**2 <= area
+    )
+
+
+@law(when=_narrow_gap)
+def gapped_ring(mmf, flux, iron_length, relative_permeability, gap, area):
+    """The flux through a ring of iron with a gap is the magnetomotive force over iron plus gap.
+
+    Approximate: the law has no fringing or leakage, and both only add paths for flux, so the real
+    flux is higher. For two-dimensional rings, drawn in cells, the flux in the leg differs by under
+    5% (the reduction below). Real cores differ more: the Ferroxcube planar cores E18/4/10 give
+    inductances 16% above the law at a gap of 1/37 of the root of the area, 27% at 1/26, and 80% at
+    1/7 (see the theorem). So the range stops at a fiftieth, where no measurement was found, and
+    the law holds the flux to 15%: a wrong factor of two, or a missing gap, fails it.
+    """
+    ideal = mmf / gapped_ring_reluctance(iron_length, relative_permeability, gap, area)
+    return abs(flux - ideal) * 100 <= 15 * abs(ideal)
+
+
+@law
+def inductance_from_reluctance(henries, turns, reluctance_):
+    """A coil's inductance is its turns squared over the reluctance of its circuit."""
+    return agrees(henries, inductance(turns, reluctance_))
+
+
+def _narrow_pull(force, flux, area, gap):
+    """The gap is at most one fiftieth of the square root of the area, so the field is even."""
+    return (
+        _like(force, "1 N")
+        and _like(flux, "1 T m^2")
+        and _like(area, "1 m^2")
+        and _like(gap, "1 m")
+        and area > 0 * area
+        and gap > 0 * gap
+        and 2500 * gap**2 <= area
+    )
+
+
+@law(when=_narrow_pull)
+def electromagnet_pull(force, flux, area, gap):
+    """The pull across a gap is B^2 A / (2 mu0): the energy of the field there, as the gap grows."""
+    return agrees(force, pull(flux, area))
+
+
+# Raw physics: the magnetic scalar potential on a grid, solved by conjugate gradients.
+
+_ONE = 10**20
+
+
+def _grid_flux(mmf, depth, cell, side, leg, gap, mu_r):
+    """Flux in the leg beside the gap of a square ring, found from the magnetic potential on a grid.
+
+    The ring is drawn in cells: outer side `side`, legs `leg` thick, a gap `gap` wide in the middle of
+    the bottom leg, in air all round (three cells of it, closed at its edge). H is minus the
+    gradient of a potential, the flux through each face is the permeability of the two cells (their
+    harmonic mean) times the step in potential, and the flux into each cell is zero. The coil is a
+    jump of N I in potential across the left leg. The solve stops when the residual has fallen
+    by 1e-30, which the bound of 1e-9 allows for; and the flux is read off in the leg
+    beside the gap, so leakage across the window is not in it. In two dimensions the flux per
+    depth does not depend on the cell, so `cell` is not used.
+    """
+    pad, n = 3, side + 6
+    inside = lambda x, y: leg <= x < side - leg and leg <= y < side - leg  # noqa: E731
+    left = (side - gap) // 2
+    iron = [
+        [
+            0 <= x < side
+            and 0 <= y < side
+            and not inside(x, y)
+            and not (left <= x < left + gap and y < leg)
+            for y in range(-pad, side + pad)
+        ]
+        for x in range(-pad, side + pad)
+    ]
+    total = mu_r + 1
+    weight = lambda a, b: 2 * a * b * total // (a + b)  # noqa: E731
+    perm = [[mu_r if iron[x][y] else 1 for y in range(n)] for x in range(n)]
+    cells = n * n
+    east, north = [0] * cells, [0] * cells
+    for x in range(n):
+        for y in range(n):
+            if x + 1 < n:
+                east[x * n + y] = weight(perm[x][y], perm[x + 1][y])
+            if y + 1 < n:
+                north[x * n + y] = weight(perm[x][y], perm[x][y + 1])
+    rhs = [0] * cells
+    for x in range(pad, pad + leg):
+        i = x * n + pad + side // 2
+        rhs[i] -= north[i] * _ONE
+        rhs[i + 1] += north[i] * _ONE
+    diag = [
+        east[i] + north[i] + (east[i - n] if i >= n else 0) + (north[i - 1] if i % n else 0)
+        for i in range(cells)
+    ]
+
+    def push(v):
+        out = [d * a for d, a in zip(diag, v, strict=True)]
+        for i in range(cells):
+            if east[i]:
+                out[i] -= east[i] * v[i + n]
+                out[i + n] -= east[i] * v[i]
+            if north[i]:
+                out[i] -= north[i] * v[i + 1]
+                out[i + 1] -= north[i] * v[i]
+        return out
+
+    guess, resid = [0] * cells, rhs[:]
+    pre = [r // d for r, d in zip(resid, diag, strict=True)]
+    step, start = pre[:], sum(r * r for r in resid)
+    rz = sum(r * z for r, z in zip(resid, pre, strict=True))
+    for _ in range(3000):
+        if sum(r * r for r in resid) * 10**30 <= start:
+            break
+        moved = push(step)
+        alpha = rz * _ONE // sum(p * q for p, q in zip(step, moved, strict=True))
+        guess = [g + alpha * p // _ONE for g, p in zip(guess, step, strict=True)]
+        resid = [r - alpha * q // _ONE for r, q in zip(resid, moved, strict=True)]
+        pre = [r // d for r, d in zip(resid, diag, strict=True)]
+        again = sum(r * z for r, z in zip(resid, pre, strict=True))
+        step = [z + again * _ONE // rz * p // _ONE for z, p in zip(pre, step, strict=True)]
+        rz = again
+    else:
+        raise ChemError("the potential on the grid did not settle: use a smaller ring")
+    through = 0
+    for y in range(pad, pad + leg):
+        i = (pad + left - 1) * n + y
+        through += east[i] * (guess[i] - guess[i + n])
+    return _mu0 * mmf * depth * Fraction(abs(through), _ONE * total) * _ROUND
+
+
+def _tried(*cases):
+    """Cases for a reduction: three quantities, then the whole numbers of the ring."""
+    return [(quantity(a), quantity(b), quantity(c), *rest) for a, b, c, *rest in cases]
+
+
+def _drawn_ring(mmf, depth, cell, side, leg, gap, mu_r):
+    """The ring fits the grid: legs of 3 to 6 cells, sides of 4 to 5 legs, at most 18, a gap of
+    at most a third of a leg, and a relative permeability from 300 up, all in whole numbers."""
+    return (
+        _like(mmf, "1 A")
+        and _like(depth, "1 m")
+        and _like(cell, "1 m")
+        and all(isinstance(v, int) for v in (side, leg, gap, mu_r))
+        and depth > 0 * depth
+        and cell > 0 * cell
+        and 3 <= leg <= 6
+        and 4 * leg <= side <= 5 * leg
+        and side <= 18
+        and gap >= 1
+        and 3 * gap <= leg
+        and 300 <= mu_r <= 10**6
+    )
+
+
+@reduction(
+    of=_grid_flux,
+    when=_drawn_ring,
+    tried=_tried(
+        ("100 A", "5 cm", "1 mm", 14, 3, 1, 1000),
+        ("2 A", "1 m", "2 mm", 18, 6, 2, 300),
+        ("30 A", "2 cm", "0.5 mm", 16, 4, 1, 10000),
+        ("1 kA", "10 cm", "1 cm", 12, 3, 1, 500),
+        ("10 A", "3 cm", "1 mm", 14, 4, 1, 300),
+        ("5 A", "1 cm", "1 mm", 15, 5, 1, 2000),
+    ),
+    within=exact("0.05"),
+)
+def gapped_ring_flux(mmf, depth, cell, side, leg, gap, mu_r):
+    """The flux in a square ring of iron with a gap, from Hopkinson's law, per ampere-turn.
+
+    The ring is `side` cells across with legs of `leg` cells. The path is the centre line of the
+    legs, whose length less the gap is iron, in series with the gap. Approximate: to 5% of the
+    grid, which has the flux in the leg beside the gap. The formula is high or low by up to 4% at the
+    edges: the iron path round square corners is a little shorter than the centre line (a gap
+    of a third of a leg adds fringing, so it is low there).
+    """
+    iron = (4 * (side - leg) - gap) * cell
+    return mmf / gapped_ring_reluctance(iron, mu_r, gap * cell, leg * cell * depth)

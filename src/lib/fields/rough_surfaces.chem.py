@@ -356,7 +356,7 @@ def everything_out_of_the_hole_is_pi_times_what_goes_straight_out():
         lambert_total(ratio * radiance, radiance)
         and not lambert_total(2 * ratio * radiance, radiance)
         and not lambert_total(ratio * radiance / 2, radiance)
-        and exitance_over_straight_on.gap(exact(12)) < exact("0.01")
+        and exitance_over_straight_on.gap(12) < exact("0.01")
     )
 
 
