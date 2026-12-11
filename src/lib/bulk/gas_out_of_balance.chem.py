@@ -194,7 +194,7 @@ def discrete_maxwellian(a, b, c, d):
 
 
 def _time(time):
-    """Refuse a time unless it is a quantity in s that is not below zero (a series is let through)."""
+    """Refuse a time unless it is a quantity in s, not below zero (a series is let through)."""
     if isinstance(time, Quantity):
         _says(time, "s", "the time")
         if time < 0 * _SECOND:
