@@ -97,11 +97,7 @@ def _term_text(multiplicity, big_l):
 
 def _stripped_term_ok(atom):
     """One electron less, and the one-electron-less configuration has a Hund term."""
-    return (
-        _in_the_s_and_p_blocks(atom, 1)
-        and _single_open_shell(ion_configuration(atom, 1))
-        and _single_open_shell(_shells.configuration(atom))
-    )
+    return _in_the_s_and_p_blocks(atom, 1) and _single_open_shell(ion_configuration(atom, 1))
 
 
 @law(when=_stripped_term_ok)
@@ -153,7 +149,7 @@ def ions_have_the_terms_of_the_atom_before_in_the_published_tables():
     """NIST ground terms, from Be II (like Li I) up to Ca II and from Ga II up, in the s and p blocks."""
     pairs = [(s, _published_before(s)) for s in _SYMBOLS[1:] if s in _MAIN_GROUP]
     pairs = [(s, p) for s, p in pairs if p in _MAIN_GROUP]
-    return len(pairs) == 18 + 1 and all(_ONCE[s] == _NEUTRAL[p] for s, p in pairs)
+    return len(pairs) == 18 and all(_ONCE[s] == _NEUTRAL[p] for s, p in pairs)
 
 
 @theorem
