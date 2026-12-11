@@ -413,13 +413,19 @@ LEAVES = (
         "3.2",
         "spin 0 can end in a triple collision",
         "refuted",
-        ("tree_collisions.chem.py", "from_rest_at_the_corners_of_an_equilateral_triangle_all_three_meet"),
+        (
+            "tree_collisions.chem.py",
+            "from_rest_at_the_corners_of_an_equilateral_triangle_all_three_meet",
+        ),
     ),
     Leaf(
         "3.3",
         "a mirror with spin 0 has two that meet",
         "proved",
-        ("tree_collisions.chem.py", "a_mirror_without_spin_and_with_energy_below_zero_has_two_that_collide"),
+        (
+            "tree_collisions.chem.py",
+            "a_mirror_without_spin_and_with_energy_below_zero_has_two_that_collide",
+        ),
     ),
     Leaf(
         "3.4",
@@ -427,7 +433,9 @@ LEAVES = (
         "proved",
         ("for_ever_cases.chem.py", "on_a_line_with_energy_below_zero_they_collide"),
     ),
-    Leaf("4.1", "a hit that bounds show", "proved", ("settled_by_proof.chem.py", "a_found_a_is_true")),
+    Leaf(
+        "4.1", "a hit that bounds show", "proved", ("settled_by_proof.chem.py", "a_found_a_is_true")
+    ),
     Leaf(
         "4.2",
         "a found escape passes every size",
@@ -514,7 +522,12 @@ LEAVES = (
         "Alekseev 1968 (Math. USSR Sbornik 5), as in Moser, Stable and Random Motions (1973); not"
         " read",
     ),
-    Leaf("6.2", "no certificate here settles PE or OS", "proved", (_ME, "neither_side_settles_a_slow_or_swinging_start")),
+    Leaf(
+        "6.2",
+        "no certificate here settles PE or OS",
+        "proved",
+        (_ME, "neither_side_settles_a_slow_or_swinging_start"),
+    ),
     Leaf(
         "6.3",
         "a certificate of another kind for PE or OS",
@@ -528,7 +541,12 @@ LEAVES = (
         (_ME, "a_bound_above_s_shows_the_size_passed_s"),
         "joined by reading to settled_by_proof",
     ),
-    Leaf("7.2", "settled: hit, HE, and B in a family", "proved", (_ME, "the_certificates_settle_exactly_these")),
+    Leaf(
+        "7.2",
+        "settled: hit, HE, and B in a family",
+        "proved",
+        (_ME, "the_certificates_settle_exactly_these"),
+    ),
     Leaf("7.3", "a yes for any other start", "sorry", (_ME, "a_yes_for_any_other_start")),
 )
 
