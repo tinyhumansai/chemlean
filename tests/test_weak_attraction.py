@@ -315,8 +315,10 @@ def test_a_part_takes_any_list_of_numbers(kept: object) -> None:
 @pytest.mark.parametrize("ask", ["polarizability", "london_constant", "sways"])
 def test_true_is_not_a_number_of_terms(ask: str) -> None:
     """Python takes `True` for 1, so each of these answered as if for one term."""
+    answer = getattr(use("far_atoms"), ask)
+    answer(1)  # Now it is kept, and a cache takes `True` for 1 too.
     with pytest.raises(ChemError, match="a whole number from 1 to 8, not True"):
-        getattr(use("far_atoms"), ask)(True)
+        answer(True)
 
 
 def test_true_is_not_a_number_of_terms_for_the_pull() -> None:

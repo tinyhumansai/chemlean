@@ -83,6 +83,7 @@ def _solve(rows, right):
 
 
 def _terms(terms):
+    """The powers to use. Ask before a cache is asked, as that takes True for 1."""
     if not isinstance(terms, int) or isinstance(terms, bool) or not 1 <= terms <= 8:
         raise ChemError(f"the number of terms is a whole number from 1 to 8, not {terms!r}")
     return range(1, terms + 1)
@@ -93,6 +94,7 @@ def polarizability(terms=2):
 
     It is never too large. Two terms already give the exact value, as more do not change it.
     """
+    _terms(terms)
     return _polarizability(terms)
 
 
@@ -140,6 +142,7 @@ def london_constant(terms=4):
     and the ground state does not. So none of it has an atom in its ground state, and the least
     that each atom can do instead is its second level, 3/8 of a hartree higher.
     """
+    _terms(terms)
     return _london_constant(terms)
 
 
@@ -181,13 +184,18 @@ hartree = 2 * _hydrogen.rydberg_energy
 # --- Three atoms ------------------------------------------------------------------------------
 
 
-@_cache
-def sways(terms, /):
+def sways(terms):
     """Hydrogen as a few charges on springs, which lean as it does in a field of any speed.
 
     Each has an energy and a strength, which is twice the energy times the square of how far z takes
     the ground state to it. Not exact: the energies are rounded to 2^-128.
     """
+    _terms(terms)
+    return _sways(terms)
+
+
+@_cache
+def _sways(terms, /):
     size, one = _terms(terms), _variation.ONE
     found = _variation.states(
         [[_variation.whole(_cost(m, n)) for n in size] for m in size],
