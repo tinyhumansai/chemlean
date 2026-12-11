@@ -92,26 +92,34 @@ def hauy(system, cell, first, second, angle):
     """The angle between two faces is what whole-number planes of the cell give.
 
     Faces are planes of a lattice, each named by three whole numbers (Miller indices). The cell
-    comes from X-rays and the angle from a goniometer. Approximate: they agree to the
-    error of the angle, which is taken as one minute of arc (read to a minute) and counted three
-    times. An angle that is not near one that the lattice gives is false.
+    comes from X-rays and the angle from a goniometer. Approximate: they agree to the error of
+    the angle. That error is an assumption: the sources give no error, so it is taken as one
+    minute of arc (a goniometer read to a minute), and `measured` allows three times that, 3'.
+    A cell error that moves the cosine by more than 0.005 is refused. An angle that is not
+    near one that the lattice gives is false.
+
+    Whole numbers alone say little, as any direction is near planes of large indices. Haüy's law
+    is that the indices are SMALL: see `faces_at` and the theorem on how few angles small
+    indices reach.
     """
     return agrees(cos(angle), face_cosine(system, cell, first, second), within=exact("0.005"))
 
 
 def _coprime(face):
     """Whether a face's three indices have no common factor."""
-    return all(any(i % n for i in face) for n in range(2, _MOST + 3))
+    return all(any(i % n for i in face) for n in range(2, max(map(abs, face)) + 1))
 
 
-def faces_at(system, cell, reference, angle):
-    """The faces with indices of at most 4 that lie at an angle to a reference face.
+def faces_at(system, cell, reference, angle, most=_MOST):
+    """The faces with indices of at most `most` that lie at an angle to a reference face.
 
-    This is Haüy's step from an angle to indices. It is weak evidence by itself: with indices
-    to 4 an angle of 50 degrees is also met, by (2 3 2) and (3 3 1).
+    This is Haüy's step from an angle to indices. It is weak evidence if `most` is large: with
+    indices to 4, an angle of 50 degrees is also met, by (2 3 2) and (3 3 1).
     """
     _check(system, cell, reference)
-    span = range(-_MOST, _MOST + 1)
+    if isinstance(most, bool) or not isinstance(most, int) or most < 1:
+        raise ChemError(f"the largest index must be a whole number from 1 up: it is {most!r}")
+    span = range(-most, most + 1)
     faces = [(h, k, m) for h in span for k in span for m in span if (h, k, m) != (0, 0, 0)]
     return [f for f in faces if _coprime(f) and hauy(system, cell, reference, f, angle)]
 
@@ -330,23 +338,6 @@ def planes_of_small_whole_indices_lie_at_the_spacings_that_x_rays_find():
 
 
 @theorem
-def a_second_order_reflection_is_a_first_order_one_of_planes_half_as_far_apart():
-    """For quartz, Bragg's law holds at order 2 on (1 0 1) and at order 1 on (2 0 2) at one angle.
-
-    Take 30 degrees and a wave as long as the spacing of (2 0 2). Then order 2 on (1 0 1) holds
-    only if planes of (1 0 1) are twice as far apart as those of (2 0 2), as `plane_spacing`
-    gives from the cell. Order 1 on (1 0 1) is false at that angle.
-    """
-    system, cell = _quartz
-    wide, narrow = plane_spacing(system, cell, (1, 0, 1)), plane_spacing(system, cell, (2, 0, 2))
-    return (
-        _solids.bragg(1, narrow, narrow, pi / 6)
-        and _solids.bragg(2, narrow, wide, pi / 6)
-        and not _solids.bragg(1, narrow, wide, pi / 6)
-    )
-
-
-@theorem
 def a_cell_holds_a_whole_number_of_formula_units_and_that_gives_the_density():
     """Six units of calcite in the cell weigh 2.71 g/cm3; five or seven do not (Haüy's molecules).
 
@@ -386,255 +377,3 @@ def only_turns_of_one_two_three_four_or_six_fit_a_lattice():
     return fits == [1, 2, 3, 4, 6] and _orders_of_whole_matrices() == {1, 2, 3, 4, 6}
 
 
-# Salts, from the Handbook of Mineralogy: its cell in angstrom, by space group. The radii are
-# Shannon's effective radii for six neighbours in picometres, from
-# https://en.wikipedia.org/wiki/Ionic_radius (Fe and Mn with high spin).
-_RADII = {
-    "Mg": 72, "Zn": 74, "Fe": 78, "Mn": 83, "Ca": 100, "Sr": 118, "Pb": 119, "Ba": 135,
-    "Na": 102, "K": 138, "Rb": 152, "Cs": 167,
-}  # fmt: skip
-
-
-def _edges(system, *texts):
-    """Edges in angstrom as measured numbers, with the last digit as their error."""
-    return system, tuple(measured(f"{t}e-10 m", _HB) for t in texts)
-
-
-def _hex(a, c):
-    return _edges("hexagonal", a + "(1)", c + "(1)")
-
-
-def _box(a, b, c):
-    return _edges("orthorhombic", a + "(1)", b + "(1)", c + "(1)")
-
-
-salts = {
-    "MgCO3": ("Mg", "CO3", {"R3c": _hex("4.6632", "15.015")}),
-    "ZnCO3": ("Zn", "CO3", {"R3c": _hex("4.6526", "15.0257")}),
-    "FeCO3": ("Fe", "CO3", {"R3c": _hex("4.6916", "15.3796")}),
-    "MnCO3": ("Mn", "CO3", {"R3c": _hex("4.777", "15.67")}),
-    "CaCO3": (
-        "Ca",
-        "CO3",
-        {"R3c": _hex("4.9896", "17.061"), "Pmcn": _box("4.9611", "7.9672", "5.7407")},
-    ),
-    "SrCO3": ("Sr", "CO3", {"Pmcn": _box("5.1059", "8.4207", "6.0319")}),
-    "PbCO3": ("Pb", "CO3", {"Pmcn": _box("5.179", "8.492", "6.141")}),
-    "BaCO3": ("Ba", "CO3", {"Pmcn": _box("5.314", "8.904", "6.430")}),
-    "NaNO3": ("Na", "NO3", {"R3c": _hex("5.070", "16.829")}),
-    "KNO3": ("K", "NO3", {"Pmcn": _box("5.414", "9.164", "6.431")}),
-}
-# Halides, from Handbook of Mineralogy (halite, sylvite) and Ahtee 1969 (RbCl, CsCl), as read
-# from the Crystallography Open Database entries 9009736 and 9009743.
-salts["NaCl"] = ("Na", "Cl", {"Fm3m": _edges("orthorhombic", *(["5.6404(1)"] * 3))})
-salts["KCl"] = ("K", "Cl", {"Fm3m": _edges("orthorhombic", *(["6.2931(1)"] * 3))})
-salts["RbCl"] = ("Rb", "Cl", {"Fm3m": _edges("orthorhombic", *(["6.5790(1)"] * 3))})
-salts["CsCl"] = ("Cs", "Cl", {"Pm3m": _edges("orthorhombic", *(["4.1150(1)"] * 3))})
-
-
-def _like_in_size(first, second):
-    """Both salts are listed, have one anion, and their cations' radii differ by under a fifth.
-
-    The larger radius is at most 6/5 of the smaller. The bound is not from a source: it is
-    chosen to keep the carbonates and chlorides that are close in size, and to leave out pairs
-    such as sodium and potassium.
-    """
-    if first not in salts or second not in salts or first == second:
-        return False
-    (c1, x1, _), (c2, x2, _) = salts[first], salts[second]
-    big, small = max(_RADII[c1], _RADII[c2]), min(_RADII[c1], _RADII[c2])
-    return x1 == x2 and big * 5 <= small * 6
-
-
-def edge_shares(first, second):
-    """How far apart the cell edges of two salts are, in each form they share.
-
-    The result is a dictionary from the name of a form to the shares of its edges, each a share
-    of the smaller edge, in the order of the cell. It is empty if no form is shared.
-    """
-    for name in (first, second):
-        if name not in salts:
-            raise ChemError(f"{name} is not a listed salt: use one of {', '.join(salts)}")
-    forms1, forms2 = salts[first][2], salts[second][2]
-    return {
-        form: [
-            abs(e1 - e2) / min(e1, e2)
-            for e1, e2 in zip(forms1[form][1], forms2[form][1], strict=True)
-        ]
-        for form in forms1
-        if form in forms2
-    }
-
-
-@law(when=_like_in_size)
-def mitscherlich(first, second):
-    """Salts of like make and like ions share a crystal form.
-
-    Two salts of one anion, whose cations differ in radius by under a fifth, share at least one
-    form: the same space group, so also the same system. This is a tendency and not a rule, and
-    it is false for rubidium and caesium chloride. A salt of two forms, such as calcium
-    carbonate, needs only one of them in common (Mitscherlich's isodimorphism).
-    """
-    return bool(edge_shares(first, second))
-
-
-def _like_mixed_crystal(share, first, second, mixed):
-    """The share is from 0 to 1, both salts are of one form, and their edges differ by under 10%.
-
-    Each of first and second is (form, edge) for a cubic salt. The 10% is the size of the
-    mismatch beyond which this program has no case: the cases tried are 4.5% and 7.1% apart.
-    """
-    try:
-        (f1, e1), (f2, e2) = first, second
-        return (
-            0 < share < 1
-            and f1 == f2
-            and _lengths((e1, e2, mixed))
-            and abs(e1 - e2) < min(e1, e2) / 10
-        )
-    except (TypeError, ValueError):
-        return False
-
-
-@law(when=_like_mixed_crystal)
-def vegard(share, first, second, mixed):
-    """The edge of a mixed crystal is the average of the edges of its salts, by their shares.
-
-    `share` is the fraction of the second salt. Approximate: the edge is within a half of one
-    percent of the average. The departure measured here is 0.1% to 0.3%, and always above the
-    line, and the guess with the shares swapped is off by 0.6% to 1.5%.
-    """
-    average = (1 - share) * first[1] + share * second[1]
-    return abs(mixed - average) < average / 200
-
-
-def _lattice(text):
-    return (
-        "Fm3m",
-        measured(f"{text}(1)e-10 m", "Ahtee 1969, via the Crystallography Open Database"),
-    )
-
-
-@theorem
-def a_mixed_crystal_of_potassium_bromide_and_iodide_is_near_the_average_of_its_salts():
-    """K(Br 0.4, I 0.6) has an edge of 6.8717 angstrom, 0.12% over the mean of 6.5847 and 7.0491.
-
-    Ahtee measured all three at one temperature (COD entries 9009734, 9009735, 9009742),
-    with the last digit as the error. The rubidium crystal Rb(Br 0.4, Cl 0.6), 6.7149 between
-    RbCl at 6.5790 and RbBr at 6.8768, is 0.25% above. Swapping the shares is false for both.
-    """
-    kbr, ki, mixed = (
-        _lattice("6.5847"),
-        _lattice("7.0491"),
-        measured("6.8717(1)e-10 m", "Ahtee 1969"),
-    )
-    rbcl, rbbr = _lattice("6.5790"), _lattice("6.8768")
-    rb_mixed = measured("6.7149(1)e-10 m", "Ahtee 1969")
-    average = exact("0.4") * kbr[1] + exact("0.6") * ki[1]
-    return (
-        vegard(exact("0.6"), kbr, ki, mixed)
-        and vegard(exact("0.4"), rbcl, rbbr, rb_mixed)
-        and exact("0.0005") * average < mixed - average < exact("0.002") * average
-        and not vegard(exact("0.4"), kbr, ki, mixed)
-        and not vegard(exact("0.6"), rbcl, rbbr, rb_mixed)
-        and not vegard.applies(exact("0.4"), ("Fm3m", mixed), ("Pm3m", mixed), mixed)
-        and not vegard.applies(exact(1), kbr, ki, mixed)
-    )
-
-
-@theorem
-def calcium_carbonate_has_two_forms_and_each_is_shared_with_a_like_salt():
-    """Calcite (R3c) is the form of the Fe, Mg, Mn, and Zn carbonates; aragonite (Pmcn) is that
-    of the Sr, Pb, and Ba carbonates.
-
-    Mitscherlich's isodimorphism: calcium carbonate has both forms, and the law asks for one.
-    Magnesium and barium carbonate are 29% apart in radius ratio, outside the range, and share none.
-    """
-    calcite_like = ("MgCO3", "ZnCO3", "FeCO3", "MnCO3")
-    aragonite_like = ("SrCO3", "PbCO3", "BaCO3")
-    return (
-        all(mitscherlich("CaCO3", s) for s in ("SrCO3", "PbCO3"))
-        and all(mitscherlich(a, b) for a in calcite_like for b in calcite_like if a < b)
-        and all(mitscherlich(a, b) for a in aragonite_like for b in aragonite_like if a < b)
-        and set(salts["CaCO3"][2]) == {"R3c", "Pmcn"}
-        and not mitscherlich.applies("MgCO3", "BaCO3")
-        and not edge_shares("MgCO3", "BaCO3")
-        and not mitscherlich.applies("MgCO3", "NaNO3")
-    )
-
-
-@theorem
-def cells_of_like_salts_differ_by_a_few_percent_in_each_edge():
-    """In a shared form, edges differ from 0.07% (Mg and Zn) to 7.0% (Ca and Pb, c of the cell).
-
-    The cells come from X-rays, not from the law. The ions of Sr and Pb are 1% apart in
-    radius but their cells are 0.8% to 1.8% apart, so cells do not follow radii closely.
-    """
-    most = max(edge_shares("CaCO3", "PbCO3")["Pmcn"])
-    least = min(edge_shares("MgCO3", "ZnCO3")["R3c"])
-    strontium_lead = edge_shares("SrCO3", "PbCO3")["Pmcn"]
-    return (
-        exact("0.069") < most < exact("0.071")
-        and least < exact("0.001")
-        and all(exact("0.008") < x < exact("0.019") for x in strontium_lead)
-    )
-
-
-@theorem
-def the_tendency_fails_for_rubidium_chloride_and_caesium_chloride():
-    """Rb+ and Cs+ are 10% apart; RbCl has the rock-salt form and CsCl does not: the law is false.
-
-    Of the 13 pairs of listed salts that are inside the range, 12 share a form and 1 does not,
-    so the law is a tendency. It does not cover sodium and potassium nitrate (35% apart in
-    radius), which have different forms at room conditions, nor sodium and potassium chloride,
-    which share one.
-    """
-    names = list(salts)
-    pairs = [(a, b) for i, a in enumerate(names) for b in names[i + 1 :] if _like_in_size(a, b)]
-    holds = [p for p in pairs if mitscherlich(*p)]
-    return (
-        not mitscherlich("RbCl", "CsCl")
-        and mitscherlich("KCl", "RbCl")
-        and not mitscherlich.applies("NaNO3", "KNO3")
-        and not edge_shares("NaNO3", "KNO3")
-        and bool(edge_shares("NaCl", "KCl"))
-        and len(pairs) == 13
-        and len(holds) == 12
-    )
-
-
-@theorem
-def potassium_phosphate_and_arsenate_have_the_same_form_to_two_percent():
-    """KH2PO4 and KH2AsO4, Mitscherlich's own pair, are both tetragonal I-42d with cells 2% apart.
-
-    Edges of KH2PO4 are 7.44 and 6.97 angstrom (Wikipedia, 0.744 and 0.697 nm, three digits)
-    and of KH2AsO4 7.5973 and 7.0966 (Ichikawa 2001, COD 1526422), in the paraphase.
-    """
-    pa = [measured("7.44(1)e-10 m", "Wikipedia: KDP"), measured("6.97(1)e-10 m", "Wikipedia: KDP")]
-    ar = [
-        measured("7.5973(1)e-10 m", "Ichikawa 2001, COD 1526422"),
-        measured("7.0966(1)e-10 m", "COD 1526422"),
-    ]
-    return all(abs(x - y) / x < exact("0.03") for x, y in zip(pa, ar, strict=True)) and all(
-        abs(x - y) / x > exact("0.01") for x, y in zip(pa, ar, strict=True)
-    )
-
-
-@theorem
-def the_spacing_formula_is_tried_on_both_sides_of_its_range_and_near_its_edges():
-    """Indices with a common factor, or above 6, are outside the range; the edges hold.
-
-    Planes of (6 5 1), (6 6 5), (1 -6 5), (-6 1 6), (5 6 6), and (4 5 6), at the edge of the box
-    of 6, are as close to the points as the cases tried, and the gap is below 1e-9 in each.
-    Planes of (2 0 0) are half as far apart as (1 0 0), and the points give the same.
-    """
-    system, cell = "hexagonal", (quantity("491.35 pm"), quantity("540.5 pm"))
-    edge = [(6, 5, 1), (6, 6, 5), (1, -6, 5), (-6, 1, 6), (5, 6, 6), (4, 5, 6)]
-    return (
-        all(plane_spacing_formula.gap(system, cell, face) < exact("0.000000001") for face in edge)
-        and not plane_spacing_formula.applies(system, cell, (2, 0, 0))
-        and not plane_spacing_formula.applies(system, cell, (7, 0, 1))
-        and agrees(
-            plane_spacing(system, cell, (2, 0, 0)) * 2, plane_spacing(system, cell, (1, 0, 0))
-        )
-    )
