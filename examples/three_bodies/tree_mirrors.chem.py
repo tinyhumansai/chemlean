@@ -1134,7 +1134,7 @@ def one_question_settles_every_start_of_a_third_of_mass_zero_over_a_circular_pai
     escapes = edge**2 * near_squared >= 16 * (pull / 2) ** 2
     bound_start = below**2 * near_squared < 16 * (pull / 2) ** 2
     energy = below / 2 - pull / exact("5")
-    turns_below_80 = energy + pull / 80 < 0 and 80**2 > (pull / -energy) ** 2 - ring**2 / 4
+    turns_below_80 = ring**2 / 4 + 80**2 > (pull / -energy) ** 2
     return (
         escapes
         and bound_start
