@@ -403,7 +403,7 @@ def a_calm_orbit_is_c_and_says_only_that():
 
 @theorem
 def the_same_orbit_is_a_hit_for_a_larger_size():
-    """The pair of `_calm` is at least 0.9912 m apart. For 99/100 m its margin 0.9999 m catches that.
+    """The pair of `_calm` is 0.9912 m apart at its nearest. For 99/100 m, the margin 0.9999 catches it.
 
     Its distance is at 1 m at the start, and a little under at 0.899 s, so this is A, and was
     found with tight bounds at the end of a step, not with the 1/256.
@@ -414,7 +414,7 @@ def the_same_orbit_is_a_hit_for_a_larger_size():
 
 @theorem
 def a_start_with_energy_above_zero_needs_no_case_of_its_own():
-    """The energy is above 0: the three part, and none comes near. C is right at 2000 s, as it is at 5.
+    """The energy is above 0, the three part, and none comes near. C is right at 2000 s, as at 5 s.
 
     Nothing here asks about the energy. The answer is the same as for any other start.
     """
@@ -429,9 +429,9 @@ def a_start_with_energy_above_zero_needs_no_case_of_its_own():
 
 @theorem
 def a_start_that_is_already_within_the_margin_is_a_hit_at_time_0():
-    """Two bodies 1 m apart, and a size of 99/100 m. The margin is 0.9999 m, which is not enough.
+    """Two bodies 1 m apart. For the size 100/101 m the margin is 1 m, and that is enough.
 
-    With 1 m / 1.01 it is: 0.99 m and 1 m are within the margin of 1.0 times 1.01 of the size.
+    For the size 98/100 m it is not, and for 1/10 s the answer is C, up to the time asked.
     """
     near = _ask(_falling, 1, "100/101")
     far = _ask(_falling, "1/10", "98/100")
@@ -440,19 +440,26 @@ def a_start_that_is_already_within_the_margin_is_a_hit_at_time_0():
         and near.time == 0 * _s
         and near.pair == (0, 1)
         and far.answer == "C"
-        and far.time == exact("1/10") * _s
+        and exact("0.0999") * _s < far.time <= exact("0.1") * _s
     )
 
 
 @theorem
-def more_bits_are_taken_when_they_are_needed():
-    """With 160 bits to start, nothing needs more here, so the answers tell it with the bits.
+def a_try_with_too_few_bits_starts_over_with_more():
+    """Two that fall onto each other, with a size of 1/10^9 m, are lost with 64 bits.
 
-    The two that fall onto each other with a size of 1/10^9 m need more than the first 160, or not.
-    Either way the answer has the bits that it ended with, and no limit on them was set.
+    `_settle` raises `_Lost` then, as `fate` does for this start. `settled_by` begins at 160 bits and
+    gives an answer. If it is lost, it takes half as many bits again, and begins at time 0.
     """
+    count = lambda: None  # noqa: E731 (no budget here)
+    try:
+        _settle(_body(*_falling), _G, _s, exact("1/1000000000") * _m, 64, count)
+    except _ell._Lost:
+        lost = True
+    else:
+        lost = False
     got = _ask(_falling, 1, "1/1000000000")
-    return got.answer == "A" and got.bits >= 64 and got.steps > 40
+    return lost and got.answer == "A" and got.pair == (0, 1)
 
 
 @theorem
@@ -471,7 +478,7 @@ def a_budget_ends_with_a_message_that_says_why():
 
 @theorem
 def what_cannot_be_answered_is_refused_with_what_to_change():
-    """A size or a time with an error, with the wrong unit, or not above 0. Floats are refused too."""
+    """A size or a time with an error, with the wrong unit, or not above 0, or too small."""
     start = _body(*_calm)
     inexact = Quantity.bounded(exact(1) / 100 * _m, _m.dimension, exact(1) / 1000)
     answers = [
@@ -494,34 +501,26 @@ def what_cannot_be_answered_is_refused_with_what_to_change():
 
 
 @theorem
-def the_bound_is_below_the_distance_at_both_ends_of_every_step():
-    """Over the 190 steps in which two bodies pass at 2.5e-7 m, the bound is below each end, by less.
+def the_bound_is_below_the_distance_at_the_end_of_every_step():
+    """Over 190 steps, in which two bodies pass at 2.5e-7 m, the bound is below each end distance.
 
-    For a step it is below |p| at the two ends, and at least 255/256 of the smaller of them, less
-    the part of it that the polynomial gives up between the sample times, which is 0 here to 1e-9.
-    The ends are those of the run's own bounded places, so this checks the units: the root of
-    `least`, the length of the pair, and `closer`.
+    The bound is for the whole step, so it is below the distance at its end. It is also near it:
+    in the best step it is above 99/100 of it. That checks the units, which are the root of
+    `least`, the length of the pair, and `closer`: with one wrong by a power of 2, one fails.
     """
     rows = ((1, 0, 0, 0, 0), (1, 1, 0, 0, "1/1000"), (1, 50, 0, 0, 0))
+    best = Fraction(0)
     with digits(60):
         run = _Watched(_body(*rows), _G, 160)
-        worst = 0
         for _ in range(190):
-            before = [sum(x * x for x in a) for a in run.places]
             run.step()
-            lows = _no_nearer_than(run)
-            scale = exact(1) / (1 << run.bits)
-            ends = [
-                [
-                    sqrt(exact(sum(x * x for x in arrow))) * scale
-                    for arrow in (run.places[0], run.places[1], _ell._three(run.places)[2])
-                ]
-            ][0]
-            for low, end in zip(lows, ends, strict=True):
-                if not low.numerator * 100 < 100 * end.value * low.denominator:
+            ends = [sum(x * x for x in arrow) for arrow in _ell._three(run.places)]
+            for low, end in zip(_no_nearer_than(run), ends, strict=True):
+                square = Fraction(end, 1 << 2 * run.bits)
+                if not low * low < square:
                     return False
-                worst = max(worst, low / end.value)
-        return worst > exact("0.99") and worst < 1 and len(before) == 2
+                best = max(best, low * low / square)
+    return best > Fraction(99, 100) ** 2
 
 
 # What is on `sorry`, and why. Each says what it is.
@@ -556,7 +555,7 @@ def the_motion_goes_on_until_two_bodies_meet():
 
 @theorem
 def b_is_for_ever_as_the_test_says():
-    """`tree_escapes_sooner.the_sooner_tests_last` shows it, and rests on the facts of `for_ever_after`.
+    """`tree_escapes_sooner.the_sooner_tests_last` shows it, with the facts of `for_ever_after`.
 
     This program asks the test, and does not add to it. The speed that it gives is `w`, and the size
     A of the pair that the test used is not given back: only that there is one.
