@@ -55,6 +55,7 @@ SIZE = Fraction(1, 1000)
 DELTAS = (Fraction(1, 10**3), Fraction(1, 10**6), Fraction(1, 10**9))
 FAR = 30.0
 TOLERANCE = 1e-11
+STEPS = 1_500_000
 PAIRS = ((0, 1, 2), (0, 2, 1), (1, 2, 0))
 
 
@@ -139,7 +140,10 @@ def _seen(y, masses, wide):
 
 
 def guess(rows, until):
-    """What a float run sees first: ("hit" or "leaves" or "none", the time, the steps taken)."""
+    """What a float run sees first: ("hit", "leaves", "none", or "slow", the time, the steps).
+
+    "none" is the end of the time with neither, and "slow" is `STEPS` steps before that.
+    """
     masses = [float(m) for m, _, _ in rows]
     wide = len(rows[0][1])
     y = [float(x) for _, p, _ in rows for x in p] + [float(x) for _, _, v in rows for x in v]
@@ -147,6 +151,8 @@ def guess(rows, until):
     now, step, steps = 0.0, 1e-4, 0
     first = _rate(y, masses, wide)
     while now < until:
+        if steps >= STEPS:
+            return "slow", now, steps
         stages = [first]
         for s in range(1, 7):
             point = [
@@ -210,7 +216,7 @@ def soonest(each):
     found = {}
     with GUESSES.open(newline="") as file:
         for row in csv.DictReader(file):
-            if row["guess"] != "none" and row["k"] != "0":
+            if row["guess"] in ("leaves", "hit") and row["k"] != "0":
                 key = int(row["number"]), row["delta"]
                 found.setdefault(key, []).append((float(row["time"]), int(row["k"]), row["guess"]))
     return {key: sorted(some)[:each] for key, some in found.items()}
@@ -253,11 +259,15 @@ def main():
             for delta in DELTAS
             for k in range(1, given.neighbours + 1)
         ]
-        with Pool(given.processes) as pool, GUESSES.open("w", newline="") as file:
+        rows = []
+        with Pool(given.processes) as pool:
+            for row in pool.imap_unordered(_guessed, jobs, chunksize=1):
+                rows.append(row)
+                print(f"{len(rows)}/{len(jobs)}", *row, flush=True)
+        with GUESSES.open("w", newline="") as file:
             table = csv.writer(file, lineterminator="\n")
             table.writerow(["number", "delta", "k", "guess", "time", "steps"])
-            rows = sorted(pool.imap_unordered(_guessed, jobs, chunksize=1))
-            table.writerows(rows)
+            table.writerows(sorted(rows, key=lambda r: (r[0], Fraction(r[1]), r[2])))
         print(f"{len(rows)} float runs to {given.until} s")
     if given.prove:
         any_start_map.load()
