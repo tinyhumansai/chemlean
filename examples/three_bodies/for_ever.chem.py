@@ -6,8 +6,8 @@
 2. So they hold it after any number of steps. That is induction, with `repeats`.
 3. `for_ever_time`: the steps reach every time, up to a collision if there is one.
 4. `for_ever_after`: an answer that is given at some step is true at every later time.
-5. Every start gets an answer. **Nobody knows whether a method can do this.** It is split by what
-   the motion does in the end.
+5. `for_ever_cases`: every start gets an answer. **Nobody knows whether a method can do this.** The
+   starts are split into kinds, and some kinds are settled.
 
 Parts 1 to 4 say that an answer is never wrong, and that the run never gets stuck. Part 5 would
 make it a method for every start. To see what is left:
@@ -20,6 +20,7 @@ from chemlean import *
 _step = use("for_ever_step")
 _time = use("for_ever_time")
 _after = use("for_ever_after")
+_cases = use("for_ever_cases")
 _stopping = use("proof_stopping")
 _together = use("proof_together")
 
@@ -52,12 +53,22 @@ def the_run_never_gets_stuck():
     return the_bounds_hold_after_any_number_of_steps() and _time.steps_reach_every_time()
 
 
-# --- Part 5: every start. Each motion without a collision does one of these in the end. ---
+# --- Part 5: every start. `for_ever_cases` has the table of kinds, and says why it is complete. ---
+
+
+@theorem
+def starts_that_their_energy_or_their_line_settles():
+    """Kinds 1 to 3: E above 0, E at 0, and all on one line with E below 0."""
+    return (
+        _cases.with_energy_to_spare_they_part()
+        and _cases.with_no_energy_they_do_not_stay_together()
+        and _cases.on_a_line_with_energy_below_zero_they_collide()
+    )
 
 
 @theorem
 def a_start_from_which_one_leaves_gets_an_answer():
-    """One body leaves with speed to spare, or all three part.
+    """Kind 4: one body leaves with speed to spare.
 
     `every_clean_escape_is_found` is about the older solver, `three_body_fates`. The same for
     `three_body_ellipsoid` is not shown yet.
@@ -67,7 +78,7 @@ def a_start_from_which_one_leaves_gets_an_answer():
 
 @theorem
 def a_start_from_which_all_stay_gets_an_answer():
-    """Some such motions are settled. A test for all of them would have to find a fence for each."""
+    """Kinds 5 and 6. Those with a mirror, some spin, and little energy are settled."""
     return _together.stays_together_is_right() and sorry(
         "open: whenever three bodies stay together for ever, a finite calculation shows it"
     )
@@ -75,8 +86,8 @@ def a_start_from_which_all_stay_gets_an_answer():
 
 @theorem
 def the_starts_in_between_get_an_answer():
-    """They leave with no speed to spare, or swing out farther each time, or have an energy of 0."""
-    return _stopping.unfinished_fates_are_rare() and sorry(
+    """Kinds 7 and 8: they leave with no speed to spare, or swing out farther for ever."""
+    return sorry(
         "open: a finite calculation that tells these from their neighbours, which fare differently"
     )
 
@@ -86,6 +97,7 @@ def every_exact_start_has_an_answer():
     """The goal."""
     return (
         an_answer_is_never_wrong()
+        and starts_that_their_energy_or_their_line_settles()
         and a_start_from_which_one_leaves_gets_an_answer()
         and a_start_from_which_all_stay_gets_an_answer()
         and the_starts_in_between_get_an_answer()

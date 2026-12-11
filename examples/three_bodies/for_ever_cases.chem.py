@@ -7,7 +7,7 @@ Every start is of one of these kinds, as E is above, at, or below zero, and so o
 | --- | --- | --- |
 | 1. E > 0 | they part, or collide | settled |
 | 2. E = 0 | they do not stay together, or collide | settled here |
-| 3. E < 0, all on one line for ever | a collision | Newton's law says no more |
+| 3. E < 0, all on one line for ever | a collision | settled here |
 | 4. E < 0, and one leaves with speed to spare | thrown out | found in the end, or a collision |
 | 5. E < 0, a mirror, some spin, and too little energy to part | stay together | settled |
 | 6. E < 0, and they stay together in another way | stay together | open, but for a few |
