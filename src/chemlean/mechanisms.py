@@ -22,7 +22,8 @@ from chemlean.chemistry import Mixture, Reaction, Species, Structure
 from chemlean.drawings import MOST_WAYS, Part, Way, drawn_as, standard
 from chemlean.elements import Element
 from chemlean.errors import ChemError, UnstatedError
-from chemlean.graphs import Atom, Ends, Graph, meaningless_mark
+from chemlean.graphs import Atom, Ends, Graph, meaningless_mark, without_marks
+from chemlean.smiles import write_smiles
 
 
 @dataclass(frozen=True, eq=False)
@@ -234,7 +235,7 @@ class Mechanism:
             if result.imbalances:
                 raise AssertionError(f"a mechanism lost something: {result.imbalances}")
             alike = found[_looks(products)]
-            if not any(_agree(result, known) for known in alike):
+            if not any(_agree(result, known, whole, parts) for known in alike):
                 alike.append(result)
                 listed.append(result)
         return tuple(listed)
@@ -549,27 +550,47 @@ def _split(whole: Graph) -> list[Species]:
     return found
 
 
-def _agree(one: Reaction, other: Reaction) -> bool:
+def _agree(one: Reaction, other: Reaction, given: Graph, parts: Sequence[Part]) -> bool:
     """Whether two reactions of the same molecules make the same ones."""
     try:
         return one.products == other.products
     except UnstatedError as error:
         # A side is stated of a double bond. In another standard drawing that bond is single and
         # the double one is elsewhere, with no side stated, so its product cannot have one.
-        marked = [s for s in one.reactants.amounts if s.graph is not None and s.graph.is_handed]
         raise ChemError(
             f"two ways to do this may both make {one.products}, but only one of them says the hand "
             "of an atom or the side of a double bond; a side cannot be told where another "
             "standard drawing has that double bond elsewhere, so "
-            f"draw {' and '.join(map(str, marked))} without its marks"
+            f"draw {' and '.join(_with_fewer_marks(given, parts))} without those marks"
         ) from error
+
+
+def _with_fewer_marks(given: Graph, parts: Sequence[Part]) -> list[str]:
+    """The molecules that state something that others of their drawings cannot, without it.
+
+    These are the sides of double bonds that are single in some standard drawing. If there are
+    none, the mechanism itself loses a hand or a side, and then all marks have to go.
+    """
+    moving = {
+        ends
+        for ends in given.sides
+        if any(way.orders.get(ends, 2) != 2 for part in parts for way in part.ways)
+    }
+    sides = {ends: side for ends, side in given.sides.items() if ends not in moving}
+    fewer = replace(given, sides=sides) if moving else without_marks(given)
+    return [
+        write_smiles(after)
+        for before, after in zip(_split(given), _split(fewer), strict=True)
+        if _graph(before).marked != _graph(after).marked
+    ]
 
 
 def _check_placed(mechanism: Mechanism, given: Graph, drawn: Graph, where: Sequence[int]) -> None:
     """Raise `AssertionError` unless the sites are on atoms and bonds such as they describe.
 
     This does not use how the search placed them. It also holds the drawing that was picked
-    against the one given: the same atoms, joined alike, with the same charge in all.
+    against the one given: the same atoms, joined alike, with the same charge in all. And each
+    molecule has a site on it, as one without takes no part.
     """
     joined: dict[int, set[int]] = {i: set() for i in range(len(given.atoms))}
     for ends in given.orders:
@@ -582,6 +603,13 @@ def _check_placed(mechanism: Mechanism, given: Graph, drawn: Graph, where: Seque
         and given.orders.keys() == drawn.orders.keys()
         and (given.charge, given.unpaired) == (drawn.charge, drawn.unpaired)
     )
+    # What can be reached from the sites along bonds is every molecule that takes part.
+    reached, waiting = set(where), list(where)
+    while waiting:
+        fresh = joined[waiting.pop()] - reached
+        reached |= fresh
+        waiting += fresh
+    fine = fine and len(reached) == len(joined)
     for n, (wanted, i) in enumerate(zip(mechanism.sites, where, strict=False)):
         atom, around = drawn.atoms[i], joined[i]
         fine = (
