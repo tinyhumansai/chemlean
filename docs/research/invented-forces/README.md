@@ -13,7 +13,7 @@ make up forces, and collect motions unlike any known. It asks which forces make 
 1. **A whole family of forces turns into a famous open problem.** For forces that work alike at every size, growing and turning follow
    a rule of two numbers, and every rule with squares in it comes from such a force. How many rhythms one force can give is then
    [Hilbert's 16th problem](https://doi.org/10.1142/S0218127413300024) for squares, open since 1900. Four is the most that anyone has found.
-2. **Without a push that tells left from right, there is no rhythm, unless turning flips the drag.** A force that is the same in a mirror has none at all.
+2. **A force that is the same in a mirror has no rhythm at all.** Some part of the push has to tell left from right.
 3. **One such push is enough for three.** We had guessed that each allows one, and later that each allows two. Both are false.
 4. **There is a force whose rhythm can be written down.** Under `three_beats`, growth and turning go around an exact circle, and the
    pair is back after three beats.
@@ -114,8 +114,8 @@ Steps 1 to 5 used floats and only propose. Their programs are not in this reposi
   Kuznetsov 2013](https://doi.org/10.1142/S0218127413300024). Another program of ours found the same four, with floats.
 - A rule with a straight path has [at most one rhythm](https://doi.org/10.4249/scholarpedia.9648). So sideways pushes of `w`, `uw`, and nothing else
   give at most one, and so do `uw` or `ww` along the line as the only twist.
-- Rhythms that are circles have been known [since 1958](https://doi.org/10.1017/s0004972700016026), and the rule against rhythms in a mirror
-  is an old use of Dulac's.
+- Rhythms that are circles or ellipses were known in 1958, as [Coppel's survey](https://doi.org/10.1016/0022-0396(66)90070-2) tells, and weighing a
+  rule to show that it has no rhythm is Dulac's idea.
 - Forces that depend on speed and can be solved were collected by
   [Calogero](https://www.atlantis-press.com/article/844.pdf), and pairs that [drive themselves](https://doi.org/10.1002/cplx.10090) are studied as
   models of living things.

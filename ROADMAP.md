@@ -80,7 +80,9 @@ scale second. [The study of competitors](docs/research/competitors/README.md) sa
 such searches lack, and [ranks seven ideas](docs/research/competitors/directions.md). The first is done: a
 [record](docs/specs/records.md) of every guess and its fate. The second was tried once: a
 [search for laws about flat molecules](docs/research/flat-molecules/README.md) led to five open claims, and
-to six laws with proofs by an AI that no mathematician has checked. Next would be worlds with invented forces.
+to six laws with proofs by an AI that no mathematician has checked. So was the first: a
+[search for rhythms under invented forces](docs/research/invented-forces/README.md) between two bodies, which left five
+open questions. Next would be three bodies.
 
 Where these go next is argued from the literature in
 [`docs/research/conclusions.md`](docs/research/conclusions.md), which proposes an order and

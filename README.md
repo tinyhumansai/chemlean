@@ -364,7 +364,8 @@ assert flat.one_high_level_takes_three_links(10, links)
 
 We do not know whether they are new, and five related claims are still open.
 [The story](https://github.com/tinyhumansai/chemlean/blob/main/docs/research/flat-molecules/README.md)
-says where we looked, and how the search fooled us.
+says where we looked, and how the search fooled us. [Another search](https://github.com/tinyhumansai/chemlean/blob/main/docs/research/invented-forces/README.md)
+made up forces, and asked which of them give two bodies a rhythm.
 
 ### Stars, planets, and black holes
 
