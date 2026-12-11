@@ -113,3 +113,34 @@ def a_small_enough_floor_is_given_by_a_formula():
             most * least**2 + tug * least < twist,
             using=[least * (tug + root) == twist / 2, root * least <= twist / 2, tug * least <= twist / 2],
         )
+
+
+_a, _b, _c = (unknown(f"m{i}", "kg", above=0) for i in (1, 2, 3))
+_side = unknown("a", "m", above=0)
+_root3 = unknown("sqrt3", above=0)
+
+
+@theorem
+def an_equilateral_triangle_is_pulled_straight_at_its_centre():
+    """Corners at (0, 0), (a, 0), (a/2, a sqrt3/2): each is pulled to the centre of mass by G M / a^3.
+
+    M is the whole mass. So a(i) = -(G M / a^3) (x(i) - c), for every i and any three masses.
+    """
+    places = [[0 * _side, 0 * _side], [_side, 0 * _side], [_side / 2, _side * _root3 / 2]]
+    masses = [_a, _b, _c]
+    bodies = [_raw.body(m, p, [0 * _side / quantity("1 s")] * 2) for m, p in zip(masses, places, strict=True)]
+    whole = _a + _b + _c
+    pull = _raw.gravity(_g)
+    centre = [sum(m * p[k] for m, p in zip(masses, places, strict=True)) / whole for k in range(2)]
+    claims = []
+    with given(_root3**2 == 3):
+        roots = [
+            sqrt(_side**2) == _side,
+            sqrt(_side**2 / 4 + _side**2 * _root3**2 / 4) == _side,
+        ]
+        for one, place in zip(bodies, places, strict=True):
+            others = [x for x in bodies if x is not one]
+            force = [sum(pull(one, o)[k] for o in others) / one.mass for k in range(2)]
+            want = [-_g * whole / _side**3 * (place[k] - centre[k]) for k in range(2)]
+            claims += [show(f == w, using=roots) for f, w in zip(force, want, strict=True)]
+    return all(claims)
