@@ -1,8 +1,8 @@
 """Magnetic circuits: flux in iron and gaps, worked like current in a circuit (Hopkinson's law).
 
 The magnetomotive force N I plays the part of the voltage, the flux that of the current, and the
-reluctance l / (mu A) that of the resistance, so reluctances add in series and in parallel. A ring of
-iron with a gap holds nearly all its reluctance in the gap, and the energy there gives the pull of
+reluctance l / (mu A) that of the resistance, so reluctances add in series and in parallel. A ring
+of iron with a gap holds nearly all its reluctance in the gap, and the energy there gives the pull of
 an electromagnet. The analogy stops in two places. A reluctance holds a field and spends no power,
 whereas a resistor turns its current into heat. And iron's permeability changes with the field,
 so the reluctance is not constant, and the law is given a range below saturation.
@@ -96,10 +96,10 @@ def _unsaturated(mmf, flux, length, permeability, area, saturation):
 def hopkinson(mmf, flux, length, permeability, area, saturation):
     """The magnetomotive force along a uniform piece is its flux times its reluctance.
 
-    This is Ampere's law (H l = N I) with B = mu H and flux = B A. It holds while the permeability is
-    a constant, which it is not near saturation. The range is a flux density below three quarters of
-    the saturation one given, which for iron (1.6 to 2 T) is about 1.5 T. Beyond it, the real flux is
-    smaller than the law says, as the theorem for ferrite N27 shows.
+    This is Ampere's law (H l = N I) with B = mu H and flux = B A. It holds while the permeability
+    is a constant, which it is not near saturation. The range is a flux density below three
+    quarters of the saturation one given, which for iron (1.6 to 2 T) is about 1.5 T. Beyond it,
+    the real flux is smaller than the law says, as the theorem for ferrite N27 shows.
     """
     return agrees(mmf, flux * reluctance(length, permeability, area))
 
@@ -169,8 +169,8 @@ _ONE = 10**20
 def _grid_flux(mmf, depth, cell, side, leg, gap, mu_r):
     """Flux in the leg beside the gap of a square ring, found from the magnetic potential on a grid.
 
-    The ring is drawn in cells: outer side `side`, legs `leg` thick, a gap `gap` wide in the middle of
-    the bottom leg, in air all round (three cells of it, closed at its edge). H is minus the
+    The ring is drawn in cells: outer side `side`, legs `leg` thick, a gap `gap` wide in the middle
+    of the bottom leg, in air all round (three cells of it, closed at its edge). H is minus the
     gradient of a potential, the flux through each face is the permeability of the two cells (their
     harmonic mean) times the step in potential, and the flux into each cell is zero. The coil is a
     jump of N I in potential across the left leg. The solve stops when the residual has fallen
@@ -289,9 +289,108 @@ def gapped_ring_flux(mmf, depth, cell, side, leg, gap, mu_r):
 
     The ring is `side` cells across with legs of `leg` cells. The path is the centre line of the
     legs, whose length less the gap is iron, in series with the gap. Approximate: to 5% of the
-    grid, which has the flux in the leg beside the gap. The formula is high or low by up to 4% at the
-    edges: the iron path round square corners is a little shorter than the centre line (a gap
-    of a third of a leg adds fringing, so it is low there).
+    grid, which has the flux in the leg beside the gap. At the edges of the range the formula is up
+    to 4% off: the iron path round square corners is a little shorter than the centre line, and
+    a gap of a third of a leg adds fringing.
     """
     iron = (4 * (side - leg) - gap) * cell
     return mmf / gapped_ring_reluctance(iron, mu_r, gap * cell, leg * cell * depth)
+
+
+# Theorems
+
+_LIB = "LibreTexts, Permeability of Some Common Materials (phys.libretexts.org, Messina)"
+_EM = "Wikipedia, Electromagnet (maximum field of high-permeability core steels)"
+_EPCOS = "EPCOS SIFERRIT materials data book (08/01), material properties of N 27"
+_F18 = "Ferroxcube data sheet E18/4/10/R, planar E cores (2008 Sep 01), core halves with PLT/S"
+_F36 = "Philips Components data sheet TN36/23/15 ring cores (1997 Nov 21)"
+_iron_saturation = measured("1.8(1) T", _EM)
+_BIG = quantity("1 T")
+
+
+@theorem
+def reluctances_add_up_for_every_size():
+    """For any two reluctances, the pair in series is above each, and in parallel is below each.
+
+    Their product over their sum is under a quarter of the sum, as resistors do.
+    """
+    a, b = unknown("a", "1/H", above=0), unknown("b", "1/H", above=0)
+    return (
+        show(in_series(a, b) > a)
+        and show(in_parallel(a, b) < a)
+        and show(in_parallel(a, b) < b)
+        and show(4 * in_parallel(a, b) <= in_series(a, b))
+    )
+
+
+@theorem
+def a_gap_of_a_millimetre_holds_nearly_all_the_reluctance_of_an_iron_ring():
+    """A ring with 40 cm of iron, and 4 cm^2 of area, with a 1 mm gap: the gap holds over 80%.
+
+    The iron is 99.8% pure, with a relative permeability of about 5000 from LibreTexts, so it is
+    given a wide bound. A ring with no gap has under a fifth of the reluctance of one with it, and
+    the iron of one is 'nearly all gap' for any permeability above 1500.
+    """
+    area, length = quantity("4 cm^2"), quantity("40 cm")
+    mu_r = measured("5000(1000)", _LIB)
+    iron = reluctance(length, mu_r * _mu0, area)
+    gap = reluctance(quantity("1 mm"), _mu0, area)
+    whole = gapped_ring_reluctance(length, mu_r, quantity("1 mm"), area)
+    return (
+        gap / whole > exact("0.8")
+        and iron / gap < exact("0.25")
+        and whole / iron > 5
+        and abs(whole - (iron + gap)) < quantity("1 H^-1")
+    )
+
+
+@theorem
+def a_toroid_in_air_obeys_ampere_hopkinson_and_the_inductance_of_a_coil():
+    """500 turns on a ring of 2 cm^2 and 40 cm round, with 2 A.
+
+    Ampere's law, from `magnetism`, gives the field. The flux is then what Hopkinson's law says,
+    and the inductance N^2 over the reluctance is that of `coils`. Twice or half the flux is refused.
+    """
+    turns, area, length, current = 500, quantity("2 cm^2"), quantity("40 cm"), quantity("2 A")
+    field = _magnetism.field_in_coil(current, turns / length)
+    flux = field * area
+    mmf = turns * current
+    henries = _coils.solenoid_inductance(turns, area, length)
+    r = reluctance(length, _mu0, area)
+    return (
+        hopkinson(mmf, flux, length, _mu0, area, _BIG)
+        and not hopkinson(mmf, 2 * flux, length, _mu0, area, _BIG)
+        and not hopkinson(mmf, flux / 2, length, _mu0, area, _BIG)
+        and inductance_from_reluctance(henries, turns, r)
+        and not inductance_from_reluctance(2 * henries, turns, r)
+        and agrees(turns * flux / current, henries)
+    )
+
+
+@theorem
+def hopkinson_is_refused_near_saturation_and_ferrite_n27_shows_why():
+    """N27 has an initial permeability of 2000 and 500 mT at 1200 A/m, so a sixth of the density.
+
+    The data book gives 2000 +-25% and 500 mT near saturation (at 25 C, 10 kHz). With a constant
+    permeability the law gives 3 T at that field, six times what the ferrite holds. So the law is
+    refused at 500 mT, and at iron's 1.8 T, but holds at a tenth of them.
+    """
+    mu_i = measured("2000(167)", _EPCOS)
+    held = measured("500(5) mT", _EPCOS)
+    field = quantity("1200 A/m")
+    wanted = mu_i * _mu0 * field
+    area, length = quantity("1 cm^2"), quantity("10 cm")
+
+    def case(density, saturation):
+        return hopkinson.applies(
+            field * length, density * area, length, _mu0 * 2000, area, saturation
+        )
+
+    return (
+        wanted > 5 * held
+        and held / (_mu0 * field) < mu_i / 5
+        and not case(held, held)
+        and case(held / 10, held)
+        and not case(quantity("1.8 T"), _iron_saturation)
+        and case(quantity("1 T"), _iron_saturation)
+    )
