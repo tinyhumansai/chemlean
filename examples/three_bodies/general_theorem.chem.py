@@ -62,7 +62,9 @@ def what_is_final_is_true():
 
     - `part`: `distances_that_outrun_gravity_grow_for_ever`. All distances grow, so none is hit.
     - `leaves`, two bound: `the_sooner_tests_last`. The leaver keeps w, and the two stay within A.
-    - `leaves`, two loose: `a_leaver_outruns_a_loose_pair_for_ever`, with the cover below it.
+    - `leaves`, two loose: `a_leaver_outruns_a_loose_pair_for_ever`. The one fact that it takes as
+      true at every moment and that does not come from gravity, r r' <= z u, follows from what it
+      keeps, by `the_invariants_give_r_r_prime_at_most_z_u` (three theorems below it).
     - `leaves` and final: `a_pair_with_this_much_spin_is_never_d_apart`.
 
     The last three hold until the two hit. In the last one they never do. All of them hold only for
@@ -72,10 +74,13 @@ def what_is_final_is_true():
         _after.only_a_collision_can_end_the_motion()
         and _parting.distances_that_outrun_gravity_grow_for_ever()
         and _sooner.the_sooner_tests_last()
+        and _parting.the_energy_that_the_leaver_leaves_the_pair_is_at_most_B()
+        and _parting.the_pair_moves_at_most_as_fast_as_the_energy_allows()
         and _parting.the_cover_outgrows_the_pair()
-        and _parting.the_energy_leaves_the_pair_at_most_B()
+        and _parting.the_invariants_give_r_r_prime_at_most_z_u()
         and _parting.a_leaver_that_outruns_the_cover_gains_on_it()
         and _parting.a_leaver_outruns_a_loose_pair_for_ever()
+        and _parting.the_leaver_pulls_the_two_of_the_pair_almost_alike()
         and _parting.the_spin_and_energy_of_the_pair_settle()
         and _parting.the_square_of_r_r_is_what_is_said()
         and _parting.a_pair_with_this_much_spin_is_never_d_apart()
