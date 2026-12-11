@@ -243,17 +243,17 @@ def neutral_order(one, u, w):
 three_beats = force({"1": 1, "w": -5, "uu": 2, "uw": -2}, {"1": -3, "u": 1, "uu": 2, "uw": 2})
 """In its rhythm, u and w go round a circle, and the pair is back where it was after three beats."""
 
-one_twist = force({"1": 3, "u": 4, "uu": 4, "ww": -3}, {"uu": -2})
-"""One part tells left from right, and yet the pair with u = -1 and w = 1 can free two rhythms."""
-
-two_rhythms = force(
-    {"1": exact("2.29"), "u": exact("4.18"), "uu": exact("4.29"), "ww": exact("-3.96")},
-    {"w": exact("0.9"), "uu": exact("-1.53"), "uw": exact("0.74")},
-)
-"""A neighbour of `one_twist` with both rhythms in view, one inside the other."""
-
 turning_drag = force({"u": exact("-0.5"), "w": -2, "uw": exact("0.5")})
 """A push along the line only. Its drag becomes a push once the pair turns by over 1 per second."""
+
+one_twist = force({"1": -3, "u": -4, "uu": -1, "ww": 2}, {"w": -2, "uu": 1, "uw": 3})
+"""Only `sideways uu` tells left from right. Two rhythms wait at u = -2 and w = 1 to be freed."""
+
+three_rhythms = force(
+    {"1": exact("-2.999"), "u": exact("-3.9995"), "uu": -1, "ww": 2},
+    {"w": exact("-2.004"), "uu": 1, "uw": exact("2.998")},
+)
+"""A close neighbour of `one_twist`, with both of them free and a third further out."""
 
 
 def follow(one, u, w, time, steps):
@@ -411,3 +411,212 @@ def a_rhythm_lies_between(one, centre, inner, outer):
     right way on both fences. So some path comes back to where it was (Poincare and Bendixson).
     """
     return changes(one, *(exact(x) for x in centre)) == (0, 0)
+
+
+def rhythms_shown(one, centre, starts, count=100):
+    """How many rhythms fences through these starts show around a steady pair. There may be more."""
+    ways = [crossing(one, centre, fence(one, centre, start, count)) for start in starts]
+    if 0 in ways:
+        raise ChemError(f"paths were not shown to cross the fence at {starts[ways.index(0)]}")
+    return sum(way != following for way, following in pairwise(ways))
+
+
+# --- What holds for every such force ------------------------------------------------------------
+
+
+def _any_force(along=_PARTS, sideways=_PARTS):
+    """A force with any amount of each of these parts."""
+    return force(
+        {part: unknown(f"a_{part}") for part in along},
+        {part: unknown(f"b_{part}") for part in sideways},
+    )
+
+
+@theorem
+def growth_and_turning_follow_a_rule_of_their_own():
+    """Whatever the force, the masses, the places, and the speeds are.
+
+    The push between the bodies moves them here by Newton's second law, with no use of `changes`.
+    """
+    one, (x, y, p, q) = _any_force(), (unknown(name) for name in "xypq")
+    metre, speed = quantity("1 m"), quantity("1 m/s")
+    here = _moving.body(unknown("m", "kg", above=0), (0 * metre, 0 * metre), (0 * speed, 0 * speed))
+    there = _moving.body(
+        unknown("n", "kg", above=0), (x * metre, y * metre), (p * speed, q * speed)
+    )
+    with given(x**2 + y**2 > 0):
+        back = pushes(one)(here, there)
+        gained = [-f / there.mass - f / here.mass for f in back]
+        rates = [(x, p / _second), (y, q / _second)]
+        rates += [(v, gain / speed) for v, gain in zip((p, q), gained, strict=True)]
+        u, w = growth_and_turning(here, there)
+        u, w = u * _second, w * _second
+        return all(
+            show(change(seen, rates) * _second == wanted)
+            for seen, wanted in zip((u, w), changes(one, u, w), strict=True)
+        )
+
+
+@theorem
+def a_push_along_the_line_keeps_spin():
+    """So w r^2 stays as it is, and a beat that brings w back brings the distance back too."""
+    one, (r, u, w) = _any_force(sideways=()), (unknown(name) for name in "ruw")
+    du, dw = changes(one, u, w)
+    return show(change(w * r**2, [(r, r * u), (u, du), (w, dw)]) == 0)
+
+
+@theorem
+def a_mirror_leaves_one_drift():
+    """Weighed with a power of w, the spread of the paths is the same number everywhere.
+
+    The spread says how fast a small patch of neighbours grows. Weighed with w^s, it is w^s times
+    what is worked out here, for the one s that makes u drop out. A path that comes back encloses a
+    patch that cannot grow or shrink, so there is none unless that number is zero (Dulac).
+    """
+    mirrored = _any_force(("1", "u", "uu", "ww"), ("w", "uw"))
+    u, w = unknown("u"), unknown("w")
+    du, dw = changes(mirrored, u, w)
+    along, sideways = _with_free_motion(mirrored)
+    with given(sideways["uw"] < 0, w > 0):
+        power = -1 - 2 * along["uu"] / sideways["uw"]
+        spread = change(du, [(u, 1)]) + change(dw, [(w, 1)]) + power * dw / w
+        return show(spread == drift(mirrored))
+
+
+# --- A path that closes -------------------------------------------------------------------------
+
+
+def _off_the_circle(u, w):
+    return (u - 1) ** 2 + (w - 1) ** 2 - 4
+
+
+@theorem
+def growth_and_turning_can_go_round_a_circle():
+    """Under `three_beats`, what is on the circle stays on it, and no simulation is needed."""
+    u, w = unknown("u"), unknown("w")
+    rates = list(zip((u, w), changes(three_beats, u, w), strict=True))
+    off = _off_the_circle(u, w)
+    return show(change(off, rates) == 2 * (u - 1) * off)
+
+
+@theorem
+def after_three_beats_the_pair_is_back():
+    """A beat turns it by a third of a circle and leaves the distance as it was.
+
+    Two bodies of different mass are followed here, with nothing but the push between them.
+    """
+    metre, speed = quantity("1 m"), quantity("1 m/s")
+    still = _moving.body(quantity("2 kg"), (0 * metre, 0 * metre), (0 * speed, 0 * speed))
+    other = _moving.body(quantity("3 kg"), (metre, 0 * metre), (3 * speed, speed))
+    tick = middle(2 * pi / 600).value * _second
+    start = (
+        world(tick)
+        .add("one", still)
+        .add("two", other)
+        .let(_moving.moves, _moving.pushes(pushes(three_beats)))
+    )
+
+    def apart(ticks):
+        now = start.after(ticks * tick)
+        return [b - a for a, b in zip(now.one.place, now.two.place, strict=True)]
+
+    third, whole = apart(200), apart(600)
+    return (
+        abs(third[0] / metre - cos(2 * pi / 3)) < exact("0.00001")
+        and abs(third[1] / metre - sin(2 * pi / 3)) < exact("0.00001")
+        and abs(whole[0] / metre - 1) < exact("0.00001")
+        and abs(whole[1] / metre) < exact("0.00001")
+    )
+
+
+@theorem
+def other_paths_are_drawn_to_it():
+    """After one beat, a small step off the circle is down to e^(-4 pi / 3), or 1.5% of it."""
+    start = exact("3.0001")
+    *_, (u, w, _, _) = follow(three_beats, start, 1, 2 * pi / 3, 400)
+    left = _off_the_circle(u, w) / _off_the_circle(start, 1)
+    return abs(left / exp(-4 * pi / 3) - 1) < exact("0.001")
+
+
+# --- Rhythms, and what they need ----------------------------------------------------------------
+
+
+@theorem
+def a_push_along_the_line_can_have_a_rhythm():
+    """Drag holds the pair back while it turns slowly, and drives it while it turns fast.
+
+    The distance then swings between two bounds for ever, and is drawn to that swing or leaves it.
+    """
+    centre = (0, 2)
+    inner, outer = (fence(turning_drag, centre, start) for start in (1, 4))
+    return a_rhythm_lies_between(turning_drag, centre, inner, outer)
+
+
+@theorem
+def one_twist_waits_to_free_two_rhythms():
+    """Its other parts are all the same in a mirror. Without `sideways uu`, no change frees any."""
+    without = force(one_twist.along, {"w": -2, "uw": 3})
+    steady = (-2, 1)
+    return (
+        twists(one_twist) == ["sideways uu"]
+        and neutral_order(one_twist, *steady) == 2
+        and not twists(without)
+        and neutral_order(force({"1": -4}), 0, 2) is None
+    )
+
+
+@theorem
+def one_twist_is_enough_for_three_rhythms():
+    """Four fences, crossed outwards, inwards, outwards, and inwards, have three rhythms between."""
+    starts = [exact(text) for text in ("0.1", "0.4", "1.1", "2")]
+    return (
+        twists(three_rhythms) == ["sideways uu"]
+        and rhythms_shown(three_rhythms, (-2, 1), starts) == 3
+    )
+
+
+@theorem
+def a_spring_has_no_rhythm():
+    """Every path comes back, so none crosses a fence, and drag makes sure that none does."""
+    spring, dragged = force({"1": -4}), force({"1": -4, "u": -1})
+    closed = fence(spring, (0, 2), 1)
+    return (
+        a_mirror_leaves_no_rhythm(spring, rhythms=0)
+        and drift(spring) == 0
+        and drift(dragged) == -1
+        and crossing(spring, (0, 2), closed) == 0
+    )
+
+
+@theorem
+def a_spring_that_drives_grows_by_half_a_beat():
+    """Push a pair on a spring along with its own speed, and u is 1/2 on average over a beat.
+
+    Such a pair swings as e^(t / 2) times a wave, and comes back to its u and w twice in each wave.
+    """
+    driven = force({"1": -3, "u": 1}, {"w": 1})
+    beat = pi / sqrt(exact("2.75"))
+    end = follow(driven, exact("1.5"), 2, beat, 400)[-1]
+    return (
+        abs(end[0] - exact("1.5")) < exact("0.000001")
+        and abs(end[1] - 2) < exact("0.000001")
+        and a_beat_grows_as_the_sideways_push_says(driven, end[2] / beat)
+    )
+
+
+@theorem
+def the_laws_refuse_what_they_do_not_cover():
+    def refuses(claim, *told):
+        try:
+            claim(*told)
+        except ChemError:
+            return True
+        return False
+
+    inner = fence(turning_drag, (0, 2), 1)
+    return (
+        refuses(a_beat_grows_as_the_sideways_push_says, one_twist, 0)
+        and refuses(a_mirror_leaves_no_rhythm, one_twist, 0)
+        and refuses(a_rhythm_lies_between, turning_drag, (0, 2), inner, inner)
+        and refuses(neutral_order, one_twist, 0, 0)
+    )
