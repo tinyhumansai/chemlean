@@ -17,8 +17,8 @@ _particles = use("particles")
 _simulation = use("simulation")
 _h, _c, _e = _constants.planck, _constants.speed_of_light, _constants.elementary_charge
 
-_PHOTONS = 40000
-"""How many photons the raw physics throws. Chance moves a current by 0.7% at a yield of 0.2."""
+_PHOTONS = 20000
+"""How many photons the raw physics throws. Chance moves a current by 1% at a yield of 0.2."""
 
 
 def _check_yield(yield_):
@@ -86,7 +86,7 @@ def stopping_voltage(wavelength, hold):
 
 
 def _by_dice(power, wavelength, hold, yield_):
-    """Send 40000 photons, one at a time. Each frees an electron with the chance of the yield."""
+    """Send 20000 photons, one at a time. Each frees an electron with the chance of the yield."""
     energy = _light.photon_energy(wavelength)
     time = _PHOTONS * energy / power
     dice, freed = _simulation.Dice(7), 0
