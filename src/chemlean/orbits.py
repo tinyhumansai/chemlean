@@ -575,8 +575,8 @@ def _series(guess: _Guess, tubes: Sequence[Tube], long: Fraction) -> list[list[_
         products.setdefault(product, [])
     bends = guess.motion.bends
 
-    def lowest_first(one: _Coefficient) -> list[tuple[tuple[int, ...], int]]:
-        return sorted(one.items(), key=lambda term: guess.degree(term[0]))
+    def lowest_first(one: _Coefficient) -> list[tuple[int, tuple[int, ...], int]]:
+        return sorted((guess.degree(powers), powers, number) for powers, number in one.items())
 
     sorted_by = [[lowest_first(one) for one in found] for found in series]
     for power in range(guess.order):
@@ -585,10 +585,11 @@ def _series(guess: _Guess, tubes: Sequence[Tube], long: Fraction) -> list[list[_
                 some = products[product[:-1]]
                 total: _Coefficient = {}
                 for n in range(power + 1):
+                    others = sorted_by[product[-1]][power - n]
                     for p, a in some[n].items():
                         left = bends - guess.degree(p)
-                        for q, b in sorted_by[product[-1]][power - n]:
-                            if guess.degree(q) > left:
+                        for degree, q, b in others:
+                            if degree > left:
                                 break
                             powers = tuple(map(int.__add__, p, q))
                             total[powers] = total.get(powers, 0) + a * b
