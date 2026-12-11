@@ -15,6 +15,8 @@ living or driven things seem to. An AI wrote the proofs that a theorem here does
 mathematician has checked them. They are in `docs/research/invented-forces`, with what was known.
 """
 
+from math import comb
+
 from chemlean import *
 
 _moving = use("moving_bodies")
@@ -252,55 +254,135 @@ def follow(one, u, w, time, steps):
 
 
 def fence(one, centre, start, pace):
-    """Corners of a closed line around a centre, which paths cross one way if no rhythm is there.
+    """A closed line around a steady pair, for `crossing` to judge.
 
     It follows a path from `start` beyond the centre, once around, in steps of `pace` seconds. Then
-    it stretches or shrinks the path evenly so that the end meets the start. `crossing` judges it.
+    it stretches or shrinks the path evenly until its end meets its start. Each edge is a curve with
+    four marks (Bezier): where it starts and ends, and two that say which way it leaves and arrives.
+    """
+    u, w = centre = tuple(exact(x) for x in centre)
+    if changes(one, u, w) != (0, 0):
+        raise ChemError(f"u = {u} and w = {w} do not stay as they are")
+
+    def rule(state):
+        return changes(one, *state)
+
+    first = (u + exact(start), w)
+    states, times, pace = [first], [exact(0)], exact(pace)
+    upwards = rule(first)[1] > 0
+    while True:
+        after = _follow(rule, states[-1], pace, 1)[1]
+        if after[0] > u and (
+            states[-1][1] < w <= after[1] if upwards else states[-1][1] > w >= after[1]
+        ):
+            break
+        states.append(after)
+        times.append(times[-1] + pace)
+        if len(states) > 2000:
+            raise ChemError("the path from here does not come back around the centre")
+    low, high = exact(0), pace  # when, within the last step, it is back on the line it left from
+    for _ in range(40):
+        half = (low + high) / 2
+        back = _follow(rule, states[-1], half, 1)[1]
+        low, high = (half, high) if (back[1] < w) == upwards else (low, half)
+    whole = times[-1] + low
+    grow = (exact(start) / (back[0] - u) - 1) / whole
+
+    def stretched(state, time):
+        far = [x - middle for x, middle in zip(state, centre, strict=True)]
+        size = 1 + grow * time
+        place = [middle + x * size for x, middle in zip(far, centre, strict=True)]
+        return place, [v * size + x * grow for v, x in zip(rule(state), far, strict=True)]
+
+    marks = [stretched(state, time) for state, time in zip(states, times, strict=True)]
+    marks.append((list(first), stretched(back, whole)[1]))
+    times.append(whole)
+    edges = []
+    for (here, leaves), (there, arrives), since, until in zip(marks, marks[1:], times, times[1:]):
+        third = (until - since) / 3
+        edges.append(
+            (
+                _rounded(here),
+                _rounded(x + v * third for x, v in zip(here, leaves, strict=True)),
+                _rounded(x - v * third for x, v in zip(there, arrives, strict=True)),
+                _rounded(there),
+            )
+        )
+    return edges
+
+
+def _rounded(place):
+    """Nearby numbers with twelve digits. Any line will do, as what is said of it is exact."""
+    return tuple(exact(round(x * 10**12)) / 10**12 for x in place)
+
+
+# A formula on an edge is a list of numbers, one for each mark (Bernstein). It lies between the
+# lowest and the highest of them, so if all are above zero, then so is the formula all the way.
+def _product(one, other):
+    m, n = len(one) - 1, len(other) - 1
+    total = [exact(0)] * (m + n + 1)
+    for i, a in enumerate(one):
+        for j, b in enumerate(other):
+            total[i + j] += a * b * comb(m, i) * comb(n, j)
+    return [x / comb(m + n, k) for k, x in enumerate(total)]
+
+
+def _combined(*weighted):
+    """A sum of numbers times formulas, once all are written with as many marks."""
+    most = max(len(one) for _, one in weighted)
+    raised = [(much, _product(one, [exact(1)] * (most - len(one) + 1))) for much, one in weighted]
+    return [sum(much * one[k] for much, one in raised) for k in range(most)]
+
+
+def crossing(one, centre, edges):
+    """Which way all paths cross a fence: 1 for outwards, -1 for inwards, and 0 if that is not shown.
+
+    This is exact, and does not rely on how the fence was made. It shows three things of every point
+    of every edge: the fence goes on around the centre, paths go around the same way, and they cross.
     """
     u, w = (exact(x) for x in centre)
-    state, corners = (u + exact(start), w), [(u + exact(start), w)]
-    above = changes(one, *state)[1] > 0  # whether the path leaves upwards
-    while True:
-        before, state = _follow(lambda now: changes(one, *now), state, exact(pace), 1)
-        was, now = before[1] - w, state[1] - w
-        if state[0] > u and ((was < 0 <= now) if above else (was > 0 >= now)):
-            break
-        corners.append(state)
-        if len(corners) > 2000:
-            raise ChemError("the path from here does not come back around the centre")
-    back = before[0] + (state[0] - before[0]) * was / (was - now) - u
-    ratio, count = exact(start) / back, len(corners)
-    grains = 10**9
-    return [
-        tuple(
-            exact(round((middle + (x - middle) * (1 + (ratio - 1) * k / count)) * grains)) / grains
-            for x, middle in zip(corner, (u, w), strict=True)
+    along, sideways = _with_free_motion(one)
+    signs, rounds = set(), 0
+    for edge, following in zip(edges, edges[1:] + edges[:1], strict=True):
+        if edge[3] != following[0]:
+            raise ChemError("each edge of a fence has to start where the last one ends")
+        x, y = [mark[0] for mark in edge], [mark[1] for mark in edge]
+        sizes = {"1": [exact(1)], "u": x, "w": y}
+        sizes |= {a + b: _product(sizes[a], sizes[b]) for a, b in ("uu", "uw", "ww")}
+        p, q = (
+            _combined(*((parts[name], sizes[name]) for name in _PARTS))
+            for parts in (along, sideways)
         )
-        for k, corner in enumerate(corners)
-    ]
+        dx, dy = ([3 * (b - a) for a, b in zip(way, way[1:])] for way in (x, y))
+        far_x, far_y = [a - u for a in x], [a - w for a in y]
+        shown = []
+        for (a, b), (c, d) in (
+            ((far_x, far_y), (dx, dy)),
+            ((far_x, far_y), (p, q)),
+            ((p, q), (dx, dy)),
+        ):
+            turned = _combined((1, _product(a, d)), (-1, _product(b, c)))
+            shown.append(1 if min(turned) > 0 else -1 if max(turned) < 0 else 0)
+        signs.add(tuple(shown))
+        rounds += far_x[3] > 0 and (far_y[0] < 0 <= far_y[3] or far_y[0] > 0 >= far_y[3])
+    if len(signs) != 1 or rounds != 1:
+        return 0
+    fence_turns, path_turns, across = signs.pop()
+    return across * fence_turns if fence_turns == path_turns else 0
 
 
-def _edges(corners):
-    return zip(corners, corners[1:] + corners[:1], strict=True)
+def _opposite(one, centre, inner, outer):
+    """Paths cross the two fences in opposite directions, and the outer one starts further out."""
+    ways = crossing(one, centre, inner), crossing(one, centre, outer)
+    return 0 not in ways and ways[0] == -ways[1] and inner[0][0][0] < outer[0][0][0]
 
 
-def crossing(one, corners):
-    """Which way every path crosses a fence: 1 for outwards, -1 for inwards, and 0 if not all do.
+@law(when=_opposite)
+def a_rhythm_lies_between(one, centre, inner, outer):
+    """Two fences that paths cross in opposite directions have a beat between them.
 
-    This is exact. Along a straight edge, the part of the change of (u, w) that leads across is a
-    square formula a + b t + c t^2, so it keeps its sign if it has that sign at three marks: both
-    ends, and a + b / 2. The corners go once around, either way.
+    Either what is between them never gets out, or it never got in. Nothing stands still there:
+    along any line from the centre, how fast paths turn is linear in the distance, and they turn the
+    right way on both fences. So some path comes back to where it was (Poincare and Bendixson).
     """
-    area = sum(p[0] * q[1] - q[0] * p[1] for p, q in _edges(corners))
-    ways = set()
-    for (p, q), (r, s) in _edges(corners):
-        out = (s - q, p - r) if area > 0 else (q - s, r - p)
-
-        def across(t, p=p, q=q, r=r, s=s, out=out):
-            change = changes(one, p + (r - p) * t, q + (s - q) * t)
-            return change[0] * out[0] + change[1] * out[1]
-
-        start, half, end = across(0), across(exact("1/2")), across(1)
-        marks = (start, 2 * half - (start + end) / 2, end)
-        ways.add(1 if min(marks) > 0 else -1 if max(marks) < 0 else 0)
-    return ways.pop() if len(ways) == 1 else 0
+    return changes(one, *(exact(x) for x in centre)) == (0, 0)
