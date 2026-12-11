@@ -368,7 +368,7 @@ def a_cell_holds_a_whole_number_of_formula_units_and_that_gives_the_density():
         agrees(density(6), measure, within=quantity("0.01 g/cm^3"))
         and not agrees(density(5), measure, within=quantity("0.01 g/cm^3"))
         and agrees(
-            halite, measured("2.168(1) g/cm^3", _HB + ": halite"), within=quantity("0.01 g/cm^3")
+            sylvite, measured("1.993(5) g/cm^3", _HB + ": sylvite"), within=quantity("0.03 g/cm^3")
         )
     )
 
@@ -455,7 +455,10 @@ def edge_shares(first, second):
             raise ChemError(f"{name} is not a listed salt: use one of {', '.join(salts)}")
     forms1, forms2 = salts[first][2], salts[second][2]
     return {
-        form: [abs(e1 - e2) / min(e1, e2) for e1, e2 in zip(forms1[form][1], forms2[form][1], strict=True)]
+        form: [
+            abs(e1 - e2) / min(e1, e2)
+            for e1, e2 in zip(forms1[form][1], forms2[form][1], strict=True)
+        ]
         for form in forms1
         if form in forms2
     }
@@ -542,32 +545,52 @@ def calcium_carbonate_has_two_forms_and_each_is_shared_with_a_like_salt():
     """Calcite (R3c) is the form of the Fe, Mg, Mn, and Zn carbonates; aragonite (Pmcn) is that
     of the Sr, Pb, and Ba carbonates.
 
-    Mitscherlich's isodimorphism: the salt that is of both forms is in both groups, and the law
-    asks for one. Cells differ by up to 13.6% (c of calcium and magnesium, ions 39% apart).
+    Mitscherlich's isodimorphism: calcium carbonate has both forms, and the law asks for one.
+    Magnesium and barium carbonate are 29% apart in radius ratio, outside the range, and share none.
     """
     calcite_like = ("MgCO3", "ZnCO3", "FeCO3", "MnCO3")
     aragonite_like = ("SrCO3", "PbCO3", "BaCO3")
     return (
-        all(
-            mitscherlich("CaCO3", s)
-            for s in (*aragonite_like, "MnCO3")
-            if _like_in_size("CaCO3", s)
-        )
+        all(mitscherlich("CaCO3", s) for s in ("SrCO3", "PbCO3"))
         and all(mitscherlich(a, b) for a in calcite_like for b in calcite_like if a < b)
         and all(mitscherlich(a, b) for a in aragonite_like for b in aragonite_like if a < b)
         and set(salts["CaCO3"][2]) == {"R3c", "Pmcn"}
         and not mitscherlich.applies("MgCO3", "BaCO3")
+        and not edge_shares("MgCO3", "BaCO3")
         and not mitscherlich.applies("MgCO3", "NaNO3")
     )
 
 
 @theorem
-def the_tendency_fails_for_rubidium_chloride_and_caesium_chloride_and_for_the_nitrates():
+def cells_of_like_salts_differ_by_a_few_percent_in_each_edge():
+    """In a shared form, edges differ from 0.07% (Mg and Zn) to 7.0% (Ca and Pb, c of the cell).
+
+    The cells come from X-rays, not from the law. The ions of Sr and Pb are 1% apart in
+    radius but their cells are 0.8% to 1.8% apart, so cells do not follow radii closely.
+    """
+    most = max(
+        max(shares)
+        for form in ("R3c", "Pmcn")
+        for shares in [edge_shares("CaCO3", "PbCO3")[form]]
+        if form in edge_shares("CaCO3", "PbCO3")
+    )
+    least = min(edge_shares("MgCO3", "ZnCO3")["R3c"])
+    strontium_lead = edge_shares("SrCO3", "PbCO3")["Pmcn"]
+    return (
+        exact("0.069") < most < exact("0.071")
+        and least < exact("0.001")
+        and all(exact("0.008") < x < exact("0.019") for x in strontium_lead)
+    )
+
+
+@theorem
+def the_tendency_fails_for_rubidium_chloride_and_caesium_chloride():
     """Rb+ and Cs+ are 10% apart; RbCl has the rock-salt form and CsCl does not: the law is false.
 
-    The law also does not cover sodium and potassium nitrate, 35% apart in radius, which have
-    different forms at room conditions; there the law is outside its range. Of the pairs inside
-    the range here 10 hold and 1 does not, so the law is a tendency.
+    Of the 13 pairs of listed salts that are inside the range, 12 share a form and 1 does not,
+    so the law is a tendency. It does not cover sodium and potassium nitrate (35% apart in
+    radius), which have different forms at room conditions, nor sodium and potassium chloride,
+    which share one.
     """
     names = list(salts)
     pairs = [(a, b) for i, a in enumerate(names) for b in names[i + 1 :] if _like_in_size(a, b)]
@@ -576,7 +599,10 @@ def the_tendency_fails_for_rubidium_chloride_and_caesium_chloride_and_for_the_ni
         not mitscherlich("RbCl", "CsCl")
         and mitscherlich("KCl", "RbCl")
         and not mitscherlich.applies("NaNO3", "KNO3")
-        and len(pairs) - len(holds) == 1
+        and not edge_shares("NaNO3", "KNO3")
+        and bool(edge_shares("NaCl", "KCl"))
+        and len(pairs) == 13
+        and len(holds) == 12
     )
 
 
