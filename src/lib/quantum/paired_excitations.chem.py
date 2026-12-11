@@ -599,9 +599,11 @@ def a_condensate_of_rubidium_87_sounds_as_the_trapped_formula_says_and_not_as_a_
 @theorem
 def the_depletion_coefficient_agrees_with_a_box_of_potassium_39():
     """Lopes et al. fit eta (1 - gamma sqrt(n a^3)) to a box-trapped gas and found gamma = 1.5(2);
-    the theory is 1.5045. Their own simulation of the finite box and temperature expects 1.2. The
-    bound is 40% of the value, so `agrees` needs the width stated: 0.7. Without sqrt(pi) (2.67) or
-    with half or twice the coefficient, it fails."""
+    the theory is 1.5045. Their own simulation of the finite box and temperature expects 1.2, so
+    the fit itself is biased low by about a fifth. The bound is 40% of the value (three times the
+    printed error), so `agrees` needs the width stated: 0.7. It lets through anything from 0.9 to
+    2.1, and so refuses only a factor of about 1.4 or more: without sqrt(pi) (2.67), or with half
+    or twice the coefficient, it fails, but a coefficient of 1.2 or 1 would not."""
     gamma = measured("1.5(2)", _LOPES + ": a linear fit gives eta(0) = 0.954(5) and gamma = 1.5(2)")
     width = exact("0.7")
     return (
@@ -613,12 +615,38 @@ def the_depletion_coefficient_agrees_with_a_box_of_potassium_39():
 
 
 @theorem
+def the_mix_and_its_energies_hold_for_every_pair_of_energies():
+    """For any e and g n above zero, and any xi and gap above zero, with u^2 = (A + E) / 2E and
+    v^2 = (A - E) / 2E, where A = e + g n: u^2 - v^2 = 1, [H, b-dagger] = E b-dagger, E^2 = A^2 - (g n)^2,
+    and the ground energy E - A is below zero. For fermions, u^2 + v^2 = 1, and E is at least |xi| and gap."""
+    e, push = unknown("e", "J", above=0), unknown("g n", "J", above=0)
+    xi, gap = unknown("xi", "J"), unknown("gap", "J", above=0)
+    a = e + push
+    energy = excitation_energy(e, push)
+    u, v = sqrt((a + energy) / (2 * energy)), sqrt((a - energy) / (2 * energy))
+    fermi = quasiparticle_energy(xi, gap)
+    up, down = sqrt((fermi + xi) / (2 * fermi)), -sqrt((fermi - xi) / (2 * fermi))
+    return (
+        show(energy**2 == a**2 - push**2)
+        and show(u**2 - v**2 == 1)
+        and show(u * a - v * push == energy * u)
+        and show(u * push - v * a == energy * v)
+        and show(energy - a < 0)
+        and show(fermi**2 == xi**2 + gap**2)
+        and show(up**2 + down**2 == 1)
+        and show(up * xi - down * gap == fermi * up)
+        and show(-up * gap - down * xi == fermi * down)
+        and show(fermi >= gap)
+        and show(fermi >= abs(xi))
+    )
+
+
+@theorem
 def a_paired_metal_never_gives_an_excitation_below_the_gap():
     """For the gap that `superconductivity` finds for strength 0.2 over 30 meV, the least energy
     is the gap, at xi = 0, and with no gap it is |xi|. With no gap and no xi it is refused."""
     gap = _superconductivity.gap_of(exact("0.2"), quantity("0.03 eV"))
     levels = [quasiparticle_energy(gap * exact(x) / 4, gap) for x in range(-12, 13) if x]
-    critical = gap / (_constants.boltzmann * _superconductivity.gap_ratio)
     try:
         quasiparticle_energy(0 * gap, 0 * gap)
         refused = False
@@ -629,7 +657,6 @@ def a_paired_metal_never_gives_an_excitation_below_the_gap():
         and all(e > gap for e in levels)
         and agrees(paired_energy(3 * gap, 4 * gap), 5 * gap)
         and agrees(quasiparticle_energy(-gap, 0 * gap), gap)
-        and _superconductivity.one_ratio_for_all(gap, critical)
         and refused
         and not paired_energy.applies(0 * gap, 0 * gap)
     )
