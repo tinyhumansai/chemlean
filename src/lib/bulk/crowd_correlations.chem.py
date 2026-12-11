@@ -656,7 +656,14 @@ def dropping_correlations_is_exact_for_independent_crowds_and_wrong_for_correlat
         mean_field_closure.applies(tied, q, (0,), _PULL, _KG, False)
         and mean_field_closure(tied, q, (0,), _PULL, _KG, False)
         for q in _ONE
-    ) and not any(mean_field_closure.applies(tied, q, (0, 1), _PULL, _KG, False) for q in _TWO)
+    ) and all(
+        not mean_field_closure.applies(tied, q, (0, 1), _PULL, _KG, False)
+        and rate_from_reduced(
+            reduced_distributions(tied, (0, 1)), q, (0, 1), 3, _PULL, _KG, "product"
+        )
+        != followed_rate(tied, q, (0, 1), _PULL, _KG)
+        for q in _TWO
+    )
 
 
 @theorem
