@@ -128,7 +128,7 @@ def _parts():
 
 @theorem
 def a_pull_changes_by_at_most_2_over_the_cube():
-    """Move the other body by u for each unit of a clock. The pull changes by at most 2 |u| / r^3."""
+    """Move the other body at the rate u. The pull then changes at a rate of at most 2 |u| / r^3."""
     with given(_distance > 0):
         moving = list(zip(_a, _u, strict=True))
         changes = sum(change(x / _UNIT, moving) ** 2 for x in _pull())

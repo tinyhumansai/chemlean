@@ -24,8 +24,9 @@ The start has to be exact. One with an error, such as a state that `follow` gave
 
 [`three_body_ellipsoid.chem.py`](three_body_ellipsoid.chem.py) gives the same kinds of answers much faster. It
 follows the shape of the error, and not only its size. Masses of 3, 4, and 5 at rest, a well-known hard start,
-took it 8 to 14 seconds, where the first program took 806. Its bounds are argued in its docstrings, and Lean has
-not checked them yet. Use the first program where that matters.
+took it 8 to 14 seconds, where the first program took 806. Its bounds are argued in its docstrings.
+[`proof_of_the_ellipsoid.chem.py`](proof_of_the_ellipsoid.chem.py) shows 12 of those arguments for every case, and
+lists what is still by hand. Use the first program where that matters.
 
 ## The proof, in open steps
 
