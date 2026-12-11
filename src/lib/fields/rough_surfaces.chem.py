@@ -175,7 +175,7 @@ def _bouncing(first, absorb, leave, p1):
     return _sunk_in(first, absorb, leave) and 0 < p1 <= 1
 
 
-_PHOTONS = 12000
+_PHOTONS = 40000
 
 
 def _stream(chances, seed):
