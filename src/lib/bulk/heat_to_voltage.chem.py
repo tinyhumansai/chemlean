@@ -30,7 +30,8 @@ _WIKI = (
 _BURKOV = (
     "A. T. Burkov, A. I. Fedotov, S. V. Novikov, Methods and Apparatus for Measuring "
     "Thermopower and Electrical Conductivity of Thermoelectric Materials at High Temperatures, "
-    "in Thermoelectrics for Power Generation (InTech, 2016), Table 1 (R. B. Roberts' absolute scale), "
+    "in Thermoelectrics for Power Generation (InTech, 2016), Table 1 "
+    "(R. B. Roberts' absolute scale), "
     "https://www.intechopen.com/chapters/53165"
 )
 _KASAP = (
@@ -94,7 +95,7 @@ def pair_voltage(s_cold, s_mid, s_hot, cold, hot):
 
 
 def _heated(voltage, s_cold, s_mid, s_hot, cold, hot):
-    """The cold junction is at 0 C or more, the hot one is hotter, up to 1372 C, and at most 200 K apart."""
+    """The cold junction is at 0 C or more, the hot one is hotter up to 1372 C, and 200 K apart at most."""
     return (
         _is(voltage, "V")
         and all(_is(x, "V/K") for x in (s_cold, s_mid, s_hot))
@@ -287,7 +288,7 @@ _LOADS = 100
 
 
 def _workable(merit, hot, cold):
-    """The figure of merit is above 0 and at most 10, and the hot side is above the colder side, above 0 K."""
+    """The figure of merit is above 0 and at most 10, and 0 K is below the cold side, below the hot."""
     return (
         _is(merit, None)
         and _is(hot, "K")
@@ -388,7 +389,7 @@ def a_voltage_a_tenth_too_high_or_a_wrong_sign_is_false_and_a_reversed_pair_is_r
 
 @theorem
 def over_400_k_the_three_value_rule_is_off_by_1_8_percent_for_type_k():
-    """Type K from 0 C to 400 C is 16.3971 mV; the rule gives 16.10 mV. This is why `seebeck` has a range."""
+    """Type K from 0 C to 400 C is 16.3971 mV; the rule gives 16.10 mV. Hence the range."""
     volts, *rest = _from_the_table(*_TOO_WIDE)
     rule = pair_voltage(*rest)
     return (
@@ -438,7 +439,7 @@ def kelvin_relations_keep_energy_and_entropy_for_every_case():
 
 @theorem
 def kelvin_relations_accept_the_coefficients_they_imply_and_refuse_wrong_ones():
-    """With S = 39.450 uV/K and dS/dT = 48.85 nV/K^2 (type K at 0 C), a Peltier coefficient of twice S T is false.
+    """With S = 39.450 uV/K and dS/dT = 48.85 nV/K^2 (type K at 0 C), twice S T is not Peltier's.
 
     This shows that the law is no empty one. The coefficients it accepts are computed from S and its
     slope, so it is no measurement of either of Kelvin's relations (the next theorem is).
@@ -498,7 +499,7 @@ def a_generator_never_beats_carnot_for_any_figure_of_merit_and_temperatures():
 
 @theorem
 def a_merit_of_one_gives_8_percent_between_500_and_300_k_and_ten_gives_24_percent():
-    """The formula for ZT = 1: 0.4 (sqrt 2 - 1)/(sqrt 2 + 0.6) = 8.2%, against Carnot 40%; for ZT = 10, 23.7%."""
+    """The formula for ZT = 1: 0.4 (sqrt 2 - 1)/(sqrt 2 + 0.6) = 8.2%, Carnot 40%; ZT = 10, 23.7%."""
     hot, cold = quantity("500 K"), quantity("300 K")
     carnot = _thermodynamics.carnot_efficiency(hot, cold)
     one, ten = generator_efficiency(exact(1), hot, cold), generator_efficiency(exact(10), hot, cold)
@@ -549,7 +550,7 @@ def _free(metal, scattering):
 
 @theorem
 def sodium_and_potassium_have_the_sign_of_free_electrons_and_a_few_times_the_size():
-    """At 300 K the measured numbers are -6.9 and -13.9 uV/K, against free-electron -2.3 to -3.5 and -3.6 to -5.4.
+    """At 300 K the measured numbers are -6.9 and -13.9 uV/K, against -2.3 to -3.5 and -3.6 to -5.4.
 
     The filling level is the Fermi energy of one electron per atom, from the lattice constant. The
     measured numbers are the page's S against platinum, made absolute with Roberts' -4.92 uV/K for
