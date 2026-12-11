@@ -318,7 +318,11 @@ def test_blocks_close_in_the_order_they_opened() -> None:
 @pytest.mark.parametrize("claim", ["@theorem\ndef it():\n    return bool({})\n", "assert {}\n"])
 def test_a_claim_starts_and_ends_with_nothing_given(claim: str) -> None:
     start = "from chemlean import *\nx = unknown('x')\n"
-    [open_before] = check(start + "given(x > 0).__enter__()\n" + claim.format("x > 0")).problems
+    [open_before] = check(
+        start
+        + "import chemlean.prover\nchemlean.prover._now.given.append(x > 0)\n"
+        + claim.format("x > 0")
+    ).problems
     assert "starts with nothing given" in open_before.message
     left = claim.format("given(x > 0).__enter__() is None and x > 0")
     [open_after] = check(start + left).problems

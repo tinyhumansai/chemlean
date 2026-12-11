@@ -1255,9 +1255,6 @@ def lasts(
     if any(c.kind != ">" for c in strict) or any(c.kind != ">=" for c in weak):
         raise ChemError("`always` takes claims with > or <, and `never_falls` those with >= or <=")
     nature, helpers = _as_claims(throughout, "throughout"), _as_claims(using, "using")
-    if any(claim.of.below for claim in strict):
-        # At the one time that step 2 is about, it could be divided by zero.
-        raise ChemError("a claim in `always` cannot divide by an unknown, so multiply it out")
     starts = [f"at the start: '{claim}'" for claim in [*strict, *weak]]
     starts += [f"at every moment: '{claim}'" for claim in nature]
     assume(starts, sys._getframe(1).f_code)
@@ -1293,10 +1290,13 @@ def lasts(
                 )
             _now.given.append(claim)
             _use_if_defined(nature)
-        _now.given[:] = fixed + [Claim(claim.of, ">=") for claim in strict]
-        # At that one time, a formula may divide by what has just become zero.
-        for _ in range(len(weak) + len(nature) + 1):
-            _use_if_defined([*weak, *nature])
+        # At that one time, a formula may divide by what has just become zero. It says nothing then.
+        _now.given[:] = fixed
+        just_true = [Claim(claim.of, ">=") for claim in strict]
+        for _ in range(len(strict) + len(weak) + len(nature)):
+            _use_if_defined([*just_true, *weak, *nature])
+        if not all(_is_defined(claim.of) for claim in strict):
+            raise ChemError("a claim in `always` may come to divide by zero, so multiply it out")
         waiting = [*strict]
         while waiting:
             settled = [claim for claim in waiting if claim.holds(quickly=True)]
