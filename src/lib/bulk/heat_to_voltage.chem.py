@@ -358,9 +358,10 @@ def sodium_and_potassium_have_the_sign_of_free_electrons_and_2_to_3_times_the_si
     -6 uV/K for sodium (Xu and Verstraete, arXiv:1311.6805). So the formula is right in sign and
     to a factor of 2 to 4 in size. That is all that is claimed. It is no 10% law.
     """
+    nothing = quantity("0 uV/K")
     for metal, measured_s in _ALKALI.items():
         slow, fast = _free(metal, 1), _free(metal, "3/2")
-        if not (slow < 0 and fast < 0 and measured_s < 0):
+        if not (slow < nothing and fast < nothing and measured_s < nothing):
             return False
         if not abs(fast) < abs(measured_s) < 6 * abs(fast):
             return False
@@ -377,7 +378,10 @@ def copper_silver_and_gold_have_the_wrong_sign_for_free_electrons():
     formula is a statement about free electrons and not about a metal because it has one
     electron per atom.
     """
-    return all(_free(m, "1") < 0 < _NOBLE and _free(m, "3/2") < 0 for m in ("Cu", "Ag", "Au"))
+    nothing = quantity("0 uV/K")
+    return all(
+        _free(m, "1") < nothing < _NOBLE and _free(m, "3/2") < nothing for m in ("Cu", "Ag", "Au")
+    )
 
 
 @theorem
@@ -408,5 +412,17 @@ def the_formula_is_refused_outside_its_range_and_for_senseless_input():
         not any(refused)
         and not low
         and mott(free_electron_thermopower(hot, mu, exact(1)), hot, mu, exact(1))
-        and not generator_efficiency.__call__ is None
     )
+
+
+@theorem
+def a_generator_between_the_wrong_temperatures_or_below_zero_merit_is_refused():
+    """The hot side must be above the cold side, which is above 0 K, and ZT cannot be negative."""
+    hot, cold = quantity("500 K"), quantity("300 K")
+    problems = 0
+    for arguments in ((exact(1), cold, hot), (exact(1), hot, quantity("0 K")), (exact(-1), hot, cold)):
+        try:
+            generator_efficiency(*arguments)
+        except ChemError:
+            problems += 1
+    return problems == 3
