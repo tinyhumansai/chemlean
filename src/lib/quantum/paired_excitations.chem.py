@@ -95,7 +95,9 @@ def _hamiltonian(kind, kinetic, push):
     count = [_many.one_after_another(add(i), remove(i)) for i in (0, 1)]
     made = _many.one_after_another(add(0), add(1))
     lost = _many.one_after_another(remove(1), remove(0))
-    return _many.mixed([(_one * a, count[0]), (_one * a, count[1]), (_one * b, made), (_one * b, lost)])
+    return _many.mixed(
+        [(_one * a, count[0]), (_one * a, count[1]), (_one * b, made), (_one * b, lost)]
+    )
 
 
 @law
@@ -358,3 +360,220 @@ def paired_energy(xi, gap):
     return quasiparticle_energy(xi, gap)
 
 
+# ---- Theorems ----
+
+_RUBIDIUM = _isotopes.isotope(Rb, 87).mass
+_DENSITY, _LENGTH = quantity("1e20 m^-3"), quantity("5e-9 m")
+_EV = quantity("1 eV")
+
+
+@theorem
+def mixes_keep_the_rule_of_swapping_only_when_u_and_v_fit_the_kind():
+    """Worked out on states of several particles: bosons need u^2 - v^2 = 1, fermions u^2 + v^2 = 1."""
+    ok = bogoliubov_keeps_swapping
+    try:
+        ok(1, 0, "anyons")
+        refused = False
+    except ChemError as error:
+        refused = "bosons" in str(error)
+    return (
+        ok(exact("5/4"), exact("3/4"), "bosons")
+        and ok(exact("13/12"), exact("5/12"), "bosons")
+        and not ok(exact(1), exact(1), "bosons")
+        and not ok(exact("3/5"), exact("4/5"), "bosons")
+        and ok(exact("3/5"), exact("4/5"), "fermions")
+        and not ok(exact(1), exact(1), "fermions")
+        and not ok(exact("5/4"), exact("3/4"), "fermions")
+        and refused
+    )
+
+
+@theorem
+def the_mix_turns_a_pair_into_excitations_that_stand_alone():
+    """Bosons with e = 2 and g n = 15: E = 8, u = 5/4, v = 3/4. Fermions with xi = 7 and gap = 24:
+    E = 25, u = 4/5, and the weight of the hole is -3/5. Other mixes and other energies fail."""
+    sep = bogoliubov_separates_excitations
+    bose = (exact(2), exact(15))
+    fermi = (exact(7), exact(24))
+    return (
+        sep(exact("5/4"), exact("3/4"), *bose, exact(8), "bosons")
+        and not sep(exact("5/4"), exact("3/4"), *bose, exact(9), "bosons")
+        and not sep(exact(1), exact(0), *bose, exact(8), "bosons")
+        and not sep(exact("3/4"), exact("5/4"), *bose, exact(8), "bosons")
+        and sep(exact("4/5"), exact("-3/5"), *fermi, exact(25), "fermions")
+        and not sep(exact("4/5"), exact("3/5"), *fermi, exact(25), "fermions")
+        and not sep(exact(1), exact(0), *fermi, exact(25), "fermions")
+    )
+
+
+@theorem
+def levels_of_the_pair_matrix_are_a_ground_energy_plus_whole_numbers_of_excitations():
+    """With e = g n: one more atom in k costs E, a second level of the same count costs 2 E, and
+    two more atoms in k cost 2 E, from the matrices of 21 states each."""
+    level = _bose_levels
+    ground = level(_EV, _EV, 0, 0, 20)
+    energy = excitation_energy(_EV, _EV)
+    return (
+        agrees(level(_EV, _EV, 1, 0, 20) - ground, energy)
+        and agrees(level(_EV, _EV, 0, 1, 20) - ground, 2 * energy)
+        and agrees(level(_EV, _EV, 2, 0, 20) - ground, 2 * energy)
+    )
+
+
+@theorem
+def the_pair_matrix_agrees_with_the_formula_up_to_its_edges_and_not_beyond():
+    """Six cases just inside each edge are within 1e-7. A fifth of the push is too little
+    kinetic energy for a ladder of 20 pairs, and 100 times is too much."""
+    low = [_EV * (exact(20 + k) / 100) for k in range(6)]
+    high = [_EV * (exact(50) - exact(k) / 2) for k in range(6)]
+    return (
+        all(abs(bogoliubov_energy.gap(e, _EV)) < exact("1e-7") for e in low + high)
+        and bogoliubov_energy.applies(_EV, _EV)
+        and not bogoliubov_energy.applies(_EV / 10, _EV)
+        and not bogoliubov_energy.applies(100 * _EV, _EV)
+        and not bogoliubov_energy.applies(0 * _EV, _EV)
+        and not bogoliubov_energy.applies(1, _EV)
+    )
+
+
+@theorem
+def sound_is_linear_at_small_momentum_and_free_atoms_at_large():
+    """With e at a ten-thousandth of g n, E is c p within 1e-4. With e at ten thousand times g n,
+    E less e is g n within 1e-4."""
+    push, mass = _EV, quantity("1 kg")
+    small, large = push / 10_000, push * 10_000
+    speed = sqrt(push / mass)
+    return abs(excitation_energy(small, push) / (speed * sqrt(2 * mass * small)) - 1) < exact(
+        "1e-4"
+    ) and abs((excitation_energy(large, push) - large) / push - 1) < exact("1e-4")
+
+
+@theorem
+def sound_bends_into_free_atoms_at_the_healing_length():
+    """There hbar^2 k^2 / 2m = g n. For rubidium 87 at 1e20 per cubic metre with a = 5 nm, that
+    length is 0.20 um and sound goes at 4.4 mm/s. Zero density or length is refused."""
+    xi = healing_length(_DENSITY, _LENGTH)
+    try:
+        healing_length(0 * _DENSITY, _LENGTH)
+        refused = False
+    except ChemError as error:
+        refused = "density" in str(error)
+    return (
+        agrees(_hbar**2 / (2 * _RUBIDIUM * xi**2), push_energy(_DENSITY, _RUBIDIUM, _LENGTH))
+        and quantity("0.19 um") < xi < quantity("0.21 um")
+        and quantity("4.3 mm/s") < sound_speed(_DENSITY, _RUBIDIUM, _LENGTH) < quantity("4.5 mm/s")
+        and refused
+    )
+
+
+@theorem
+def nothing_slows_below_the_speed_of_sound_in_this_spectrum_but_free_atoms_slow_at_once():
+    """Landau (`cold_atoms`): the least E / p of the spectrum is c, and for free atoms it is nearly 0."""
+    push = push_energy(_DENSITY, _RUBIDIUM, _LENGTH)
+    speed = sound_speed(_DENSITY, _RUBIDIUM, _LENGTH)
+    momenta = [_RUBIDIUM * speed * exact(k) for k in ("1/10", "1/100", "1/1000", "4")]
+    spectrum = [(p, excitation_energy(p**2 / (2 * _RUBIDIUM), push)) for p in momenta]
+    critical = _cold.landau_speed(spectrum)
+    return (
+        abs(critical / speed - 1) < exact("1e-3")
+        and _cold.landau_speed(_cold.free_spectrum(_RUBIDIUM)) < speed / 1000
+    )
+
+
+@theorem
+def wrong_spectra_fail_and_the_range_is_tried_on_both_sides():
+    """Without the 2 in e + 2 g n, as a plain sum, or twice as large, the law fails."""
+    p = _hbar * quantity("1e6 m^-1")
+    e = p**2 / (2 * _RUBIDIUM)
+    true = excitation_energy(e, push_energy(_DENSITY, _RUBIDIUM, _LENGTH))
+    case = (p, _RUBIDIUM, _DENSITY, _LENGTH)
+    return (
+        bogoliubov_spectrum(true, *case)
+        and not bogoliubov_spectrum(
+            sqrt(e * (e + push_energy(_DENSITY, _RUBIDIUM, _LENGTH))), *case
+        )
+        and not bogoliubov_spectrum(e + push_energy(_DENSITY, _RUBIDIUM, _LENGTH), *case)
+        and not bogoliubov_spectrum(2 * true, *case)
+        and not bogoliubov_spectrum.applies(true, p, _RUBIDIUM, quantity("1e22 m^-3"), _LENGTH)
+        and not bogoliubov_spectrum.applies(true, 100 * p, _RUBIDIUM, _DENSITY, _LENGTH)
+    )
+
+
+@theorem
+def depletion_is_half_a_percent_here_and_the_sum_over_modes_agrees_up_to_the_range_edge():
+    """For 1e20 per cubic metre and a = 5 nm, n a^3 is 1.25e-5 and 0.53% of the atoms are out. The
+    sum over modes is within 1e-4 for n a^3 from 1e-9 to just under 1e-3, and the range refuses 5e-2."""
+    share = depletion_coefficient * sqrt(_DENSITY * _LENGTH**3)
+    edge = [
+        (quantity("1e14 m^-3"), quantity("5e-9 m")),
+        (quantity("1e22 m^-3"), quantity("4.5e-9 m")),
+        (quantity("1e22 m^-3"), quantity("4.6e-9 m")),
+    ]
+    return (
+        quantity("0.0053") < share < quantity("0.0054")
+        and quantum_depletion(share, _DENSITY, _LENGTH)
+        and not quantum_depletion(2 * share, _DENSITY, _LENGTH)
+        and not quantum_depletion(share / 2, _DENSITY, _LENGTH)
+        and not quantum_depletion(share * sqrt(pi), _DENSITY, _LENGTH)
+        and not quantum_depletion.applies(share, quantity("1e22 m^-3"), quantity("2e-8 m"))
+        and all(abs(depleted_share.gap(n, a)) < exact("1e-4") for n, a in edge)
+    )
+
+
+@theorem
+def a_condensate_of_rubidium_87_sounds_as_the_trapped_formula_says_and_not_as_a_uniform_gas():
+    """Steinhauer et al. measured the spectrum of a 87Rb condensate by Bragg light: mu / h is
+    1.91(9) kHz and the slope at small k is 2.0(1) mm/s. Averaged over a parabolic trap the speed
+    is sqrt(32 / 15 pi) sqrt(mu / m), and a uniform gas would give sqrt(mu / m), 2.96 mm/s, which
+    the measurement refuses. The slope was fitted with mu free, so they are not fully independent.
+    The bounds are three times the printed errors and add up to over a tenth of the speed, so
+    `agrees` needs the width stated: 0.5 mm/s."""
+    potential = _h * measured("1.91(9) kHz", _STEINHAUER + ": time-averaged mu/h during the pulse")
+    slope = measured("2.0(1) mm/s", _STEINHAUER + ": c_eff = 2.0 +- 0.1 mm/sec from the fit")
+    trapped = sqrt(32 / (15 * pi)) * sqrt(potential / _RUBIDIUM)
+    width = quantity("0.5 mm/s")
+    return (
+        agrees(slope, trapped, within=width)
+        and not agrees(slope, sqrt(potential / _RUBIDIUM), within=width)
+        and not agrees(slope, 2 * trapped, within=width)
+        and not agrees(slope, trapped / 2, within=width)
+    )
+
+
+@theorem
+def the_depletion_coefficient_agrees_with_a_box_of_potassium_39():
+    """Lopes et al. fit eta (1 - gamma sqrt(n a^3)) to a box-trapped gas and found gamma = 1.5(2);
+    the theory is 1.5045. Their own simulation of the finite box and temperature expects 1.2. The
+    bound is 40% of the value, so `agrees` needs the width stated: 0.7. Without sqrt(pi) (2.67) or
+    with half or twice the coefficient, it fails."""
+    gamma = measured("1.5(2)", _LOPES + ": a linear fit gives eta(0) = 0.954(5) and gamma = 1.5(2)")
+    width = exact("0.7")
+    return (
+        agrees(gamma, depletion_coefficient, within=width)
+        and not agrees(gamma, 8 / exact(3), within=width)
+        and not agrees(gamma, depletion_coefficient / 2, within=width)
+        and not agrees(gamma, depletion_coefficient * 2, within=width)
+    )
+
+
+@theorem
+def a_paired_metal_never_gives_an_excitation_below_the_gap():
+    """For the gap that `superconductivity` finds for strength 0.2 over 30 meV, the least energy
+    is the gap, at xi = 0, and with no gap it is |xi|. With no gap and no xi it is refused."""
+    gap = _superconductivity.gap_of(exact("0.2"), quantity("0.03 eV"))
+    levels = [quasiparticle_energy(gap * exact(x) / 4, gap) for x in range(-12, 13) if x]
+    critical = gap / (_constants.boltzmann * _superconductivity.gap_ratio)
+    try:
+        quasiparticle_energy(0 * gap, 0 * gap)
+        refused = False
+    except ChemError as error:
+        refused = "nothing to measure" in str(error)
+    return (
+        agrees(quasiparticle_energy(0 * gap, gap), gap)
+        and all(e > gap for e in levels)
+        and paired_energy(3 * gap, 4 * gap) == 5 * gap
+        and quasiparticle_energy(-gap, 0 * gap) == gap
+        and _superconductivity.one_ratio_for_all(gap, critical)
+        and refused
+        and not paired_energy.applies(0 * gap, 0 * gap)
+    )
