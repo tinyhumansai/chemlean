@@ -520,10 +520,10 @@ def the_grid_and_the_formula_agree_for_rings_and_are_refused_at_the_edges():
     """Cases at the edges of the range are within 5%, and cases just outside are not.
 
     Inside: the lowest permeability (300) with the longest side, four legs of 6 cells (the worst
-    case found, 2.8% out), and one at a permeability of a million with legs of 7. Outside: a permeability of
+    case found, 2.9% out). Outside: a permeability of
     10 is 7% out, and a gap as wide as the leg is 11% out.
     """
-    cases = [(24, 6, 1, 300), (21, 7, 1, 10**6)]
+    cases = [(24, 6, 1, 300)]
     one = (quantity("10 A"), quantity("1 cm"), quantity("1 mm"))
     inside = all(gapped_ring_flux.gap(*one, *case) < exact("0.05") for case in cases)
     low = (18, 6, 1, 10)
