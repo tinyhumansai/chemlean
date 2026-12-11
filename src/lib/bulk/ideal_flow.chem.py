@@ -79,8 +79,6 @@ def body(radius, focus, centre):
     x, y = centre
     if not focus >= 0 * focus:
         raise ChemError("the focus must not be below zero")
-    if not (radius > 0 * radius and focus >= 0 * radius):
-        raise ChemError("the radius must be above zero and the focus must not be below zero")
     if not ((focus - x) ** 2 + y**2 < radius**2 and (focus + x) ** 2 + y**2 < radius**2):
         raise ChemError("the circle must surround both foci, so move its centre or make it bigger")
     return thing("body", radius=radius, focus=focus, centre=(x, y))
@@ -274,9 +272,16 @@ def whirl_velocity(at, whirls):
     Counterclockwise circulation is positive. A place on a whirl itself is an error: the speed there
     would be endless.
     """
+    _place("place", at)
     x, y = at
     u = v = 0 * _METRE / _SECOND
-    for strength, (px, py) in whirls:
+    for whirl in _list("whirls", whirls):
+        if not (isinstance(whirl, (tuple, list)) and len(whirl) == 2):
+            raise ChemError(f"each whirl must be (circulation, (x, y)): it is {whirl!r}")
+        strength, place = whirl
+        _need("m^2/s", above_zero=False, circulation=strength)
+        _place("place of the whirl", place)
+        px, py = place
         du, dv = _swirl(strength, x - px, y - py)
         u, v = u + du, v + dv
     return u / (2 * pi), v / (2 * pi)
@@ -312,8 +317,19 @@ def follow_whirls(strengths, places, step, count, loop=()):
     all whirls. A state lists every `x` and `y`, whirls first. Steps follow Runge and Kutta, so
     half the step leaves about a sixteenth of the error.
     """
+    strengths, places, loop = (
+        _list("strengths", strengths),
+        _list("places", places),
+        _list("loop", loop),
+    )
     if len(strengths) != len(places):
         raise ChemError("each whirl needs a circulation and a place")
+    _need("m^2/s", above_zero=False, **{f"circulation {i}": g for i, g in enumerate(strengths)})
+    for place in (*places, *loop):
+        _place("place", place)
+    _need("s", step=step)
+    if isinstance(count, bool) or not isinstance(count, int) or count < 1:
+        raise ChemError(f"the count must be a whole number of steps, at least 1: it is {count!r}")
     start = [x for place in [*places, *loop] for x in place]
     return _simulation.follow(_carried(strengths, len(places)), start, step, count)
 
@@ -325,7 +341,12 @@ def loop_circulation(state, strengths):
     averaged over each side, so a loop with few points leaves an error that shrinks with the square
     of their spacing.
     """
+    strengths, state = _list("strengths", strengths), _list("state", state)
     count = len(strengths)
+    _need("m^2/s", above_zero=False, **{f"circulation {i}": g for i, g in enumerate(strengths)})
+    _need("m", above_zero=False, **{f"entry {i} of the state": x for i, x in enumerate(state)})
+    if len(state) % 2 or len(state) < 2 * count + 6:
+        raise ChemError("the state must hold each whirl and then at least 3 points of a loop")
     places = [(state[i], state[i + 1]) for i in range(0, len(state), 2)]
     whirls = list(zip(strengths, places[:count], strict=True))
     loop = places[count:]
@@ -339,6 +360,9 @@ def loop_circulation(state, strengths):
 
 def curl(velocity):
     """The vorticity of a velocity field: a function of three series that gives three series."""
+
+    if not callable(velocity):
+        raise ChemError(f"the velocity must be a function of x, y and z: it is {velocity!r}")
 
     def vorticity(x, y, z):
         u, v, w = (x * 0 + part for part in velocity(x, y, z))
@@ -357,6 +381,12 @@ def vortex_lines_do_not_end(vorticity, point):
     out of it, and the strength of the tube is the same along it. Holds for any fluid, since it is
     only about what a vorticity can be: it is the curl of a speed.
     """
+    if not callable(vorticity):
+        raise ChemError(f"the vorticity must be a function of x, y and z: it is {vorticity!r}")
+    if not (isinstance(point, (tuple, list)) and len(point) == 3):
+        raise ChemError(f"the point must be three numbers (x, y, z): it is {point!r}")
+    for coordinate in point:
+        _plain("coordinate", coordinate)
     x, y, z = _calculus.variables(*point, order=2)
     wx, wy, wz = vorticity(x, y, z)
     d = _calculus.derivative
