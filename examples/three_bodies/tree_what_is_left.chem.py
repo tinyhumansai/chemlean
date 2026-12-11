@@ -703,7 +703,8 @@ def the_far_energy_moves_at_most_this_fast():
     Write the far body's place about the pair's middle as R, and the pair's arrow as r, with
     mu = m1 m2 / (m1 + m2). The pull on the far body is minus the gradient of
     -G m3 M12 / R + D, with D = -G m3 (m1 / |R + s1| + m2 / |R - s2| - M12 / |R|),
-    s1 = m2 r / M12, and s2 = m1 r / M12. So the far energy changes at rate -grad_R D . R'. As m1 s1 = m2 s2 (with
+    s1 = m2 r / M12, and s2 = m1 r / M12. So the far energy changes at rate -grad_R D . R'.
+    As m1 s1 = m2 s2 (with
     opposite sign) the terms of first order in s cancel in grad D, and the rest is at most
     (|s|^2 / 2) times the third derivative of 1 / |x|, which has size 6 / |x|^4. Adding the two
     terms gives 3 G m3 (m1 s1^2 + m2 s2^2) / (R - r)^4 = 3 G m3 mu r^2 / (R - r)^4, as m1 s1^2
@@ -748,6 +749,100 @@ def a_calm_orbit_ends_at_the_far_leaves():
     return got.leaf.title.startswith("only the far body can leave")
 
 
+# Prints:
+#
+#        0. Is E below 0?
+#             yes: S1
+#             no: not here
+#       S1. Do all places and speeds lie on one line?
+#             yes: collide on a line
+#             no: S2
+#       S2. Do two equal ones mirror each other in a plane that the third never leaves?
+#             yes: collide in a mirror
+#             no: S3
+#       S3. Does their shape stay the same, until all three meet?
+#             yes: all three meet
+#             no: S4
+#       S4. Does their shape stay the same for ever?
+#             yes: keep their shape
+#             no: S5
+#       S5. Do two equal ones mirror each other, with spin, and too little energy to part?
+#             yes: stay together
+#             no: M
+#        M. Do two equal ones mirror each other with spin, the third on the axis?
+#             yes: M2
+#             no: P
+#       M2. Is M / 2m one of the ratios that `for_ever_fence` fences?
+#             yes: mirror, mass ratio fenced
+#             no: mirror, no fence
+#        P. Do all places and speeds lie in one plane?
+#             yes: H
+#             no: H
+#        H. Do two bodies never leave (Hill)?
+#             yes: Y.F
+#             no: N.F
+#      Y.F. Is the far body more than 4 pair sizes off (R > 4 r)?
+#             yes: Y.B
+#             no: only the far body can leave, three comparable
+#             not found: only the far body can leave, no closest pair
+#      Y.B. Is the far body bound to the pair (its Kepler energy below 0)?
+#             yes: Y.D
+#             no: only the far body can leave, far body loose
+#      Y.D. Is the pair bound (its own Kepler energy below 0)?
+#             yes: Y.T
+#             no: only the far body can leave, pair loose
+#      Y.T. Is the far time of a turn above 10 times the pair's?
+#             yes: Y.W
+#             no: only the far body can leave, scales not apart
+#      Y.W. Is the far energy above the most that one orbit can change it, if the window holds?
+#             yes: only the far body can leave, far body bound by more than a swing
+#             no: only the far body can leave, far energy within a swing
+#             not found: only the far body can leave, no window
+#      N.F. Is the far body more than 4 pair sizes off (R > 4 r)?
+#             yes: N.B
+#             no: any body may leave, three comparable
+#             not found: any body may leave, no closest pair
+#      N.B. Is the far body bound to the pair (its Kepler energy below 0)?
+#             yes: N.D
+#             no: any body may leave, far body loose
+#      N.D. Is the pair bound (its own Kepler energy below 0)?
+#             yes: N.T
+#             no: any body may leave, pair loose
+#      N.T. Is the far time of a turn above 10 times the pair's?
+#             yes: N.W
+#             no: any body may leave, scales not apart
+#      N.W. Is the far energy above the most that one orbit can change it, if the window holds?
+#             yes: any body may leave, far body bound by more than a swing
+#             no: any body may leave, far energy within a swing
+#             not found: any body may leave, no window
+#
+#     calm orbit: only the far body can leave, far energy within a swing (box: who can leave, on the box)
+#       0. yes: E is below 0
+#       S1. no: they span more than a line
+#       S2. no: no pair of equal masses mirrors in a plane
+#       S3. no: the shape changes
+#       S4. no: the shape changes
+#       S5. no: no pair of equal masses mirrors with enough spin and too little energy
+#       M. no: no pair of equal masses mirrors with spin
+#       P. yes: all lie in one plane
+#       H. yes: bodies 0 and 1 never leave, so only body 2 can
+#       Y.F. yes: R^2 / r^2 is above 16 (100)
+#       Y.B. yes: the far body's energy per reduced mass is between -0.101 and -0.101
+#       Y.D. yes: the pair's energy is between -1.02 and -1.02
+#       Y.T. yes: (T_far / T_pair)^2 is between 1.02e+03 and 1.02e+03
+#       Y.W. no: swing at most 1.97 J, far energy 0.000101 J up
+#
+#     close visitor: any body may leave, three comparable (box: unsettled)
+#       0. yes: E is below 0
+#       S1. no: they span more than a line
+#       S2. no: no pair of equal masses mirrors in a plane
+#       S3. no: the shape changes
+#       S4. no: the shape changes
+#       S5. no: no pair of equal masses mirrors with enough spin and too little energy
+#       M. no: no pair of equal masses mirrors with spin
+#       P. yes: all lie in one plane
+#       H. no: the spin and the energy let the closest pair change
+#       N.F. no: R^2 / r^2 is at most 16 (10)
 @main
 def send_starts_down_the_tree():
     print(draw())
