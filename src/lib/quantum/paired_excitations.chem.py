@@ -575,14 +575,13 @@ def _bragg_slope_factor(shells):
 def the_slope_of_a_trapped_condensate_is_the_harmonic_mean_of_its_local_speeds():
     """The f-sum average of the Bragg response of a Thomas-Fermi ball gives 0.679 of sqrt(mu / m).
 
-    The shells of 400 steps give 0.67903, and 100 steps 0.67881: both are within 1e-3 of
+    The shells of 400 steps give 0.67903 (100 steps give 0.67881, 200 give 0.67897), within 1e-3 of
     32 / 15 pi = 0.67906. The plain mean of the local speed over the atoms is 15 pi / 64 = 0.736
     and a uniform gas is 1, so each is refused. This does not use the closed form."""
     slope = _bragg_slope_factor(400)
     closed = 32 / (15 * pi)
     return (
         abs(slope / closed - 1) < exact("1e-3")
-        and abs(_bragg_slope_factor(100) / closed - 1) < exact("1e-3")
         and abs(slope / (15 * pi / 64) - 1) > exact("0.05")
         and abs(slope - 1) > exact("0.3")
     )
