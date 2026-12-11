@@ -34,7 +34,7 @@ change of w = sideways - 2 u w
 ```
 
 Neither holds the distance, the direction, or the masses. `growth_and_turning_follow_a_rule_of_their_own` proves it for all forces,
-masses, places, and speeds, from Newton's second law.
+masses, and speeds, and all places that are apart, from Newton's second law.
 
 - A **beat** is a motion after which `u` and `w` are back. The pair itself is then turned, and larger, smaller, or the same.
 - A **rhythm** is a beat with no others beside it. Paths near it are drawn to it, or pushed away.
@@ -48,11 +48,11 @@ Such forces can also fade with distance. The same paths, at another pace, follow
 | Claim | Holds for | Shown by |
 | --- | --- | --- |
 | No twist, no rhythm | every force that is the same in a mirror | [proof](proofs.md#3-no-twist-no-rhythm), one step by the prover |
-| The average of `u` over a beat is `b / (2 - c)`, for `b` of `w` and `c` of `uw` | a sideways push of those two parts | [proof](proofs.md#2-how-a-beat-grows) |
+| The average of `u` over a beat is `b / (2 - c)`, for `b` of `w` and `c` of `uw` | a sideways push of those two parts, with `c` not 2 | [proof](proofs.md#2-how-a-beat-grows) |
 | Every beat leaves the distance as it was | pushes along the line only | the same, and `a_push_along_the_line_keeps_spin` |
 | A push along the line can have a rhythm | `turning_drag` | two [fences](#how-a-rhythm-is-shown) |
 | One twist can have three rhythms | `three_rhythms` | four fences |
-| `(u - 1)^2 + (w - 1)^2 = 4` is a beat | `three_beats` | the prover |
+| `(u - 1)^2 + (w - 1)^2 = 4` is a beat | `three_beats` | the prover shows that paths stay on it, and a [proof](proofs.md#6-a-rhythm-that-is-a-circle) that they go all the way around |
 
 The force with three rhythms, around `u = -2` and `w = 1`:
 

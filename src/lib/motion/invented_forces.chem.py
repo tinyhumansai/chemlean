@@ -149,8 +149,9 @@ def _as_in_a_mirror(one, _rhythms=None):
 def a_beat_grows_as_the_sideways_push_says(one, average):
     """The average of `u` over a beat follows from the sideways push alone, whatever the beat does.
 
-    The turning w changes by w (b + c u), so ln w changes by b + c u. It is back after a beat, so
-    b + c u is zero on average, and u is -b / c. Without a sideways push the pair keeps its spin, b
+    The turning w changes by w (b + c u). Where w is 0 it stays 0, so a beat keeps to one side, and
+    ln |w| changes by b + c u. It is back after a beat, so b + c u is zero on average, and u is
+    -b / c. Without a sideways push the pair keeps its spin, b
     is zero, and every beat leaves the distance as it was. This compares to a millionth, as beats
     are followed in steps.
     """
@@ -188,9 +189,18 @@ def _steady(one, centre):
     if not isinstance(centre, tuple | list) or len(centre) != 2:
         raise ChemError(f"a steady pair is two exact numbers, u and w, and not {centre!r}")
     u, w = centre = tuple(exact(x) for x in centre)
-    if changes(one, u, w) != (0, 0):
+    rates = changes(one, u, w)
+    _known(one)
+    if rates != (0, 0):
         raise ChemError(f"u = {u} and w = {w} do not stay as they are")
     return centre
+
+
+def _known(one):
+    """Refuse a force with parts that stand for any number, where only numbers will do."""
+    for part, much in chain(one.along.items(), one.sideways.items()):
+        if isinstance(much, Unknown):
+            raise ChemError(f"this needs a number for each part, and `{part}` is unknown")
 
 
 def _slopes(one, u, w):
@@ -282,6 +292,7 @@ def follow(one, u, w, time, steps):
     if as_quantity(time) is None:
         raise ChemError(f"the time of a path has to be a number of seconds, and not {time!r}")
     changes(one, exact(u), exact(w))  # refuses what is not a force
+    _known(one)
 
     def rule(state):
         u, w, _, _ = state
@@ -295,7 +306,8 @@ def fence(one, centre, start, count=100):
     """A closed line around a steady pair, through `start` beyond it, for `crossing` to judge.
 
     It is a path under a slightly different rule, with an even push away from the centre that is
-    tuned until the path closes. So the paths of the force itself all cross it one way. Each of its
+    tuned until the path closes. The paths of the force itself should all cross such a line one way,
+    unless the push is zero. But it is only a candidate, and `crossing` decides. Each of its
     edges is a curve with four marks (Bezier): its ends, and two that say how it leaves and arrives.
     """
     u, w = centre = _steady(one, centre)
@@ -353,7 +365,7 @@ def fence(one, centre, start, count=100):
     rule = pushed(push)
     path = _follow(rule, first, middle(time / (count * finer)), count * finer)
     states, third = [*path[:-1:finer], first], middle(time / (3 * count))
-    return [
+    edges = [
         (
             _rounded(here),
             _rounded(x + v * third for x, v in zip(here, rule(here), strict=True)),
@@ -362,6 +374,9 @@ def fence(one, centre, start, count=100):
         )
         for here, there in pairwise(states)
     ]
+    # It starts and ends exactly level with the centre, as `rhythm_between` asks.
+    edges[0], edges[-1] = (first, *edges[0][1:]), (*edges[-1][:3], first)
+    return edges
 
 
 def _rounded(place):
@@ -476,6 +491,10 @@ def rhythms_shown(one, centre, starts, count=100):
     """How many rhythms fences through these starts show around a steady pair. There may be more."""
     if not isinstance(starts, tuple | list) or len(starts) < 2:
         raise ChemError(f"give two or more starts of fences in a list, and not {starts!r}")
+    if any(exact(start) >= exact(further) for start, further in pairwise(starts)):
+        raise ChemError(
+            "each start has to be further out than the one before, or rhythms count twice"
+        )
     fences = [fence(one, centre, start, count) for start in starts]
     return sum(rhythm_between(one, centre, inner, outer) for inner, outer in pairwise(fences))
 

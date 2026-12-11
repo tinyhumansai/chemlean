@@ -14,6 +14,7 @@ from fractions import Fraction
 from inspect import signature
 from itertools import accumulate
 from random import Random
+from types import MappingProxyType
 from typing import Any, TypeVar, overload
 
 from chemlean.bonding import Fragment
@@ -365,10 +366,17 @@ def _law(test: Callable[..., bool], when: Callable[..., bool] | None) -> Law:
 
 @dataclass(frozen=True)
 class Thing:
-    """Something that exists, with what is known about it. Read a property as `x.mass`."""
+    """Something that exists, with what is known about it. Read a property as `x.mass`.
+
+    Nobody can change it later. Programs that use a library share the things in it.
+    """
 
     name: str
     properties: Mapping[str, Any]
+
+    def __post_init__(self) -> None:
+        """Keep the properties where nobody else can write."""
+        object.__setattr__(self, "properties", MappingProxyType(dict(self.properties)))
 
     def __getattr__(self, key: str) -> Any:
         """Look up a property."""

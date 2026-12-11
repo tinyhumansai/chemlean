@@ -6,6 +6,7 @@ from fractions import Fraction
 import pytest
 
 from chemlean import ChemError, quantity, sample, sin, thing
+from chemlean.language import Thing
 
 COIN = {"heads": Fraction(1, 2), "tails": Fraction(1, 2)}
 
@@ -49,3 +50,14 @@ def test_sampling_rejects_impossible_chances() -> None:
         sample({"a": quantity("1 m")}, 1, seed=1)
     with pytest.raises(ChemError, match="cannot be negative"):
         sample(COIN, -1, seed=1)
+
+
+def test_nobody_can_change_a_thing_later() -> None:
+    """Programs that use a library share its things, so one could change them for all others."""
+    known = {"charge": 0}
+    made = Thing("photon", known)
+    for one in (thing("photon", charge=0), made):
+        with pytest.raises(TypeError, match="does not support item assignment"):
+            one.properties["charge"] = 1  # type: ignore[index]
+    known["charge"] = 1
+    assert made == thing("photon", charge=0)
