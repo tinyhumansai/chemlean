@@ -224,10 +224,10 @@ def _search_top(made):
         break
     # The top is between `low` and `high`. Two stars inside say which end can go, and the golden
     # ratio lets one of them serve again in the next round.
-    golden = (exact(_middle(sqrt(quantity("5"))).value) - 1) / 2
+    golden = exact("0.618034")
 
     def inside(part):
-        return build(made, _middle(low + part * (high - low)).value)
+        return build(made, (low + part * (high - low)).limit_denominator(10**6))
 
     left, right = inside(1 - golden), inside(golden)
     while high - low > low / 50:
