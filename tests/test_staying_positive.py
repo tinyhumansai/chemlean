@@ -1,6 +1,7 @@
 """What shrinks in proportion to itself never reaches zero, and what reaches zero is refused."""
 
 from collections.abc import Iterator
+from pathlib import Path
 
 import pytest
 
@@ -90,6 +91,40 @@ def test_what_comes_in_may_rest_on_other_claims() -> None:
         match="cannot show that 'a > 0' lasts: its change is a times a share, plus b k2, which may",
     ):
         lasts(rates, always=[a > 0], throughout=[b >= -1])
+
+
+def test_a_share_that_may_grow_without_bound_is_taken_as_fixed(tmp_path: Path) -> None:
+    """v = (1 - t)^2 obeys v' = -d v with d = 2 / (1 - t), and is 0 at 1 s, where d may be 0.
+
+    So with a d that may be any number at each moment, v does not stay above 0. With a d that is
+    fixed, or that has a rate and so changes without a jump, it does.
+    """
+    path = tmp_path / "it.chem.py"
+    path.write_text(
+        'from chemlean import *\n\nv, d, r = unknown("v"), unknown("d"), unknown("r")\n\n\n'
+        "@theorem\ndef alone():\n"
+        "    return lasts([(v, -d * v)], always=[v > 0], throughout=[d >= 0])\n\n\n"
+        "@theorem\ndef beside_another():\n"
+        "    return lasts([(v, -d * (v - r)), (r, 0)], always=[v - r > 0], throughout=[d >= 0])"
+        "\n\n\n"
+        "@theorem\ndef with_a_rate():\n"
+        "    return lasts([(v, -d * v), (d, r)], always=[v > 0], throughout=[d >= 0])\n",
+        encoding="utf-8",
+    )
+    report = check(path)
+    assert not report.problems
+    alone, beside, rated = (one.evidence.assumed for one in report.theorems)
+    assert "taken as fixed, having no rate: d" in alone
+    assert "taken as fixed, having no rate: d" in beside
+    assert not any("fixed" in one for one in rated)
+
+
+def test_what_only_adds_to_a_quantity_may_be_any_number_at_each_moment() -> None:
+    """What comes in is in the rest, and not in the share, so nothing has to bound it."""
+    x, comes = unknown("x"), unknown("comes")
+    with gather("another test") as found:
+        assert lasts([(x, comes - x)], always=[x > 0], throughout=[comes >= 0])
+    assert not any("fixed" in one for one in found.assumed)
 
 
 def test_coffee_never_gets_colder_than_the_room() -> None:
