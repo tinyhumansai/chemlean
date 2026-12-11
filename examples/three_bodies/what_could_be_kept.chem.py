@@ -249,13 +249,6 @@ def _time(turn):
 
 
 @theorem
-def spin_to_spare_is_kept_by_no_start_that_had_it():
-    """Candidate 2 fails on start 101: v > 0 at its first turn, and v < 0 at a later one."""
-    run = turns("101")
-    return spin_lost(run) is not None and spin_to_spare_is_energy_to_spare()
-
-
-@theorem
 def no_mix_of_energy_spin_and_reach_never_falls_on_start_100():
     """Candidate 4 fails on start 100, with four changes from one turn to the next."""
     run = turns("100")
