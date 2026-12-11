@@ -8,7 +8,7 @@ TREE
 the method with no time ends, at E > 0, or on a hit, or with a leaver of two that are bound
 |- trying T = 1, 2, 4, ... reaches any time: `trying_longer_and_longer_passes_any_time`  shown
 |- samples come as late as asked: `few_steps_pass_any_time` of `settled_by_proof`  shown there, and
-|    a sample is every 4th step: in words, `_walk` of `any_start.chem.py` (a line of code, read)
+|    a sample is every 4th step: in words, `_walk` of `settled_by.chem.py` (a line of code, read)
 |- a hit at some time is found: what is said of any T after it has one answer:
 |    `after_a_hit_the_answer_for_a_later_time_is_a_hit`                    shown, a case split
 |- a kind with a test that says yes from a time on ends the method: `a_kind_that_is_found_ends_it`
@@ -24,7 +24,7 @@ premise of a case split is a claim about motion. For each, the theorem that show
 - "an answer of `part` or `leaves` and `final` says that no two ever hit":
   `general_theorem.what_is_final_is_true` and `settled_by_proof.a_found_b_is_true`.
 - "an answer `together` at T, or `leaves` that is not final at T, says that no two came within d
-  before T": `settled_by_proof.a_found_c_is_true`. For the second it is what `_walk` of `any_start`
+  before T": `settled_by_proof.a_found_c_is_true`. For the second it is what `_walk` of `settled_by`
   is: it reaches T by steps that `_advance` took, and `_advance` returns a hit if there is one in a
   step. Nothing else ends it before T except an answer that is final.
 - "a test that says yes from T_K on, and a sample at a time that is at least T_K": a time from the

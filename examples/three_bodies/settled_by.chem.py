@@ -308,6 +308,28 @@ def _horizon(run, time):
     return Fraction(ratio * grid // 1, grid)
 
 
+def _walk(run, horizon, close, near, count, sample):
+    """Take steps until a hit, an answer, or `horizon`, or for ever if that is `None`.
+
+    `_advance` takes each step and reports a hit. After every 4th step, and at `horizon`,
+    `sample(run)` is asked, and what it returns ends the walk if it is not `None`. It cannot change
+    a step, a moment of asking, or what is called a hit. It gives `(run, hit, answer)`, where one
+    of the last two is `None`. If both are, the walk got to `horizon`.
+
+    `what_happens_to` of `any_start.chem.py` walks with this too. So what `settled_by_proof` says
+    of the steps, the hits, and the moments of asking is said of both.
+    """
+    while horizon is None or run.passed < horizon:
+        run, hit = _advance(run, horizon, close, near, count)
+        if hit is not None:
+            return run, hit, None
+        if run.steps % 4 == 0 or run.passed == horizon:
+            answer = sample(run)
+            if answer is not None:
+                return run, None, answer
+    return run, None, None
+
+
 def _settle(bodies, strength, time, near, bits, count):
     """One try with this many bits. It raises `_Lost` if more are needed."""
     with _ell._keep(bits):
@@ -315,19 +337,21 @@ def _settle(bodies, strength, time, near, bits, count):
         run = _Watched(bodies, strength, bits)
         horizon = _horizon(run, time)
         close = (near / run.length).value
-        while run.passed < horizon:
-            run, hit = _advance(run, horizon, close, near, count)
-            if hit is not None:
-                pair, reached = hit
-                return _answer("A", _HIT, run.clock(), time, run, pair=pair, distance=reached)
-            if run.steps % 4 == 0 or run.passed >= horizon:
-                leaver = run.loner()
-                if leaver is not None:
-                    speed = _sooner.leaves_sooner(run.now(), strength, leaver, total)
-                    if speed is not None:
-                        return _answer(
-                            "B", _LEFT, run.clock(), time, run, leaver=leaver, speed=speed
-                        )
+
+        def ask(run):
+            leaver = run.loner()
+            if leaver is None:
+                return None
+            speed = _sooner.leaves_sooner(run.now(), strength, leaver, total)
+            if speed is None:
+                return None
+            return _answer("B", _LEFT, run.clock(), time, run, leaver=leaver, speed=speed)
+
+        run, hit, answer = _walk(run, horizon, close, near, count, ask)
+        if hit is not None:
+            return _answer("A", _HIT, run.clock(), time, run, pair=hit[0], distance=hit[1])
+        if answer is not None:
+            return answer
         ends = _distances(run.now())
         return _answer("C", _TOGETHER, run.clock(), time, run, distances=tuple(ends))
 

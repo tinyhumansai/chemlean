@@ -191,27 +191,6 @@ def _fate(kind, time, then, run=None, final=True, **parts):
     )
 
 
-def _walk(run, horizon, close, near, count, sample):
-    """The steps, and the samples, of `settled_by`: the loop that `settled_by_proof` is about.
-
-    It takes `_advance` steps (of `settled_by.chem.py`, the same function) until `horizon`, or
-    for ever if that is `None`. It stops at a hit, which `_advance` reports. After every 4th step,
-    and at `horizon`, it calls `sample(run)`, the same moments as `settled_by._settle`. The one
-    thing that `sample` can do is end the walk, by returning an answer. It cannot change a step, a
-    sample moment, or what is called a hit. It gives `(run, hit, answer)`: at most one of the two
-    last is not `None`. With neither, the walk reached `horizon`.
-    """
-    while horizon is None or run.passed < horizon:
-        run, hit = _settled._advance(run, horizon, close, near, count)
-        if hit is not None:
-            return run, hit, None
-        if run.steps % 4 == 0 or run.passed == horizon:
-            answer = sample(run)
-            if answer is not None:
-                return run, None, answer
-    return run, None, None
-
-
 def _search(start, until, near, first, bits, count):
     """One try with this many bits. It raises `_Lost` if more are needed.
 
@@ -244,7 +223,7 @@ def _search(start, until, near, first, bits, count):
                 return None
             return _fate("leaves", run.clock(), _THEN["clear"], run, within=within, **gone[0])
 
-        run, hit, answer = _walk(run, horizon, close, near, count, ask)
+        run, hit, answer = _settled._walk(run, horizon, close, near, count, ask)
         if hit is not None:
             return _fate("hit", run.clock(), _THEN["hit"], run, pair=hit[0], distance=hit[1])
         if answer is not None:
@@ -435,9 +414,8 @@ def the_walk_ends_where_settled_by_does():
     `settled_by.chem.py` answers A (a hit), B (one leaves), or C (together at T). Here
     `what_happens_to` is asked with `first` and the same time. It has to say a hit with the same
     pair and time, who leaves with the same leaver and time, and together with the same steps and
-    distances. This is a check on four starts, and not a proof that the two loops are alike:
-    `_walk` is the loop of `settled_by._settle`, with what else it asks in `ask`, as its docstring
-    says, and that is read.
+    distances. Both walk with `settled_by._walk`, so the steps and the hits are the same for every
+    start. This checks on four that what else is asked does not get in the way.
     """
     seen, fall = [], ((1, (0,), (0,)), (1, (1,), (0,)), (1, (50,), (0,)))
     for rows, size, span in (

@@ -95,32 +95,19 @@ def by_any_time_there_is_an_answer():
     """For every exact start and time T the method ends, and what it says is true.
 
     `settled_by_proof.every_start_is_settled` is this for A, B, and C. `any_start.what_happens_to`
-    walks with `_walk`, which takes the same steps as `settled_by._settle` (the function
-    `settled_by._advance`, with the same horizon, close, and count), stops at the same hits, and
-    asks at the same moments: after every 4th step, and at T. What it asks there besides
-    `leaves_sooner` can only end the walk with `part`, or `leaves` that is final, which are true for
-    ever (`what_is_final_is_true`), or, with `first`, with who leaves and not final, which says only
-    what `leaves_sooner` shows. If it says nothing, the walk goes on. So no step, no moment of
-    asking, and no hit differs. After a hit at T0 < T the one answer for T is a hit
-    (`after_a_hit_the_answer_for_a_later_time_is_a_hit`), a case split on the five answers.
+    walks with the same function, `settled_by._walk`. So the steps, the hits, and the moments of
+    asking (after every 4th step, and at T) are the same. Only what is asked there differs. Besides
+    `leaves_sooner`, it can end the walk with `part`, or with `leaves` that is final. Both are true
+    for ever (`what_is_final_is_true`). With `first` it can end with who leaves and not final, which
+    says only what its test shows. If it says nothing, the walk goes on. After a hit at T0 < T the
+    one answer for T is a hit (`after_a_hit_the_answer_for_a_later_time_is_a_hit`).
 
-    What is left is read, and is the `sorry` here: that `_walk` has the loop of `_settle`. They are
-    two functions with the same lines, as `settled_by.chem.py` is not edited by the author of
-    this step. `any_start.chem.py` has a check on starts (`the_walk_ends_where_settled_by_does`).
-    It is not a proof.
+    **Joined by reading:** that `ask` in `any_start._search` returns only these answers.
     """
     return (
         _settled.every_start_is_settled()
         and what_is_final_is_true()
         and _logic.after_a_hit_the_answer_for_a_later_time_is_a_hit()
-        and sorry(
-            "in words: `any_start._walk` is the loop of `settled_by._settle` (the same `_advance`,"
-            " horizon, and moments of asking), so `any_start.what_happens_to` stops at the same"
-            " hits and at the same time as the method of `settled_by_proof`, and what else it asks"
-            " can only end it with an answer that is true for ever. Read: the two loops are two"
-            " pieces of code with the same lines, and not one function. A check on starts is in"
-            " `any_start.the_walk_ends_where_settled_by_does`, which is not a proof"
-        )
     )
 
 
@@ -178,7 +165,7 @@ def each_kind_of_leaving_is_found():
     solver of `three_body_ellipsoid`, which `any_start` uses by way of `settled_by`, and not the
     `fate` of `three_body_fates`. Its setting is this one: d is given, no two bodies come within
     d, and
-    the motion goes on for ever. `any_start._walk` asks the test after every 4th step, which is
+    the motion goes on for ever. `settled_by._walk` asks the test after every 4th step, which is
     what its part 3 needs (`a_try_comes_within_four_steps`), and has no limit on digits unless
     a `budget` is given. The two joins that it leaves to the caller are by hand, here:
     (1) that the bounds of the solver are the `w` of its part 4, read in the code as in
