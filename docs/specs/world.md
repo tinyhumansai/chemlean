@@ -232,10 +232,10 @@ Names are unique across the library.
 | `charges_in_fields` | charged bodies: mass, charge, place, velocity, in steady fields | turning at 2 pi m / (q B); E x B drift and the depth of its cycloid; velocity filter; magnetic mirror; Coulomb push of slow charges | charges slower than a tenth of light's speed (the run is Newtonian; the drift itself stays E / B up to c); the mirror needs a turning circle under a twentieth of the bottle and a pitch sine of 3/5 or more (0.9% short there, more at a smaller pitch) | `magnetism` | defined |
 | `coils` | coils with resistors, capacitors, alternating sources, and a second coil | inductance from flux; energy L I^2/2; rising current; swing of a coil and capacitor; impedance, resonance, power; ideal transformer | ideal lumped parts; long coil (10 widths, about 5% high there) for L = mu0 N^2 A/l; rise within 400 L/R; swing within 8 radians; Q between 1/2 and 2 for alternating current; amp-turns balancing to a tenth for the transformer | `electromagnetism` | defined |
 | `radiating_charges` | an accelerating charge and the light it sends out | Larmor and Lienard power; the pattern; dipole antennas; synchrotron loss; Thomson scattering | charge under a fortieth of c for the simple form; antennas under a tenth of a wavelength | `electromagnetism` | defined |
-| `least_time` | paths of light between points; the time of each | Fermat: stationary time; equal times for an ellipse mirror and a lens; reflection, Snell's law, mirage from a search | wavelength over 100 times the size | `optics` | defined |
+| `least_time` | paths of light between points; the time of each | Fermat: stationary time; equal times for an ellipse mirror and a lens; reflection, Snell's law, mirage from a search | the size is over 100 wavelengths | `optics` | defined |
 | `magnetic_circuits` | flux in iron rings with gaps; reluctance, mmf, electromagnet pull | Hopkinson's law; reluctances in series and parallel; gapped ring with fringing (McLyman) and its plain floor; N^2/R; B^2 A / 2 mu0; a flat ring drawn on a grid against the plain formula | no saturation (flux density below 3/4 of the saturation one); gap between 1/70 and 1/16 of the root of the area for the fringed law, up to 1/16 for the floor | `electromagnetism` | defined |
 | `rough_surfaces` | matte and dark rough ground, light and polarization from it, photons at a hole and at grains | Lambert's cosine law; the pi from a hole; a matte ball's phases and albedos; Umov's law; the slope-albedo law of asteroids | the angle is under a quarter turn; ground of one kind with albedos within a quarter of each other (the Moon, with polarization going as albedo to the power -1.36, is outside it across wider ranges); slopes of 0.04 to 0.31 per cent per degree | `polarization`, `optics` | defined |
-| `photocurrents` | A metal, light of a power and a wavelength, a collecting plate | Stoletov's law (current = e x yield x power / h f), the threshold, stopping voltage apart from brightness, the Child-Langmuir limit | Below the space-charge limit of a flat gap (plates ten gaps wide, up to 10 kV), and one photon for each electron | `light` | defined |
+| `photocurrents` | a metal, light of a power and a wavelength, a collecting plate | Stoletov's law (current = e x yield x power / h f), the threshold, stopping voltage apart from brightness, the Child-Langmuir limit | below the space-charge limit of a flat gap (plates ten gaps wide, up to 10 kV), and one photon for each electron | `light` | defined |
 
 ## Motion
 
@@ -366,8 +366,8 @@ and proposes an order for filling the gaps:
   errors of the gates and measurements that do the mending. How large a code must grow for a given
   machine is missing, and so are programs sent to real hardware.
 - **Matter in bulk.** Bands in three dimensions, transistors, glasses, and polymers are missing. A
-  plasma is followed charge by charge only as sheets that move along one line. Order is worked out for spins on a line and a flat sheet only,
-  and not in three dimensions.
+  plasma is followed charge by charge only as sheets that move along one line. Order is worked out
+  for spins on a line and a flat sheet only, and not in three dimensions.
 - **Fluids with depth.** Fluid is followed as a flat sheet, so there is no turbulence, and nothing
   that floats pushes back on it.
 - **Slow noise.** Flicker noise, which grows towards low frequencies (1/f), has no program, and a
