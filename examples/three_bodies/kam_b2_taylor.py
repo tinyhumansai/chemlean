@@ -250,7 +250,7 @@ def _power(a: Model, half_steps: int) -> Model:
     """
     s = a.s
     c0, u = a.c[0], a.spread()
-    if not 0 < u < c0:
+    if not 0 <= u < c0:
         raise ValueError("the model is too wide for its power: no bound")
     q = Fraction(c0, ONE)
     p = Fraction(half_steps, 2)
@@ -271,7 +271,9 @@ def _power(a: Model, half_steps: int) -> Model:
 
 
 def inverse(a: Model) -> Model:
-    """1 / a."""
+    """1 / a, for a model whose middle is further from 0 than its spread."""
+    if a.c[0] < 0:
+        return times_int(_power(times_int(a, -1), 2), -1)
     return _power(a, 2)
 
 
@@ -439,6 +441,7 @@ class Step:
     length: Fraction
     w: tuple[int, int]
     dw: tuple[int, int]
+    dw_first: tuple[int, int]
 
 
 def _ranges(rows: list[list[Model]], h: int, tails: list[int]) -> list[tuple[int, int]]:
@@ -457,6 +460,7 @@ def _ranges(rows: list[list[Model]], h: int, tails: list[int]) -> list[tuple[int
 def integrate(state: list[Model], until: Fraction, setting: Setting) -> tuple[list[Model], list[Step]]:
     """Follow every start of the disc to the time `until`, and keep what `_next_check` needs."""
     now, steps = Fraction(0), []
+    until = Fraction(_down(until), ONE)
     while now < until:
         far, rooms = _widest(state)
         h = min(Fraction(far, ONE) * setting.share, until - now)
@@ -468,7 +472,7 @@ def integrate(state: list[Model], until: Fraction, setting: Setting) -> tuple[li
         ratio = h / Fraction(far, ONE)
         tails = [_geometric_tail(room, ratio, setting.order) for room in rooms]
         w, dw, _, _ = _ranges(rows, units, tails)
-        steps.append(Step(now, h, w, dw))
+        steps.append(Step(now, h, w, dw, (rows[1][0].c[0], rows[1][0].spread())))
         state = [
             Model(x.s, x.c, x.e + tail)
             for x, tail in zip((_evaluate(row, units) for row in rows), tails)
@@ -561,7 +565,7 @@ def _next_check(steps: list[Step], window: Fraction, until: Fraction) -> None:
         (wm, ws), (dm, ds) = step.w, step.dw
         no_zero = abs(dm) > ds
         farthest = wm + ws < ONE
-        falls = wm - ws > 7 * ONE // 5 and step.start == 0
+        falls = wm - ws > 7 * ONE // 5 and step.dw_first[0] + step.dw_first[1] <= 0
         if not (no_zero or farthest or falls):
             raise ValueError(f"a nearest moment may come sooner, near {float(step.start):.3f}")
 
@@ -584,6 +588,7 @@ def _event(state: list[Model], setting: Setting) -> tuple[list[Model], Fraction]
         when = drop_rest(sub(when, times(f, inverse(df))))
     reach = Fraction(when.norm(), ONE)
     if not reach < big / 2:
+        print("  event: reach", float(reach), "far", float(big), file=sys.stderr)
         raise ValueError("the next nearest moment is too far from here")
     t = reach / big
     n = setting.order
@@ -638,15 +643,6 @@ def _cauchy(m: Model, radius: Fraction, inner: Fraction) -> tuple[int, int]:
     The polynomial by its terms; the rest by Cauchy: a function of size e on the unit polydisc has
     derivatives at most e / (1 - inner) and 2 e / (1 - inner)^2 within inner.
     """
-    one = two = Fraction(0)
-    for c, (i, j) in zip(m.c, m.s.powers):
-        a = abs(Fraction(c, ONE))
-        for p in (i, j):
-            if p:
-                one = max(one, a * p * inner ** (p - 1 + (i + j - p)))
-        for p, q in ((i, 0), (j, 0), (i, j)):
-            pass
-    # A simple and safe sum over all terms for each derivative.
     d1 = [Fraction(0), Fraction(0)]
     d2 = [Fraction(0), Fraction(0), Fraction(0)]
     for c, (i, j) in zip(m.c, m.s.powers):
