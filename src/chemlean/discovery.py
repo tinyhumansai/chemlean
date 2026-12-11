@@ -242,6 +242,8 @@ def _terms(parts: Sequence[Unknown], factors: int) -> dict[tuple[int, ...], list
     """All products of up to so many parts, for each unit. The shortest come first."""
     if type(factors) is not int or factors < 1:
         raise ChemError("`factors` is how many parts a product has at most, such as 4")
+    if not parts:  # Without parts there is no product, however many factors are allowed.
+        return {}
     many = 1
     for n in range(1, factors + 1):
         many = many * (len(parts) + n) // n
@@ -351,6 +353,8 @@ def _made_from(
 
 def _kept(changing: Mapping[int, Unknown], parts: Sequence[Unknown], factors: int) -> list[Unknown]:
     classes = _terms(parts, factors)
+    if not classes:  # Nothing to add up, so nothing is kept.
+        return []
     rates: dict[int, Unknown] = {}
     for dimension, terms in classes.items():
         for term in terms:

@@ -237,6 +237,12 @@ def test_stops_counting_once_there_are_too_many() -> None:
         kept(SPRING, factors=10**9)
 
 
+def test_finds_nothing_without_rates_however_many_factors() -> None:
+    """With no unknown that changes there is no product to count, so a large count must not loop."""
+    assert kept([], factors=10**9) == []
+    assert rising([], factors=10**9) == []
+
+
 def test_goes_on_without_what_may_have_no_rate() -> None:
     """Later on, x may be 0. Then the root has no rate, and nor has what divides by x."""
     above, y, z = unknown("x", above=0), unknown("y"), unknown("z")
