@@ -387,7 +387,7 @@ def hopkinson_is_refused_near_saturation_and_ferrite_n27_shows_why():
     refused at 500 mT, and at 1.8 T for iron (saturation 2.15 T, measured), but holds at a tenth
     of the first and at 1 T for the second.
     """
-    mu_i = measured("2000(500)", _EPCOS)  # the data book gives +-25%
+    mu_i = measured("2000(167)", _EPCOS)  # the data book gives +-25%: three times 167
     held = measured("500(1) mT", _EPCOS)  # no bound given: one unit in the last digit
     field = quantity("1200 A/m")
     wanted = mu_i * _mu0 * field
@@ -413,6 +413,10 @@ def hopkinson_is_refused_near_saturation_and_ferrite_n27_shows_why():
 # the sizes and the gaps, so one unit in the last digit is taken; the factors carry the sheets' own
 # percentages (3%, 5%). The permeability is the sheet's mu_e of the ungapped set, which is derived
 # from its inductance factor, and is a whole number as the law asks.
+_P22_SETS = [("1000(17) nH", "85(1) um"), ("630(6) nH", "145(1) um"), ("400(4) nH", "250(1) um")]
+_P22_SETS += [("315(3) nH", "320(1) um"), ("250(3) nH", "420(1) um")]
+_P18_SETS = [("630(10) nH", "80(1) um"), ("400(4) nH", "140(1) um"), ("315(3) nH", "180(1) um")]
+_P18_SETS += [("250(3) nH", "240(1) um"), ("160(2) nH", "400(1) um")]
 _CORES = [
     (
         _P22 + ", grade 3F3",
@@ -420,8 +424,7 @@ _CORES = [
         "33.3(1) mm",
         1470,
         "9.2(1) mm",
-        [("1000(50) nH", "85(1) um"), ("630(19) nH", "145(1) um"), ("400(12) nH", "250(1) um")]
-        + [("315(10) nH", "320(1) um"), ("250(8) nH", "420(1) um")],
+        _P22_SETS,
     ),
     (
         _P18 + ", grade 3H3",
@@ -429,8 +432,7 @@ _CORES = [
         "25.8(1) mm",
         1470,
         "7.2(1) mm",
-        [("630(32) nH", "80(1) um"), ("400(12) nH", "140(1) um"), ("315(10) nH", "180(1) um")]
-        + [("250(8) nH", "240(1) um"), ("160(5) nH", "400(1) um")],
+        _P18_SETS,
     ),
 ]
 
