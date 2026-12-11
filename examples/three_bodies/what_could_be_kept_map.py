@@ -238,6 +238,7 @@ def _rates(state, least, span, total_energy, all_masses):
         "energy": (energy_rate * span).hi,
         "spin": (spin_rate * span).hi,
         "r": wide.hi,
+        "r least": Fraction(least[PAIRS.index((i, j))]),
         "R": (state["R"] + away * span).hi,
     }
 
@@ -291,10 +292,12 @@ def _turns(settled, ell, start, masses, total, until, small, bits, stop):
             if state["lean"].lo > 0:
                 window = {"pair": state["pair"], "from": state, "at": now, "energy": 0, "spin": 0}
                 window["r"], window["R"] = state["r"].hi, state["R"].hi
+                window["r least"] = state["r"].lo
             elif window is not None:
                 window["energy"] += move["energy"]
                 window["spin"] += move["spin"]
                 window["r"] = max(window["r"], move["r"])
+                window["r least"] = min(window["r least"], move["r least"])
                 window["R"] = max(window["R"], move["R"])
                 if state["lean"].hi < 0:
                     found.append(_row(window, state, now, total))
@@ -319,7 +322,7 @@ def _row(window, end, now, total):
         "pair": f"{first['pair'][0]}{first['pair'][1]}",
         "far": first["far"],
         "R": _Iv(max(first["R"].lo, end["R"].lo), window["R"]),
-        "r": _Iv(min(first["r"].lo, end["r"].lo), window["r"]),
+        "r": _Iv(window["r least"], window["r"]),
         "u": u,
         "v": v,
     }
