@@ -768,3 +768,41 @@ def test_a_start_that_may_have_no_value_is_refused(start: Any) -> None:
         assert repeats([(z, z + y**2), (y, y)], [(z, 0), (y, first)], keeps=[z >= 0])
     with pytest.raises(ChemError, match="y may have no value at the start"):
         repeats([(z, z + y**2), (y, y)], [(z, 0), (y, first)], keeps=[z >= 0])
+    with pytest.raises(ChemError, match="y may have no value at the start"):
+        repeats([(y, y)], [(y, first)], keeps=[y - y >= 0])  # There is no y left in this claim.
+
+
+def test_a_start_made_in_another_theorem_is_looked_at_again() -> None:
+    program = dedent(
+        """
+        from chemlean import *
+
+        x, y, c = unknown("x"), unknown("y"), unknown("c")
+        made = []
+
+
+        @theorem
+        def one():
+            with given(c > 0):
+                made.append(1 / c)
+            return True
+
+
+        @theorem
+        def two():
+            return repeats([(x, x + 1), (y, y)], [(x, 0), (y, made[0])], keeps=[x >= 0])
+        """
+    )
+    problems = check(program).problems
+    assert any("y may have no value at the start" in problem.message for problem in problems)
+
+
+def test_putting_formulas_in_does_not_make_a_root_sure() -> None:
+    """The root of y goes along unchanged while z is put in. It still has no value for y < 0."""
+    y, z = unknown("y"), unknown("z")
+    with given(y >= 0):
+        root = sqrt(y)
+        keeps = [sqrt(z**2 + sqrt(y) ** 2) >= 0]
+        assert repeats([(z, z + 1)], start=[(z, 0)], keeps=keeps)
+    with pytest.raises(ChemError):
+        show(y >= 0, using=[root >= 0, root])

@@ -94,7 +94,8 @@ chosen, and shows each for what one step makes of those numbers. So they hold af
 on. This is *proof by induction*. All the steps in the list happen at once.
 
 - `new` names what is another number at each step, such as the next term. Anything else is the same all along.
-- `each` holds what is true of those at every step. **It is assumed, and not shown.**
+- `each` holds what is true of those at every step. **It is assumed, and not shown.** It may speak of what
+  changes too, so take care that it is not what you set out to show.
 - What is given about a number that changes or is new is not used, and neither is what a changing one is `above`.
 - A start or a step that may have no value is refused, such as a step to `1 / x` where `keeps` does not say that
   `x` is not 0.
@@ -117,7 +118,8 @@ said to hold at every moment or step.
 ```
 
 So that nothing goes missing, `given`, `lasts`, and `repeats` have to be in the body of the theorem or `assert`
-itself, and not in a helper or a generator. What a number is `above` is part of what the number is, and is not listed.
+itself, and not in a helper or a generator. What a number is `above` is part of what the number is, and is
+not listed, but for a number that is new at each step.
 
 ## What you have to trust
 
