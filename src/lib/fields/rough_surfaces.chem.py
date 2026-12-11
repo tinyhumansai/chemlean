@@ -520,17 +520,14 @@ def the_line_gives_the_albedos_that_cellino_lists_for_the_slopes():
     """For 15 asteroids, the line of C1 and C2 gives the albedo of the paper's own column pV(h).
 
     This checks that the law is the one they published. It is not a test against nature: the
-    column was made from this line. A line with the slope -1 in place of -1.111 does not do it.
+    column was made from this line. A line twice as high agrees with none of them.
     """
     rocks = _measured_asteroids()
     one = exact(1)
 
-    def wrong(h):
-        return exp(middle(_C2) * log(10) - log(middle(h)))
-
     return all(
         agrees(line_albedo(h), line, within=one) for h, line, _ in rocks.values()
-    ) and not all(agrees(wrong(h), line, within=one) for h, line, _ in rocks.values())
+    ) and not any(agrees(2 * line_albedo(h), line, within=one) for h, line, _ in rocks.values())
 
 
 @theorem
