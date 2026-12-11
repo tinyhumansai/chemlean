@@ -7,8 +7,8 @@ number of them, K = -2 E c^2. Then at every time, for every shape of the three,
 
     U^2 I >= K,    U = the stored energy,    I = the sum of m |x|^2 about the centre.
 
-If all lengths grow alike, U^2 I does not change, so it is a number of the *shape* alone. It is small
-near a Lagrange or an Euler shape, and large when two bodies are close. So K keeps the three away
+If all lengths grow alike, U^2 I does not change, so it is a number of the *shape* alone. It is
+small near a Lagrange or an Euler shape, and large when two bodies are close. So K keeps the three away
 from the shapes where it is small, for ever.
 
 ```text
@@ -31,8 +31,9 @@ from the shapes where it is small, for ever.
 **What is a NO to question 6, and what is not.** 6.1 gives a no for two of the three bodies, and
 6.2 a no for one body if its pair keeps a spin. Neither is a no to question 6, which still asks
 about the third body, and about starts that do not pass the test. The test is rough: it is
-about 3 times too high for three equal masses. Its number is an exact upper bound for the greatest
-U^2 I at the gate where the closest pair changes, and the sharp number is not worked out here.
+about 3 times too high for three equal masses (36 against 12.5, which a hand calculation gives at
+the collinear shape; that is not shown here). Its number is an exact upper bound for the greatest
+U^2 I at the gate where the closest pair changes.
 
 **How the theorems join.** The machine checks each theorem, and not that one is about what the next
 one uses. So here are the names that match.
@@ -157,7 +158,10 @@ def _centre_spin():
 
 @theorem
 def the_energy_stays_the_same():
-    """E, as `_energy` writes it, does not change while no two bodies meet (the same as for_ever_after)."""
+    """E, as `_energy` writes it, does not change while no two bodies meet.
+
+    The same is shown in `for_ever_after.chem.py`; it is shown again here to keep this program alone.
+    """
     with given(*(d > 0 for d in _apart)):
         return show(change(_energy(), _motion()) == 0)
 
@@ -349,7 +353,7 @@ def the_widest_is_more_than_twice_the_narrowest():
 
 @theorem
 def the_middle_is_farther_than_the_narrowest():
-    """With m <= mid <= L, L <= m + mid (the triangle), and L > 2 m, mid > m, by at least L - 2 m."""
+    """With m <= mid <= L, L <= m + mid (the triangle) and L > 2 m: mid > m, by at least L - 2 m."""
     narrow, middle, wide = unknown("m", above=0), unknown("mid"), unknown("L")
     with given(narrow <= middle, middle <= wide, wide <= narrow + middle, wide > 2 * narrow):
         return show(middle - narrow >= wide - 2 * narrow) and show(middle > narrow)
@@ -357,7 +361,7 @@ def the_middle_is_farther_than_the_narrowest():
 
 @theorem
 def the_triangle_holds_for_the_distances():
-    """|u + v| <= |u| + |v|, with u = x2 - x1 and v = x3 - x2, so |x3 - x1| <= |x2 - x1| + |x3 - x2|."""
+    """|u + v| <= |u| + |v|. With u = x2 - x1 and v = x3 - x2 that is the triangle of the places."""
     one, other = _arrow("u", "m"), _arrow("v", "m")
     both = [a + b for a, b in zip(one, other, strict=True)]
     first, second, sum_size = _size(one), _size(other), _size(both)
@@ -384,8 +388,7 @@ def the_closest_pair_is_the_same_for_ever():
     """If K M > 4 G^2 P^3 at the start, no two of the three distances that are smallest ever tie.
 
     Take the three distances at any time, in order: m <= mid <= L. Then:
-    - `the_widest_is_more_than_twice_the_narrowest`, with the steps before it and `the_stored_energy_...`,
-      say L > 2 m. For that, E and c are those of the start, by `the_energy_stays_the_same` and
+    - `the_widest_is_more_than_twice_the_narrowest`, with the steps before it, says L > 2 m. For that, E and c are those of the start, by `the_energy_stays_the_same` and
       `the_spin_stays`, so K is the same at every time.
     - The triangle (`the_triangle_holds_for_the_distances`) says L <= m + mid.
     - `the_middle_is_farther_than_the_narrowest` says mid > m.
@@ -413,7 +416,7 @@ def the_other_two_never_leave_and_never_collide():
     """If 1 and 2 are the closest pair at every time, then body 1 never leaves, nor body 2.
 
     "Body 1 leaves" is: it is at least R from both others, while 2 and 3 are within r < R of each
-    other. The closest pair is 1 and 2, so d12 < d23 <= r < R, and that is not at least R. The same for
+    other. The closest pair is 1 and 2, so d12 < d23 <= r < R, and d12 is not at least R. The same for
     body 2, with d12 < d13. A collision of 1 and 3 would be d13 = 0, but d13 > d12 >= 0.
 
     Which pair is the closest is read off the start. Any numbering of the three is the same, as
@@ -481,7 +484,9 @@ def the_closest_pair_stays_within_G_P_over_minus_E():
 
 
 def _hill_numbers(gap, far, speed_in, speed_out):
-    """K and 4 G^2 P^3 / M, exactly, for masses 1, G = 1: a pair on x = -gap/2, gap/2 and a third at far.
+    """K, 4 G^2 P^3 / M and U^2 I, exactly, for masses 1 and G = 1.
+
+    A pair sits at x = -gap/2 and gap/2, and a third at far.
 
     The pair moves along y with speeds -speed_in and speed_in, the third with speed_out. These are
     sums over pairs, as `_energy` and `_spin` write them, with the distances worked out by hand as
@@ -540,7 +545,7 @@ def a_pair_with_spin_cannot_bind_below_a_floor():
 
 @theorem
 def a_circle_reaches_the_floor_and_so_a_pair_binds_as_tightly_as_it_likes():
-    """On a circle, E12 = -gamma / (2 r) and c12^2 = mu gamma r: the floor is met, and r may be small.
+    """On a circle, E12 = -gamma / (2 r) and c12^2 = mu gamma r: the floor is met, and r may be tiny.
 
     For any depth D there is an r with E12 below -D, and its spin goes down with r. So there is no
     number that E alone puts under the energy of a pair: **energy alone never stops one body from
@@ -560,8 +565,8 @@ def a_leaver_needs_the_pair_to_be_no_tighter_than_the_floor():
     """If the third is gone, E = E12 + (what it carries off, at least 0). So E >= E12 >= the floor.
 
     With a spin s^2 <= c12^2 that the pair has at that time, 2 mu s^2 E >= -(gamma mu)^2. So if
-    2 mu s^2 E < -(gamma mu)^2 the third body cannot leave. **That is a no only for a pair that keeps
-    a spin**, and nothing in this program shows that one does: the spin of the pair is not kept, and the
+    2 mu s^2 E < -(gamma mu)^2 the third body cannot leave. **That is a no only for a pair that
+    keeps a spin**, and nothing here shows that one does: the spin of the pair is not kept, and the
     leaver can carry any of it off. It is `sorry` below.
     """
     mu, s2, c2, gamma = (unknown(n, above=0) for n in ("mu", "s^2", "c12^2", "gamma"))
@@ -595,8 +600,8 @@ def two_of_the_three_never_leave_when_the_test_is_passed():
 def the_third_body_is_still_open():
     """6.1, yes, after that: does the body outside the closest pair ever leave with speed to spare?
 
-    The test keeps the closest pair, and says that the three are never close to a Lagrange or an Euler
-    shape. It does not say that the third stays: a tight pair with a distant body on a wide ellipse
+    The test keeps the closest pair, and says that the three are never close to a Lagrange or an
+    Euler shape. It does not say that the third stays: a tight pair with a distant body on a wide ellipse
     passes it, and the body may leave or come back.
     """
     return sorry(
