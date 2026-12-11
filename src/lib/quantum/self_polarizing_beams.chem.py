@@ -288,7 +288,7 @@ def the_ring_average_gives_the_published_times_for_lep_and_fcc_ee():
     LEP: 26.7 km round, bends of 3.1 km, 45.4 GeV. FCC-ee: 100 km, 11 km, 45.5 GeV. Mane works
     them out from this same formula (his equation 1), so this is no measurement: it shows that the
     ring average and the coefficient are copied right. The gaps are under 0.1%, which is the
-    rounding of his table. Without the ring average LEP would take 4.5 h and not 5.8 h.
+    rounding of his table. Without the ring average LEP would take 4.2 h and not 5.8 h.
     (Koratzinos, arXiv:1511.01021, table 2, gives 5.8 h for LEP 'at 45 GeV': that is 348 min, so
     it too was worked out at 45.4 GeV. At 45 GeV and these inputs the formula gives 6.1 h.)
     """
