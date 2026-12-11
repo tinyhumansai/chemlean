@@ -147,7 +147,7 @@ _GRAIN = quantity("0.75 mm")
 # The slope of the water level per length (alpha) and the speed, in m/day, that Hazen's sand gave.
 # Speeds are given in whole m/day, so each is taken to be off by up to 0.6 m/day. The table does not
 # give the water's temperature; 10 C is taken, and then the largest Reynolds number of the
-# table, 9.0 for 1310 m/day, is found again to 3%.
+# table, 9.0 for 1310 m/day, is found again to 4%.
 _HAZEN = [
     (exact("0.0005"), measured("20.0(2) m", _SAND_AND_HEAD) / _DAY),
     (exact("0.001"), measured("41.0(2) m", _SAND_AND_HEAD) / _DAY),
