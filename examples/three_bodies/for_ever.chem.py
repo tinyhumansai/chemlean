@@ -21,7 +21,7 @@ _step = use("for_ever_step")
 _time = use("for_ever_time")
 _after = use("for_ever_after")
 _cases = use("for_ever_cases")
-_stopping = use("proof_stopping")
+_escapes = use("for_ever_escapes")
 
 
 @theorem
@@ -72,7 +72,7 @@ def a_start_from_which_one_leaves_gets_an_answer():
     `every_clean_escape_is_found` is about the older solver, `three_body_fates`. The same for
     `three_body_ellipsoid` is not shown yet.
     """
-    return the_run_never_gets_stuck() and _stopping.every_clean_escape_is_found()
+    return the_run_never_gets_stuck() and _escapes.every_clean_escape_is_found()
 
 
 @theorem
