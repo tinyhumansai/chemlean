@@ -162,7 +162,7 @@ def _steep(ratio, mach, slope):
 
 
 def _steeper(ratio, mach, slope, turn):
-    """The same, for a case that names the turn as well."""
+    """The gas ratio and the Mach number are above 1, and the shock is steeper than sound."""
     return _steep(ratio, mach, slope)
 
 
