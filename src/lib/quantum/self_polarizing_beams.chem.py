@@ -95,14 +95,17 @@ def polarization_after(energy, radius, time):
 
 
 def settles_along_field(charge_):
-    """+1 if a beam of this charge polarizes along the field, -1 if against it."""
-    if not _like(charge_, "C"):
+    """+1 if a beam of this charge polarizes along the field, -1 if against it.
+
+    The charge is a whole number of elementary charges, as in `particles`: -1 for the electron.
+    """
+    if isinstance(charge_, bool) or not isinstance(charge_, int):
         raise ChemError(
-            f"the charge must be a quantity in C, such as the charge of the electron: {charge_!r}"
+            f"the charge must be a whole number of elementary charges, such as -1: {charge_!r}"
         )
-    if charge_ == 0 * charge_:
+    if charge_ == 0:
         raise ChemError("a particle with no charge does not radiate in a field: no polarization")
-    return 1 if charge_ > 0 * charge_ else -1
+    return 1 if charge_ > 0 else -1
 
 
 def _in_range(energy, radius):
@@ -391,10 +394,10 @@ def electrons_go_against_the_field_and_positrons_along_it():
         against_or_along(-1, _particles.electron.charge)
         and against_or_along(1, _particles.positron.charge)
         and not against_or_along(1, _particles.electron.charge)
-        and _refused(lambda: settles_along_field(quantity("0 C")), "no polarization")
-        and _refused(lambda: settles_along_field(-1), "quantity in C")
-        and _refused(lambda: settles_along_field(True), "quantity in C")
-        and _refused(lambda: settles_along_field("electron"), "quantity in C")
+        and _refused(lambda: settles_along_field(0), "no polarization")
+        and _refused(lambda: settles_along_field(quantity("1 C")), "whole number")
+        and _refused(lambda: settles_along_field(True), "whole number")
+        and _refused(lambda: settles_along_field("electron"), "whole number")
     )
 
 
