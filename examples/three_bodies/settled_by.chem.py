@@ -171,10 +171,10 @@ def _halved(size):
     return top, down + 1
 
 
-def _advance(run, horizon, near, count):
+def _advance(run, horizon, close, near, count):
     """Take one step, as long as it takes to be sure. It gives the run, and a hit or `None`.
 
-    `near` is in the length of the run. A hit is the pair and its bounds at the end of the step.
+    `close` is `near` in the length of the run. A hit is the pair and its bounds at the end of the step.
     """
     start = _saved(run)
     size, shortened = _planned(run, horizon), 0
@@ -186,18 +186,18 @@ def _advance(run, horizon, near, count):
             size = _halved(size)
             run, shortened = _saved(start), shortened + 1
         else:
-            clear = [x >= near for x in _no_nearer_than(run)]
+            clear = [x >= close for x in _no_nearer_than(run)]
             if all(clear):
                 if shortened:
                     run.next = _ell._log(run.h[0]) - 256 * run.h[1]
                 return run, None
             ends = _distances(run.now())
-            margin = run.length * near * 101 / 100
+            margin = near * 101 / 100
             for k, (reached, ok) in enumerate(zip(ends, clear, strict=True)):
                 if not ok and reached.most <= margin:
                     return run, (_PAIRS[k], reached)
             for k, ok in enumerate(clear):
-                if not ok and not (ends[k].most - ends[k].least) * 200 <= run.length * near:
+                if not ok and not (ends[k].most - ends[k].least) * 200 <= near:
                     raise _ell._Lost("the bounds on a distance are too wide for the margin")
             size, shortened = _halved(run.h), shortened + 1
             run = _saved(start)
@@ -300,7 +300,7 @@ def _settle(bodies, strength, time, near, bits, count):
             raise ChemError(f"{time} is too short to count: below 2^-64 of {run.time}")
         close = (near / run.length).value
         while run.passed < horizon:
-            run, hit = _advance(run, horizon, close, count)
+            run, hit = _advance(run, horizon, close, near, count)
             if hit is not None:
                 pair, reached = hit
                 return _answer("A", _HIT, run.clock(), time, run, pair=pair, distance=reached)
