@@ -926,13 +926,14 @@ def _value(
     return total
 
 
-def _read_tubes(data: Json, one: int, many: int, atoms: int) -> list[Tube]:
+def _read_tubes(data: Json, one: int, many: int, atoms: int, most: Sequence[int]) -> list[Tube]:
     tubes = []
     for terms, off in data:
         found: dict[tuple[int, ...], int] = {(0,) * (many + 1): 0}
         for powers, number in terms:
             good = len(powers) == many + 1 and all(type(p) is int and p >= 0 for p in powers)
             _ask(good, "a power is not a whole number")
+            _ask(powers[0] <= most[0], "a time power is above the declared order")
             _ask(tuple(powers) not in found or not any(powers), "a term is there twice")
             _ask(type(number) is int, "a tube is inexact")
             found[tuple(powers)] = number
@@ -973,7 +974,7 @@ def _check_reaches(s: Statement, data: Json, before: Sequence[Statement]) -> Non
     tubes: list[Tube] = []
     _ask(bool(data["steps"]), "there are no steps")
     for step in data["steps"]:
-        tubes = _read_tubes(step["tubes"], one, many, n)
+        tubes = _read_tubes(step["tubes"], one, many, n, most)
         starts = [tube.at(0) for tube in tubes]
         if ready is None:
             _check_start(s, starts, most)
@@ -1002,7 +1003,7 @@ def _check_reaches(s: Statement, data: Json, before: Sequence[Statement]) -> Non
     if crossed:
         # In the last step, for each motion by itself: it is below 0 at `when` - off, and above at
         # `when` + off, or the other way round. So it is 0 in between, as it does not jump.
-        [when] = _read_tubes([data["when"]], one, many, 1)
+        [when] = _read_tubes([data["when"]], one, many, 1, most)
         nothing = (0,) * (many + 1)
         _ask(not any(powers[0] for powers in when.terms), "a time depends on itself")
         until = Tube({nothing: one}, 0, one).plus(when, -1)
