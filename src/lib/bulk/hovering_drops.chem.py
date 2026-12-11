@@ -168,7 +168,7 @@ def _hovering_puddle(radius, plate, liquid, steam):
     of=_solve_the_gap,
     when=_hovering_puddle,
     tried=[
-        (quantity("2.5 mm"), quantity("473.15 K"), water, _STEAM[0]),
+        (quantity("3 mm"), quantity("473.15 K"), water, _STEAM[0]),
         (quantity("5 mm"), quantity("573.15 K"), water, _STEAM[1]),
         (quantity("9.8 mm"), quantity("673.15 K"), water, _STEAM[2]),
     ],
@@ -227,8 +227,8 @@ def _shrinking_puddle(first, last, plate, liquid, steam):
     of=_let_the_puddle_shrink,
     when=_shrinking_puddle,
     tried=[
-        (quantity("5 mm"), quantity("2.5 mm"), quantity("573.15 K"), water, _STEAM[1]),
-        (quantity("9.8 mm"), quantity("2.5 mm"), quantity("473.15 K"), water, _STEAM[0]),
+        (quantity("5 mm"), quantity("3 mm"), quantity("573.15 K"), water, _STEAM[1]),
+        (quantity("9.8 mm"), quantity("3 mm"), quantity("473.15 K"), water, _STEAM[0]),
         (quantity("4 mm"), quantity("3 mm"), quantity("673.15 K"), water, _STEAM[2]),
     ],
     within=exact("1/200"),
