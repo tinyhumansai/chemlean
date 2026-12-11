@@ -128,7 +128,7 @@ Names are unique across the library.
 | `two_electrons` | helium and the hydride ion, with the distance between the two electrons | the energy from above, to a part in 100,000 for helium | a still nucleus, and electrons much slower than light | `identical_particles` | defined |
 | `far_atoms` | two or three hydrogen atoms far apart | the constant of the pull C / R^6 between two exact fractions, 0.0002% apart; how easily hydrogen leans, 9/2 exactly; the constant of three atoms | the clouds do not touch, and light crosses the gap faster than the electrons sway, so up to some hundred Bohr radii; the next term is 10% at 14 | `hydrogen` | defined |
 | `many_electrons` | an orbital for each electron of an atom or ion, up to calcium, and of chromium and copper | the best energy with one orbital each (Hartree and Fock); ionization energies; Hund's rule; why 4s fills before 3d | electrons dodge each other only on average, which leaves out about 1 eV for each pair; light atoms, as electrons are slow | `schrodinger` | defined |
-| `stripped_atoms` | Atoms without electrons; ground terms, sodium-like levels, and multiplets | `displacement`, `displacement_of_terms`, `multiplicity_alternates`, `series_keeps_its_defect`, `hydrogen_like_outside_the_core`, `displaced_levels` | s and p blocks; core charge 1 to 4; l at least 2; stripped by one electron | `shells`, `hydrogen` | defined |
+| `stripped_atoms` | atoms without electrons; ground terms, sodium-like levels, and multiplets | `displacement`, `displacement_of_terms`, `multiplicity_alternates`, `series_keeps_its_defect`, `hydrogen_like_outside_the_core`, `displaced_levels` | s and p blocks; core charge 1 to 4; l at least 2; stripped by one electron | `shells`, `hydrogen` | defined |
 
 ## Chemistry
 
