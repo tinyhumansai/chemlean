@@ -177,21 +177,24 @@ def polarization_by_formula(energy, radius, time):
 
 
 def _toss_electrons(energy, radius, time):
-    """Give 4000 electrons a die each, and flip each with the chance of its rate in a step.
+    """Give 20000 electrons a die each, and flip each with the chance of its rate in a step.
 
     Half start in each state. In each of 50 steps an electron flips with the chance rate times
     step, from its own state. The polarization is how many more are settled than not. Chance
-    scatters it by about 2% of its value in the range, and the die is the same every time. With 100
-    and 200 steps the largest gap in the range is 2.0% too: chance, not steps.
+    scatters it: the standard error is sqrt((1 - P^2) / 20000) in P, which is at most 1.0% of P
+    in the range, so `within` is four standard errors. With 100 and 200 steps the gaps are the
+    same to within that scatter: chance, not steps.
     """
     toward, away = flip_rates(energy, radius)
     step = time / 50
-    chance_in, chance_out = middle(toward * step).value, middle(away * step).value
-    dice, count = _simulation.Dice(7), 4000
+    fine = 10**9  # a chance is cut to a whole number of billionths, so the dice stay whole numbers
+    below_in = int(middle(toward * step).value * fine)
+    below_out = int(middle(away * step).value * fine)
+    dice, count = _simulation.Dice(7), 20000
     settled, others = count // 2, count - count // 2
     for _ in range(50):
-        gone_in = sum(dice.happens(chance_in) for _ in range(others))
-        gone_out = sum(dice.happens(chance_out) for _ in range(settled))
+        gone_in = sum(dice.below(fine) < below_in for _ in range(others))
+        gone_out = sum(dice.below(fine) < below_out for _ in range(settled))
         settled, others = settled + gone_in - gone_out, others - gone_in + gone_out
     return exact(settled - others) / count
 
