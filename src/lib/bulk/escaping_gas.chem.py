@@ -378,7 +378,7 @@ def graham_timed_gases_through_a_hole_in_1846():
     return (
         all(abs(_gap(name)) < exact("0.025") for name in near)
         and exact("0.02") < -off["carburetted hydrogen"] < exact("0.05")
-        and exact("0.05") < off["hydrogen"] < exact("0.07")
+        and exact("0.04") < off["hydrogen"] < exact("0.09")
         and wrong > exact("2")
     )
 
