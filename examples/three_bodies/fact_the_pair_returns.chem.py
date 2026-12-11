@@ -447,7 +447,18 @@ def r_r_double_prime_is_a_pull_and_a_push():
     says g + 2 h r >= -r (x.f), where the right side has the size of the push.
     """
     h = _v2 / 2 - _pull / _r
-    return show(_r**2 * (_v2 / _r - _pull / _r**2 + _xf / _r) == _pull + 2 * h * _r + _r * _xf)
+    with given(
+        _r > 0,
+        example=[
+            _r == quantity("1 m"),
+            _v2 == quantity("2 m^2 s^-2"),
+            _pull == quantity("1 m^3 s^-2"),
+            _xf == quantity("0 m^2 s^-2"),
+        ],
+    ):
+        return show(
+            _r**2 * (_v2 / _r - _pull / _r**2 + _xf / _r) == _pull + 2 * h * _r + _r * _xf
+        )
 
 
 @theorem
