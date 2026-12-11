@@ -413,3 +413,91 @@ def the_ideal_flow_past_a_cylinder_obeys_navier_and_stokes_yet_slips():
         density, (quantity("0 Pa"), far, 0 * _METRE), (quantity("0 Pa"), 2 * far, 0 * _METRE)
     )
     return obeys and top and not flat
+
+
+@theorem
+def real_balls_feel_the_drag_that_ideal_ones_do_not():
+    """NASA's tunnels measured 0.07 to 0.5 of density x speed squared / 2 x frontal area on balls.
+
+    That is 3.5% to 25% of density x speed squared x area, and the law of d'Alembert says 0 for
+    all of them. Prandtl's reason (1904): friction holds a thin layer of fluid against the surface,
+    the layer lets go on the back of a bluff body, and a wake with low pressure is left there. The
+    front is pushed as the ideal flow says and the back is not, so the pressures no longer cancel.
+    """
+    radius, speed = quantity("0.1 m"), quantity("50 m/s")
+    size = pi * radius**2
+    drags = [c * _AIR * speed**2 * size / 2 for c in (_least_ball_drag, _most_ball_drag)]
+    return (
+        _least_ball_drag > exact("0.05")
+        and all(not d_alembert(d, _AIR, speed, size, _sound) for d in drags)
+        and drags[1] > 5 * drags[0]
+    )
+
+
+_THREE = quantity("3 m^2/s")
+
+
+def _whirls_at(*places, strengths):
+    return [(g, (x * _METRE, y * _METRE)) for g, (x, y) in zip(strengths, places, strict=True)]
+
+
+@theorem
+def two_equal_whirls_circle_each_other_at_circulation_over_pi_distance_squared():
+    """Two whirls of 2 m^2/s a metre apart turn about their middle at 2 / pi radians a second.
+
+    That is the circulation over pi x distance squared (Helmholtz, 1858). The sum of the speeds of
+    each from the other is followed for a second in 20 steps, and lands within a micrometre of the
+    circle. Each whirl is carried by the other, as Helmholtz's third theorem says of whirls.
+    """
+    strength = quantity("2 m^2/s")
+    places = [(0 * _METRE, 0 * _METRE), (_METRE, 0 * _METRE)]
+    start = follow_whirls([strength, strength], places, _SECOND / 20, 20)[-1]
+    turn = 2 / pi * _SECOND / _SECOND
+    one = (_METRE * (1 - cos(turn)) / 2, -_METRE * sin(turn) / 2)
+    two = (_METRE * (1 + cos(turn)) / 2, _METRE * sin(turn) / 2)
+    tiny = quantity("1 um")
+    return all(abs(a - b) < tiny for a, b in zip(start, [*one, *two], strict=True))
+
+
+@theorem
+def opposite_whirls_travel_together_at_circulation_over_two_pi_distance():
+    """Whirls of 2 and -2 m^2/s a metre apart move side by side at 1 / pi m/s and stay a metre apart."""
+    strength = quantity("2 m^2/s")
+    places = [(0 * _METRE, 0 * _METRE), (0 * _METRE, _METRE)]
+    last = follow_whirls([strength, -strength], places, _SECOND / 20, 20)[-1]
+    tiny = quantity("1 um")
+    return (
+        abs(last[0] + _METRE / pi) < tiny
+        and abs(last[2] + _METRE / pi) < tiny
+        and abs(last[3] - last[1] - _METRE) < tiny
+    )
+
+
+@theorem
+def whirls_keep_their_circulation_weighted_centre_for_every_circulation_and_distance():
+    """Each pushes the other with the same weighted speed and the opposite sign, so a sum cancels.
+
+    For any two whirls, the circulation of one times the speed that the other gives it, plus the
+    same for the other, is 0. So the sum of circulation x place does not change. That is proved for
+    every case below. It is then followed for three whirls over a second.
+    """
+    g1, g2 = unknown("g1", "m^2/s"), unknown("g2", "m^2/s")
+    dx, dy = unknown("dx", "m"), unknown("dy", "m")
+    zero = quantity("0 m^3 s^-2")
+    with given(dx * dx + dy * dy > 0 * dx * dx):
+        on_one = whirl_velocity((0 * dx, 0 * dx), [(g2, (dx, dy))])
+        on_two = whirl_velocity((dx, dy), [(g1, (0 * dx, 0 * dx))])
+        every_case = show(g1 * on_one[0] + g2 * on_two[0] == zero) and show(
+            g1 * on_one[1] + g2 * on_two[1] == zero
+        )
+    strengths = [quantity("3 m^2/s"), quantity("-1 m^2/s"), quantity("2 m^2/s")]
+    places = [(0 * _METRE, 0 * _METRE), (_METRE, 0 * _METRE), (0 * _METRE, 2 * _METRE)]
+    states = follow_whirls(strengths, places, _SECOND / 20, 20)
+
+    def weighted(state):
+        return [sum(g * state[2 * i + k] for i, g in enumerate(strengths)) for k in (0, 1)]
+
+    tiny = quantity("1 nm^3 s^-1") * 1000
+    return every_case and all(
+        abs(a - b) < tiny for a, b in zip(weighted(states[0]), weighted(states[-1]), strict=True)
+    )
