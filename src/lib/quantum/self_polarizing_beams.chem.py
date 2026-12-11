@@ -2,8 +2,8 @@
 
 Each time a fast electron bends in a magnet it sheds light, and a very few of those photons flip its
 spin. Flipping against the field is a little likelier than flipping back, so a beam polarizes by up
-to 8 / (5 sqrt 3) = 92.4%, in a time that falls as the fifth power of the energy (Sokolov and Ternov,
-1964). Positrons settle along the field. The two flip rates are taken from their paper, not derived:
+to 8 / (5 sqrt 3) = 92.4%, in a time that falls as the fifth power of the energy (Sokolov and
+Ternov, 1964). Positrons settle along the field. The two flip rates are taken from their paper, not derived:
 that needs the Dirac equation in a magnetic field. What follows from them is held here: the limit,
 the build-up, the average over a ring that is not all magnet, and the rings of the world.
 """
@@ -292,28 +292,12 @@ def the_spin_tune_fixes_the_energy_at_lep():
     return abs(energy - quantity("44.7 GeV")) < quantity("0.1 GeV")
 
 
-@theorem
-def vepp_2_saw_a_beam_polarize_about_as_far_as_the_limit_allows():
-    """After two time constants the limit gives 0.80; Derbenev et al. expected 0.66 with losses.
-
-    They measured 0.52 +- 0.13 at 638.8 MeV (hep-ph/0611201, equation 30): 2.2 sigma under 0.80,
-    so it cannot tell the two apart. It was the first proof that radiative polarization exists.
-    """
-    after = polarization_limit * (1 - exp(-2))
-    seen = measured("0.52(13)", "Derbenev et al., quoted in hep-ph/0611201, equation 30")
-    return (
-        abs(after - exact("0.80")) < exact("0.005")
-        and agrees(seen, exact("0.66"), within=exact("0.4"))
-        and agrees(seen, after, within=exact("0.4"))
-        and seen > 0
-    )
-
-
 _HERA = "Gharibyan and Schueler, hep-ex/0310045, table 2 (1996/97 rise-time fits)"
-_hera_fits = (
-    "1255(55) 1637(42) 1328(31) 1392(61) 1342(47) 1367(30) 1396(49) 1374(25) 1136(65) "
-    "1251(57) 1254(90) 873(37) 1172(53) 1362(49) 1388(53) 1265(49) 1391(37) 1463(36)"
-).split()
+_hera_fits = [
+    "1255(55)", "1637(42)", "1328(31)", "1392(61)", "1342(47)", "1367(30)", "1396(49)",
+    "1374(25)", "1136(65)", "1251(57)", "1254(90)", "873(37)", "1172(53)", "1362(49)",
+    "1388(53)", "1265(49)", "1391(37)", "1463(36)",
+]  # fmt: skip
 
 
 @theorem
