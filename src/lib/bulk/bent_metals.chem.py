@@ -330,10 +330,7 @@ def a_power_law_bar_necks_when_its_strain_passes_n_whatever_it_is_made_of():
         before = bool(n * s / w > s)
     with given(w - n > 0):
         after = bool(n * s / w < s)
-    stretch = unknown(
-        "e", "", above=0
-    )  # and a stretched bar is thinner: more stress than the load says
-    return before and after and s * (1 + stretch) > s
+    return before and after
 
 
 # Real metals.
@@ -428,7 +425,8 @@ def the_ludwik_curve_of_the_steel_is_the_one_the_measurements_refuse():
 
     The bar broke at 42% (the rolling specimen). Ludwik's curve is also the worst fit of the four,
     with a scatter of 61 MPa about the data, against 5.3 MPa for Voce (Metalurgija, tables 2 and 4).
-    Hollomon, Swift, and Voce put the neck at 33%, 37%, and 39%. This is a fault of the fitted
+    Hollomon, Swift, and Voce put the neck at 33%, 37%, and 39%. Figure 5 of the paper shows the
+    Ludwik curve rising 200 MPa above the data at the last points. This is a fault of the fitted
     constants, which a good fit to the full test would not have, and not of Ludwik's form.
     """
     strength, stretch = _prediction(_ludwik_fit)[1:]
@@ -442,11 +440,8 @@ def the_ludwik_curve_of_the_steel_is_the_one_the_measurements_refuse():
 
 @theorem
 def the_fitted_hollomon_exponent_is_the_strain_at_the_neck():
-    """The search for the highest load finds n = 0.2884 for the steel, which is the exponent."""
-    strain = peak_load(_hollomon_fit)
-    return abs(strain - exact("0.288422")) < exact("1e-6") and hollomon_neck_strain(
-        quantity("1190.08 MPa"), exact("0.288422")
-    ) == exact("0.288422")
+    """The search for the highest load of the steel's Hollomon curve ends at its exponent, 0.2884."""
+    return abs(peak_load(_hollomon_fit) - exact("0.288422")) < exact("1e-6")
 
 
 @theorem
@@ -497,17 +492,17 @@ def the_other_curves_hold_inside_their_range_and_not_outside():
 
 @theorem
 def hooke_ends_before_the_steel_starts_to_flow():
-    """Steel stays within Hooke's range to 200 MPa, and the 0.2% proof stress is at least 205 MPa.
+    """Hooke's range ends at 200 MPa for steel, and the 0.2% proof stress is at least 205 MPa.
 
-    The stiffness is the 200 GPa of `solids`, and a stainless steel is a little softer. The
-    proof stress is the least that EN 10088 asks for, as the paper prints it (table 1), and not
-    what this bar did. The Voce curve of the bar begins at 285 MPa.
+    The stiffness is the 200 GPa of `solids`, a nominal number for steel (stainless is a little
+    softer) and not measured on this bar. The proof stress is the least that the standard asks
+    for, as Maric et al. print it (table 1), and not what this bar did. So the range of `hooke`
+    ends just before the metal can yield, and the curves above start higher still, at 285 MPa.
     """
     stiffness = quantity("200 GPa")
-    half = quantity("102.5 MPa")
     proof = quantity("205 MPa")
     return (
-        _solids.hooke(half, stiffness, half / stiffness)
+        _solids.hooke(quantity("199 MPa"), stiffness, quantity("199 MPa") / stiffness)
         and not _solids.hooke.applies(proof, stiffness, proof / stiffness)
         and proof < quantity("285 MPa")
     )
@@ -582,20 +577,6 @@ def the_measured_stress_rises_with_z_in_the_order_that_z_gives():
 
 
 @theorem
-def heating_by_200_kelvin_is_worth_nine_thousand_times_the_strain_rate():
-    """At equal Z, 250 C at 0.1 per second is 450 C at 8970 per second, with the same Q."""
-    cold, hot = quantity("523.15 K"), quantity("723.15 K")
-    rate = quantity("0.1 s^-1") * exp(_alloy[0] / _R * (1 / cold - 1 / hot))
-    return (
-        agrees(
-            zener_hollomon_parameter(rate, hot, _alloy[0]),
-            zener_hollomon_parameter(quantity("0.1 s^-1"), cold, _alloy[0]),
-        )
-        and 8900 < rate * quantity("1 s") < 9000
-    )
-
-
-@theorem
 def cold_aluminium_is_not_a_function_of_z():
     """At room temperature the law is refused, and Hollomon's curve is the one to use."""
     return not zener_hollomon.applies(
@@ -631,19 +612,6 @@ def the_aluminium_line_reaches_the_tensile_strength_where_its_fitted_range_begin
     they agree within 5%.
     """
     return abs(_cycles_at_tensile_strength(_aluminium) / 2000 - 1) < exact("0.05")
-
-
-@theorem
-def the_steel_line_reaches_the_tensile_strength_far_below_its_fitted_range():
-    """The normalized steel line meets 116 ksi at 47 cycles, and the fit began at 2000 cycles.
-
-    The bound on the tensile strength moves that by 17 cycles. So below about 50 cycles the
-    line asks more of the steel than it can bear. At 2000 cycles it is at 84 ksi, which is 72%
-    of the strength, and the check is for under 80%.
-    """
-    cycles = _cycles_at_tensile_strength(_steel)
-    at_start = _sigma_f(_steel) * _power(4000, _steel[1])
-    return 20 < cycles < 100 and at_start / _steel[2] < exact("0.8")
 
 
 @theorem

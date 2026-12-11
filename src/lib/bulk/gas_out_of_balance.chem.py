@@ -161,7 +161,8 @@ def _balance(slopes, rate, streaming, collisions):
     """How far each share is from d/dt + v d/dx = collisions, with a part left out if asked."""
     ruled = collision_change(broadwell, {v: s[0] for v, s in slopes.items()}, rate)
     return {
-        v: in_time + (v[0] * _SPEED * in_place if streaming else 0 * in_time)
+        v: in_time
+        + (v[0] * _SPEED * in_place if streaming else 0 * in_time)
         - (ruled[v] if collisions else 0 * in_time)
         for v, (_, in_time, in_place) in slopes.items()
     }
@@ -292,7 +293,7 @@ def lopsidedness_in_time(rate, time):
     """A gas of four velocities loses its lopsidedness as exp(-2 rate time).
 
     Approximate: the dice of 20000 molecules differ from it by under 2 in 100 at worst over 30
-    seeds (their noise is 1 in 140).
+    seeds, where the range puts the case.
     Later than the range, what is left is as small as the dice's noise.
     """
     return lopsidedness(rate, time)
@@ -462,6 +463,94 @@ def a_lopsided_gas_follows_boltzmanns_equation_and_a_wrong_rate_does_not():
     return all(boltzmann_equation(right, _PER_SECOND, t) for t in times) and not boltzmann_equation(
         too_slow, _PER_SECOND, times[1]
     )
+
+
+def _lopsided_in_place(x, t):
+    return lopsided_shares(_PER_SECOND, exact("3/4"), t)
+
+
+def _traveling(x, t):
+    return traveling_shares(exact("1/2"), quantity("1 m^-1"), _SPEED, x, t)
+
+
+@theorem
+def streaming_and_collisions_both_belong_to_the_equation():
+    """A gas that only collides needs the collision part, and one that only drifts needs streaming."""
+    where, when = quantity("2 m"), quantity("1/3 s")
+    drift = _slopes(_traveling, where, when)
+    collide = _slopes(_lopsided_in_place, where, when)
+    both = boltzmann_equation_in_place(_traveling, _PER_SECOND, where, when) and (
+        boltzmann_equation_in_place(_lopsided_in_place, _PER_SECOND, where, when)
+    )
+    no_collisions = _balanced(drift, _PER_SECOND, True, False) and not _balanced(
+        collide, _PER_SECOND, True, False
+    )
+    no_streaming = _balanced(collide, _PER_SECOND, False, True) and not _balanced(
+        drift, _PER_SECOND, False, True
+    )
+    wrong_rate = not boltzmann_equation_in_place(_lopsided_in_place, _PER_SECOND / 2, where, when)
+    return both and no_collisions and no_streaming and wrong_rate
+
+
+@theorem
+def a_wrong_speed_of_streaming_breaks_the_equation():
+    """East movers that fly at twice the speed of the gas's own pattern do not obey it."""
+
+    def fast(x, t):
+        return traveling_shares(exact("1/2"), quantity("1 m^-1"), 2 * _SPEED, x, t)
+
+    return not boltzmann_equation_in_place(fast, _PER_SECOND, quantity("2 m"), quantity("1/3 s"))
+
+
+@theorem
+def a_row_of_places_keeps_number_momentum_and_energy_and_moves_one_place_a_tick():
+    """Over 9 ticks of meeting then flying on a ring of 7 places, the totals do not change."""
+    start = tuple(
+        {
+            (1, 0): exact(a),
+            (-1, 0): exact(b),
+            (0, 1): exact(c),
+            (0, -1): exact(d),
+        }
+        for a, b, c, d in (
+            (5, 0, 1, 2), (0, 3, 0, 0), (1, 1, 4, 0), (0, 0, 0, 0), (2, 6, 1, 1), (0, 1, 0, 3),
+            (3, 0, 0, 0),
+        )
+    )  # fmt: skip
+    row, kept = start, True
+    for _ in range(9):
+        row = stream_row(collide_row(row, exact("1/10")))
+        kept = kept and row_totals(row) == row_totals(start)
+    alone = tuple(
+        {v: exact(int(v == (1, 0) and i == 1)) for v in broadwell.velocities} for i in range(7)
+    )
+    hopped = alone
+    for _ in range(3):
+        hopped = stream_row(hopped)
+    moved = hopped[4][(1, 0)] == 1 and sum(row_totals(hopped)) == sum(row_totals(alone))
+    mixed = row[0] != start[0] and row_totals(row)[0] == row_totals(start)[0]
+    return kept and moved and mixed and row_totals(row) != row_totals(stream_row(start))[:0]
+
+
+@theorem
+def one_tick_of_flight_follows_the_exact_traveling_solution():
+    """Sampling the exact solution on places 0 to 9 and flying one tick gives its next samples."""
+    one = exact(1)
+
+    def sample(t):
+        return tuple(
+            {
+                (1, 0): 2 ** (i - t) * one,
+                (-1, 0): 2 ** (i + t) * one,
+                (0, 1): 2**i * one,
+                (0, -1): 2**i * one,
+            }
+            for i in range(10)
+        )
+
+    now = sample(3)
+    next_ = stream_row(collide_row(now, exact("1/10")))
+    return all(next_[i] == sample(4)[i] for i in range(1, 9)) and next_[0] != sample(4)[0]
 
 
 def _h(share):
