@@ -470,7 +470,7 @@ def test_a_length_still_exists_in_every_case() -> None:
     ],
 )
 def test_a_size_that_was_divided_by_does_not_make_a_root_sure(spoil: Any) -> None:
-    """|2 / y| is 2 / y only where y > 0. In the second one no division is left to look at."""
+    """|2 / y| is written as 2 / y, and is that only where y > 0."""
     y = unknown("y")
     with given(y > 0):
         spoil(y)
