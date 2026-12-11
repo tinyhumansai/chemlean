@@ -4,8 +4,8 @@ A wave in shallow water carries energy along at the speed sqrt(g depth). On a sl
 narrowing channel the speed drops and the width shrinks, and the wave grows to keep its energy
 flow. Green (1838) found that the height goes as depth^(-1/4) and width^(-1/2), when the change is
 slow, the waves are long, and nothing is reflected. The law is held against the linear shallow water
-equations, stepped over a sloping bed and a narrowing channel, and against the tsunami heights that
-offshore gauges and coastal tide gauges in Japan recorded. A sudden step is where it fails.
+equations, stepped over a sloping bed and a narrowing channel, and against the constant that
+tsunami records of offshore and coastal gauges in Japan give. A sudden step is where it fails.
 """
 
 from chemlean import *

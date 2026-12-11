@@ -239,7 +239,7 @@ def a_bead_in_still_water_feels_the_drag_that_stokes_found():
 
 @theorem
 def a_ball_in_a_linear_flow_goes_with_the_fluid_and_spins_at_half_the_curl():
-    """In u = (g y, 2g z, 3g x) the flow does not curve, so only the spin changes (Jeffery, 1922).
+    """In u = (g y, 2g z, 3g x) the flow does not curve, so only the spin changes.
 
     A ball turning at w in still fluid, or held still in flow that spins at w, feels a torque of
     8 pi mu a^3 w, as in the textbooks.

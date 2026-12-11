@@ -119,10 +119,10 @@ def sedimentation_equilibrium(ratio, mass, v, rho, omega, T, inner, outer):
 # ---------------------------------------------------------------------------
 # Raw physics: cells that keep every particle, stepped in time.
 
-_CELLS = 160
+_CELLS = 320
 _SLOPE_CELLS = 40
 _SHIFT = 40  # the rates in the cells are whole numbers over 2^40
-_TOTAL = 1 << 60  # particles, as a whole number
+_TOTAL = 1 << 60  # particles in all, as a whole number
 
 
 def _exact_only(*numbers):
@@ -161,75 +161,79 @@ def _stepped(first, count, sigma, steps, start):
     return walls, volume, amount
 
 
-def _evenly(total, first, count):
-    """Start with the same amount per volume everywhere, `total` particles in all."""
+def _evenly(first, count):
+    """Start with the same amount per volume everywhere, `_TOTAL` particles in all."""
     last = first + count
-    return lambda i, volume: int(total * volume / ((last**2 - first**2) / 2))
+    return lambda i, volume: int(_TOTAL * volume / ((last**2 - first**2) / 2))
 
 
-def _boundary_by_cells(s, D, omega, meniscus, bottom, time):
-    """Fill a cell evenly, spin it, and find where the amount per volume is half of its plateau.
+def _distance_by_cells(s, D, omega, meniscus, bottom, time):
+    """Fill a cell evenly, spin it, and find how far the half-height of the boundary has sunk.
 
-    The cell holds 160 equal slices of the distance from `meniscus` to `bottom`. Each slice
+    The cell holds 320 equal slices of the distance from `meniscus` to `bottom`. Each slice
     passes particles to the next by sinking and by spreading, in steps of a quarter of the time
     that spreading takes to cross a slice, and keeps every one of them (the whole number of
     particles is the same at the end). The plateau is the largest amount per volume short of a
     layer at the bottom where particles pile up. The boundary is where the amount per volume
     first reaches half of it, read linearly between the centres of two slices. Nothing in it
-    knows that the boundary moves as exp(s w^2 t). Approximate: the boundary is off from the
-    exact radius by up to 0.6% for 160 slices (0.3% with 320).
+    knows that the boundary moves as exp(s w^2 t). The answer is the distance from the meniscus.
     """
     _exact_only(s, D, omega, meniscus, bottom, time)
     width = (bottom - meniscus) / _CELLS
     sigma = (_drift(s, omega) * width**2 / D).value
     first = (meniscus / width).value
     steps = int((time * D / width**2).value * 4)
-    walls, volume, amount = _stepped(first, _CELLS, sigma, steps, _evenly(_TOTAL, first, _CELLS))
-    density = [exact(amount[i]) / 1 / volume[i] for i in range(_CELLS)]
+    walls, volume, amount = _stepped(first, _CELLS, sigma, steps, _evenly(first, _CELLS))
+    density = [exact(amount[i]) / volume[i] for i in range(_CELLS)]
     pile = int(6 / (sigma * walls[-1])) + 1
     plateau = max(density[: _CELLS - pile])
     for i in range(1, _CELLS):
         if density[i] >= plateau / 2:
             share = (plateau / 2 - density[i - 1]) / (density[i] - density[i - 1])
-            return width * (walls[i - 1] + exact("1/2") + share)
-    raise ChemError("no boundary was found: spin for longer, or start with a lower bottom")
+            return width * (walls[i - 1] + exact("1/2") + share - first)
+    raise ChemError("no boundary was found: spin for longer, or give a lower bottom")
 
 
 def _front_is_clear(s, D, omega, meniscus, bottom, time):
-    """The cell is 1 s w^2 b wide, the sinking is up, and the boundary and 5 spreads past it, and the pile at the bottom, are inside the cell.
+    """The particles sink, the cell is wide enough, and the boundary has room.
 
-    The spread is sqrt(2 D t), and the pile at the bottom is 6 D / (s w^2 bottom) thick.
+    The cells are no wider than the distance D / (s w^2 r) that spreading covers while sinking
+    goes one radius. The boundary and five spreads sqrt(2 D t) beyond it, and the pile at the
+    bottom (6 D / (s w^2 bottom) thick), are inside the cell. The distance sunk is at least 40
+    times D / (s w^2 meniscus), as the half-height is shifted from the path of the middle by
+    about that.
     """
     if not (s > 0 * s and D > 0 * D and time > 0 * time and bottom > meniscus > 0 * meniscus):
         return False
-    front = meniscus * exp(_drift(s, omega) * time)
-    spread = sqrt(2 * D * time)
-    pile = 6 * D / (_drift(s, omega) * bottom)
-    return _inside(s, D, omega, meniscus, bottom, _CELLS) and front + 5 * spread + pile < bottom
+    sigma = _drift(s, omega)
+    front = meniscus * exp(sigma * time)
+    clear = front + 5 * sqrt(2 * D * time) + 6 * D / (sigma * bottom) < bottom
+    return (
+        _inside(s, D, omega, meniscus, bottom, _CELLS)
+        and clear
+        and front - meniscus > 40 * D / (sigma * meniscus)
+    )
 
 
 _BOUNDARIES = [
     tuple(quantity(x) for x in case)
     for case in [
-        ("3 ps", "4e-10 m^2/s", "5000 s^-1", "6 cm", "7 cm", "900 s"),
-        ("1 ps", "3e-10 m^2/s", "8000 s^-1", "6 cm", "7 cm", "800 s"),
+        ("3 ps", "2e-10 m^2/s", "5000 s^-1", "6 cm", "7 cm", "900 s"),
+        ("1 ps", "1.5e-10 m^2/s", "8000 s^-1", "6 cm", "7 cm", "1500 s"),
     ]
 ]
 
 
-@reduction(
-    of=_boundary_by_cells,
-    tried=_BOUNDARIES,
-    within=exact("0.01"),
-    when=_front_is_clear,
-)
-def moving_boundary(s, D, omega, meniscus, bottom, time):
-    """The boundary of the sinking particles is at the meniscus times exp(s w^2 t).
+@reduction(of=_distance_by_cells, tried=_BOUNDARIES, within=exact("0.03"), when=_front_is_clear)
+def distance_sunk(s, D, omega, meniscus, bottom, time):
+    """The boundary of the sinking particles has moved the meniscus times (exp(s w^2 t) - 1).
 
-    `D` and `bottom` do not change the answer. They only say when it holds: spreading must be
-    small, and the boundary must stay clear of the bottom.
+    `D` and `bottom` do not change the answer. They only say when it holds. Approximate: to 3% of
+    the distance, which is the shift of the half-height from the path of the middle by the
+    spreading (cells of 160, 320, and 640 slices give 0.7%, 1.4%, and 1.9% for the first case
+    tried; more slices lower the error of the cells, and leave the shift of the spreading).
     """
-    return meniscus * exp(_drift(s, omega) * time)
+    return meniscus * (exp(_drift(s, omega) * time) - 1)
 
 
 def _slope_by_cells(s, D, omega, inner, outer):
@@ -248,7 +252,7 @@ def _slope_by_cells(s, D, omega, inner, outer):
     first = (inner / width).value - exact("1/2")
     steps = 8 * _SLOPE_CELLS**2
     walls, volume, amount = _stepped(
-        first, _SLOPE_CELLS, sigma, steps, _evenly(_TOTAL, first, _SLOPE_CELLS)
+        first, _SLOPE_CELLS, sigma, steps, _evenly(first, _SLOPE_CELLS)
     )
     return (exact(amount[-1]) / volume[-1]) / (exact(amount[0]) / volume[0])
 
