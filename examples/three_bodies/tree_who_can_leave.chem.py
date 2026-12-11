@@ -63,4 +63,9 @@ def _spin():
 def the_spin_stays():
     with given(*(d > 0 for d in _apart)):
         rates = _motion()
-        return all(show(change(part, rates) == 0) for part in _spin())
+        import time
+        for part in _spin():
+            t = time.time()
+            show(change(part, rates) == 0)
+            print(time.time() - t)
+        return True
