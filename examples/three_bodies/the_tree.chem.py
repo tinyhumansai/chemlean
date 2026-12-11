@@ -215,7 +215,7 @@ OPEN = leaf("open", "no question settles it, so nothing is claimed")
 
 # `for_ever_after` and `for_ever_cases` hold the theorems that the leaves name.
 _AFTER, _CASES = "for_ever_after.chem.py", "for_ever_cases.chem.py"
-_SHAPES, _HITS = "tree_shapes_that_stay.chem.py", "tree_collisions.chem.py"
+_SHAPES, _MIRRORS = "tree_shapes_that_stay.chem.py", "tree_mirrors.chem.py"
 _LEAVERS = "tree_who_can_leave.chem.py"
 
 
@@ -280,7 +280,7 @@ def _mirrored_with_spin(start, steps):
 
 
 def _mirrored_without_spin(start, steps):
-    """Two equal ones mirror each other in a plane, and the third is on it and moves along it.
+    """Two equal ones mirror each other in a plane, and the third is on it and moves within it.
 
     Seen from the middle of the two, their places and speeds are along one line, and the place and
     the speed of the third are across it. This has also the half turn without spin in it.
@@ -425,8 +425,8 @@ def _core():
             leaf(
                 "collide in a mirror",
                 "E < 0 and no spin of the two: they collide",
-                "a_mirror_without_spin_and_with_energy_below_zero_has_two_that_collide",
-                _HITS,
+                "without_spin_the_two_collide_if_the_energy_is_below_zero",
+                _MIRRORS,
             ),
         ),
         question(
@@ -829,6 +829,12 @@ def every_leaf_names_a_theorem_that_exists():
 #            yes: no size holds them [for_ever_cases.with_no_energy_they_do_not_stay_together]
 #       3. Do all places and speeds lie on one line?
 #            yes: collide on a line [for_ever_cases.on_a_line_with_energy_below_zero_they_collide]
+#      3a. Do two equal ones mirror each other in a plane that the third never leaves?
+#            yes: collide in a mirror [tree_mirrors.without_spin_the_two_collide_if_the_energy_is_below_zero]
+#      3b. Does their shape stay the same, until all three meet?
+#            yes: all three meet [tree_shapes_that_stay.an_exact_start_gets_its_answer]
+#      3c. Does their shape stay the same for ever?
+#            yes: keep their shape [tree_shapes_that_stay.an_exact_start_gets_its_answer]
 #       4. Do two equal ones mirror each other, with spin, and too little energy to part?
 #            yes: stay together [for_ever_after.stays_together_is_right]
 #       5. Do two of them ever collide?
@@ -839,6 +845,8 @@ def every_leaf_names_a_theorem_that_exists():
 #            yes: stay together, open
 #       8. Does one get farther than any size, and stay away for good?
 #            yes: leaves with no speed to spare
+#       9. Are there two that can never leave?
+#            yes: open, but two never leave [tree_who_can_leave.the_sharp_test_keeps_the_closest_pair]
 #
 #     too fast: parts or collides
 #       1. yes: E is above 0
@@ -852,29 +860,74 @@ def every_leaf_names_a_theorem_that_exists():
 #       2. no: E is below 0
 #       3. yes: all lie on one line
 #
-#     turning line: stay together
+#     a pair that moves apart below a third: collide in a mirror
 #       1. no: E is not above 0
 #       2. no: E is below 0
 #       3. no: they span more than a line
-#       4. yes: bodies 0 and 2 mirror each other, with spin, and E is under the floor
+#       3a. yes: bodies 0 and 1 mirror each other in a plane
+#
+#     at rest at three corners: all three meet
+#       1. no: E is not above 0
+#       2. no: E is below 0
+#       3. no: they span more than a line
+#       3a. no: no pair of equal masses mirrors in a plane
+#       3b. yes: equilateral, and all three meet at one point
+#
+#     turning line: keep their shape
+#       1. no: E is not above 0
+#       2. no: E is below 0
+#       3. no: they span more than a line
+#       3a. no: no pair of equal masses mirrors in a plane
+#       3b. no: on a line, and they stay together for ever
+#       3c. yes: on a line, and they stay together for ever
+#
+#     a third that falls through a pair: stay together
+#       1. no: E is not above 0
+#       2. no: E is below 0
+#       3. no: they span more than a line
+#       3a. no: no pair of equal masses mirrors in a plane
+#       3b. no: the shape changes
+#       3c. no: the shape changes
+#       4. yes: bodies 0 and 1 mirror each other, with spin, and E is under the floor
 #
 #     visitor: thrown out
 #       1. no: E is not above 0
 #       2. no: E is below 0
 #       3. no: they span more than a line
+#       3a. no: no pair of equal masses mirrors in a plane
+#       3b. no: the shape changes
+#       3c. no: the shape changes
 #       4. no: no pair of equal masses mirrors with enough spin and too little energy
 #       5. not found: no exact way to find a collision is known here
 #       6. yes: body 2 leaves, after 44 steps
 #
-#     calm orbit: open
+#     calm orbit: open, but two never leave
 #       1. no: E is not above 0
 #       2. no: E is below 0
 #       3. no: they span more than a line
+#       3a. no: no pair of equal masses mirrors in a plane
+#       3b. no: the shape changes
+#       3c. no: the shape changes
 #       4. no: no pair of equal masses mirrors with enough spin and too little energy
 #       5. not found: no exact way to find a collision is known here
 #       6. not found: undecided after 16 steps: the steps ran out
 #       7. not found: only each size can be tried, and a no never shows up
 #       8. not found: a run shows neither yes nor no
+#       9. yes: bodies 0 and 1 never leave, so only body 2 can
+#
+#     a third not so far out: open
+#       1. no: E is not above 0
+#       2. no: E is below 0
+#       3. no: they span more than a line
+#       3a. no: no pair of equal masses mirrors in a plane
+#       3b. no: the shape changes
+#       3c. no: the shape changes
+#       4. no: no pair of equal masses mirrors with enough spin and too little energy
+#       5. not found: no exact way to find a collision is known here
+#       6. not found: undecided after 16 steps: the steps ran out
+#       7. not found: only each size can be tried, and a no never shows up
+#       8. not found: a run shows neither yes nor no
+#       9. no: the spin and the energy let the closest pair change
 @main
 def send_starts_down_the_tree():
     print(draw())

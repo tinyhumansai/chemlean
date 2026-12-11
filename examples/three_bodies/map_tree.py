@@ -19,7 +19,7 @@ nothing about the start. Run it from the root of the repository:
 
     nice -n 10 uv run python examples/three_bodies/map_tree.py --grid 6 --steps 300
 
-Loading takes about two minutes, as the two programs that it needs are checked once first.
+Loading takes about two minutes, as the programs that it needs are checked once first.
 """
 
 import argparse
@@ -47,7 +47,13 @@ def load():
     fates = check_once(HERE / "three_body_fates.chem.py")
     if fates.problems:
         raise SystemExit(f"three_body_fates has problems: {fates.problems}")
-    names = {"three_body_fates": SimpleNamespace(**fates.names)}
+    shapes = check_once(HERE / "tree_shapes_that_stay.chem.py")
+    if shapes.problems:
+        raise SystemExit(f"tree_shapes_that_stay has problems: {shapes.problems}")
+    names = {
+        "three_body_fates": SimpleNamespace(**fates.names),
+        "tree_shapes_that_stay": SimpleNamespace(**shapes.names),
+    }
     for name in ("three_body_ellipsoid", "the_tree"):
         path = HERE / f"{name}.chem.py"
         result = checker.check(path.read_text().split(CUT)[0], str(path))
