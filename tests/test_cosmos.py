@@ -356,11 +356,11 @@ def test_first_atoms_refuse_a_path_or_a_share_that_makes_no_sense() -> None:
     for share in (-1, 1):
         with pytest.raises(ChemError, match="share of free electrons"):
             a.ways_down(exact(1100), exact(share))
-    path = a.follow(start=1300, end=1200, steps=60)
+    path = a.follow(end=1200, steps=60)
     with pytest.raises(ChemError, match="does not reach"):
         a.share_at(path, exact(1100))
     with pytest.raises(ChemError, match="start it earlier"):
-        a.light_set_free(a.follow(start=700, end=400, steps=60))
+        a.light_set_free([(exact(700), exact("0.002")), (exact(300), exact("0.0007"))])
 
 
 def test_the_share_of_free_electrons_only_falls() -> None:
@@ -429,3 +429,26 @@ def test_no_amount_of_a_nucleus_falls_below_zero_at_the_ends_of_the_range(ratio:
     made = use("light_nuclei").burn(ratio=exact(ratio))
     for name in ("neutrons", "deuterium", "tritium", "helium_3", "lithium", "beryllium"):
         assert getattr(made, name) > 0, name
+
+
+@pytest.mark.parametrize("end", [700, 1000, 1080])
+def test_a_path_that_ends_too_early_does_not_say_when_the_light_got_out(end: int) -> None:
+    """Below its end the share stays as it is. That gave 1086 for 700, and 635 for 1000."""
+    a = use("first_atoms")
+    with pytest.raises(ChemError, match="follow it to a lower redshift"):
+        a.light_set_free(a.follow(end=end))
+
+
+@pytest.mark.parametrize("start", [1200, 1400, 1599])
+def test_atoms_are_followed_only_from_where_the_balance_still_holds(start: int) -> None:
+    """From 1300 the light got out at 1104, as the share there was far below what it should be."""
+    with pytest.raises(ChemError, match="from 1600 to 1800"):
+        use("first_atoms").follow(start=start)
+
+
+def test_the_ends_of_the_path_hardly_move_the_light() -> None:
+    a = use("first_atoms")
+    usual = a.light_set_free(a.follow())
+    for start, end, near in ((1600, 200, "0.05"), (1800, 200, "0.05"), (1700, 400, "0.3")):
+        found = a.light_set_free(a.follow(start=start, end=end))
+        assert abs(found - usual) < exact(near), (start, end)

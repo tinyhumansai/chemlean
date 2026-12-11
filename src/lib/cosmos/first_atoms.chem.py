@@ -117,14 +117,14 @@ def ways_down(redshift, share):
     )
 
 
-def follow(start=1700, end=400, steps=240, faster=1):
+def follow(start=1700, end=200, steps=360, faster=1):
     """Follow the share of free electrons from one redshift down to a later one.
 
-    It starts in balance, which still holds at 1700. Each step is right on average at its two ends,
+    It starts in balance, and that has to hold still, so `start` is from 1600 to 1800. Each step is right on average at its two ends,
     so it stays steady where electrons come and go quickly. `faster` speeds up the catching.
 
     Gives a list of redshifts, each with its share. These are middle values and have no bound. With
-    240 steps the light gets out within 0.05 of the redshift that 960 give, and with 60 within 1.5.
+    STEPS
     """
     for name, given in (("start", start), ("end", end), ("faster", faster)):
         _need_number(name, given)
@@ -132,10 +132,12 @@ def follow(start=1700, end=400, steps=240, faster=1):
         raise ChemError(f"the way down takes from 60 to 10000 steps, not {steps}")
     if not faster > 0:
         raise ChemError(f"how much faster electrons are caught must be above zero, not {faster}")
-    if not 1800 >= start > end >= 200:
+    if not 1600 <= start <= 1800:
         raise ChemError(
-            f"the redshifts must fall from at most 1800 to at least 200, not {start} to {end}"
+            f"the way down starts in balance, so start from 1600 to 1800, not from {start}"
         )
+    if not start > end >= 200:
+        raise ChemError(f"the redshifts must fall, and to at least 200, not from {start} to {end}")
     start, end = exact(start), exact(end)
     width = log((1 + start) / (1 + end)) / steps
     share = middle(_oldest.ionised_share(_warm * (1 + start), _oldest.hydrogen_atoms(start))).value
@@ -169,9 +171,10 @@ def light_set_free(path):
     """The redshift from which light reaches us if it is stopped once on average after that.
 
     That is how Planck defines it, and it leaves out the electrons that stars tore loose again much
-    later. Below the end of the path the share of free electrons is taken to stay as it is.
+    later. Below the end of the path the share of free electrons is taken to stay as it is. That
+    part may hold up to 1% of all the stops, which puts the redshift up to 0.3 too low. So a path
+    that ends at 400 will do, and one that ends at 500 is refused.
     """
-
     if len(path) < 2:
         raise ChemError("the path needs at least two points, as `follow` gives them")
 
@@ -184,6 +187,11 @@ def light_set_free(path):
     slices = 60
     width = log(1 + last) / slices
     total = sum(stopped(exp(width * (i + exact("1/2"))) - 1, left) * width for i in range(slices))
+    if not total <= exact("0.01"):
+        raise ChemError(
+            f"light is stopped {float(total):.2g} times below the end of this path, at redshift "
+            f"{float(last):.0f}, where the share is not known, so follow it to a lower redshift"
+        )
     for (high, more), (low, less) in zip(reversed(path[:-1]), reversed(path[1:]), strict=True):
         reach = log((1 + high) / (1 + low))
         part = (stopped(high, more) + stopped(low, less)) / 2 * reach
@@ -266,7 +274,8 @@ def some_electrons_were_never_caught():
     A balance would have left fewer than one in 10^21. Later, these few helped the first stars to
     form, as hydrogen out there needs a free electron to pair up into molecules.
     """
-    z, left = _path[-1]
+    z = exact(400)
+    left = share_at(_path, z)
     saha = _oldest.ionised_share(_warm * (1 + z), _oldest.hydrogen_atoms(z))
     return exact("1/2000") < left < exact("1/1500") and saha < exact("1e-21")
 
