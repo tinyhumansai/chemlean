@@ -19,7 +19,7 @@ _constants = use("constants")
 _gases = use("gases")
 _statistical = use("statistical_mechanics")
 
-_HOUR = quantity("1 s^-1")
+_PER_SECOND = quantity("1 s^-1")
 
 
 def _plain_velocities(reach):
@@ -76,7 +76,7 @@ def heaviness(change, share):
     """How fast H, the sum of share times its logarithm, changes, if the shares change this way."""
     if any(not x > 0 for x in share.values()):
         raise ChemError("H needs every share above zero, because the logarithm of zero is not a number")
-    return sum(((1 + log(share[v])) * change[v] for v in share), 0 * _HOUR)
+    return sum(((1 + log(share[v])) * change[v] for v in share), 0 * _PER_SECOND)
 
 
 @law
@@ -85,7 +85,7 @@ def collisions_keep_what_they_must(change):
 
     The change is how fast each velocity's share changes, and each velocity is a pair of whole numbers.
     """
-    zero = 0 * _HOUR
+    zero = 0 * _PER_SECOND
     return (
         sum(change.values(), zero) == zero
         and all(sum((v[i] * x for v, x in change.items()), zero) == zero for i in (0, 1))
@@ -96,15 +96,15 @@ def collisions_keep_what_they_must(change):
 @law
 def h_never_rises(share, change):
     """Collisions never raise H (Boltzmann's H theorem), and leave it alone only if nothing changes."""
-    if all(x == 0 * _HOUR for x in change.values()):
+    if all(x == 0 * _PER_SECOND for x in change.values()):
         return True
-    return heaviness(change, share) < 0 * _HOUR
+    return heaviness(change, share) < 0 * _PER_SECOND
 
 
 @law
 def maxwell_distribution_stays(change):
     """A gas whose collisions change no share is a Maxwell distribution: gains equal losses."""
-    return all(agrees(x, 0 * _HOUR, within=quantity("1e-9 s^-1")) for x in change.values())
+    return all(agrees(x, 0 * _PER_SECOND, within=quantity("1e-9 s^-1")) for x in change.values())
 
 
 def discrete_maxwellian(a, b, c, d):
@@ -165,7 +165,7 @@ def _by_dice(rate, time):
         j = draw.randrange(count_ - 1)
         j += j >= i
         if ways[i] // 2 == ways[j] // 2 and ways[i] != ways[j]:
-            across = 2 - ways[i] // 2 * 2 if False else (2 if ways[i] < 2 else 0)
+            across = 0 if ways[i] >= 2 else 2
             first = draw.randrange(2)
             ways[i], ways[j] = across + first, across + 1 - first
     along_x = sum(1 for w in ways if w < 2)
@@ -181,9 +181,9 @@ def _later_than_nothing(rate, time):
     of=_by_dice,
     when=_later_than_nothing,
     tried=[
-        (quantity("1 s^-1"), quantity("1/4 s")),
-        (quantity("3 s^-1"), quantity("1/6 s")),
-        (quantity("2 s^-1"), quantity("1/2 s")),
+        (quantity("1 s^-1"), exact("1/4") * quantity("1 s")),
+        (quantity("3 s^-1"), exact("1/6") * quantity("1 s")),
+        (quantity("2 s^-1"), exact("1/2") * quantity("1 s")),
         (quantity("1 s^-1"), quantity("1 s")),
     ],
     within=exact("1/10"),
