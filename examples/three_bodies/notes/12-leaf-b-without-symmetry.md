@@ -160,8 +160,11 @@ farther than S; the margin of the pair at a turn follows from STAY by
 are argued in the docstrings, and no second program checks them. A second reader (another agent,
 told to look for errors and not for praise) went through each helper and the logic, tried 20,000
 random cases of each helper against fractions, and found no error; it also followed the first two
-motions with mpmath, sharing no code, and came back to the start to 1e-17. That is a check, not a
-proof. The algebra of points 1 and 6 is shown by the prover.
+motions with mpmath, sharing no code, and came back to the start to 1e-17. A second round, on the legs, found one error: the test of
+point 5 allowed a room of exactly 1, where C could be all zeros and prove nothing. It now asks for
+less than 1. No result hung on it, as the rooms are 0.0023, 0.04 and 0.06. It also followed the
+third motion with mpmath: back at the start to 1e-21, each of the 11 stops met to 1e-21, and
+nowhere nearer than 0.63 to being its own mirror image in time. That is a check, not a proof. The algebra of points 1 and 6 is shown by the prover.
 
 **What was not trusted.** The floats that found the motions. The middles of the boxes come from
 Newton's rule on the forms themselves, and only the test of point 5 decides.
