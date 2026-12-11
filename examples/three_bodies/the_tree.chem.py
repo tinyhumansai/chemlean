@@ -180,9 +180,7 @@ def plane(a, b):
     The first two move with (a, b) and the third with (-2a, -2b), so nothing moves the centre.
     """
     a, b = Fraction(a), Fraction(b)
-    return start(
-        [(1, (-1, 0), (a, b)), (1, (1, 0), (a, b)), (1, (0, 0), (-2 * a, -2 * b))]
-    )
+    return start([(1, (-1, 0), (a, b)), (1, (1, 0), (a, b)), (1, (0, 0), (-2 * a, -2 * b))])
 
 
 # --- The questions. ---
@@ -198,7 +196,9 @@ def leaf(name, meaning, theorem=None, file=None):
 
 def question(id, text, ask, yes, no="next", unknown="next", after=None):  # noqa: A002
     """One entry of the tree. See the top of this file. `after` is used only by a plug-in."""
-    return thing("question", id=id, text=text, ask=ask, yes=yes, no=no, unknown=unknown, after=after)
+    return thing(
+        "question", id=id, text=text, ask=ask, yes=yes, no=no, unknown=unknown, after=after
+    )
 
 
 def _leaf_of(target):
@@ -254,7 +254,8 @@ def _mirrored_with_spin(start, steps):
         turn = [b - a for a, b in zip(velocities[i], velocities[j], strict=True)]
         rise = [2 * z - x - y for x, y, z in zip(places[i], places[j], places[k], strict=True)]
         lift = [
-            2 * z - x - y for x, y, z in zip(velocities[i], velocities[j], velocities[k], strict=True)
+            2 * z - x - y
+            for x, y, z in zip(velocities[i], velocities[j], velocities[k], strict=True)
         ]
         across = [_along(a, b) for a in (rise, lift) for b in (out, turn)]
         square = _area_squared(out, turn)
@@ -264,7 +265,10 @@ def _mirrored_with_spin(start, steps):
         floor = g**2 * masses[i] ** 5 / (4 * spin)
         # -E - floor = sum of sqrt(u) - K - floor, and it must be above 0.
         if _spare(-(kinetic + floor), roots, True) > 0:
-            return True, f"bodies {i} and {j} mirror each other, with spin, and E is under the floor"
+            return (
+                True,
+                f"bodies {i} and {j} mirror each other, with spin, and E is under the floor",
+            )
     return False, "no pair of equal masses mirrors with enough spin and too little energy"
 
 
