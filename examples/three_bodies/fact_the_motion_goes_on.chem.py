@@ -187,4 +187,10 @@ def the_pull_changes_by_at_most_16_over_d_cubed_a_unit():
             rate <= 16 / _SIZE**3,
             using=[a * b**2 >= _SIZE**3 / 8, a**2 * b >= _SIZE**3 / 8],
         )
-        return exactly and small
+        squares = show(
+            _dot(pull, pull) <= 256 / _SIZE**6 * _dot(gap, gap),
+            using=[rate**2 <= 256 / _SIZE**6, rate**2 * _dot(gap, gap) >= _dot(pull, pull)],
+        )
+        return exactly and small and squares and show(
+            _size(pull) <= 16 / _SIZE**3 * _size(gap)
+        )
