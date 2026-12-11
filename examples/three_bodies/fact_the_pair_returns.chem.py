@@ -467,11 +467,10 @@ def the_push_on_a_turning_point_is_small():
 
     So E' = 2 G m3 A^3 / L^3 does. It tends to 0 as L grows.
     """
-    with given(
+    with given(_room > 0), given(
         _xf >= -_r * _f_size,
         _f_size <= 2 * _third * _r / _room**3,
         _r <= _reach,
-        _room > 0,
         example=[
             _r == quantity("1 m"),
             _reach == quantity("2 m"),
