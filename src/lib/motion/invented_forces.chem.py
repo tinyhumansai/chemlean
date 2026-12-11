@@ -358,8 +358,12 @@ def crossing(one, centre, edges):
 
     This is exact, and does not rely on how the fence was made. It shows three things for all points
     of each edge: the fence goes on around the centre, paths go around the same way, and they cross.
+    An edge that could turn by a quarter or more is not shown, so that rounds can be counted.
     """
     centre = _steady(one, centre)
+    if any(len(edge) != 4 or any(len(mark) != 2 for mark in edge) for edge in edges):
+        raise ChemError("each edge of a fence is four marks of two exact numbers")
+    edges = [tuple(tuple(exact(x) for x in mark) for mark in edge) for edge in edges]
     if any(edge[3] != after[0] for edge, after in zip(edges, edges[1:] + edges[:1], strict=True)):
         raise ChemError("each edge of a fence has to start where the last one ends")
     grains = lcm(*(x.denominator for mark in (centre, *chain(*edges)) for x in mark))
@@ -382,6 +386,8 @@ def crossing(one, centre, edges):
         for (a, b), (c, d) in ((place, line), (place, path), (path, line)):
             turned = _combined([(1, _product(a, d)), (-1, _product(b, c))])
             shown.append(1 if min(turned) > 0 else -1 if max(turned) < 0 else 0)
+        if any(far[0][0] * a + far[1][0] * b <= 0 for a, b in zip(*far, strict=True)):
+            return 0  # not all of the edge lies ahead, as seen from the centre towards its start
         signs.add(tuple(shown))
         rounds += far[0][3] > 0 and (far[1][0] < 0 <= far[1][3] or far[1][0] > 0 >= far[1][3])
     if len(signs) != 1 or rounds != 1:

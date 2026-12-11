@@ -1,6 +1,8 @@
 """What `invented_forces` refuses, and what its fences must not show."""
 
+import math
 from fractions import Fraction
+from itertools import pairwise
 
 import pytest
 
@@ -83,6 +85,43 @@ def test_a_fence_that_goes_around_twice_shows_nothing() -> None:
     edges = forces.fence(forces.one_twist, (-2, 1), 1, 100)
     assert forces.crossing(forces.one_twist, (-2, 1), edges) == 1
     assert forces.crossing(forces.one_twist, (-2, 1), edges * 2) == 0
+
+
+def test_an_edge_has_four_marks_of_two_numbers() -> None:
+    """A fifth mark moved the end of an edge away from the next one, and the fence had gaps.
+
+    Such a fence could show a rhythm under a spring with drag, which has none.
+    """
+    forces = use("invented_forces")
+    one, centre = forces.one_twist, (-2, 1)
+    edges = forces.fence(one, centre, 1, 100)
+    further = [(*edge, edge[3]) for edge in edges]
+    flat = [tuple(mark[:1] for mark in edge) for edge in edges]
+    for wrong in (further, flat):
+        with pytest.raises(ChemError, match="four marks of two exact numbers"):
+            forces.crossing(one, centre, wrong)
+
+
+def test_a_fence_of_wide_arcs_that_goes_around_twice_shows_nothing() -> None:
+    """An edge of over a quarter turn could pass the place where rounds are counted unseen."""
+    forces = use("invented_forces")
+    one = forces.force({"1": -4, "u": -2}, {"1": 4, "w": -2})
+    turns = [0, 45, 90, 135, 180, 225, 270, 315, 460, 495, 540, 585, 630, 675, 720]
+    sizes = [0.1 + 0.005 * math.sin(math.radians(turn / 2)) for turn in turns]
+    sizes[-1] = sizes[0]
+
+    def mark(size: float, turn: float, lean: float) -> tuple[Fraction, Fraction]:
+        x = size * (math.cos(turn) - lean * math.sin(turn))
+        y = size * (math.sin(turn) + lean * math.cos(turn))
+        return Fraction(round(x * 10**9), 10**9), 2 + Fraction(round(y * 10**9), 10**9)
+
+    edges = []
+    for (start, end), (near, far) in zip(pairwise(turns), pairwise(sizes), strict=True):
+        a, b = math.radians(start), math.radians(end)
+        lean = 4 / 3 * math.tan((b - a) / 4)
+        edges.append((mark(near, a, 0), mark(near, a, lean), mark(far, b, -lean), mark(far, b, 0)))
+    edges[-1] = (*edges[-1][:3], edges[0][0])
+    assert forces.crossing(one, (0, 2), edges) == 0
 
 
 def test_a_fence_works_whichever_way_it_is_listed() -> None:

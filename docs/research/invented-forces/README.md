@@ -62,7 +62,8 @@ The force with three rhythms, around `u = -2` and `w = 1`:
 | sideways | | | -2.004 | 1 | 2.998 | |
 
 Only `uu` sideways is a twist. Paths cross the fences that start 0.1, 0.4, 1.1, and 2 beyond the centre outwards, inwards, outwards,
-and inwards. A rhythm lies in each of the three gaps. The middle one pushes paths away, and the other two draw them in.
+and inwards. A rhythm lies in each of the three gaps. Followed with floats, there is
+one in each: the middle one pushes paths away, and the other two draw them in.
 
 ### How a rhythm is shown
 
@@ -74,8 +75,8 @@ they cross one fence outwards and a larger one inwards, they are caught between,
 
 | Question | What we know |
 | --- | --- |
-| Can one twist give four rhythms? | The fourth would have to go around another centre. |
-| Which twists alone can give three? | `uu` sideways does. `uw` and `ww` give at most one. `1` and `u` reach two. |
+| Can one twist give four rhythms? | In every known force with four, one of them goes around another centre. Nobody has proved that it must. |
+| Which twists alone can give three? | Sideways, `uu` does, `1` and `u` reach two, and `ww` gives at most one. Along the line, `w` gives none, and `uw` at most one. |
 | Are four the most, for any force? | Others have [guessed so](https://doi.org/10.1142/S0218127413300024). |
 | Is the number of rhythms at most the number of parts? | Nothing here breaks it. |
 | What do three bodies do under such forces? | We did not look. |
@@ -105,15 +106,17 @@ Steps 1 to 5 used floats and only propose. Their programs are not in this reposi
 - **Memory is no source.** The numbers of the force with four rhythms were wrong as the AI first recalled them. They now come from the paper.
 - **Our own tool ran away.** Where no fence closes, the first version went on with ever longer numbers. It now refuses, and a test
   holds it to that.
+- **So did our judge.** `crossing` once took edges with a fifth mark, which leave gaps in the fence. An agent that was asked to find faults
+  built such a fence, and it showed a rhythm where there is none. No result here had used one, and such edges are now refused.
 
 ## What was known
 
 - The question is old, and its tools are too. [Bautin](https://doi.org/10.4249/scholarpedia.9648) found in 1952 that at most three rhythms
   can be freed from one steady pair. We took his formulas in the form of [Zoladek 1994](https://doi.org/10.1088/0951-7715/7/1/013).
-- [Shi](https://doi.org/10.1360/ya1980-23-2-153) found four in 1980. The force with four in the example has the numbers of [Leonov and
+- [Shi](https://doi.org/10.1360/ya1980-23-2-153) found four in 1980, and Chen and Wang did at about the same time. The force with four in the example has the numbers of [Leonov and
   Kuznetsov 2013](https://doi.org/10.1142/S0218127413300024). Another program of ours found the same four, with floats.
 - A rule with a straight path has [at most one rhythm](https://doi.org/10.4249/scholarpedia.9648). So sideways pushes of `w`, `uw`, and nothing else
-  give at most one, and so do `uw` or `ww` along the line as the only twist.
+  give at most one, and so does `uw` along the line, or `ww` sideways, as the only twist.
 - Rhythms that are circles or ellipses were known in 1958, as [Coppel's survey](https://doi.org/10.1016/0022-0396(66)90070-2) tells, and weighing a
   rule to show that it has no rhythm is Dulac's idea.
 - Forces that depend on speed and can be solved were collected by

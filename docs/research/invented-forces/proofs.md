@@ -2,7 +2,8 @@
 
 Part of [the search for rhythms under invented forces](README.md), which explains the words.
 
-**Who wrote and read these.** An AI agent, Claude, wrote them. **No mathematician has read them.** Where a step is a theorem in
+**Who wrote and read these.** An AI agent, Claude, wrote them. A second agent was asked to find faults. It found missing cases and claims that were too
+strong, which are corrected, and no step that fails. **No mathematician has read them.** Where a step is a theorem in
 [`invented_forces`](../../../src/lib/motion/invented_forces.chem.py), Chemlean checks it each time.
 
 Write `A1, Au, ...` for the parts of the push along the line and `S1, Su, ...` for those sideways. With free motion added, the rule is
@@ -33,7 +34,10 @@ With no sideways push, `b = 0`, and the distance is back too. Then `w r^2` stays
 
 ## 3. No twist, no rhythm
 
-A force without twists has `u' = P = A1 + Au u + a u^2 + d w^2` and `w' = Q = w (b + c u)`, where `a = Auu - 1`. Let `c` not be 0.
+A force without twists has `u' = P = A1 + Au u + a u^2 + d w^2` and `w' = Q = w (b + c u)`, where `a = Auu - 1`.
+
+If `c` is 0, then `w' = b w`. For `b` not 0, `w` never comes back unless it stays 0. For `b = 0`, `w` stays the same, and `u` alone can
+not go there and back. So there is no beat. From here on, let `c` not be 0.
 Beats have `w` of one sign, as in 2, and a mirror lets us take `w > 0`.
 
 Weigh each place with `w^s`, where `s = -1 - 2 a / c`. The spread of the weighed rule is
@@ -49,6 +53,9 @@ since `(1 + s) c = -2 a`. The bracket is one number, the `drift`. The prover che
   nothing, as paths do not cross it. So there is no beat.
 - **If it is 0,** the weighed rule keeps area, so it comes from a function that stays the same along each path. Near a beat, such a function has
   closed lines on both sides. So no beat is alone.
+
+One twist changes nothing here: `w` along the line. It adds `Aw w` to `P`, which does not depend on `u`, so the spread is the same. With it alone there is no
+rhythm either.
 
 ## 4. Two fences show a rhythm
 
@@ -70,7 +77,8 @@ inside, Poincare and Bendixson say that one of them closes.
 ring, then all would be closed, up to the fences, and those are crossed. So only finitely many are.
 
 `crossing` tests the three signs that this needs. On a curve with four marks, each is a sum of products of marks. Written in Bernstein's form, such a sum lies
-between its smallest and largest number. So if those have one sign, it has it along the whole edge.
+between its smallest and largest number. So if those have one sign, it has it along the whole edge. An edge must have four marks and turn by less than a
+quarter, so that its ends show how often the fence goes around.
 
 ## 5. One twist, and how many rhythms
 
@@ -82,8 +90,8 @@ Single twists, one by one. Each has the mirror parts beside it.
 
 | Twist | Why |
 | --- | --- |
-| along `w` | No rhythm was found. The sideways push is as in 2, so the line `w = 0` is a path, and at most one is possible. |
-| along `uw` | The same line. At most one. |
+| along `w` | None, by [3](#3-no-twist-no-rhythm). |
+| along `uw` | The sideways push is as in 2, so the line `w = 0` is a path. At most one. |
 | sideways `ww` | The same line, since `w' = w (b + c u + Sww w)`. At most one. |
 | sideways `1`, `u`, `uu` | No such line. Order 2 was reached for each. |
 
