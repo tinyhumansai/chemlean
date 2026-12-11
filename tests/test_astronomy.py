@@ -558,9 +558,9 @@ def test_a_star_only_gets_older_and_only_while_it_has_hydrogen() -> None:
     for time in ("0 yr", "-1e9 yr"):
         with pytest.raises(ChemError, match="only gets older"):
             stars.older(star, quantity(time))
-    for steps in (0, -1, 101):
-        with pytest.raises(ChemError, match="1 to 100 steps"):
-            stars.older(star, quantity("1e9 yr"), steps)
+    for careful in ("0", "-1", "0.2"):
+        with pytest.raises(ChemError, match="a share from 0.01 to 0.1"):
+            stars.older(star, quantity("1e9 yr"), careful)
     with pytest.raises(ChemError, match="becomes a giant"):
         stars.older(star, quantity("5e10 yr"))
 
