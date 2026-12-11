@@ -4,9 +4,12 @@ A part of `for_ever.chem.py`, which says how the parts fit together. All of it i
 gravity of the library, for any masses, places, and speeds in three directions. Nothing rests on
 Lean, or on another program that does.
 
-**One step is open**: `a_motion_goes_on_from_each_state`, a known theorem about equations of motion
-that the prover has no words for. Until it is shown, the rest speaks of each motion that obeys
-gravity, for as long as it lasts. Only "for ever" and "only a collision can end it" wait for it.
+**One fact is open, and it is not here**: `a_motion_goes_on_from_each_state` is now shown in
+`fact_one_step_exists`, from the bounds on gravity and the Picard guesses, up to one `sorry` there,
+`a_uniform_limit_of_paths_is_a_path`, which is a fact of real analysis with nothing about gravity in
+it. Until that is shown, "for ever" and "only a collision can end it" rest on it. This file cannot
+use `fact_the_motion_goes_on`, which uses this one for the uniqueness of a motion, so it uses
+`fact_one_step_exists`, which uses neither.
 
 **What a reader has to check**, as the machine does not:
 
@@ -25,6 +28,7 @@ from chemlean import *
 
 _raw = use("interacting_bodies")
 _fates = use("three_body_fates")
+_step = use("fact_one_step_exists")
 
 _strength = unknown("G", "m^3 kg^-1 s^-2", above=0)
 _m1, _m2, _m3 = (unknown(f"m{i}", "kg", above=0) for i in (1, 2, 3))
@@ -960,14 +964,19 @@ def steps_of_one_length_pass_any_time():
 
 @theorem
 def a_motion_goes_on_from_each_state():
-    """The one open step. It is a known theorem about equations of motion whose rates are smooth."""
-    return sorry(
-        "for G, the masses, and any f > 0 and V there is one h > 0 such that each state with all "
-        "distances at least f and all differences of velocities at most V has a motion that obeys "
-        "the gravity of the library for a time h (Picard and Lindelof; Teschl, Ordinary "
-        "Differential Equations and Dynamical Systems, 2012, theorem 2.2); the prover has no "
-        "words for 'there is a motion'"
-    )
+    """A motion goes on from each state with distances at least f and speeds at most V.
+
+    For G, the masses, and any f > 0 and V there is one h > 0 such that each state with all
+    distances at least f and all differences of velocities at most V has a motion that obeys the
+    gravity of the library for a time h, with distances at least f / 2 in it. It is
+    `fact_one_step_exists.one_step_exists` with d = f. It is the theorem of Picard and Lindelof, with
+    every constant written out. It is shown there but for one `sorry`, a fact of real analysis
+    (completeness, and a uniform limit of paths) that has no gravity in it. The same fact is
+    `fact_the_motion_goes_on.the_motion_goes_on_while_it_stays_apart`, with uniqueness.
+    **Joined by hand:** the d, g, V of that file are the f, G (m1 + m2 + m3), V of this one, in the
+    same units, which that file fixes as in `settled_by_proof`.
+    """
+    return _step.one_step_exists()
 
 
 @theorem
