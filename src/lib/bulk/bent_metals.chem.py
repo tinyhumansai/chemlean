@@ -24,9 +24,14 @@ def _power(x, p):
     return exp(p * log(x))
 
 
+def _numbers(*values):
+    """All of these are numbers or quantities: no text, None, True, or floats."""
+    return not any(isinstance(x, (str, bool, float)) or x is None for x in values)
+
+
 def _positive(*numbers):
-    """All of these are above zero."""
-    return all(x > 0 * x for x in numbers)
+    """All of these are numbers or quantities above zero."""
+    return _numbers(*numbers) and all(x > 0 * x for x in numbers)
 
 
 # True strain and true stress, against the engineering ones that a testing machine writes down.
@@ -34,19 +39,21 @@ def _positive(*numbers):
 
 def true_strain(engineering_strain):
     """The true strain ln(1 + e) of a bar that has stretched by the share e of its length."""
-    if not engineering_strain > -1:
+    if not _numbers(engineering_strain) or not engineering_strain > -1:
         raise ChemError("a bar cannot shrink to nothing: the engineering strain must be above -1")
     return log(1 + engineering_strain)
 
 
 def engineering_stress(stress, strain):
     """The load over the first area, from the true stress at a true strain, at a fixed volume."""
+    if not _numbers(stress, strain):
+        raise ChemError("the stress and strain must be numbers or quantities")
     return stress * exp(-strain)
 
 
 def _uniform(true_stress_, stress, strain, uniform_strain):
     """The bar has not necked yet: its engineering strain is from 0 to that at the highest load."""
-    return 0 <= strain <= uniform_strain
+    return _numbers(strain, uniform_strain) and 0 <= strain <= uniform_strain
 
 
 @law(when=_uniform)
@@ -80,7 +87,7 @@ def hollomon(stress, strength, exponent, strain):
 
 def _plastic_ludwik(stress, first, strength, exponent, strain):
     """The constants and strain are above zero, and the curve rises as fast as it is high."""
-    if not _positive(strength, exponent, strain):
+    if not _positive(strength, exponent, strain) or not _numbers(first):
         return False
     rise = strength * exponent * _power(strain, exponent - 1)
     return rise >= first + strength * _power(strain, exponent)
@@ -100,6 +107,7 @@ def _plastic_swift(stress, strength, offset, exponent, strain):
     """The strength, exponent, and strain are above zero, and offset plus strain is from 0 to n."""
     return (
         _positive(strength, exponent, strain)
+        and _numbers(offset)
         and offset >= 0 * offset
         and strain + offset <= exponent
     )
@@ -117,7 +125,7 @@ def swift(stress, strength, offset, exponent, strain):
 
 def _plastic_voce(stress, first, linear, gain, rate, strain):
     """The strain and rate are above zero and the curve rises at least as fast as it is high."""
-    if not _positive(strain, rate):
+    if not _positive(strain, rate) or not _numbers(first, linear, gain):
         return False
     rise = linear + gain * rate * exp(-rate * strain)
     return rise >= first + linear * strain + gain * (1 - exp(-rate * strain))
@@ -136,7 +144,7 @@ def voce(stress, first, linear, gain, rate, strain):
 
 def _positive_stress(stress, slope):
     """The true stress is above zero."""
-    return _positive(stress)
+    return _positive(stress) and _numbers(slope)
 
 
 @law(when=_positive_stress)
@@ -160,6 +168,8 @@ def peak_load(curve):
     `curve(strain)` times exp(-strain). Doubling finds a strain past the peak, and then the
     interval is cut by thirds, 40 times. It knows nothing of Considere's rule. The answer is exact.
     """
+    if not callable(curve):
+        raise ChemError("give the curve as a function of the true strain")
     past = exact("1/64")
     while curve(past) * exp(-past) > curve(past / 2) * exp(-past / 2):
         past = past * 2
@@ -191,7 +201,7 @@ def _searched_swift(strength, offset, exponent):
 
 def _wide_hollomon(strength, exponent):
     """The strength is above zero, and the exponent from 1/100 to 2."""
-    return _positive(strength) and exact("1/100") <= exponent <= 2
+    return _positive(strength, exponent) and exact("1/100") <= exponent <= 2
 
 
 @reduction(
@@ -233,7 +243,8 @@ def hollomon_tensile_strength(strength, exponent):
 def _wide_swift(strength, offset, exponent):
     """The strength is above zero, the offset is not, and n is from 1/100 above it to 2."""
     return (
-        _positive(strength)
+        _positive(strength, exponent)
+        and _numbers(offset)
         and offset >= 0
         and exponent - offset >= exact("1/100")
         and exponent <= 2
@@ -266,7 +277,7 @@ def zener_hollomon_parameter(rate, temperature, energy):
     `energy` is the activation energy Q per mole. Z is the strain rate that the metal would need at
     an infinite temperature to flow as it does now.
     """
-    if not (rate > 0 * rate and temperature > 0 * temperature and energy >= 0 * energy):
+    if not _positive(rate, temperature) or not _numbers(energy) or not energy >= 0 * energy:
         raise ChemError("the rate and temperature must be above zero and the energy not below it")
     return rate * exp(energy / (_R * temperature))
 
@@ -275,6 +286,7 @@ def _hot(stress, rate, temperature, melting, energy, alpha, exponent, prefactor)
     """The temperature is at least half the melting point, and all the numbers are above zero."""
     return (
         _positive(stress, rate, temperature, melting, alpha, exponent, prefactor)
+        and _numbers(energy)
         and temperature * 2 >= melting
     )
 
@@ -304,7 +316,7 @@ def zener_hollomon(stress, rate, temperature, melting, energy, alpha, exponent, 
 
 def _many_cycles(amplitude, strength, exponent, reversals):
     """The life is from 4000 to 10 million reversals (2000 to 5 million cycles)."""
-    return _positive(strength) and 4000 <= reversals <= 10**7
+    return _positive(strength) and _numbers(amplitude, exponent) and 4000 <= reversals <= 10**7
 
 
 @law(when=_many_cycles)
