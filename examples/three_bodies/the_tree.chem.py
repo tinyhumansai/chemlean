@@ -33,7 +33,12 @@ a rational, E = K - (sqrt(u1) + sqrt(u2) + sqrt(u3)) with u rational and above 0
 decides the sign of such a number with no rounding: it splits off one root at a time, and
 compares the two parts by squaring (`2 + sqrt 3` against `sqrt 2 + sqrt 7` needs no float).
 So "is E above 0" and "is E exactly 0" are always answered. Question 4 asks the same of `-E`
-less the least energy that spin leaves, and is answered the same way.
+less the least energy that spin leaves, and is answered the same way. Three came later, from the
+branches of the tree: 3a (a mirror that is a plane), and 3b and 3c (a shape that never changes).
+
+**A start that stays open can still be narrowed down.** Question 9 asks for two bodies that can
+never leave, by the test of Hill, and is decided exactly too. Its leaf is still open, as nothing
+says whether the third leaves, but it names the one body that can.
 
 **What is not decided.** Question 5 (a collision) and questions 7 and 8 (sizes that are never
 passed, and bodies that leave with no speed to spare) have no function that answers them. They say
@@ -580,6 +585,22 @@ _fast = [(1, (0, 0), (0, 0)), (1, (1, 0), (0, 3)), (1, (0, 1), (-3, 0))]
 _zero = [(1, (0, 0), (0, 0)), (1, (3, 0), (1, 0)), (1, (0, 4), (0, 1))]
 _falling = [(1, (0, 0), (0, 0)), (1, (1, 0), (0, 0)), (1, (50, 0), (0, 0))]
 _turning = [(1, (-1, 0), (0, -1)), (1, (0, 0), (0, 0)), (1, (1, 0), (0, 1))]
+_mirrored = [
+    (1, (1, 0, 0), (0, Fraction(1, 2), 0)),
+    (1, (-1, 0, 0), (0, Fraction(-1, 2), 0)),
+    (1, (0, 0, Fraction(1, 2)), (0, 0, 0)),
+]
+_closing = [
+    (1, (-1, 0), (Fraction(-1, 10), 0)),
+    (1, (1, 0), (Fraction(1, 10), 0)),
+    (2, (0, 2), (0, Fraction(1, 2))),
+]
+_corners = [(m, x, (0, 0, 0)) for m, x in ((1, (1, 0, 0)), (2, (0, 1, 0)), (3, (0, 0, 1)))]
+_far_third = [
+    (1, (Fraction(-1, 2), 0), (0, Fraction(-1, 2))),
+    (1, (Fraction(1, 2), 0), (0, Fraction(1, 2))),
+    (1, (15, 0), (0, Fraction(1, 4))),
+]
 _visitor = [
     (1, (Fraction(-1, 2), 0), (0, Fraction(-7, 10))),
     (1, (Fraction(1, 2), 0), (0, Fraction(7, 10))),
@@ -658,18 +679,41 @@ def a_line_with_energy_below_zero_ends_at_question_3():
 
 
 @theorem
+def a_mirror_in_a_plane_with_energy_below_zero_ends_at_question_3a():
+    """Two equal ones part at first, and one of mass 2 moves away on the mirror: yes to 3a."""
+    return _ends(_closing, _G, "collide in a mirror") == (True, ["1", "2", "3", "3a"])
+
+
+@theorem
+def a_triangle_at_rest_ends_at_question_3b():
+    """Masses 1, 2, and 3 at rest at the corners of an equilateral triangle: yes to 3b."""
+    return _ends(_corners, _G, "all three meet") == (True, ["1", "2", "3", "3a", "3b"])
+
+
+@theorem
+def a_line_that_turns_ends_at_question_3c():
+    """The turning line of `three_body_ellipsoid`, with the same strength 4/5: yes to 3c."""
+    found = _ends(_turning, _G * Fraction(4, 5), "keep their shape")
+    return found == (True, ["1", "2", "3", "3a", "3b", "3c"])
+
+
+@theorem
 def a_mirror_with_spin_ends_at_question_4():
-    """The turning line of `three_body_ellipsoid`, with the same strength 4/5: yes to 4.
+    """A pair that turns, and a third that falls through it along the axis: yes to 4.
 
     It agrees with `longest_reach`, which finds the same by bounds: it gives a length here.
     """
-    strength = _G * Fraction(4, 5)
-    fates = _program("three_body_fates")
-    one = start(_turning, strength)
-    return (
-        _ends(_turning, strength, "stay together") == (True, ["1", "2", "3", "3a", "3b", "3c", "4"])
-        and fates.longest_reach(one.bodies, strength) is not None
-    )
+    found = _ends(_mirrored, _G, "stay together")
+    reach = _program("three_body_fates").longest_reach(start(_mirrored).bodies, _G)
+    return found == (True, ["1", "2", "3", "3a", "3b", "3c", "4"]) and reach is not None
+
+
+@theorem
+def two_that_never_leave_are_found_at_question_9():
+    """The start at 15 of `tree_who_can_leave` passes the sharp test, and at 10 it does not."""
+    near = [*_far_third[:2], (1, (10, 0), (0, Fraction(1, 4)))]
+    found, note = _two_never_leave(start(_far_third), 0)
+    return found and note.endswith("only body 2 can") and not _two_never_leave(start(near), 0)[0]
 
 
 @theorem
@@ -834,9 +878,13 @@ def send_starts_down_the_tree():
         ("too fast", _fast, _G, 500),
         ("E = 0", _zero, _G * Fraction(40, 47), 500),
         ("at rest on a line", _falling, _G, 500),
+        ("a pair that moves apart below a third", _closing, _G, 500),
+        ("at rest at three corners", _corners, _G, 500),
         ("turning line", _turning, _G * Fraction(4, 5), 500),
+        ("a third that falls through a pair", _mirrored, _G, 500),
         ("visitor", _visitor, _G, 400),
         ("calm orbit", _calm, _G, 16),
+        ("a third far out", _far_third, _G, 16),
     ):
         got = walk(start(rows, strength), steps)
         print()
