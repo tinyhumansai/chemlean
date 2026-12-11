@@ -130,7 +130,7 @@ def fluid(
 
 
 @_cache
-def _waves(count, wall):
+def _waves(count, wall, /):
     """The patterns of pressure along a row of cells, and how strongly each one bends.
 
     Walls allow cosines that are level at both ends. Otherwise they are the waves that fit around.

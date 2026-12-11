@@ -143,6 +143,8 @@ Do not hack things up, here or in the library. No hot fixes and no shortcuts.
   rather than adding an ignore.
 - Public modules, classes, and functions have docstrings.
 - Prefer small frozen dataclasses and plain functions.
+- A function in the library that remembers its results takes its arguments by place only, without
+  defaults: `def _solved(species, wide, /)`. To a cache, `f(x, True)` and `f(x, wide=True)` are two cases.
 
 ## Testing
 
