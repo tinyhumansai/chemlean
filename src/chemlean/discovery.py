@@ -27,10 +27,11 @@ from chemlean.prover import (
     Claim,
     Unknown,
     _as_claims,
+    _all_names_in,
     _Below,
     _dimension,
     _formula,
-    _is_defined,
+    _is_not_zero,
     _is_plain_zero,
     _itself,
     _known,
@@ -42,7 +43,7 @@ from chemlean.prover import (
     _power,
     _rates,
     _replaced,
-    _use_if_defined,
+    _shown,
     _written_out,
 )
 
@@ -165,10 +166,33 @@ def _in_motion(changing: Mapping[int, Unknown]) -> Iterator[None]:
         _now.given[:], _now.moving = before, moving
 
 
-def _use_all(claims: Sequence[Claim]) -> None:
-    """Take these for true, where one may say why another has a value."""
-    for _ in claims:
-        _use_if_defined(claims)
+def _use_all(claims: Sequence[Claim]) -> list[Claim]:
+    """Take these for true, where one may say why another has a value. Gives the rest."""
+    waiting = list(claims)
+    while waiting:
+        left = [claim for claim in waiting if not _take(claim)]
+        if len(left) == len(waiting):
+            break
+        waiting = left
+    return waiting
+
+
+def _take(claim: Claim) -> bool:
+    if _has_value(claim.of):
+        _now.given.append(claim)
+        return True
+    return False
+
+
+def _has_value(formula: Unknown) -> bool:
+    """Whether a quick search shows that it has a value. The prover looks longer, and much slower."""
+    roots = [name for name in _all_names_in(formula.top, *(key.base for key in formula.below))]
+    return all(
+        name.square is None or name.sure or _shown(name.square, False, quick=True) for name in roots
+    ) and all(
+        _shown(key.base, True, quick=True) or (not key.signed and _is_not_zero(key.base))
+        for key in formula.below
+    )
 
 
 def _parts(changing: Mapping[int, Unknown], made_of: Sequence[object]) -> list[Unknown]:
@@ -345,13 +369,13 @@ def _rising(
         for one in found:
             rest = tuple(a - b for a, b in zip(dimension, one.dimension, strict=True))
             same += [one * other for other in _made_from(known, rest, factors - 1)]
-        here = [one for one in (term.of for term in terms) if _is_defined(one)]
+        here = [one for one in (term.of for term in terms) if _has_value(one)]
         here = _new(here, [*_made_from(known, dimension, factors), *same])
         try:
             rates = [one.change(changing) for one in here]
         except ChemError:  # It is divided by what may be zero at some time.
             continue
-        if not here or not all(_is_defined(rate) for rate in rates):
+        if not here or not all(_has_value(rate) for rate in rates):
             continue
         single: set[int] = set()
         for at, rate in enumerate(rates):
@@ -454,15 +478,14 @@ def _needed(
 ) -> list[Claim] | None:
     """The fewest of the claims, as far as dropping one by one finds them, that are enough."""
 
-    def enough(some: Sequence[Claim]) -> bool:
-        return _last(strict, some, fixed, nature)
-
-    if not enough(found):
+    if not _last(strict, found, fixed, nature, quickly=True) and not _last(
+        strict, found, fixed, nature, quickly=False
+    ):
         return None
     needed = list(found)
     for claim in found:
         fewer = [one for one in needed if one is not claim]
-        if enough(fewer):
+        if _last(strict, fewer, fixed, nature, quickly=True):
             needed = fewer
     return needed
 
@@ -472,10 +495,12 @@ def _last(
     some: Sequence[Claim],
     fixed: Sequence[Claim],
     nature: Sequence[Claim],
+    quickly: bool,
 ) -> bool:
     """Whether the second step of `lasts` goes through with these. It is `lasts` that shows it."""
     _now.given[:] = fixed
-    _use_all([*(Claim(claim.of, ">=") for claim in strict), *some, *nature])
-    if len(_now.given) < len(fixed) + len(strict) + len(some):
+    just_true = [Claim(claim.of, ">=") for claim in strict]
+    left = _use_all([*just_true, *some, *nature])
+    if any(claim is one for claim in left for one in (*just_true, *some)):
         return False
-    return all(claim.holds() for claim in strict)
+    return all(claim.holds(quickly=quickly) for claim in strict)
