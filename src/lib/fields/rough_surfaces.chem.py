@@ -161,6 +161,7 @@ def _sunk_in(first, absorb, leave):
 
 
 def _bouncing(first, absorb, leave, p1):
+    """The grains are as above, and the first touch is polarized by a share above 0 and up to 1."""
     return _sunk_in(first, absorb, leave) and 0 < p1 <= 1
 
 

@@ -55,7 +55,8 @@ def fermat(wavelength, size, time_of_path, places):
     that it takes one.
     """
     time = time_of_path(*_calculus.variables(*places, order=1))
-    return all(agrees(_calculus.derivative(time, k).value, 0) for k in range(len(places)))
+    slopes = [_calculus.derivative(time, k).value for k in range(len(places))]
+    return all(agrees(d, d * 0) for d in slopes)
 
 
 def kind(time_of_path, place):
