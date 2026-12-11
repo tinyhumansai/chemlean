@@ -109,6 +109,7 @@ def main():
     parser.add_argument("--time", default="50", help="the time, in s")
     parser.add_argument("--size", default="1/1000", help="how near is a hit, in m")
     parser.add_argument("--seconds", type=int, default=300, help="longest time for one start")
+    parser.add_argument("--table", type=Path, default=TABLE, help="where the rows go")
     parser.add_argument("--processes", type=int, default=8)
     given = parser.parse_args()
     began = time.time()
@@ -117,7 +118,7 @@ def main():
     with Pool(given.processes) as pool:
         rows = list(pool.imap_unordered(job, jobs, chunksize=1))
     rows.sort(key=lambda r: r["number"])
-    with TABLE.open("w", newline="") as file:
+    with given.table.open("w", newline="") as file:
         table = csv.DictWriter(file, list(rows[0]), lineterminator="\n")
         table.writeheader()
         table.writerows(rows)
