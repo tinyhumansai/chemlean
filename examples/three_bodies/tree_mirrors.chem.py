@@ -577,7 +577,10 @@ def a_speed_over_the_pull_is_at_least_this():
             least == quantity("0.5 m/s"),
         ],
     ):
-        show(near <= _ring / 2 + high, using=[(_ring / 2 + high) ** 2 >= near**2, _ring / 2 + high > 0])
+        show(
+            near <= _ring / 2 + high,
+            using=[(_ring / 2 + high) ** 2 >= near**2, _ring / 2 + high > 0],
+        )
         show(near <= room, using=[near <= _ring / 2 + high])
         return show(speed**2 * room >= least**2 * room, using=[speed**2 * (room - near) >= 0])
 
@@ -585,7 +588,11 @@ def a_speed_over_the_pull_is_at_least_this():
 @theorem
 def a_square_that_is_larger_has_a_larger_root():
     """If v >= 0, w > 0, K > 0, and v^2 K >= w^2 K, then v >= w. It ends the theorem before."""
-    speed, least, room = unknown("v", "m/s"), unknown("w", "m/s", above=0), unknown("K", "m", above=0)
+    speed, least, room = (
+        unknown("v", "m/s"),
+        unknown("w", "m/s", above=0),
+        unknown("K", "m", above=0),
+    )
     with given(speed >= 0, speed**2 * room >= least**2 * room):
         show(speed**2 >= least**2, using=[(speed**2 - least**2) * room >= 0])
         return show(speed >= least, using=[speed**2 >= least**2, speed + least > 0])
@@ -661,7 +668,7 @@ def the_ring_test_finds_more_than_least_speed():
         - strength * pair**2 / apart
         - 2 * strength * pair * third / far
     )
-    floor = -strength**2 * pair**3 / 16
+    floor = -(strength**2) * pair**3 / 16
     ring = exact("4/5")
     pull = strength * (2 * pair + third)
     near_squared = ring**2 / 4 + high**2
@@ -680,7 +687,11 @@ def the_point_test_holds_wherever_least_speed_finds_something():
     finds a speed in this family, the test (a) holds, for any f, since the ring of width f is farther
     than the point. The other way round fails: see the theorem before.
     """
-    speed, room, reach = unknown("v", "m/s"), unknown("h - A", "m", above=0), unknown("A", "m", above=0)
+    speed, room, reach = (
+        unknown("v", "m/s"),
+        unknown("h - A", "m", above=0),
+        unknown("A", "m", above=0),
+    )
     with given(
         speed**2 * room > 2 * _pull,
         example=[
@@ -909,23 +920,23 @@ def the_pull_falls_as_the_third_climbs_far_out():
 
 
 @theorem
-def a_cube_keeps_the_order():
-    """If p >= q >= 0, then p^3 >= q^3."""
-    big, small = unknown("p", above=0), unknown("q", above=0)
-    with given(big >= small):
-        return show(big**3 >= small**3, using=[(big - small) * (big**2 + big * small + small**2) >= 0])
-
-
-@theorem
 def a_wider_ring_makes_the_pull_smaller_in_these_squares():
     """x D^3 >= x (A + y)^3 if D >= A + y, with D for d~^2, A for r^2 / 4, x for h^2, y for h~^2.
 
     It is the step `r~ >= r` buys. With `the_pull_falls_as_the_third_climbs_far_out`, which says
     x (A + y)^3 >= y (A + x)^3, and E = d^2 = A + x, it gives x d~^6 >= y d^6.
     """
-    rim, x, y, big = unknown("A", above=0), unknown("x", above=0), unknown("y", above=0), unknown("D", above=0)
+    rim, x, y, big = (
+        unknown("A", above=0),
+        unknown("x", above=0),
+        unknown("y", above=0),
+        unknown("D", above=0),
+    )
     with given(big >= rim + y, example=[rim == 2, x == 1, y == 1, big == 3]):
-        show(big**3 >= (rim + y) ** 3, using=[(big - rim - y) * (big**2 + big * (rim + y) + (rim + y) ** 2) >= 0])
+        show(
+            big**3 >= (rim + y) ** 3,
+            using=[(big - rim - y) * (big**2 + big * (rim + y) + (rim + y) ** 2) >= 0],
+        )
         return show(x * big**3 >= x * (rim + y) ** 3, using=[big**3 >= (rim + y) ** 3, x >= 0])
 
 
@@ -973,7 +984,12 @@ def squares_in_order_give_roots_in_order():
     d, dd = unknown("d", "m", above=0), unknown("d~", "m", above=0)
     with given(
         h**2 * dd**6 >= hh**2 * d**6,
-        example=[h == quantity("4 m"), hh == quantity("4 m"), d == quantity("5 m"), dd == quantity("5 m")],
+        example=[
+            h == quantity("4 m"),
+            hh == quantity("4 m"),
+            d == quantity("5 m"),
+            dd == quantity("5 m"),
+        ],
     ):
         show((h * dd**3) ** 2 >= (hh * d**3) ** 2)
         return show(h * dd**3 >= hh * d**3, using=[h * dd**3 + hh * d**3 > 0])
@@ -1022,7 +1038,8 @@ def the_widths_are_not_kept_in_order():
         narrow = exact("16") / 8**3 - exact("2") / 8**2 - exact("8") / near**3
         broad = exact("16") / 9**3 - exact("2") / 9**2 - exact("9") / next_**3
         return show(
-            broad < narrow, using=[exact("8") / near**3 <= exact("8") / 100**3, exact("9") / next_**3 >= 0]
+            broad < narrow,
+            using=[exact("8") / near**3 <= exact("8") / 100**3, exact("9") / next_**3 >= 0],
         )
 
 
@@ -1084,8 +1101,7 @@ def the_third_of_mass_zero_over_an_ellipse_gains_energy_as_the_pair_widens():
     near = sqrt(pair**2 / 4 + high**2)
     rates = [(high, speed), (speed, -2 * _g * _m * high / near**3), (pair, opening)]
     return show(
-        change(speed**2 / 2 - 2 * _g * _m / near, rates)
-        == _g * _m * pair * opening / (2 * near**3)
+        change(speed**2 / 2 - 2 * _g * _m / near, rates) == _g * _m * pair * opening / (2 * near**3)
     )
 
 
@@ -1213,6 +1229,9 @@ def the_tree_of_mirror_starts():
         and one_question_settles_every_start_of_a_third_of_mass_zero_over_a_circular_pair()
         and over_an_ellipse_the_third_of_mass_zero_has_oscillating_motions()
         and a_faster_third_has_more_energy_and_passes_more_tests()
+        and the_pull_falls_as_the_third_climbs_far_out()
+        and a_wider_ring_makes_the_pull_smaller_in_these_squares()
+        and squares_in_order_give_roots_in_order()
         and a_faster_third_is_pulled_back_no_more()
         and a_faster_third_stays_ahead_if_the_pair_is_no_narrower()
         and the_widths_are_not_kept_in_order()
