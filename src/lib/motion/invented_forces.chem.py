@@ -15,8 +15,8 @@ living or driven things seem to. An AI wrote the proofs that a theorem here does
 mathematician has checked them. They are in `docs/research/invented-forces`, with what was known.
 """
 
-from itertools import pairwise
-from math import comb
+from itertools import chain, pairwise
+from math import comb, lcm
 
 from chemlean import *
 from chemlean.units import middle
@@ -327,21 +327,26 @@ def _rounded(place):
     return tuple(exact(round(x * 10**12)) / 10**12 for x in place)
 
 
-# A formula on an edge is a list of numbers, one for each mark (Bernstein). It lies between the
-# lowest and the highest of them, so if all are above zero, then so is the formula all the way.
+# A formula on an edge is a list of whole numbers, one for each mark (Bernstein), each times the
+# number of ways to choose its place. If all are above zero, then so is the formula all the way. Two
+# such lists multiply like the digits of two numbers. Only signs matter, so no fractions are needed.
+def _marks(numbers):
+    return [number * comb(len(numbers) - 1, k) for k, number in enumerate(numbers)]
+
+
 def _product(one, other):
-    m, n = len(one) - 1, len(other) - 1
-    total = [exact(0)] * (m + n + 1)
+    total = [0] * (len(one) + len(other) - 1)
     for i, a in enumerate(one):
         for j, b in enumerate(other):
-            total[i + j] += a * b * comb(m, i) * comb(n, j)
-    return [x / comb(m + n, k) for k, x in enumerate(total)]
+            total[i + j] += a * b
+    return total
 
 
-def _combined(*weighted):
+def _combined(weighted):
     """A sum of numbers times formulas, once all are written with as many marks."""
-    most = max(len(one) for _, one in weighted)
-    raised = [(much, _product(one, [exact(1)] * (most - len(one) + 1))) for much, one in weighted]
+    weighted = [(much, one) for much, one in weighted if much]
+    most = max((len(one) for _, one in weighted), default=1)
+    raised = [(much, _product(one, _marks([1] * (most - len(one) + 1)))) for much, one in weighted]
     return [sum(much * one[k] for much, one in raised) for k in range(most)]
 
 
@@ -351,31 +356,31 @@ def crossing(one, centre, edges):
     This is exact, and does not rely on how the fence was made. It shows three things for all points
     of each edge: the fence goes on around the centre, paths go around the same way, and they cross.
     """
-    u, w = _steady(one, centre)
+    centre = _steady(one, centre)
+    if any(edge[3] != after[0] for edge, after in zip(edges, edges[1:] + edges[:1], strict=True)):
+        raise ChemError("each edge of a fence has to start where the last one ends")
+    grains = lcm(*(x.denominator for mark in (centre, *chain(*edges)) for x in mark))
     along, sideways = _with_free_motion(one)
+    parts = lcm(*(much.denominator for much in (*along.values(), *sideways.values())))
     signs, rounds = set(), 0
-    for edge, following in zip(edges, edges[1:] + edges[:1], strict=True):
-        if edge[3] != following[0]:
-            raise ChemError("each edge of a fence has to start where the last one ends")
-        x, y = [mark[0] for mark in edge], [mark[1] for mark in edge]
-        sizes = {"1": [exact(1)], "u": x, "w": y}
-        sizes |= {a + b: _product(sizes[a], sizes[b]) for a, b in ("uu", "uw", "ww")}
-        p, q = (
-            _combined(*((parts[name], sizes[name]) for name in _PARTS))
-            for parts in (along, sideways)
-        )
-        dx, dy = ([3 * (b - a) for a, b in pairwise(way)] for way in (x, y))
-        far_x, far_y = [a - u for a in x], [a - w for a in y]
+    for edge in edges:
+        x, y = ([int(mark[way] * grains) for mark in edge] for way in (0, 1))
+        far = [[a - int(m * grains) for a in way] for way, m in zip((x, y), centre, strict=True)]
+        u, w = _marks(x), _marks(y)
+        sizes = {"1": [grains**2], "u": [grains * a for a in u], "w": [grains * a for a in w]}
+        sizes |= {"uu": _product(u, u), "uw": _product(u, w), "ww": _product(w, w)}
+        path = [
+            _combined((int(much[part] * parts), sizes[part]) for part in _PARTS)
+            for much in (along, sideways)
+        ]
+        line = [_marks([b - a for a, b in pairwise(way)]) for way in (x, y)]
+        place = [_marks(way) for way in far]
         shown = []
-        for (a, b), (c, d) in (
-            ((far_x, far_y), (dx, dy)),
-            ((far_x, far_y), (p, q)),
-            ((p, q), (dx, dy)),
-        ):
-            turned = _combined((1, _product(a, d)), (-1, _product(b, c)))
+        for (a, b), (c, d) in ((place, line), (place, path), (path, line)):
+            turned = _combined([(1, _product(a, d)), (-1, _product(b, c))])
             shown.append(1 if min(turned) > 0 else -1 if max(turned) < 0 else 0)
         signs.add(tuple(shown))
-        rounds += far_x[3] > 0 and (far_y[0] < 0 <= far_y[3] or far_y[0] > 0 >= far_y[3])
+        rounds += far[0][3] > 0 and (far[1][0] < 0 <= far[1][3] or far[1][0] > 0 >= far[1][3])
     if len(signs) != 1 or rounds != 1:
         return 0
     fence_turns, path_turns, across = signs.pop()
@@ -481,10 +486,13 @@ def a_mirror_leaves_one_drift():
     u, w = unknown("u"), unknown("w")
     du, dw = changes(mirrored, u, w)
     along, sideways = _with_free_motion(mirrored)
-    with given(sideways["uw"] < 0, w > 0):
-        power = -1 - 2 * along["uu"] / sideways["uw"]
-        spread = change(du, [(u, 1)]) + change(dw, [(w, 1)]) + power * dw / w
-        return show(spread == drift(mirrored))
+    for sign in (1, -1):
+        with given(sign * sideways["uw"] > 0, w > 0):
+            power = -1 - 2 * along["uu"] / sideways["uw"]
+            spread = change(du, [(u, 1)]) + change(dw, [(w, 1)]) + power * dw / w
+            if not show(spread == drift(mirrored)):
+                return False
+    return True
 
 
 # --- A path that closes -------------------------------------------------------------------------
