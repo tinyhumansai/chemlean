@@ -378,6 +378,7 @@ _gap, _gap_rate = unknown("e", "m"), unknown("e'", "m/s")
 _reach = unknown("A", "m", above=0)
 _room, _room_first = unknown("R - A", "m"), unknown("R - A at the start", "m", above=0)
 _out = _reach + _room
+_outer = _share * _pull  # What the pair can give back, at most, over e.
 _least = unknown("w", "m/s", above=0)
 
 
@@ -485,9 +486,6 @@ def a_found_b_is_true():
             example=_case,
         )
     return sooner and the_test_on_the_bounds_is_the_test_on_the_truth()
-
-
-_outer = _share * _pull  # What the pair can give back, at most, over e. See the file above.
 
 
 # --- 7. All of it. ---

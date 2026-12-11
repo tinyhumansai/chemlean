@@ -35,8 +35,7 @@ things are known, and none is "escaping starts are dense".
   Guardia, Kaloshin and Zhang quote it and call it Herman's "oldest open question in dynamical
   systems" ([arXiv:1805.00800](https://arxiv.org/abs/1805.00800), section 1.2, read).
 - Alekseev's question (asked also by Siegel): is there an open set of starts in which the ones
-  that end in collision are dense? **Open** for the full problem. Collision starts have
-  measure zero (Saari, quoted in the same paper, section 1.3).
+  that end in collision are dense? **Open** (collision starts have measure zero: Saari).
 - Guardia, Kaloshin and Zhang, Arch. Ration. Mech. Anal. 233 (2019): in the *restricted circular
   planar* problem there is an open set U, independent of the mass ratio mu, in which collision
   starts are O(mu^(1/20)) dense as mu goes to 0. **Proved**, read
@@ -174,10 +173,6 @@ energy E with e < E < 0 (everything is **mine**, a plan and not a result):
    solid region swept out by that disc never leaves, and never has the third body above any bound
    that the disc fixes. That is a NO for ever on an open set of the level. It is not a NO for all starts of the level: every
    start outside the swept region needs its own wall, and in the chaotic sea there may be none.
-5. Elliptic periodic orbits with twist (the Euler orbit in the plane h = 0 is one for some
-   parameters; Hu et al. say that it is negative hyperbolic on an open set of parameters and
-   never positive hyperbolic) give nested circles near them, by Moser's twist theorem.
-   Starting there reduces the search.
 
 Cost: this has not been done for this problem, to my knowledge. The only scale I have is the
 Celletti-Chierchia work above (a few years of work and 12000 lines in 2007, for one set of
@@ -187,11 +182,8 @@ for any parameters, and covering only invariant regions, never a whole box taken
 
 **2.3 The other cases with two degrees of freedom or fewer.**
 
-- *Collinear.* Three bodies on one line have two degrees of freedom and no spin, so double and
-  triple collisions occur and need regularisation. I did not research this case. Not known to me.
-- *Planar isosceles with the pair mirrored in a line.* The text of Hu et al. says: "In the planar
-  isosceles three-body problem, collisions occur for a typical trajectory" (read). So there is no
-  smooth wall, and the collision set cuts the level.
+- *Collinear.* Not researched. *Planar isosceles, pair mirrored in a line:* collisions occur for
+  a typical trajectory (Hu et al., read), so no smooth wall.
 - *Sitnikov, circular pair, M = 0.* The pair is Kepler's, the third body has one degree of
   freedom and its energy E3 is kept. E3 < 0 stays, E3 >= 0 leaves: an exact test, both
   answers (`tree_mirrors`, branch M). **Proved**, textbook.
@@ -256,10 +248,7 @@ ask for that. Leaf C ("together at T") keeps the tree honest, as the brief says.
    curves separate the plane into regions, so the massless body cannot cross from one to
    the other. **Proved**, textbook (Szebehely, *Theory of Orbits*; not read). An open set, with
    a body of zero mass, so not the full problem.
-4. **KAM in the restricted problem** (2.1), and **KAM in the full planetary problem** (1.3): a
-   positive-measure set, not open, no trap in three or more degrees of freedom.
-5. **Nekhoroshev** (1.2): stability for exponentially long times, an open set in the right
-   regime, but a NO "up to T" with T large, which is leaf C and not for ever.
+4. KAM (1.3, 2.1) and Nekhoroshev (1.2) give no trap, or only a NO up to T.
 
 I did not find another proved NO for ever on an open set of the full problem.
 
@@ -284,21 +273,9 @@ I did not find another proved NO for ever on an open set of the full problem.
 
 ## 6. What this says about the tree
 
-Point by point, on where you may be wrong.
-
-1. **Dense escape.** You are right that a box that holds an escaper cannot be shown to stay. But
-   it is not known that escapers are dense near any start of the full problem, only that they
-   have positive measure (1.1) and that drifts exist (1.2). What stops the calculation is that
-   there is no known trap for a box, in three or more degrees of freedom. Where the dimension
-   is two (section 2), there are traps, and they cover invariant regions, not boxes.
-2. **Open sets in two degrees of freedom.** Yes, in the restricted circular problem
-   (Celletti-Chierchia). The mirror branch is the best next case because the level is regular
-   (no collision for L > 0) and the work is a return map on a plane. Not done; step list in 2.2.
-3. **Undecidability.** Not proved for three bodies; open as of 2024. Do not claim it, and do not
-   claim the opposite.
-4. **Other NOs.** Hill stability (two bodies), energy and spin (compact cases), Jacobi (restricted).
-   None keeps all three bodies of the full problem on an open set outside the compact cases.
-
-So the tree can have a for-ever NO only in the branches that are marked "proved possible"
-above. For all the others its third leaf, "no two came within d up to T and still together at
-T", is the strongest true answer, and it must keep saying "nothing after T".
+1. Dense escape is not known anywhere; what is missing is a trap for a box in three or more
+   degrees of freedom. With two (section 2) traps exist, and they cover invariant regions only.
+2. The mirror branch is the best next case: the level is regular (no collision for L > 0).
+3. Undecidability is not proved for three bodies. Do not claim it or its opposite.
+4. So a for-ever NO is possible only in rows marked "proved possible". Elsewhere leaf C is the
+   strongest true answer, and it must keep saying "nothing after T".
