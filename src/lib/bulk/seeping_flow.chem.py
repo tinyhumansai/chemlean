@@ -299,7 +299,7 @@ def sand_falls_below_the_line_when_the_water_swirls():
 
 @theorem
 def wider_grains_of_hazen_fall_short_by_8_percent_before_a_number_of_one():
-    """Hazen's 0.9 mm sand, at Reynolds number 0.88 (110 m/day), is below the line of its slowest run.
+    """Hazen's 0.9 mm sand at Reynolds number 0.88 (110 m/day) is below the line of its slowest run.
 
     The shortfall is 8%, and rounding leaves it anywhere from 6% to 11%. So the 10% of `darcy`
     cannot be shown to hold here: this is the sand that puts it at its edge.
