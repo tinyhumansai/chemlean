@@ -1,4 +1,6 @@
-"""Look near a start that is not settled for an exact start that leaves, or hits, and prove that it does.
+"""Look near a start that is not settled for an exact start that leaves or hits, and prove it.
+
+The starts are those that two hours did not settle (`data/any_start_longer.csv`).
 
 Leaf B of `the_end_state.chem.py` asks for a set J of states, with the start in it, that the motion
 never leaves. One way to have one is a region round the start. This asks how large such a region
@@ -22,7 +24,8 @@ It works in two parts, and only the second proves anything.
    `any_start.what_happens_to(rows, size, first=True)`, which follows them with exact bounds. Its
    `leaves` and `hit` are proved, up to what `any_start.chem.py` and `general_theorem.chem.py` say
    they rest on. With `first` a `leaves` says who leaves, unless two hit later, and either way the
-   neighbour does not stay with no hit. Rows go to `data/who_leaves_nearby.csv`.
+   neighbour does not stay with no hit. Rows go to `data/who_leaves_nearby.csv`, and the exact
+   numbers of each neighbour that was proved to `data/who_leaves_nearby/witnesses.csv`.
 
 Run it from the root of the repository:
 
@@ -46,6 +49,7 @@ HERE = Path(__file__).resolve().parent
 DATA = HERE / "data" / "who_leaves_nearby"
 GUESSES = DATA / "guesses.csv"
 TABLE = HERE / "data" / "who_leaves_nearby.csv"
+WITNESSES = DATA / "witnesses.csv"
 SEED = "litmas"
 SIZE = Fraction(1, 1000)
 DELTAS = (Fraction(1, 10**3), Fraction(1, 10**6), Fraction(1, 10**9))
@@ -57,7 +61,9 @@ PAIRS = ((0, 1, 2), (0, 2, 1), (1, 2, 0))
 def open_starts():
     """The numbers of the starts that two hours did not settle."""
     with (HERE / "data" / "any_start_longer.csv").open(newline="") as file:
-        return [int(r["number"]) for r in csv.DictReader(file) if r["answer"] in ("late", "waiting")]
+        return [
+            int(r["number"]) for r in csv.DictReader(file) if r["answer"] in ("late", "waiting")
+        ]
 
 
 def near(number, delta, k):
@@ -149,7 +155,8 @@ def guess(rows, until):
             ]
             stages.append(_rate(point, masses, wide))
         error = max(
-            abs(step * sum(e * k[n] for e, k in zip(_E, stages, strict=True))) for n in range(len(y))
+            abs(step * sum(e * k[n] for e, k in zip(_E, stages, strict=True)))
+            for n in range(len(y))
         )
         if error <= TOLERANCE:
             now, y, first, steps = now + step, point, stages[6], steps + 1
@@ -209,6 +216,21 @@ def soonest(each):
     return {key: sorted(some)[:each] for key, some in found.items()}
 
 
+def write_witnesses(rows):
+    """The exact numbers of each start and of its neighbours that were proved to leave or hit."""
+    with WITNESSES.open("w", newline="") as file:
+        table = csv.writer(file, lineterminator="\n")
+        names = ["number", "delta", "k", "body", "mass", "place", "velocity"]
+        table.writerow([*names, "place of the neighbour", "velocity of the neighbour"])
+        for number, delta, k, _, answer, *_ in sorted(rows, key=lambda r: (r[0], Fraction(r[1]))):
+            if answer not in ("leaves", "hit"):
+                continue
+            pairs = zip(near(number, 0, 0), near(number, Fraction(delta), k), strict=True)
+            for body, ((mass, place, speed), (_, moved, faster)) in enumerate(pairs):
+                cells = [" ".join(map(str, arrow)) for arrow in (place, speed, moved, faster)]
+                table.writerow([number, delta, k, body, mass, *cells])
+
+
 def main():
     """Guess in floats, or prove what was guessed with exact bounds."""
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
@@ -255,6 +277,7 @@ def main():
             names = ["number", "delta", "k", "guess", "answer", "who", "sure at (s)", "steps"]
             table.writerow([*names, "bits", "seconds"])
             table.writerows(sorted(rows, key=lambda r: (r[0], Fraction(r[1]), r[2])))
+        write_witnesses(rows)
 
 
 if __name__ == "__main__":
