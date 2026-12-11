@@ -166,7 +166,7 @@ def _sunk_in(first, absorb, leave):
     return (
         all(0 < x < 1 for x in (first, absorb, leave))
         and absorb + (1 - absorb) * leave >= exact("1/4")
-        and first >= exact("1/50")
+        and first >= exact("1/30")
     )
 
 
