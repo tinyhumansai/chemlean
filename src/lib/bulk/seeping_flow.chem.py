@@ -313,6 +313,17 @@ def wider_grains_of_hazen_fall_short_by_8_percent_before_a_number_of_one():
 
 
 @theorem
+def a_permeability_off_by_a_quarter_is_refused_by_darcy():
+    """A quarter more or less than the permeability of the slowest run gives a false law.
+
+    It keeps the 10% from being loosened: a tolerance of 25% or more would accept these.
+    """
+    return not darcy(*_hazen_case(1, exact("1.25") * _SLOWEST)) and not darcy(
+        *_hazen_case(1, _SLOWEST / exact("1.25"))
+    )
+
+
+@theorem
 def a_wrong_permeability_is_refused_by_darcy():
     """Twice the permeability, or half, gives a false law in the range."""
     return not darcy(*_hazen_case(1, 2 * _SLOWEST)) and not darcy(*_hazen_case(1, _SLOWEST / 2))
@@ -387,6 +398,22 @@ def very_unequal_pipes_are_outside_the_range_of_the_guess():
     wide = (quantity("20 um"), quantity("60 um"))
     case = (wide, quantity("1 mm^2"), quantity("1 cm"), quantity("100 Pa"), quantity("1 mPa s"))
     return not bundle_flux.applies(*case) and bundle_flux.gap(*case) > exact("0.2")
+
+
+@theorem
+def pipes_a_third_wider_are_outside_the_range_and_over_3_percent_off():
+    """Five pipes of 50 um and five of 65 um: the guess is over 3% under the sum, and not claimed.
+
+    This is the edge of the range: pipes a fifth wider are inside it and under 2.5% off.
+    """
+    case = (
+        (quantity("50 um"),) * 5 + (quantity("65 um"),) * 5,
+        quantity("1 mm^2"),
+        quantity("1 cm"),
+        quantity("100 Pa"),
+        quantity("1 mPa s"),
+    )
+    return not bundle_flux.applies(*case) and bundle_flux.gap(*case) > exact("0.03")
 
 
 @theorem
