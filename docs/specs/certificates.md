@@ -11,7 +11,8 @@ python -m chemlean.certificates proofs.json       # check the proofs, without th
 The first does what `chemlean` always does. Then it writes each theorem about every case to the file, reads the
 file back, and checks it. It exits with 1 if a proof cannot be written down, or is refused.
 
-The second reads only the file. It prints what each theorem says, made from the formulas that it checked:
+The second reads only the file. If you do not want to run any other part of Chemlean, copy `certificates.py` out of it
+and run `python certificates.py proofs.json`, as it needs nothing but Python. It prints what each theorem says, made from the formulas that it checked:
 
 ```text
 proofs.json: ok (4 theorems)
@@ -93,7 +94,7 @@ authors.
 
 ## How we tried to fool it
 
-- Every claim about every case in our tests was written down and accepted, 227 in all, and so were the 372
+- Every claim that our tests of the prover show was written down and accepted, 227 in all, and so were the 372
   theorems of the research on three bodies. Those took 0.6 seconds to check, and finding them takes minutes.
 - We changed 480,000 of these files at random, in one or two places. It took 102,771 of them. That can be right, as
   a theorem with one more or one less thing given may still follow. So we looked for a case in which such a
@@ -108,8 +109,8 @@ authors.
   that the rate of an energy is 0 is written as `0 == 0`, and all of its work was in the arithmetic. Say it
   with `lasts` instead, and the checker works out the rate itself.
 - Units are not in the file. The prover has checked them.
-- It covers `show`, `lasts`, `happens`, `repeats`, and `joined`, where they are used in a theorem. What a
-  theorem does with them in Python is not in the file. Nor are comparisons of numbers, measurements, and
+- It covers comparisons with an unknown in them, `show`, `lasts`, `happens`, `repeats`, and `joined`, where they are
+  used in a theorem. What a theorem does with them in Python is not in the file. Nor are comparisons of numbers, measurements, and
   claims in an `assert`.
 - If what is given can never be true, anything follows. The prover looks for a case, and the checker does not.
 - A file says what follows from a law, and not that nature obeys it.
