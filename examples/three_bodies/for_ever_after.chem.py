@@ -674,3 +674,214 @@ def a_start_has_one_motion():
         and two_motions_part_no_faster_than_this()
         and what_starts_at_zero_stays_at_zero()
     )
+
+
+# --- Stays together: two equal masses that mirror each other. ---
+#
+# The names are those of `longest_reach`. `out` is the arrow between the two equal bodies, and
+# `rise` is twice the arrow from their middle to the third. The axis points along z. With the
+# mirror, `out` and its change have no z, and `rise` and its change have no x and no y. The right
+# angles that `longest_reach` tests say this of the start, for the axis across `out` and `turn`.
+
+_m = unknown("m", "kg", above=0)
+_every = 2 * _m + _m3
+_mid, _mid_pace = _arrow("c", "m"), _arrow("c'", "m/s")
+_way, _turn = _arrow("out", "m"), _arrow("out'", "m/s")
+_rise, _lift = _arrow("rise", "m"), _arrow("rise'", "m/s")
+
+
+def _even(way, turn, rise, lift):
+    """Two equal bodies and a third, from the arrows above."""
+    return [
+        _raw.body(_m, _from(_mid, -_HALF, way), _from(_mid_pace, -_HALF, turn)),
+        _raw.body(_m, _from(_mid, _HALF, way), _from(_mid_pace, _HALF, turn)),
+        _raw.body(_m3, _from(_mid, _HALF, rise), _from(_mid_pace, _HALF, lift)),
+    ]
+
+
+_any = _even(_way, _turn, _rise, _lift)
+_width = _size(_way)
+_up = _less(_any[2].place, _any[0].place)  # From the first to the third.
+_down = _less(_any[2].place, _any[1].place)  # From the second to the third.
+_sides = _size(_up), _size(_down)
+
+
+def _even_gains(bodies):
+    """How fast `out'` and `rise'` change."""
+    one, two, three = _pulled(bodies)
+    return _less(two, one), [2 * c - a - b for a, b, c in zip(one, two, three, strict=True)]
+
+
+def _even_motion():
+    out, up = _even_gains(_any)
+    middle = [(a + b) / 2 for a, b in zip(*_pulled(_any)[:2], strict=True)]
+    return [
+        *zip([*_mid, *_way, *_rise], [*_mid_pace, *_turn, *_lift], strict=True),
+        *zip([*_mid_pace, *_turn, *_lift], [*middle, *out, *up], strict=True),
+    ]
+
+
+@theorem
+def the_mirror_breaks_no_faster_than_this():
+    """S' <= K S, where S = k^2 |g|^2 + |g'|^2, and g is how far the three are from the mirror.
+
+    g has the x and y of `rise` and the z of `out`. It is also what is left between the way to the
+    third from one, and the turned way from the other. So two pulls differ as in
+    `two_pulls_differ_by_at_most_this`, and L is the same. With B = G (2 m + m3) L and
+    C = 2 G m / r^3, K is k + (B + C) / k.
+    """
+    with given(_width > 0, *(d > 0 for d in _sides)):
+        off, slip = [_rise[0], _rise[1], _way[2]], [_lift[0], _lift[1], _turn[2]]
+        turned = [-_down[0], -_down[1], _down[2]]
+        same = show(_size(turned) == _sides[1]) and all(
+            show(a - b == g) for a, b, g in zip(_up, turned, off, strict=True)
+        )
+        pull, change_of_pull = _less(_toward(_up), _toward(turned)), _most_change(_up, turned)
+        whole, light = _strength * _every, _strength * _m3
+        both, own = whole * change_of_pull, 2 * _strength * _m / _width**3
+        factor = _beat + (both + own) / _beat
+        odds = _beat**2 * _dot(off, off) + _dot(slip, slip)
+        tugs = [whole * pull[0], whole * pull[1], light * pull[2]]
+        return same and _adds_up(
+            factor * odds - change(odds, _even_motion()),
+            *((_beat, [_beat * a - b]) for a, b in zip(off, slip, strict=True)),
+            *((own / _beat, [x]) for x in (_beat * off[0], _beat * off[1], slip[0], slip[1])),
+            (own / _beat, [_beat * off[2] + slip[2]]),
+            *_mixed(both, off, slip, tugs),
+            *((_beat / both * whole**2, *some) for some in _pulls_differ(_up, turned)),
+            (_beat / both, whole - light, whole + light, [pull[2]]),
+        )
+
+
+@theorem
+def the_mirror_stays():
+    """A start with the mirror keeps it, for as long as no two meet.
+
+    Such a start has S = 0, and `what_starts_at_zero_stays_at_zero` says that S stays 0. So this
+    needs no word about whether a start has only one motion.
+    """
+    return the_mirror_breaks_no_faster_than_this() and what_starts_at_zero_stays_at_zero()
+
+
+@theorem
+def the_spin_stays():
+    """All the spin about the axis stays the same. With the mirror, it is c = m (out x out') / 2.
+
+    The second term is the spin of the third against the two, which is 0 with the mirror.
+    """
+    with given(_width > 0, *(d > 0 for d in _sides)):
+        pair = _m * (_way[0] * _turn[1] - _way[1] * _turn[0]) / 2
+        third = _m * _m3 * (_rise[0] * _lift[1] - _rise[1] * _lift[0]) / (2 * _every)
+        return show(change(pair + third, _even_motion()) == 0)
+
+
+# From here on the mirror is there.
+
+_flat = [_way[0], _way[1], 0 * _way[2]], [_turn[0], _turn[1], 0 * _turn[2]]
+_steep = [0 * _rise[0], 0 * _rise[1], _rise[2]], [0 * _lift[0], 0 * _lift[1], _lift[2]]
+_mirrored = _even(*_flat, *_steep)
+_wide, _side = _size(_flat[0]), _size(_less(_mirrored[2].place, _mirrored[0].place))
+_spin = _m * (_way[0] * _turn[1] - _way[1] * _turn[0]) / 2
+_mirrored_energy = _fates.energy(_mirrored, _strength)
+
+
+def _not_turning():
+    """Parts for the energy of motion that is not in the turning: all but c^2 / (m r^2)."""
+    along = _way[0] * _turn[0] + _way[1] * _turn[1]
+    return (_m / (4 * _wide**2), [along]), (_m * _m3 / (4 * _every), [_lift[2]])
+
+
+def _floor(strength, mass_, spin_squared):
+    """G^2 m^5 / (4 c^2), as in `longest_reach`. The energy of the turning two is above minus it."""
+    return strength**2 * mass_**5 / (4 * spin_squared)
+
+
+@theorem
+def the_same_distance_to_both():
+    """With the mirror, the third is as far from one as from the other."""
+    return show(_side == _size(_less(_mirrored[2].place, _mirrored[1].place)))
+
+
+@theorem
+def the_energy_is_above_the_floor_and_the_pull_of_the_third():
+    """E + G^2 m^5 / (4 c^2) + 2 G m m3 / d >= 0, for any places and speeds with the mirror."""
+    with given(_wide > 0, _side > 0, _spin != 0):
+        # The root of c^2 / (m r^2) less the root of the floor, squared. Both are over root m.
+        turning = _spin / _wide - _strength * _m**3 / (2 * _spin)
+        return _adds_up(
+            _mirrored_energy
+            + _floor(_strength, _m, _spin**2)
+            + 2 * _strength * _m * _m3 / _side,
+            (1 / _m, [turning]),
+            *_not_turning(),
+        )
+
+
+@theorem
+def the_energy_is_high_up_close():
+    """E + G m (m + 4 m3) / r >= c^2 / (m r^2), so a given E and c keep the two apart."""
+    with given(_wide > 0, _side > 0):
+        show(2 * _side - _wide >= 0, using=[4 * _side**2 >= _wide**2])
+        return _adds_up(
+            _mirrored_energy
+            + _strength * _m * (_m + 4 * _m3) / _wide
+            - _spin**2 / (_m * _wide**2),
+            (2 * _strength * _m * _m3 / (_wide * _side), 2 * _side - _wide),
+            *_not_turning(),
+        )
+
+
+_apart_now, _side_now = unknown("r", "m", above=0), unknown("d", "m", above=0)
+_tug = unknown("G m (m + 4 m3)", "kg m^3 s^-2", above=0)
+_twist = unknown("c^2 / m", "kg m^4 s^-2", above=0)
+
+
+@theorem
+def the_third_cannot_get_away():
+    """If E is below minus the floor, d is at most 2 G m m3 over the difference.
+
+    `room` is the difference, and this is what `longest_reach` gives back.
+    """
+    room, pull = unknown("room", "kg m^2 s^-2", above=0), unknown("2 G m m3", "kg m^3 s^-2", above=0)
+    with given(pull / _side_now - room >= 0):
+        return show(_side_now <= pull / room)
+
+
+@theorem
+def the_two_never_meet():
+    """Whatever E is, r stays above any f > 0 with E f^2 + G m (m + 4 m3) f < c^2 / m.
+
+    Here E is the energy, or 0 if that is larger. Every f that is small enough will do, as c is not
+    0. And d is at least r / 2, so the third meets neither of them.
+    """
+    most, least = unknown("E or 0", "kg m^2 s^-2"), unknown("f", "m", above=0)
+    with given(most >= 0, most * least**2 + _tug * least < _twist):
+        with given(most + _tug / _apart_now - _twist / _apart_now**2 >= 0):
+            return show(_apart_now > least)
+
+
+@theorem
+def with_energy_below_zero_the_two_stay_between_these():
+    """If E < 0, then c^2 / (G m^2 (m + 4 m3)) < r <= G m (m + 4 m3) / -E, whatever c is."""
+    lost = unknown("-E", "kg m^2 s^-2", above=0)
+    with given(_tug / _apart_now - lost - _twist / _apart_now**2 >= 0):
+        return show(_apart_now > _twist / _tug) and show(_apart_now <= _tug / lost)
+
+
+@theorem
+def longest_reach_works_out_these_formulas():
+    """It gives 96/65 for a start of three masses of 1, and so do the formulas above.
+
+    This is one start. That it tests the mirror and works out the same for all has to be read.
+    """
+    start = _start(
+        ("1", (1, 0, 0), (0, 1, 0)),
+        ("1", (-1, 0, 0), (0, -1, 0)),
+        ("1", (0, 0, 0), (0, 0, "1/2")),
+    )
+    one, spin = quantity("1 kg"), quantity("2 kg m^2 s^-1")
+    room = -_fates.energy(start, _sun) - _floor(_sun, one, spin**2)
+    reach = 2 * _sun * one * one / room
+    return agrees(reach, exact("96/65") * quantity("1 m")) and agrees(
+        _fates.longest_reach(start, _sun), reach
+    )
