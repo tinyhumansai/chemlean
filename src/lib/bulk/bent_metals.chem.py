@@ -428,16 +428,11 @@ def considere_holds_at_the_neck_and_fails_before_it():
     at = n
     before = n * exact("0.9")
     return (
-        considere(hollomon_fit_stress(at), rise(at))
-        and not considere(hollomon_fit_stress(before), rise(before))
-        and hollomon(hollomon_fit_stress(at), k, n, at)
-        and not hollomon.applies(hollomon_fit_stress(2 * n), k, n, 2 * n)
+        considere(_hollomon_fit(at), rise(at))
+        and not considere(_hollomon_fit(before), rise(before))
+        and hollomon(_hollomon_fit(at), k, n, at)
+        and not hollomon.applies(_hollomon_fit(2 * n), k, n, 2 * n)
     )
-
-
-def hollomon_fit_stress(strain):
-    """The stress of the fitted Hollomon curve of the steel at a true strain."""
-    return _hollomon_fit(strain)
 
 
 @theorem
