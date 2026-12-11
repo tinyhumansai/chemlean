@@ -376,16 +376,15 @@ def waves_add_up_near_the_stationary_path_and_cancel_far_from_it():
 
 @theorem
 def a_sum_of_every_path_is_sqrt_wavelength_over_curvature_in_another_case():
-    """Light from 25 cm up to 35 cm up, 50 cm along, in 1 cm waves, off a mirror: 5% of the raw sum.
+    """Light from 25 cm up to 35 cm up, 50 cm along, in 1 cm waves, is within 5% of the raw sum.
 
-    The same formula is refused for waves of 1 cm in a space of 5 cm, where nothing says that it
-    holds, and it is off by far more there.
+    It is refused for light 1 cm above a mirror, and off by 9% there, which is outside 5%.
     """
     cm = quantity("1 cm")
     return (
         abs(one_path_is_enough.gap(cm, 25 * cm, 35 * cm, 50 * cm)) < exact("0.05")
-        and not one_path_is_enough.applies(cm, 5 * cm, 5 * cm, 5 * cm)
-        and abs(one_path_is_enough.gap(cm, 5 * cm, 5 * cm, 5 * cm)) > exact("0.2")
+        and not one_path_is_enough.applies(cm, cm, cm, 2 * cm)
+        and abs(one_path_is_enough.gap(cm, cm, cm, 2 * cm)) > exact("0.05")
     )
 
 

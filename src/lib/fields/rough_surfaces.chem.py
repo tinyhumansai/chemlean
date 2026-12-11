@@ -278,11 +278,10 @@ def umov(polarization_a, albedo_a, polarization_b, albedo_b):
     Approximate, and only for grains that differ in colour alone, so that the first touch is
     the same on both. It is exact in the model of grains and dice to the dice's 5%; the Moon
     follows an exponent of 1.36 and not 1, and asteroids lie 60% to 140% of the line, as the
-    theorems below say. Here two products agree if within a fifth of each other.
+    theorems below say. Here two products agree if they differ by at most a fifth of their mean.
     """
-    return agrees(
-        polarization_a * albedo_a, polarization_b * albedo_b, within=polarization_a * albedo_a / 5
-    )
+    one, other = polarization_a * albedo_a, polarization_b * albedo_b
+    return abs(one - other) <= (one + other) / 10
 
 
 # Cellino et al., MNRAS 451, 3473 (2015), Table 1, first row: log(pV) = C1 log(h) + C2 for all 15
@@ -312,7 +311,7 @@ def slope_albedo(albedo, slope):
     outlier at 0.61. Here the two albedos agree if within a half of the albedo.
     """
     predicted = exp(_C2 * log(10) + _C1 * log(slope))
-    return agrees(predicted, albedo, within=albedo / 2)
+    return abs(predicted - albedo) <= albedo / 2
 
 
 # ----- Theorems -----
