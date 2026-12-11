@@ -194,7 +194,7 @@ def _swing(density, temperature, wavenumber):
     return langmuir_wave(reach)[0] * _plasma.plasma_frequency(density)
 
 
-def _below_a_quarter(density, temperature, wavenumber):
+def _below_a_fifth(density, temperature, wavenumber):
     """The wave is long: its wavenumber times the Debye length is at most 1/5."""
     if not all(x > 0 * x for x in (density, temperature, wavenumber)):
         return False
@@ -203,7 +203,7 @@ def _below_a_quarter(density, temperature, wavenumber):
 
 @reduction(
     of=_swing,
-    when=_below_a_quarter,
+    when=_below_a_fifth,
     tried=[
         (quantity("1e16 m^-3"), quantity("1e5 K"), quantity("8e2 m^-1")),
         (quantity("1e16 m^-3"), quantity("1e5 K"), quantity("3e2 m^-1")),
@@ -320,9 +320,8 @@ def eight_sheets_keep_their_number_their_momentum_and_their_energy():
     stay in the box, and the energy `sheet_energy` moves by under 4e-5 of itself at the start
     (3.9e-5 here), a quarter of that at half the step, because the force is smooth.
 
-    Fast sheets that pass each other (speeds as given, 10 times those above; the push on a sheet jumps each time two meet): the
-    sum is still exact, but the force jumps when two meet, so the energy moves by 2.4%, 1.7% and
-    0.81% at steps of 1/16, 1/32, and 1/64, which only falls roughly as the step. This is what the
+    Fast sheets that pass each other (10 times those speeds): the sum is still exact, but the
+    force jumps when two meet, so the energy moves by 2.4%, 1.7% and 0.81% at steps of 1/16, 1/32, and 1/64, which only falls roughly as the step. This is what the
     steps do, and not what the plasma does: the field, as a sum, is exact at each moment.
     """
     slow = [v / 10 for v in _SPEEDS]

@@ -148,13 +148,30 @@ _SPEED = quantity("1 m/s")
 
 
 def _slopes(shares_in_place_time, place, time):
-    """For each velocity: the slope in time of its share, and the slope in place (as flow)."""
+    """For each velocity: its share, and the slopes of the share in time and in place."""
     x, t = _calculus.variables(place, time, order=1)
     found = shares_in_place_time(x, t)
     return {
-        v: (_calculus.derivative(s, 1).value, _calculus.derivative(s, 0).value)
+        v: (s.value, _calculus.derivative(s, 1).value, _calculus.derivative(s, 0).value)
         for v, s in found.items()
     }
+
+
+def _balance(slopes, rate, streaming, collisions):
+    """How far each share is from d/dt + v d/dx = collisions, with a part left out if asked."""
+    ruled = collision_change(broadwell, {v: s[0] for v, s in slopes.items()}, rate)
+    return {
+        v: in_time + (v[0] * _SPEED * in_place if streaming else 0 * in_time)
+        - (ruled[v] if collisions else 0 * in_time)
+        for v, (_, in_time, in_place) in slopes.items()
+    }
+
+
+def _balanced(slopes, rate, streaming, collisions):
+    return all(
+        agrees(x, 0 * _PER_SECOND, within=quantity("1e-9 s^-1"))
+        for x in _balance(slopes, rate, streaming, collisions).values()
+    )
 
 
 @law
@@ -162,17 +179,10 @@ def boltzmann_equation_in_place(shares_in_place_time, rate, place, time):
     """The share of each velocity obeys d/dt + v d/dx = collisions, in `broadwell`, at a point.
 
     `shares_in_place_time(x, t)` gives the shares (molecules per metre) as series in place x and
-    time t. A velocity step is one metre per second. Streaming is the slope in place times v;
+    time t. A velocity step is one metre per second. Streaming is v times the slope in place;
     collisions are `collision_change`. Leaving out either part makes the equation false.
     """
-    slopes = _slopes(shares_in_place_time, place, time)
-    ruled = collision_change(
-        broadwell, {v: shares_in_place_time(place, time)[v] for v in slopes}, rate
-    )
-    return all(
-        agrees(in_time + v[0] * _SPEED * in_place, ruled[v], within=quantity("1e-9 s^-1"))
-        for v, (in_time, in_place) in slopes.items()
-    )
+    return _balanced(_slopes(shares_in_place_time, place, time), rate, True, True)
 
 
 def traveling_shares(level, steepness, speed, x, t):
