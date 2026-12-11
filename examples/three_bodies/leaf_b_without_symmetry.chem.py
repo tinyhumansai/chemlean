@@ -212,8 +212,6 @@ def a_motion_follows_its_start():
 # --- 2. Forms: a middle, a slope for each free number, and a bound on the rest. ---
 
 _BITS = 256  # A form counts in units of 2**-_BITS.
-_FREE = 4
-_EPS = 1 << (_BITS - 48)  # How far each free number of the start may be from its middle.
 _ORDER = 20  # Of the Taylor series in time.
 _REST = 1 << (_BITS - 100)  # The most that a step may leave to the rest of its series.
 
@@ -224,11 +222,11 @@ _REST = 1 << (_BITS - 100)  # The most that a step may leave to the rest of its 
 # slope, as |s| <= 1.
 
 
-def _whole(n, k=_FREE):
+def _whole(n, k):
     return (n << _BITS, (0,) * k, 0)
 
 
-def _fraction(x, k=_FREE):
+def _fraction(x, k):
     """A form for the fraction x. Rounding down loses less than one unit."""
     c, rest = divmod(x.numerator << _BITS, x.denominator)
     return (c, (0,) * k, 1 if rest else 0)
@@ -471,12 +469,16 @@ def _shifted(masses, state, d, j):
 
 @dataclass(frozen=True)
 class Start:
-    """A box of starts. Lengths are in units of the first gap, and G is 1.
+    """A box of starts, and boxes for the states at moments on the way, if there are any.
 
-    Seen from body 1, with body 2 at r = (1, 0): r' = (lean, swing), body 3 at d = (a, b) with d' =
-    (a', b'). `middle` is (a, b, a', b') in units of 10^-18, and each may be off by `_EPS`. The
-    centre of the three is at rest. The clock runs for `ticks` times 2^-grain, and the return is
-    within 2^-last of that.
+    Lengths are in units of the first gap, and G is 1. Seen from body 1, with body 2 at r = (1, 0):
+    r' = (lean, swing), body 3 at d = (a, b) with d' = (a', b'). `middle` is (a, b, a', b') in
+    units of 10^-places, and each may be off by 2^-fine. The centre of the three is at rest.
+
+    The clock has ticks of 2^-grain. `stops` are states on the way: each is the number of ticks
+    since the one before, and the middles of r, r', d, d' there, 8 numbers, each free by 2^-fine
+    too. After the last stop the clock runs for `ticks` more, and the return is within 2^-last of
+    that. The three distances are claimed to stay between `least` and `most`.
     """
 
     name: str
@@ -489,6 +491,9 @@ class Start:
     last: int
     least: Fraction
     most: Fraction
+    stops: tuple[tuple[int, tuple[int, ...]], ...] = ()
+    places: int = 18
+    fine: int = 48
 
 
 TRIANGLE = Start(
@@ -515,7 +520,6 @@ ALIKE = Start(
     Fraction(69, 100),
     Fraction(29, 10),
 )
-_STARTS = {"triangle": TRIANGLE, "alike": ALIKE}
 
 
 def _gaps(state):
@@ -527,24 +531,35 @@ def _gaps(state):
     return r, rv, d, dv
 
 
-def _forms_of(start):
-    """The 15 forms of the box of starts, with the centre at rest and each 1 / r as it is."""
+def _free(start, value, i, k):
+    """A number of a box: `value` in units of 10^-places, and free by 2^-fine along slope i."""
+    c, rest = divmod(value << _BITS, 10**start.places)
+    eps = 1 << (_BITS - start.fine)
+    return (c, tuple(eps if n == i else 0 for n in range(k)), 1 if rest else 0)
+
+
+def _seen(start, stop):
+    """r, r', d, d' of the box of starts (stop 0), or of the box at a later stop."""
+    if stop == 0:
+        r = (_whole(1, 4), _whole(0, 4))
+        rv = (_fraction(start.lean, 4), _fraction(start.swing, 4))
+        free = [_free(start, start.middle[i], i, 4) for i in range(4)]
+        return r, rv, (free[0], free[1]), (free[2], free[3])
+    free = [_free(start, start.stops[stop - 1][1][i], i, 8) for i in range(8)]
+    return tuple(free[0:2]), tuple(free[2:4]), tuple(free[4:6]), tuple(free[6:8])
+
+
+def _forms_of(start, stop):
+    """The 15 forms of a box, with the centre at rest and each 1 / r as it is."""
     m1, m2, m3 = start.masses
     whole = m1 + m2 + m3
-    zero, one = _whole(0), _whole(1)
-
-    def free(i):
-        c, rest = divmod(start.middle[i] << _BITS, 10**18)
-        return (c, tuple(_EPS if n == i else 0 for n in range(_FREE)), 1 if rest else 0)
-
-    r, rv = (one, zero), (_fraction(start.lean), _fraction(start.swing))
-    d, dv = (free(0), free(1)), (free(2), free(3))
+    r, rv, d, dv = _seen(start, stop)
     q1 = [_neg(_over(_add(_times(r[n], m2), _times(d[n], m3)), whole)) for n in range(2)]
     v1 = [_neg(_over(_add(_times(rv[n], m2), _times(dv[n], m3)), whole)) for n in range(2)]
     places = [q1, [_add(q1[n], r[n]) for n in range(2)], [_add(q1[n], d[n]) for n in range(2)]]
     paces = [v1, [_add(v1[n], rv[n]) for n in range(2)], [_add(v1[n], dv[n]) for n in range(2)]]
     side = [_sub(d[n], r[n]) for n in range(2)]
-    nears = [one, _one_over_root(_dot(list(d), list(d))), _one_over_root(_dot(side, side))]
+    nears = [_one_over_root(_dot(list(way), list(way))) for way in (r, d, side)]
     return [x for body in places for x in body] + [x for body in paces for x in body] + nears
 
 
@@ -571,65 +586,10 @@ def _along(masses, state):
     return _dot(p, u)
 
 
-def _inverse(rows):
-    """The inverse of a matrix of fractions, by Gauss and Jordan. Exact."""
-    n = len(rows)
-    grid = [row[:] + [Fraction(int(i == j)) for j in range(n)] for i, row in enumerate(rows)]
-    for col in range(n):
-        pivot = max(range(col, n), key=lambda i: abs(grid[i][col]))
-        if grid[pivot][col] == 0:
-            raise ChemError("the slopes of the four equations do not tell the four numbers apart")
-        grid[col], grid[pivot] = grid[pivot], grid[col]
-        grid[col] = [x / grid[col][col] for x in grid[col]]
-        for i in range(n):
-            if i != col and grid[i][col] != 0:
-                grid[i] = [x - grid[i][col] * y for x, y in zip(grid[i], grid[col], strict=True)]
-    return [row[n:] for row in grid]
-
-
-@dataclass(frozen=True)
-class Closed:
-    """What `_closed` found for one box of starts. Lengths squared are in units of 2**-_BITS."""
-
-    room: Fraction  # |A^-1 c| + |A^-1| E, the largest row. A closed motion is sure if <= 1.
-    same_side: bool  # p . u has one sign at the start and at the return.
-    least2: int  # No distance squared is below this, on any box of the round.
-    most2: int  # And none is above this.
-    sense: int  # 1 or -1 if the triangle keeps that sense on every box, and 0 if not sure.
-    spin: int  # The sign of the spin at the start, or 0 if not sure.
-    energy_below_0: bool
-    sides_differ: bool  # r13 is surely not r12 at the start.
-    steps: int
-
-
-@_cache
-def _closed(name, /):
-    """Follow the box of starts for one round, and ask whether a start in it comes back turned.
-
-    1. `_follow` gives the state X(s) at the last tick. The moment of return is where h of
-       `_leaning` is 0 again. Let d(s) be a form (found by Newton's rule, and any form would do),
-       and Y(s) the state a time d(s) after the tick. On the box for 2^-last round the tick, the
-       rate of h is surely not 0, at least `slope` in size. So h has one zero in that window, at
-       most |h(Y)| / slope =: w from d(s), and that moment changes evenly with s. In a time w a
-       number moves at most w |f|, with f on the box. So the state at the return is Y, with that
-       much more in each bound.
-    2. At the return, G = (|r|^2 - 1, r x r' - swing, r . d - a, r x d - b), four forms in s. With
-       h = 0, G = 0 says that r, r', and d, as seen along r, are those of the start.
-    3. If |A^-1 c| + |A^-1| E <= 1 in each row, for G within c + A s + [-E, E], then s - A^-1 G(s)
-       maps the cube into itself, and G = 0 at its fixed point s*.
-    4. At s*, energy and spin are those of the start (`energy_spin_and_push_stay`), and so is the
-       pull between them, as the places are. If p . u has one sign at the start and at the return
-       for every s, d' is that of the start too (`energy_and_spin_tell_the_third_body`). So the
-       state at the return is the start, turned, and the motion from there is the motion from
-       the start, turned (`a_turn_takes_a_motion_to_a_motion`): every distance repeats.
-
-    The boxes of `_follow` and the last one hold the motion from each s for the whole round.
-    """
-    start = _STARTS[name]
+def _return(start, state):
+    """The state at the return, as forms, and the box round it. Step 1 of `_closed`."""
     masses, lean = start.masses, start.lean
-    first = _forms_of(start)
-    state, boxes = _follow(masses, first, start.ticks, start.grain)
-    d = (0, (0,) * _FREE, 0)
+    d = (0, (0,) * len(state[0][1]), 0)
     rate = _leaning_rate(masses, [_ball(x) for x in state], lean)[0]
     for _ in range(6):
         there, box = _shifted(masses, state, d, start.last)
@@ -637,7 +597,6 @@ def _closed(name, /):
         slopes = tuple(p - (q << _BITS) // rate for p, q in zip(d[1], h[1], strict=True))
         d = (d[0] - (h[0] << _BITS) // rate, slopes, 0)
     there, box = _shifted(masses, state, d, start.last)
-    boxes.append(box)
     slope = _leaning_rate(masses, box, lean)
     if abs(slope[0]) <= slope[2]:
         raise ChemError("h may be 0 twice near the return; choose another moment of the round")
@@ -649,38 +608,168 @@ def _closed(name, /):
         (x[0], x[1], x[2] + ((wait * _top(f)) >> _BITS) + 1)
         for x, f in zip(there, speeds, strict=True)
     ]
+    return there, box
+
+
+def _leg(start, stop, /):
+    """One leg of the round, from a stop to the next, or from the last stop to the return.
+
+    Gives the equations that end the leg, each as (c, slopes in the free numbers of this stop, e),
+    the boxes that hold the motion on the leg, and p . u at its two ends.
+
+    A leg that ends at a stop asks that r, r', d, d' there are those of the next box: 8 forms,
+    less the 8 free numbers of that box, which `_system` takes off. The last leg asks for the
+    four equations of the return, less the swing, a, and b of the start.
+    """
+    masses = start.masses
+    first = _forms_of(start, stop)
+    last = stop == len(start.stops)
+    ticks = start.ticks if last else start.stops[stop][0]
+    state, boxes = _follow(masses, first, ticks, start.grain)
+    if not last:
+        r, rv, d, dv = _gaps(state)
+        return [*r, *rv, *d, *dv], boxes, _along(masses, first), None
+    there, box = _return(start, state)
     r, rv, gap, _ = _gaps(there)
-    r0, rv0, gap0, gv0 = _gaps(first)
-    equations = [
-        _sub(_dot(r, r), _whole(1)),
-        _sub(_cross(r, rv), rv0[1]),
-        _sub(_dot(r, gap), gap0[0]),
-        _sub(_cross(r, gap), gap0[1]),
+    equations = [_sub(_dot(r, r), _whole(1, len(r[0][1]))), _cross(r, rv), _dot(r, gap)]
+    return [*equations, _cross(r, gap)], [*boxes, box], _along(masses, first), _along(masses, there)
+
+
+def _offsets(start):
+    """Where the free numbers of each stop begin, in the list of all of them, and how many."""
+    return [0] + [4 + 8 * i for i in range(len(start.stops))], 4 + 8 * len(start.stops)
+
+
+def _system(start, legs):
+    """All equations of the round as c + A s + [-E, E], with s all free numbers of all boxes.
+
+    To each equation of a leg, this takes off what it is to equal: a number of the next box, or
+    of the box of starts. That number is its middle and 2^-fine times its own free number, so
+    its slope is -2^-fine in one column, and its rounding adds to E.
+    """
+    begin, count = _offsets(start)
+    eps = 1 << (_BITS - start.fine)
+    middles, slopes, rests = [], [], []
+    for stop, (equations, _, _, _) in enumerate(legs):
+        if stop < len(start.stops):
+            wanted = [_free(start, v, 0, 1) for v in start.stops[stop][1]]
+            columns = [begin[stop + 1] + i for i in range(8)]
+        else:
+            swing = _fraction(start.swing, 1)
+            wanted = [_whole(1, 1), swing, *(_free(start, start.middle[i], 0, 1) for i in (0, 1))]
+            columns = [None, None, 0, 1]
+        for one, want, column in zip(equations, wanted, columns, strict=True):
+            row = [0] * count
+            row[begin[stop] : begin[stop] + len(one[1])] = one[1]
+            if column is not None:
+                row[column] -= eps
+            middles.append(one[0] - want[0])
+            slopes.append(row)
+            rests.append(one[2] + want[2])
+    return middles, slopes, rests
+
+
+_SPARE = 128  # Bits of the rough inverse.
+
+
+def _rough_inverse(rows, shift):
+    """About the inverse of rows / 2^shift, in units of 2^-_SPARE. Gauss and Jordan, rounded.
+
+    Nothing rests on how good it is: `_room` asks what it needs of whatever matrix this gives.
+    """
+    n = len(rows)
+    one = 1 << _SPARE
+    grid = [
+        [(x << _SPARE) >> shift for x in row] + [one if i == j else 0 for j in range(n)]
+        for i, row in enumerate(rows)
     ]
-    back = _inverse([[Fraction(p) for p in g[1]] for g in equations])
-    room = max(
-        abs(sum(back[i][n] * equations[n][0] for n in range(_FREE)))
-        + sum(abs(back[i][n]) * equations[n][2] for n in range(_FREE))
-        for i in range(_FREE)
-    )
-    before, after = _along(masses, first), _along(masses, there)
-    same_side = (_low(before) > 0 and _low(after) > 0) or (_high(before) < 0 and _high(after) < 0)
+    for col in range(n):
+        pivot = max(range(col, n), key=lambda i: abs(grid[i][col]))
+        if grid[pivot][col] == 0:
+            raise ChemError("the slopes of the equations do not tell the free numbers apart")
+        grid[col], grid[pivot] = grid[pivot], grid[col]
+        head = grid[col][col]
+        grid[col] = [(x << _SPARE) // head for x in grid[col]]
+        for i in range(n):
+            factor = grid[i][col]
+            if i != col and factor:
+                grid[i] = [x - ((factor * y) >> _SPARE) for x, y in zip(grid[i], grid[col], strict=True)]
+    return [row[n:] for row in grid]
+
+
+def _room(middles, slopes, rests, shift):
+    """The largest row of |1 - C A| + |C c| + |C| E, for C from `_rough_inverse`. Exact.
+
+    For G(s) within c + A s + [-E, E], s - C G(s) is (1 - C A) s - C c - C (rest). If each row of
+    this sum is at most 1, it maps the cube into itself. C is whole numbers in units of
+    2^-(_SPARE + shift), so the test is done in those units, with no rounding.
+    """
+    n = len(slopes)
+    back = _rough_inverse(slopes, shift)
+    unit = 1 << (_SPARE + shift)
+    worst = Fraction(0)
+    for i in range(n):
+        row = back[i]
+        used = sum(
+            abs((unit if i == j else 0) - sum(row[m] * slopes[m][j] for m in range(n)))
+            for j in range(n)
+        )
+        used += abs(sum(row[m] * middles[m] for m in range(n)))
+        used += sum(abs(row[m]) * rests[m] for m in range(n))
+        worst = max(worst, Fraction(used, unit))
+    return worst
+
+
+@dataclass(frozen=True)
+class Closed:
+    """What `_closed` found for one round. Lengths squared are in units of 2**-_BITS."""
+
+    room: Fraction  # Of `_room`. A closed motion is sure if it is at most 1.
+    same_side: bool  # p . u has one sign at the start, at each stop, and at the return.
+    least2: int  # No distance squared is below this, on any box of the round.
+    most2: int  # And none is above this.
+    sense: int  # 1 or -1 if the triangle keeps that sense on every box, and 0 if not sure.
+    no_mirror: bool  # On every box, the three are not in one line or some distance is not at rest.
+    spin: int  # The sign of the spin at the start, or 0 if not sure.
+    energy_below_0: bool
+    sides_differ: bool  # r13 is surely not r12 at the start.
+    steps: int
+
+
+def _judged(start, legs):
+    """`Closed`, from the legs of the round."""
+    middles, slopes, rests = _system(start, legs)
+    room = _room(middles, slopes, rests, _BITS - start.fine)
+    sides = [x for _, _, before, after in legs for x in (before, after) if x is not None]
+    same_side = all(_low(x) > 0 for x in sides) or all(_high(x) < 0 for x in sides)
 
     least2 = most2 = None
-    senses = set()
-    for one in boxes:
-        r, _, gap, _ = _gaps(one)
-        side = [_sub(gap[n], r[n]) for n in range(2)]
-        for way in (r, gap, side):
-            size = _dot(way, way)
-            least2 = _low(size) if least2 is None else min(least2, _low(size))
-            most2 = _high(size) if most2 is None else max(most2, _high(size))
-        area = _cross(r, gap)
-        senses.add(1 if _low(area) > 0 else -1 if _high(area) < 0 else 0)
-    m1, m2, m3 = masses
+    senses, no_mirror, steps = set(), True, 0
+    for _, boxes, _, _ in legs:
+        steps += len(boxes)
+        for one in boxes:
+            r, rv, gap, gv = _gaps(one)
+            side = [_sub(gap[n], r[n]) for n in range(2)]
+            sv = [_sub(gv[n], rv[n]) for n in range(2)]
+            moving = False
+            for way, pace in ((r, rv), (gap, gv), (side, sv)):
+                size = _dot(way, way)
+                least2 = _low(size) if least2 is None else min(least2, _low(size))
+                most2 = _high(size) if most2 is None else max(most2, _high(size))
+                nearing = _dot(way, pace)
+                moving = moving or _low(nearing) > 0 or _high(nearing) < 0
+            area = _cross(r, gap)
+            sense = 1 if _low(area) > 0 else -1 if _high(area) < 0 else 0
+            senses.add(sense)
+            no_mirror = no_mirror and (sense != 0 or moving)
+
+    first = _forms_of(start, 0)
+    m1, m2, m3 = start.masses
     whole = m1 + m2 + m3
+    r0, rv0, gap0, gv0 = _gaps(first)
     side0 = [_sub(gap0[n], r0[n]) for n in range(2)]
     sv0 = [_sub(gv0[n], rv0[n]) for n in range(2)]
+    # M times the spin, and 2 M times the energy: `seen_by_pairs`.
     spin = _add(
         _add(_times(_cross(r0, rv0), m1 * m2), _times(_cross(gap0, gv0), m1 * m3)),
         _times(_cross(side0, sv0), m2 * m3),
@@ -692,32 +781,86 @@ def _closed(name, /):
     held = _add(
         _add(_times(first[12], m1 * m2), _times(first[13], m1 * m3)), _times(first[14], m2 * m3)
     )
-    energy = _sub(moving, _times(held, 2 * whole))  # 2 M times the energy
-    apart = _sub(_dot(gap0, gap0), _whole(1))
+    energy = _sub(moving, _times(held, 2 * whole))
+    apart = _sub(_dot(gap0, gap0), _whole(1, 4))
     return Closed(
         room,
         same_side,
         least2,
         most2,
         senses.pop() if len(senses) == 1 else 0,
+        no_mirror,
         1 if _low(spin) > 0 else -1 if _high(spin) < 0 else 0,
         _high(energy) < 0,
         _low(apart) > 0 or _high(apart) < 0,
-        len(boxes),
+        steps,
     )
 
 
-def _comes_back(got):
+@_cache
+def closed(start, /):
+    """Follow the boxes for one round, and ask whether a start in the first comes back turned.
+
+    1. `_follow` gives the state X(s) at the last tick. The moment of return is where h of
+       `_leaning` is 0 again. Let d(s) be a form with no rest (found by Newton's rule; any such
+       form would do), and Y(s) the state a time d(s) after the tick. On the box for 2^-last
+       round the tick, the rate of h is surely not 0, at least `slope` in size. So h has one zero
+       in that window, at most |h(Y)| / slope =: w from d(s), and that moment changes evenly
+       with s. In a time w a number moves at most w |f|, with f on the box. So the state at the
+       return is Y, with that much more in each bound.
+    2. At the return, G = (|r|^2 - 1, r x r' - swing, r . d - a, r x d - b), four forms. With
+       h = 0, G = 0 says that r, r', and d, as seen along r, are those of the start. With stops,
+       G has 8 more for each: the state that the motion from one box reaches, less a state of
+       the next box. Where all are 0, the motions of the legs are one motion.
+    3. If `_room` is at most 1, then s - C G(s) maps the cube of all free numbers into itself,
+       and G = 0 at its fixed point s*.
+    4. At s*, energy and spin are those of the start (`energy_spin_and_push_stay`), and so is the
+       pull between them, as the places are. If p . u has one sign at the start and at the return
+       for every s, d' is that of the start too (`energy_and_spin_tell_the_third_body`). So the
+       state at the return is the start, turned, and the motion from there is the motion from
+       the start, turned (`a_turn_takes_a_motion_to_a_motion`): every distance repeats.
+
+    The boxes of `_follow` and the last one hold the motion from each s for the whole round.
+    """
+    return _judged(start, [_leg(start, stop) for stop in range(len(start.stops) + 1)])
+
+
+def comes_back(got):
+    """Steps 3 and 4 of `closed` hold."""
     return got.room <= 1 and got.same_side
 
 
-def _stays_between(got, start):
+def stays_between(got, start):
     """Every distance of the round is between `least` and `most`: their squares are compared."""
     unit = 1 << _BITS
     return (
         got.least2 * start.least.denominator**2 >= start.least.numerator**2 * unit
         and got.most2 * start.most.denominator**2 <= start.most.numerator**2 * unit
     )
+
+
+def shown(start, got):
+    """The lines that `@main` prints for one motion."""
+    a, b, c, d = (float(Fraction(x, 10**start.places)) for x in start.middle)
+    most = float(Fraction(start.ticks + sum(t for t, _ in start.stops), 1 << start.grain))
+    most += float(Fraction(1, 1 << start.last))
+    in_line = "yes" if got.sense else "not sure"
+    return [
+        f"{start.name}: masses {', '.join(str(m) for m in start.masses)}",
+        f"  a start within {float(Fraction(1, 1 << start.fine)):.1e} of r = (1, 0),"
+        f" r' = ({float(start.lean):.3f}, {float(start.swing):.3f}),",
+        f"    d = ({a:.15f}, {b:.15f}), d' = ({c:.15f}, {d:.15f})",
+        f"  comes back turned within {most:.6f} ({got.steps} steps);"
+        f" room used: {float(got.room):.4f} of 1",
+        f"  distances for all t: {_root(got.least2):.4f} to {_root(got.most2):.4f};"
+        f" never in one line: {in_line}; never its own mirror image: "
+        + ("yes" if got.no_mirror else "not sure"),
+    ]
+
+
+def _root(square):
+    """The root of a square in units of 2**-_BITS, to print."""
+    return float(Fraction(_isqrt(square << _BITS), 1 << _BITS))
 
 
 # --- 5. The two motions. ---
@@ -830,11 +973,6 @@ def leaf_b_for_an_exact_start_without_symmetry():
         " leaf B of the_end_state asks. A closed motion is such a J, but its start solves four"
         " equations that are not polynomials, and is known to any number of digits, not exactly"
     )
-
-
-def _root(square):
-    """The root of a square in units of 2**-_BITS, to print."""
-    return float(Fraction(_isqrt(square << _BITS), 1 << _BITS))
 
 
 # Prints:
