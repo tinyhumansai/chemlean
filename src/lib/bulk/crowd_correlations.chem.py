@@ -459,16 +459,12 @@ def the_mean_field_formula_misses_a_particle_if_one_is_forgotten():
 def electrons_in_a_debye_sphere(density, temperature):
     """How many electrons are in a sphere of the Debye length, written to keep the bounds small.
 
-    It is `plasma.debye_number` with the density and the temperature each appearing once, which
-    interval arithmetic then does not blow up: 4 pi / 3 times (eps k T)^(3/2) over sqrt(n) e^3.
+    It is `plasma.debye_number` written as n L^3 = (eps k T / e^2) L, so that the density appears
+    once, which keeps the bounds that interval arithmetic gives from blowing up.
     """
-    return (
-        4
-        * pi
-        / 3
-        * sqrt(_constants.vacuum_permittivity * _constants.boltzmann * temperature) ** 3
-        / (sqrt(density) * _constants.elementary_charge**3)
-    )
+    heat = _constants.vacuum_permittivity * _constants.boltzmann * temperature
+    charge_squared = _constants.elementary_charge**2
+    return 4 * pi / 3 * heat / charge_squared * sqrt(heat / (density * charge_squared))
 
 
 @theorem
