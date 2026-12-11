@@ -26,7 +26,6 @@ from chemlean.checker import check
 from chemlean.evidence import gather
 from chemlean.polynomials import Polynomial
 from chemlean.prover import Claim, _adds_up, _Fact, nothing_given
-from chemlean.units import Quantity
 
 
 @pytest.fixture(autouse=True)
@@ -519,7 +518,7 @@ def test_a_sure_root_has_a_value_whatever_the_unknown_is() -> None:
     assert sure > 5
 
 
-def _value(polynomial: Any, at: dict[int, Quantity]) -> Quantity:
+def _value(polynomial: Any, at: dict[int, Any]) -> Any:
     """A polynomial worked out, with the root of each name that is one.
 
     Roots carry a bound on their error, so a comparison that rounding could decide is refused.
