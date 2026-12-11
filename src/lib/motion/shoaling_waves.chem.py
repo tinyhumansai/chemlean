@@ -247,16 +247,16 @@ _HAYASHI = (
 # tide gauges and offshore gauges, 1993-2007. The paper fits a straight line in log-log axes (its
 # Fig. 3) and gives the scatter of the LOG: the standard deviation of the log10 of the residuals
 # is 0.135 and 0.169 (a factor of 1.36 and 1.48 in height). The paper gives no uncertainty of
-# alpha. The number in brackets here is worked out here, and is not the paper's. It is the standard error of
-# the mean of the log, which is that scatter over the root of the count: 0.135 / sqrt(26) =
+# alpha. The number in brackets is worked out here, and is not the paper's. It is the standard error
+# of the mean of the log, which is that scatter over the root of the count: 0.135 / sqrt(26) =
 # 0.0265 in log10, a factor of 1.0629, which on alpha = 1.065 is 0.067; and 0.169 / sqrt(53) =
 # 0.0232, a factor of 1.0549, which on 1.170 is 0.064. (Lower side: slightly less. The larger is
 # used.) It assumes that alpha is the mean of the log residuals, as for a line of slope one fitted
 # in log-log axes, and that the pairs are independent of each other, which they are not quite, as
 # one earthquake gave many. The language takes three times a bracketed number as the bound.
 _NOT_THE_PAPERS = (
-    "; the bracketed uncertainty is worked out here, not in the paper: the paper's scatter of log10 "
-    "of the residuals over the root of the number of pairs, taken to be the standard error"
+    "; the bracketed uncertainty is worked out here, not in the paper: the paper's scatter of "
+    "log10 of the residuals over the root of the number of pairs, taken to be the standard error"
 )
 _alpha_height = measured("1.065(67)", _HAYASHI + ", 26 pairs" + _NOT_THE_PAPERS)
 _alpha_amplitude = measured("1.170(64)", _HAYASHI + ", 53 pairs" + _NOT_THE_PAPERS)
