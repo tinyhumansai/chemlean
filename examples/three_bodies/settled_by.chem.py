@@ -403,7 +403,7 @@ def a_calm_orbit_is_c_and_says_only_that():
 
 @theorem
 def the_same_orbit_is_a_hit_for_a_larger_size():
-    """The pair of `_calm` is 0.9912 m apart at its nearest. The size 99/100 m has the margin 0.9999.
+    """The pair of `_calm` is 0.9912 m apart at its nearest. A size of 0.99 m has the margin 0.9999 m.
 
     Its distance is at 1 m at the start, and a little under at 0.899 s, so this is A, and was
     found with tight bounds at the end of a step, not with the 1/256.
