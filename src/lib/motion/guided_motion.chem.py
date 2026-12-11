@@ -169,7 +169,8 @@ def a_pendulum_obeys_the_principle_without_its_rod():
     """A 2 kg bob 3 m across and 4 m below its pivot moves at 2 m/s on a rod.
 
     Its acceleration is 3/5 g along the arc, and v^2 / L = 4/5 m/s^2 towards the pivot. The work
-    along the arc is zero. Along the rod the shift is refused. An acceleration a fifth too large fails.
+    along the arc is zero. Along the rod the shift is refused. An acceleration a fifth too
+    large fails.
     """
     mass_, g = 2 * _KG, _g
     arc, out = (exact("-4/5"), exact("-3/5")), (exact("3/5"), exact("-4/5"))
