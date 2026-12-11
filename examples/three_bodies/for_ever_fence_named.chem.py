@@ -804,8 +804,8 @@ def an_almost_closed_curve_has_a_true_one_near():
     """A KAM theorem with explicit numbers. This is the one step that is not shown.
 
     Let P keep area on a ring, without moving the ring in or out. Say that bounds on P and on a
-    curve K are as in `KamNumbers` of `for_ever_fence_kam`, for complex numbers near the ring, and that K turns by a share that
-    is as far from fractions as `the_share_is_far_from_fractions` says. If the number that has to
+    curve K are as in `KamNumbers` of `for_ever_fence_kam`, for complex numbers near the ring, and
+    that K turns by a share that is as far from fractions as `the_share_is_far_from_fractions` says. If the number that has to
     be below 1 is below 1, then P has a closed curve that it turns by that share exactly. It is
     within the last number of K, in a strip of a tenth of the width.
 

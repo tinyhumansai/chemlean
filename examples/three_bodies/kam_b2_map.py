@@ -117,15 +117,18 @@ class Curve:
     """Angle t + sum u_i sin(4 pi i t), and J = sum v_i cos(4 pi i t), with J = 1 at radius r0."""
 
     def __init__(self, waves, r0=0.182):
+        """A circle of radius r0, with room for this many waves in each part."""
         self.m, self.unit = waves, r0 * r0 / 2
         self.u, self.v = [0.0] * waves, [1.0] + [0.0] * waves
 
     def at(self, t, u=None, v=None):
+        """The angle and J of K(t), with these waves or the curve's own."""
         u, v = u or self.u, v or self.v
         angle = t + sum(c * cmath.sin(4 * math.pi * (i + 1) * t) for i, c in enumerate(u))
         return angle, sum(c * cmath.cos(4 * math.pi * i * t) for i, c in enumerate(v))
 
     def place(self, angle, size):
+        """x and Y, from the angle and J."""
         out = cmath.sqrt(2 * self.unit * size)
         return out * cmath.cos(2 * math.pi * angle), -out * cmath.sin(2 * math.pi * angle)
 
@@ -135,6 +138,7 @@ class Curve:
         return (cmath.log(a) - cmath.log(b)) / (4j * math.pi), a * b / (2 * self.unit)
 
     def misses(self, u, v):
+        """P(K(t)) - K(t + w) at the points of a half turn, in the angle and in J."""
         out, n = [], 2 * self.m + 6
         for j in range(n):
             t = (j + 0.5) / (2 * n)
@@ -166,6 +170,7 @@ class Curve:
         self.v = [c / self.v[0] for c in self.v]
 
     def spread(self, rho):
+        """How far K is from (t, 1) on a strip of width rho, and its rates: as in `KamNumbers`."""
         grow = [math.exp(4 * math.pi * i * rho) for i in range(self.m + 1)]
         waves = sum(abs(c) * grow[i + 1] for i, c in enumerate(self.u))
         sizes = sum(abs(c) * grow[i] for i, c in enumerate(self.v) if i)
@@ -178,7 +183,9 @@ class Curve:
 
         def rate(t):
             parts = enumerate(self.u)
-            return 1 + sum(c * 4 * math.pi * (i + 1) * math.cos(4 * math.pi * (i + 1) * t) for i, c in parts)
+            return 1 + sum(
+                c * 4 * math.pi * (i + 1) * math.cos(4 * math.pi * (i + 1) * t) for i, c in parts
+            )
 
         total = 0.0
         for j in range(n):
@@ -222,7 +229,10 @@ def _square():
             for c in ((1, 0), (0, 1), (1, 1j), (1j, 1)):
                 dx, dy = eps * turn * c[0], eps * turn * c[1]
                 p = back(z0[0] + dx, z0[1] + dy, steps=3000)
-                line = (p0[0] + cols[0][0] * dx + cols[1][0] * dy, p0[1] + cols[0][1] * dx + cols[1][1] * dy)
+                line = (
+                    p0[0] + cols[0][0] * dx + cols[1][0] * dy,
+                    p0[1] + cols[0][1] * dx + cols[1][1] * dy,
+                )
                 worst = max(worst, abs(p[0] - line[0]), abs(p[1] - line[1]))
         print(f"  eps {eps}: off its linear part by {worst:.2e}, or {worst / eps**2:.2f} eps^2")
 
@@ -238,12 +248,15 @@ def _tube():
         size = Fraction(math.isqrt(int(2 * unit * j * 10**36)) + 1, 10**18)
         try:
             rest = named.bound_around_the_middle(size)
-            print(f"  J = {j}: P is within {float(rest / size):.3f} times the size of the plain turn")
+            print(
+                f"  J = {j}: P is within {float(rest / size):.3f} times the size of the plain turn"
+            )
         except Exception as error:  # A ChemError: the bound stops here.
             print(f"  J = {j}: no bound ({error})")
 
 
 def main():
+    """Print what the options ask for."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     for name in ("rotation", "curve", "rest", "square", "tube"):
         parser.add_argument(f"--{name}", action="store_true")

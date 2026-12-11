@@ -1,9 +1,9 @@
 """What a KAM theorem asks of a closed curve, as one inequality between exact numbers.
 
 A closed curve that a map of the plane takes to itself is a fence: what starts inside stays inside.
-A computer can never find such a curve exactly. It finds a curve K that the map takes *nearly* to
-itself, turned by a share w of a turn. The theorem of Figueras, Haro, and Luque then says when a true
-curve is near K. It asks for a list of bounds, and one inequality between them.
+A computer can never find such a curve exactly. It finds a curve K that the map takes *nearly*
+to itself, turned by a share w of a turn. The theorem of Figueras, Haro, and Luque then says when
+a true curve is near K. It asks for a list of bounds, and one inequality between them.
 
 1. `KamNumbers` holds the bounds. Each is a fraction, and a program that fills them in has to say
    why each holds.
