@@ -66,8 +66,8 @@ def _directions(bands, /):
 def surface_average(flow, centre, radius, bands=40):
     """The average of a flow over the surface of a ball, from the flow alone.
 
-    `flow(x, y, z)` gives the three parts of the speed. The ball is cut into `4 * 2 * bands` pieces of
-    different size, and the flow at each piece is weighted by its area. Nothing about Faxen is used.
+    `flow(x, y, z)` gives the three parts of the speed. The ball is cut into `8 * bands` pieces of
+    different size, and the flow at each piece is weighted by its area. Nothing of Faxen is used.
     """
     seen = [
         (share, flow(*(c + radius * n for c, n in zip(centre, direction, strict=True))))
@@ -141,7 +141,8 @@ def faxen_force(force, density, viscosity, radius, velocity, flow, curving):
     speed), for each direction. `flow` and `curving` are the speed and its Laplacian at the
     centre of the ball, if the ball were not there. Exact for a flow that is itself slow
     (a Laplacian that does not change), and off by terms of order (a / size of the flow)^4
-    otherwise. No walls near the ball, and a Reynolds number of its speed against the fluid below 0.1.
+    otherwise. No walls near the ball, and a Reynolds number of its speed against the fluid below
+    0.1.
     """
     seen = tuple(f + radius**2 * c / 6 - v for f, c, v in zip(flow, curving, velocity, strict=True))
     return _all_agree(force, tuple(6 * pi * viscosity * radius * s for s in seen))
@@ -167,7 +168,7 @@ def faxen_torque(torque, density, viscosity, radius, spin, turning):
 def _small_in_the_pipe(centre_speed, ball_radius, pipe_radius, offset):
     """The ball is at most a fifth as wide as the pipe, and lies wholly inside it."""
     return (
-        0 < ball_radius * 5 <= pipe_radius
+        quantity("0 m") < ball_radius * 5 <= pipe_radius
         and quantity("0 m") <= offset
         and offset + ball_radius < pipe_radius
     )
@@ -181,7 +182,7 @@ def _off_the_axis(centre_speed, ball_radius, pipe_radius, offset):
 
 
 def _average_in_a_pipe(centre_speed, ball_radius, pipe_radius, offset):
-    """The speed of a ball that nothing pushes: the flow averaged over its surface, piece by piece."""
+    """The speed of a ball that nothing pushes: the flow averaged over its surface in pieces."""
     flow = poiseuille(centre_speed, pipe_radius)
     return surface_average(flow, (offset, 0 * offset, 0 * offset), ball_radius)[2]
 
@@ -297,7 +298,7 @@ def the_curving_of_a_pipe_flow_is_its_pressure_drop_over_the_viscosity():
 
 @theorem
 def the_flow_of_a_pipe_is_a_creeping_flow_so_the_law_has_no_more_terms():
-    """It obeys the equations of Navier and Stokes, and is a parabola, so its fourth slopes vanish."""
+    """It obeys the equations of Navier and Stokes, and is a parabola, so it has no fourth slopes."""
     friction, drop = exact(2), exact(8)
 
     def pipe(t, x, y, z):
@@ -309,7 +310,7 @@ def the_flow_of_a_pipe_is_a_creeping_flow_so_the_law_has_no_more_terms():
 
 @theorem
 def a_ball_on_the_axis_of_a_pipe_goes_slower_by_two_thirds_of_a_over_r_squared():
-    """A ball 1/20 as wide as the pipe: 599/600 of the speed on the axis, and no push at that speed."""
+    """A ball 1/20 as wide as the pipe goes at 599/600 of the speed on the axis, with no push."""
     pipe, ball = quantity("1 cm"), quantity("0.5 mm")
     centre = quantity("2 cm/s")
     flow = poiseuille(centre, pipe)

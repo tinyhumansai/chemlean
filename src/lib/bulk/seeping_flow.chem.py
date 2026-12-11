@@ -155,7 +155,18 @@ _SLOWEST = _HAZEN[0][1] * _VISCOSITY / (_DENSITY * _gravity * _HAZEN[0][0])
 @theorem
 def sand_is_proportional_when_the_water_creeps():
     """Hazen's sand, with the permeability of its slowest run, gives the next two runs, up to a Reynolds number of 0.5, to 3%."""
-    return all(darcy(*_hazen_case(i, _SLOWEST)) for i in (1, 2))
+    cases = [_hazen_case(i, _SLOWEST) for i in (1, 2)]
+    return all(darcy(*c) for c in cases) and all(
+        abs(c[0] / darcy_flux(c[1], c[2], c[5]) - 1) < exact("0.03") for c in cases
+    )
+
+
+@theorem
+def at_a_reynolds_number_of_one_the_sand_is_6_percent_off():
+    """The run at 150 m/day has a grain Reynolds number of 1.0, on the edge of the range."""
+    c = _hazen_case(3, _SLOWEST)
+    shortfall = 1 - c[0] / darcy_flux(c[1], c[2], c[5])
+    return exact("0.05") < shortfall < exact("0.08")
 
 
 @theorem
