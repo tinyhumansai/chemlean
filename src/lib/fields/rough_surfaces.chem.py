@@ -314,7 +314,7 @@ def slope_albedo(albedo, slope):
     """
     predicted = exp(_C2 * log(10) + _C1 * log(slope))
     line = _errors.bound(predicted, predicted / 6)
-    return agrees(line, albedo, within=albedo)
+    return agrees(line, albedo, within=exact(1))
 
 
 # ----- Theorems -----
