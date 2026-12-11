@@ -8,13 +8,10 @@ known come from Hill stability (keeps two bodies), from energy and spin (the com
 and from KAM circles in systems with two degrees of freedom (a two-dimensional return map).
 Third, no source that I found shows a trap for the full three-body problem that keeps all three.
 
-How to read it. Each claim has a tag: **proved**, **conjectured**, **numerical**, **textbook** (a
-standard fact that I did not re-read), or **mine** (my own step, not in a source). "Read" means I
-read the abstract or the page text of the link; "not read" means I only saw a search result or a
-second source's description. This note checks nothing with a program. Words: a *degree of
-freedom* is one place and one speed. A *KAM torus* is a closed surface that a quasi-periodic
-motion fills. A *wandering* point has a neighbourhood that never meets itself again later.
-The *non-wandering set* is all other points.
+How to read it. Tags: **proved**, **conjectured**, **numerical**, **textbook** (standard, not
+re-read), **mine** (my own step). "Read" means I read the abstract or text at the link; "not read"
+means I only saw a search result. No program checks this note. A *wandering* point has a
+neighbourhood that never meets itself again later; the *non-wandering set* is all other points.
 
 ## 1. A whole small box: what stops a finite calculation
 
@@ -52,7 +49,7 @@ things are known, and none is "escaping starts are dense".
   is **open** ("Kolmogorov's conjecture": zero). So both "stays" and "leaves" have positive
   measure. Nothing there says that either is open and dense.
 
-**1.2 What arrived from Arnold diffusion is instability of the orbit elements, not escape.**
+**1.2 Arnold diffusion shows instability of the orbit elements, not escape.**
 
 | Result | System | What is shown | Status, read? |
 | --- | --- | --- | --- |
@@ -64,15 +61,11 @@ things are known, and none is "escaping starts are dense".
 | [Clarke, Fejoz, Guardia, IHES 141 (2025)](https://arxiv.org/abs/2210.11311) | planetary spatial four-body | the inclination of the inner planets can be driven to near 90 degrees; any finite list of values of the normalised angular momentum of the second planet is approached; "a weak form" of a conjecture of Herman on the non-recurrent set | proved; abstract read |
 | [Clarke, Fejoz, Guardia, arXiv:2303.05979](https://arxiv.org/abs/2303.05979) | three planets | the semi-major axis of the outer planet varies a lot, so the Laplace-Lagrange theorem fails; time is a negative power of the masses | proved; abstract read |
 
-None of these says that a body leaves, and none says that leavers are dense near a start. They
-say that near a start a drift exists. So the honest status of "escaping starts are dense near
-every start" is: **unknown, and not implied by anything above**. A drift of the elements does
-mean that no argument that *keeps the elements fixed* (a Laplace-Lagrange style argument) can
-give a NO for ever. Only Nekhoroshev theory gives long stability, and that is not for ever:
-Niederman (Nonlinearity 9, 1996) gives exponentially long times for the planetary problem
-(proved; described in [arXiv:1109.2892](https://arxiv.org/abs/1109.2892), not read in full).
-Fejoz, Guardia, Kaloshin and Roldan say that their mechanism makes the use of Nekhoroshev theory
-for the three-body problem "questionable".
+None of these says that a body leaves, or that leavers are dense. So "escaping starts are dense near
+every start" is **unknown, and not implied by anything above**. A drift does mean that no argument
+that keeps the elements fixed can give a NO for ever. Nekhoroshev theory gives exponentially long
+stability, not for ever (Niederman, Nonlinearity 9 (1996); described in
+[arXiv:1109.2892](https://arxiv.org/abs/1109.2892), not read).
 
 **1.3 What KAM gives, and what it does not.**
 
@@ -87,8 +80,8 @@ for the three-body problem "questionable".
   ([Celest. Mech. 62 (1995)](https://link.springer.com/doi/10.1007/BF00692089)) and
   [Chierchia-Pinzari](https://link.springer.com/doi/10.1007/s00222-011-0313-z) (abstract only,
   by a search tool); Arnold's paper.
-- It holds only for one heavy body and light ones, with a non-degeneracy condition, and for starts
-  *on* a torus. For three comparable masses KAM, as stated, gives nothing.
+- It needs one heavy body and light ones, and starts *on* a torus. For three comparable masses
+  KAM gives nothing.
 - **No open set.** The tori that exist form a set with empty interior, so there is no box that
   KAM fills. A start on a torus has nearby starts that are not on one (Herman's own remark:
   Arnold's result is "in the sense of measure theory", and the question about topology goes the
@@ -129,9 +122,8 @@ and the real Victoria do not follow the model (their orbits are not circles and 
 one plane), so this is a NO for the model and not for the Sun-Jupiter-Victoria system.
 Note also that "near the observed data" is a region around one orbit, chosen where tori are
 known to exist. The regions between and around those tori are not covered.
-Also: in the same problem, collision starts are dense in an open set (1.1), and oscillatory
-motions exist (Guardia, Martin, Seara, [arXiv:1207.6531](https://arxiv.org/abs/1207.6531), read
-abstract), so the chaotic part is real.
+Collision starts are dense in an open set there (1.1), and oscillatory motions exist (Guardia,
+Martin, Seara, [arXiv:1207.6531](https://arxiv.org/abs/1207.6531), abstract read).
 
 **2.2 Isosceles with spin: the mirror branch of `tree_mirrors.chem.py`.** The spatial isosceles
 problem, with two equal masses placed evenly about an axis and the third on the axis, keeps
@@ -174,11 +166,10 @@ energy E with e < E < 0 (everything is **mine**, a plan and not a result):
    that the disc fixes. That is a NO for ever on an open set of the level. It is not a NO for all starts of the level: every
    start outside the swept region needs its own wall, and in the chaotic sea there may be none.
 
-Cost: this has not been done for this problem, to my knowledge. The only scale I have is the
-Celletti-Chierchia work above (a few years of work and 12000 lines in 2007, for one set of
-parameters). The method fails near resonances, so only part of the level is covered. So, for
-the mirror branch: **a NO for ever on open sets in the window: possible in principle, not proved
-for any parameters, and covering only invariant regions, never a whole box taken at random.**
+Cost: not done for this problem, to my knowledge. The only scale I have is Celletti-Chierchia
+(12000 lines, one parameter set). It fails near resonances, so only part of the level is covered.
+So for the mirror branch: **a NO for ever on open sets in the window is possible in principle,
+not proved for any parameters, and covers invariant regions, never a random box.**
 
 **2.3 The other cases with two degrees of freedom or fewer.**
 
@@ -201,29 +192,25 @@ for any parameters, and covering only invariant regions, never a whole box taken
   particle in a three-dimensional potential, can equal a Turing machine, so "virtually any
   question about its long-term dynamics" is undecidable. **Proved**, abstract read
   ([page](https://sites.santafe.edu/~moore/pubs/gs.html)). It is not a gravitational system.
-- Smith, "Church's thesis meets the N-body problem" (written 1999, revised 2005): for a
-  fixed large N, planar point masses, he **outlines** a proof that the Newtonian system is
-  "unsimulatable", using Gerver's noncollision singularity in the plane. He says himself that it
-  is an outline. Read: [the paper](https://rangevoting.org/WarrenSmithPages/homepage/church.pdf),
-  abstract and the statement of its Theorem 4 only. N is large and not stated as three. It
-  is a claim about computing a trajectory, and not a proof that "does a body leave" is undecidable.
+- Smith, "Church's thesis meets the N-body problem" (1999, revised 2005): for a large fixed N,
+  planar, he **outlines** a proof that the Newtonian system is "unsimulatable", using Gerver's
+  noncollision singularity. N is not three. It is about computing a trajectory, not a proof that
+  "does a body leave" is undecidable. Read: [paper](https://rangevoting.org/WarrenSmithPages/homepage/church.pdf),
+  abstract and Theorem 4 only.
 - Cardona, Miranda, Peralta-Salas, [arXiv:2405.20999](https://arxiv.org/abs/2405.20999), section 6,
   read: "Open problem 1. Is the n-body problem in celestial mechanics Turing complete for some
   n > 2 (and some values of masses)?" They say they know of no work on the question. So as of
   2024 it is **open** for every n, three included.
 - Miranda and Ramos, [arXiv:2512.19156](https://arxiv.org/abs/2512.19156) (abstract read): planar
-  billiards simulate Turing machines, with consequences for "billiard-type models" that include
-  "collision-chain limits in celestial mechanics". **Proved for billiards**; it is a limit model,
-  and I did not read how close it is to the Newtonian problem. Not a result on three bodies.
+  billiards simulate Turing machines; "collision-chain limits in celestial mechanics" are named
+  as billiard-type models. **Proved for billiards**, not for three bodies.
 - For three bodies there are no noncollision singularities (Painlevé, textbook; not re-read), which
   is what the constructions with N >= 5 above rely on. That is a reason to think that the
   three-body problem is not covered by them, and not a proof of decidability.
 
-So: **undecidability of escape is proved for no Newtonian system that I found, and for three
-bodies it is not even claimed.** Two cautions. First, undecidability of a question about all
-starts would not forbid a NO on an open set, as long as the open set is outside the hard
-starts: it would only forbid a method that decides *every* start. Second, the tree here does not
-ask for that. Leaf C ("together at T") keeps the tree honest, as the brief says.
+So: **undecidability of escape is proved for no Newtonian system that I found.** Also, it would
+not forbid a NO on an open set outside the hard starts; it would forbid a method for *every* start.
+Leaf C keeps the tree honest about that.
 
 ## 4. NOs on open sets for the full problem
 
