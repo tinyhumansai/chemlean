@@ -290,6 +290,26 @@ def a_slow_or_inward_leaver_is_not_called_thrown_out():
 
 
 @theorem
+def a_pair_with_much_motion_may_take_back_enough():
+    """The pair now turns, at 3/4 m/s each, so E is higher by 9/16. The leaver is as before.
+
+    Then n w^2 / 2 - E is at most 0.69 J for every A that fits (by hand, from the table of
+    the cases). So G m1 m2 / K is not below A, and the test says no. `least_speed` says no too.
+    """
+    metre, kilo, pace = quantity("1 m"), quantity("1 kg"), quantity("1 m/s")
+    rows = (
+        (("-1/2", 0, 0), (0, "3/4", 0)),
+        (("1/2", 0, 0), (0, "-3/4", 0)),
+        ((6, 0, 0), (2, 0, 0)),
+    )
+    start = [
+        _fates.body(kilo, [exact(x) * metre for x in p], [exact(v) * pace for v in q])
+        for p, q in rows
+    ]
+    return leaves_sooner(start, _sun, 2) is None and _fates.least_speed(start, _sun, 2) is None
+
+
+@theorem
 def a_wide_pair_is_not_called_thrown_out():
     """The leaver is as fast as before, but the pair is 5 m wide, so no A fits between r and R."""
     metre, kilo, pace = quantity("1 m"), quantity("1 kg"), quantity("1 m/s")
