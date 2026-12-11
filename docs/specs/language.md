@@ -323,6 +323,7 @@ decay.chem.py: ok (2 laws, 12 theorems; resting 12 on measurements, 1 on agreeme
 - **On reductions:** a formula stood in for raw physics that it was compared with in a few cases.
 - **On steps in time:** it looked at a [world](#worlds) that had moved, whose error has no bound.
 - **On sorry:** a step of it, or of a theorem that it uses, is [still missing](sorry.md).
+- **On assumptions:** a proof [for every case](every-case.md) took something as given.
 
 A claim can rest on several. `chemlean --evidence FILE...` says which rest on what. It cannot know
 where a number came from if the program writes it with `exact` or `quantity`, or takes the
