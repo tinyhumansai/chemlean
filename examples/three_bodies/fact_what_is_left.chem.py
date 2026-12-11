@@ -186,21 +186,20 @@ def the_pull_of_the_pair_is_near_G_M_over_R_squared():
     1 / R^2 - (R - rho) / (R + rho)^3 <= 5 rho / R^3. A random test of 200,000 cases, for any
     masses, spins and directions, found the sum below to hold with 0.99999 to spare at the least.
     """
-    with given(
-        _R >= 8 * _rho_,
-        _R - _rho_ > 0,
-        _g <= _K * (_R + _rho_) / (_R - _rho_) ** 3,
-        _g >= _K * (_R - _rho_) / (_R + _rho_) ** 3,
-    ):
-        up = show(
-            _g <= _K / _R**2 + 6 * _K * _rho_ / _R**3,
-            using=[(_R + _rho_) / (_R - _rho_) ** 3 <= 1 / _R**2 + 6 * _rho_ / _R**3],
-        )
-        down = show(
-            _g >= _K / _R**2 - 5 * _K * _rho_ / _R**3,
-            using=[(_R - _rho_) / (_R + _rho_) ** 3 >= 1 / _R**2 - 5 * _rho_ / _R**3],
-        )
-        return up and down
+    with given(_R >= 8 * _rho_, _R - _rho_ > 0):
+        with given(
+            _g <= _K * (_R + _rho_) / (_R - _rho_) ** 3,
+            _g >= _K * (_R - _rho_) / (_R + _rho_) ** 3,
+        ):
+            up = show(
+                _g <= _K / _R**2 + 6 * _K * _rho_ / _R**3,
+                using=[(_R + _rho_) / (_R - _rho_) ** 3 <= 1 / _R**2 + 6 * _rho_ / _R**3],
+            )
+            down = show(
+                _g >= _K / _R**2 - 5 * _K * _rho_ / _R**3,
+                using=[(_R - _rho_) / (_R + _rho_) ** 3 >= 1 / _R**2 - 5 * _rho_ / _R**3],
+            )
+            return up and down
 
 
 @theorem
