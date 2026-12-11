@@ -364,10 +364,10 @@ def a_yes_for_any_other_start():
 def a_certificate_of_another_kind_for_pe_or_os():
     """6.3. Open: a finite certificate that a given exact start is PE, or that it is OS."""
     return sorry(
-        "open: a finite exact certificate that a given start with E < 0 ends in PE (one body leaves"
-        " with a speed that tends to 0), or in OS (the size is not bounded, and comes back below one"
-        " size again and again). Such starts exist (Alekseev 1968), and none of the tests here sees"
-        " them (6.2)"
+        "open: a finite exact certificate that a given start with E < 0 ends in PE (one body"
+        " leaves with a speed that tends to 0), or in OS (the size is not bounded, and comes back"
+        " below one size again and again). Such starts exist (Alekseev 1968), and none of the"
+        " tests here sees them (6.2)"
     )
 
 
@@ -583,7 +583,7 @@ def the_leaves_from_other_files_that_run_quickly_hold():
 
 @theorem
 def the_tree():
-    """The tree at the top of this file: the leaves proved here and those called, and the open ones."""
+    """The tree at the top of this file: the leaves proved here, those called, and the open ones."""
     return (
         some_pair_is_always_near()
         and the_three_never_all_part()
@@ -604,7 +604,7 @@ def the_tree():
 
 @dataclass(frozen=True)
 class Fate:
-    """One start with E < 0: its number, directions, the answer, and whether two hours were needed."""
+    """One start with E < 0: its number, directions, answer, and if two hours were needed."""
 
     number: int
     directions: int
@@ -642,8 +642,8 @@ LEAF_OF = {
 
 @theorem
 def each_start_below_zero_ends_in_one_leaf():
-    """Every start with E < 0 ends at one leaf. None parts (1.3), each on a line hits (3.4), and none
-    is in a family of 5.8 (`what_staying_needs.csv` finds no symmetry in the 195)."""
+    """Every start with E < 0 ends at one leaf. None parts (1.3), each on a line hits (3.4), and
+    none is in a family of 5.8 (`what_staying_needs.csv` finds no symmetry in the 195)."""
     rows = fates()
     with (_HERE / "data" / "what_staying_needs.csv").open(newline="") as file:
         symmetric = [row for row in csv.DictReader(file) if row["symmetry"] != "none"]
@@ -677,6 +677,44 @@ def counts():
 
 
 # Prints:
+#
+#     1.1  some pair is always near: proved
+#     1.2  the nearest pair is within G P / W: proved
+#     1.3  the three never all part: proved
+#     2.1  no hit, no leaver with speed to spare: B, PE, or OS: proved
+#     3.1  spin not 0: no triple collision: proved
+#     3.2  spin 0 rules out a triple collision: refuted
+#     3.3  a mirror with spin 0 has two that meet: proved
+#     3.4  on a line two always meet: proved
+#     4.1  a hit that bounds show: proved
+#     4.2  a found escape passes every size: proved
+#     4.3  a found escape is HE, never PE or OS: proved
+#     4.4  every hit and every HE is found: proved
+#     5.1  STAY <=> a margin at every turn: proved
+#     5.2  A, B, C hold the far body at every turn: proved
+#     5.3  B: a J carried from turn to turn: sorry
+#     5.4  J cannot be a funnel: assumed
+#     5.5  energy and spin hold no start: sorry
+#     5.6  a bounded number cannot keep rising: proved
+#     5.7  a reading reads a box, and a torus has none: assumed
+#     5.8  families where A, B, C are closed: proved
+#     5.9  bounded motions of positive volume exist: assumed
+#     6.1  PE and OS exist with E < 0: assumed
+#     6.2  no certificate here settles PE or OS: proved
+#     6.3  a certificate of another kind for PE or OS: sorry
+#     7.1  within S and no hit is co-semi-decidable: proved
+#     7.2  settled: hit, HE, and B in a family: proved
+#     7.3  a yes for any other start: sorry
+#     18 proved, 1 refuted, 4 assumed, 4 sorry
+#
+#     starts with E < 0: 1337 of 2000; none in a family (5.8), none part (1.3)
+#       4.2 and 4.3: HE, or a hit later, by the escape witness: 855 (780 + 75 later)
+#       4.1: a hit within 1.01 d: 393 (362 + 31 later)
+#         of these on a line (3.4): 124
+#       5.3 or 6.3: B, PE, or OS, open: 89 (19 runs had not ended)
+#         would need one energy: 6
+#         would need one energy, of any pair: 71
+#         would need three spins: 12
 @main
 def show_the_tree():
     """Each leaf and how it ends, the count of each, and where the starts with E < 0 end."""
