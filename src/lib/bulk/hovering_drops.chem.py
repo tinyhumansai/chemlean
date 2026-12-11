@@ -33,6 +33,49 @@ boiling_water = thing(
 )
 
 
+def _is(value, unit):
+    """Whether this is a quantity of that unit's kind."""
+    return isinstance(value, Quantity) and value.dimension == quantity(f"1 {unit}").dimension
+
+
+def _has(thing_, **units):
+    """Whether this thing has each named property, as a quantity of that unit's kind."""
+    try:
+        return all(_is(getattr(thing_, name), unit) for name, unit in units.items())
+    except (AttributeError, ChemError):
+        return False
+
+
+_LIQUID = {"boils": "K", "density": "kg/m^3", "tension": "N/m", "heat": "J/kg", "point": "K"}
+_STEAM_KINDS = {
+    "mean": "K",
+    "density": "kg/m^3",
+    "heat_capacity": "J/kg/K",
+    "viscosity": "Pa s",
+    "conductivity": "W/m/K",
+}
+
+
+def _well_formed(radius, plate, liquid, steam):
+    """Whether the arguments are a length, a temperature, a liquid, and steam."""
+    return (
+        _is(radius, "m")
+        and _is(plate, "K")
+        and _has(liquid, **_LIQUID)
+        and _has(steam, **_STEAM_KINDS)
+    )
+
+
+def _refuse_unless_well_formed(radius, plate, liquid, steam):
+    """Raise ChemError that says what is expected, unless the arguments are well formed."""
+    if not _well_formed(radius, plate, liquid, steam):
+        raise ChemError(
+            "give a radius in m, a plate temperature in K, a liquid with boils, density, tension, "
+            f"heat and point, and steam with mean, density, heat_capacity, viscosity and "
+            f"conductivity, not {radius!r}, {plate!r}, {liquid!r}, {steam!r}"
+        )
+
+
 def _steam(*row):
     names = ("mean", "density", "heat_capacity", "viscosity", "conductivity")
     known = {name: quantity(value) for name, value in zip(names, row, strict=True)}
@@ -53,6 +96,8 @@ def steam_in_the_gap(plate, liquid):
 
     For water the plate must be at 473.15, 573.15, or 673.15 K, as the table has no other rows.
     """
+    if not _is(plate, "K") or not _has(liquid, boils="K"):
+        raise ChemError(f"give a plate temperature in K and a liquid with boils, not {plate!r}")
     mean = (plate + liquid.boils) / 2
     for steam in _STEAM:
         if abs(mean - steam.mean) < quantity("0.01 K"):
@@ -65,6 +110,8 @@ def steam_in_the_gap(plate, liquid):
 
 def puddle_thickness(liquid):
     """The thickness of a puddle that does not wet the plate: 2 capillary lengths."""
+    if not _has(liquid, tension="N/m", density="kg/m^3"):
+        raise ChemError(f"give a liquid with tension and density, not {liquid!r}")
     return 2 * _surfaces.capillary_length(liquid.tension, liquid.density)
 
 
@@ -91,6 +138,7 @@ def _pressure_to_push_out(gap, radius, plate, liquid, steam):
 
 def _solve_the_gap(radius, plate, liquid, steam):
     """Find the gap where the steam's pressure is density g thickness, by halving 30 times."""
+    _refuse_unless_well_formed(radius, plate, liquid, steam)
     if not (radius > 0 * radius and plate > liquid.boils):
         raise ChemError(f"a puddle of radius {radius} on a plate at {plate} above {liquid.boils}?")
     weight_pressure = liquid.density * _g * puddle_thickness(liquid)
@@ -120,6 +168,8 @@ def _hovering_puddle(radius, plate, liquid, steam):
     breaks through (Snoeijer, Brunet, and Eggers, Phys. Rev. E 79, 036307, 2009); Burton et al.
     (arXiv:1202.2157) measured the largest water drops to within 4% of it.
     """
+    if not _well_formed(radius, plate, liquid, steam):
+        return False
     if not (radius > 0 * radius and plate > liquid.boils and steam.viscosity > 0 * steam.viscosity):
         return False
     reach = _surfaces.capillary_length(liquid.tension, liquid.density)
@@ -150,6 +200,7 @@ def film_gap(radius, plate, liquid, steam):
     bubble with a thin neck (Burton et al., see the theorems). It holds from one capillary length
     to 3.95 of them, above the highest Leidenfrost point measured, and is refused elsewhere.
     """
+    _refuse_unless_well_formed(radius, plate, liquid, steam)
     return _gap_by_formula(radius, plate, liquid, steam)
 
 
@@ -198,6 +249,8 @@ def shrinking_time(first, last, plate, liquid, steam):
     line. The range is that of `film_gap`, at both radii. Approximate: the raw sum takes 40 steps,
     and the gap to it is at most 4.9e-5; with 80 and 160 steps, 1.2e-5 and 3.0e-6.
     """
+    _refuse_unless_well_formed(first, plate, liquid, steam)
+    _refuse_unless_well_formed(last, plate, liquid, steam)
     gap = film_gap(first, plate, liquid, steam)
     heat = _heat_per_mass(plate, liquid, steam)
     drive = steam.conductivity * (plate - liquid.boils)
@@ -251,6 +304,8 @@ def leidenfrost_effect(floats, plate, liquid):
     it raises an error and does not answer. Other plates differ: Li et al. floated drops from about
     160 C on theirs.
     """
+    if not isinstance(floats, bool) or not _is(plate, "K") or not _has(liquid, point="K"):
+        raise ChemError("say True or False, a plate in K, and a liquid with a point")
     return floats == (plate > liquid.point)
 
 
