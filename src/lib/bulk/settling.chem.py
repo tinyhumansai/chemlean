@@ -377,9 +377,9 @@ def measured_s_d_and_v_of_one_paper_give_the_mass_of_lysozyme():
     """
     right = (_colvin_s, _colvin_D, _colvin_v, _rho, _warm)
     return (
-        svedberg_equation(_lysozyme_M, *right)
-        and not svedberg_equation(2 * _lysozyme_M, *right)
-        and not svedberg_equation(_lysozyme_M / 2, *right)
+        svedberg_equation(_lysozyme_M, *right, within=quantity("0.5 kg/mol"))
+        and not svedberg_equation(2 * _lysozyme_M, *right, within=quantity("0.5 kg/mol"))
+        and not svedberg_equation(_lysozyme_M / 2, *right, within=quantity("0.5 kg/mol"))
     )
 
 
