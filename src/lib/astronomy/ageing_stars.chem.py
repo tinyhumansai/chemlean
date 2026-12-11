@@ -28,7 +28,9 @@ size of the part that boils there by 5%. Against 722 layers, in a separate progr
 library, the last two are off by 5% and 6%.
 """
 
+from dataclasses import dataclass
 from itertools import pairwise
+from math import ceil
 
 from chemlean import *
 from chemlean.units import middle
@@ -283,17 +285,35 @@ def _better(star):
     return steps[::-1]
 
 
+class _Unsettled(ChemError):
+    """No star was found whose layers all fit, at least not from this guess."""
+
+
+@dataclass(frozen=True, eq=False)
 class _Star:
     """The layers of a star, as plain numbers.
 
     `gas` says how much hydrogen there is. Each layer has one or more pieces, from one mass inside
     to the next, as a mixed core may end within a layer. `hydrogen` is the mean of each layer.
+    Nothing in a star can be changed, as new ones are kept and handed out again.
     """
 
-    def __init__(self, suns, boiling_, inside, gas, states, age):
-        self.suns, self.boiling, self.inside = suns, boiling_, inside
-        self.gas, self.states, self.age = gas, states, age
-        self.hydrogen = [_mean(pieces) for pieces in gas]
+    suns: object
+    boiling: object
+    inside: tuple
+    gas: tuple
+    states: tuple
+    age: object
+
+    def __post_init__(self):
+        gas = tuple(tuple(tuple(piece) for piece in pieces) for pieces in self.gas)
+        for name, rows in (
+            ("inside", tuple(self.inside)),
+            ("gas", gas),
+            ("states", tuple(tuple(state) for state in self.states)),
+            ("hydrogen", tuple(_mean(pieces) for pieces in gas)),
+        ):
+            object.__setattr__(self, name, rows)
 
     def layers(self):
         return [_layer(*x) for x in zip(self.states, self.inside, self.hydrogen, strict=True)]
@@ -329,7 +349,7 @@ class _Star:
             self = _Star(self.suns, self.boiling, self.inside, self.gas, states, self.age)
             if size < exact("1e-5"):
                 return self
-        raise ChemError("no star was found whose layers all hold each other up")
+        raise _Unsettled("no star was found whose layers all hold each other up")
 
 
 def _masses(count):
@@ -385,12 +405,12 @@ def _first_guess(suns, shares):
 _new = {}
 
 
-def _need_number(name, given):
+def _number(name, given):
+    """The number that was given, which may be written as text."""
     try:
-        exact(given)
-    except (ChemError, TypeError, ValueError):
-        if not isinstance(given, Quantity):
-            raise ChemError(f"`{name}` must be a number, not {given!r}") from None
+        return given if isinstance(given, Quantity) else exact(given)
+    except ChemError:
+        raise ChemError(f"`{name}` must be a number, not {given!r}") from None
 
 
 def new_star(suns, hydrogen=None, layers=60):
@@ -400,10 +420,8 @@ def new_star(suns, hydrogen=None, layers=60):
     through it. In between it is neither, and the real ones depend on how fast gas can boil. Lighter
     ones boil deeper and cooler than the Sun, so its number does not fit them.
     """
-    hydrogen = hydrogen_at_birth if hydrogen is None else hydrogen
-    _need_number("suns", suns)
-    _need_number("hydrogen", hydrogen)
-    suns = exact(suns)
+    suns = exact(_number("suns", suns))
+    hydrogen = _number("hydrogen", hydrogen_at_birth if hydrogen is None else hydrogen)
     if not (exact("0.9") <= suns <= exact("1.2") or exact("1.5") <= suns <= 6):
         raise ChemError(f"a star must have 0.9 to 1.2 suns, or 1.5 to 6, not {suns}")
     if not isinstance(layers, int) or layers not in range(30, 241):
@@ -518,12 +536,11 @@ def older(star, time, careful="0.06"):
     middle by 0.5%, as long as there is plenty. The cut into layers matters more, as the top of this
     program says.
     """
-    _need_number("careful", careful)
     if not isinstance(time, Quantity):
         raise ChemError(f"the time must be a quantity such as 1e9 yr, not {time!r}")
     if not time > 0 * time:
         raise ChemError(f"a star only gets older, so the time must be above zero, not {time}")
-    careful = exact(careful)
+    careful = exact(_number("careful", careful))
     if not exact("0.01") <= careful <= exact("0.1"):
         raise ChemError(f"`careful` is a share from 0.01 to 0.1, not {careful}")
     ahead = middle(time / _AGE)
@@ -537,11 +554,10 @@ def older(star, time, careful="0.06"):
         burned = _stirred(burned, core)
         fastest = max(middle(x) for pieces in burned for *_, x in pieces)
         # Whole parts of what is left, so that the last one is not a sliver.
-        parts = 1
-        while ahead * fastest > careful * parts:
-            parts += 1
-        part, after = middle(ahead / parts), None
-        while after is None:
+        parts = max(1, ceil((ahead * fastest / careful).value))
+        part = middle(ahead / parts)
+        while (after := _burned(star, before, core, part)) is None:
+            part, parts = middle(part / 2), 2 * parts
             if part * fastest < exact("0.001"):
                 if min(star.hydrogen) < exact("0.03"):
                     raise ChemError(
@@ -552,9 +568,6 @@ def older(star, time, careful="0.06"):
                     f"no star was found that follows the one {float(star.age):.3g} billion years "
                     "old, so try another number of layers"
                 )
-            after = _burned(star, before, core, part)
-            if after is None:
-                part, parts = middle(part / 2), 2 * parts
         star = after.in_the_tables()
         ahead = middle(ahead - part) if parts > 1 else 0
     return star
@@ -566,7 +579,8 @@ def _burned(star, before, core, part):
     In the first half the star burns and mixes as it does now, and in the second as it will at the
     end. So gas that a shrinking core leaves behind has been mixed for half of the step. The end
     is not known at first, so it is worked out again until the hydrogen stays the same. If it does
-    not, or if under 0.02 of hydrogen is left somewhere, the step was too long and gives nothing.
+    not, if its layers cannot be made to fit, or if under 0.02 of hydrogen is left somewhere, the
+    step was too long and gives nothing.
     """
 
     def half(gas, layers, core):
@@ -585,7 +599,10 @@ def _burned(star, before, core, part):
     for _ in range(12):
         if not all(x > exact("0.02") for x in now.hydrogen):
             return None
-        now = now.settled()
+        try:
+            now = now.settled()
+        except _Unsettled:
+            return None
         layers = now.layers()
         again = at_the_end(layers, _core(now, layers), now.states)
         gaps = (abs(x - y) for x, y in zip(now.hydrogen, again.hydrogen, strict=True))
