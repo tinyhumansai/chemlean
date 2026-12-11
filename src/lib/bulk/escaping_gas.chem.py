@@ -479,7 +479,8 @@ def the_gas_left_behind_gets_colder_whatever_the_amount():
 # Diffusion of a gas through nitrogen at 273.15 K and 1 atm, from the recommended fits of Marrero
 # and Mason, J. Phys. Chem. Ref. Data 1, 3 (1972), https://srd.nist.gov/jpcrdreprint/1.3253094.pdf.
 # Table 13 gives P D = A T^s for Ne, Ar and Kr in N2 (Group III), and Table 12 gives
-# P D = A T^s / ln(phi0 / k T)^2 for He in N2 (Group II). Fig. 4 gives limits of error for each group: 1% at 300 K for Group I, and more
+# P D = A T^s / ln(phi0 / k T)^2 for He in N2 (Group II). Fig. 4 gives limits of error for each
+# group: 1% at 300 K for Group I, and more
 # for II and III, whose numbers I could not read from the figure. I allow 4% at 273 K (the bound of
 # `measured` is 3 times the 1.3% given). This is a choice, and the claims below need only that the
 # ratios differ from Graham's by far more than the bounds that follow from it.
