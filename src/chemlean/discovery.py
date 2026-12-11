@@ -68,8 +68,7 @@ def kept(rates: object, made_of: Sequence[object] = (), factors: int = 4) -> lis
     an empty list does not show that nothing is kept.
     """
     changing = _rates(rates)
-    with _in_motion(changing):
-        return _kept(changing, _parts(changing, made_of), factors)
+    return _kept(changing, _parts(changing, made_of), factors)
 
 
 def rising(
@@ -86,10 +85,11 @@ def rising(
     sum for each product, and not for every sum that there is.
     """
     changing = _rates(rates)
+    parts = _parts(changing, made_of)
+    never = _kept(changing, parts, factors)
     with _in_motion(changing):
-        _now.given.extend(_as_claims(during, "during"))
-        parts = _parts(changing, made_of)
-        return _rising(changing, parts, _kept(changing, parts, factors), factors)
+        _use_all(_as_claims(during, "during"))
+        return _rising(changing, parts, never, factors)
 
 
 def reasons(
@@ -124,10 +124,10 @@ def reasons(
         raise ChemError("`start` needs a pair for each unknown that has a rate, as in [(x, x0)]")
     if any(_mentions(one, changing) for one in first.values()):
         raise ChemError("what something is at the start never changes, so it needs its own name")
+    parts = _parts(changing, made_of)
+    never = _kept(changing, parts, factors)
     with _in_motion(changing):
         fixed = _now.given[:]
-        parts = _parts(changing, made_of)
-        never = _kept(changing, parts, factors)
         found: list[Claim] = []
         for _ in range(_ROUNDS):
             # What is known to rise can show that something else does.
@@ -347,7 +347,10 @@ def _rising(
             same += [one * other for other in _made_from(known, rest, factors - 1)]
         here = [one for one in (term.of for term in terms) if _is_defined(one)]
         here = _new(here, [*_made_from(known, dimension, factors), *same])
-        rates = [one.change(changing) for one in here]
+        try:
+            rates = [one.change(changing) for one in here]
+        except ChemError:  # It is divided by what may be zero at some time.
+            continue
         if not here or not all(_is_defined(rate) for rate in rates):
             continue
         single: set[int] = set()
@@ -369,7 +372,7 @@ def _rising(
                 if shares is None:
                     continue
                 one = _sum(shares, here)
-                if Claim(one.change(changing), ">=").holds():
+                if Claim(one.change(changing), ">=").holds(quickly=True):
                     settled |= shares.keys()
                     found.append(one)
     return found
