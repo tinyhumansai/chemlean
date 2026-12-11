@@ -85,7 +85,7 @@ def _marginal(ensemble, who):
 def distribution(ensemble, who):
     """The same as a dictionary of chances, with exact numbers (of metres, and of metres per second)
     as keys so that equal states add."""
-    message = _crowd_problem(ensemble, who) if len(who) != len(ensemble[0][1]) else None
+    message = _crowd_problem(ensemble, who)
     if message:
         raise ChemError(message)
     chances = {}
@@ -232,7 +232,7 @@ def _crowd_problem(ensemble, who):
     try:
         n = len(ensemble[0][1])
         ok = all(len(states) == n for _, states in ensemble)
-        ok = ok and isinstance(who, tuple) and 0 < len(who) < n and len(set(who)) == len(who)
+        ok = ok and isinstance(who, tuple) and 0 < len(who) <= n and len(set(who)) == len(who)
         ok = ok and all(isinstance(i, int) and not isinstance(i, bool) and 0 <= i < n for i in who)
     except (TypeError, IndexError, ValueError, KeyError, AttributeError):
         ok = False
@@ -261,8 +261,9 @@ def followed_rate_in_steps(ensemble, q, who, force, mass_, step):
     about the square of the step.
     """
     _checked(ensemble, q, who, force, mass_)
-    if not (isinstance(step, Quantity) and step > 0 * step and step.to("s") is not None):
+    if not (isinstance(step, Quantity) and step > 0 * step):
         raise ChemError(f"a step needs a time above zero, not {step!r}")
+    step.to("s")
 
     def average(crowd_):
         return sum(
@@ -277,6 +278,9 @@ def followed_rate_in_steps(ensemble, q, who, force, mass_, step):
 def reduced_distributions(ensemble, who, nearby=True):
     """The only distributions that the equation for `who` may look at: `who`, and `who` with each
     other particle (the next level) unless `nearby` is False, and each other particle alone."""
+    message = _crowd_problem(ensemble, who)
+    if message or len(who) == len(ensemble[0][1]):
+        raise ChemError(message or "choose fewer particles than the whole crowd")
     n = len(ensemble[0][1])
     out = {who: distribution(ensemble, who)}
     if nearby:
@@ -301,8 +305,14 @@ def rate_from_reduced(reduced, q, who, n, force, mass_, next_level="given", alik
     """
     if next_level not in ("given", "product", "left_out"):
         raise ChemError('next_level is "given", "product" or "left_out"')
-    if who not in reduced:
+    if not isinstance(n, int) or isinstance(n, bool) or n < 2:
+        raise ChemError(f"the number of particles is a whole number of two or more, not {n!r}")
+    if not isinstance(reduced, dict) or not isinstance(who, tuple) or who not in reduced:
         raise ChemError("the reduced distributions must hold the distribution of `who`")
+    if not (isinstance(q, tuple) and q and callable(force) and isinstance(mass_, Quantity)):
+        raise ChemError(_SHAPE)
+    if not mass_ > 0 * mass_:
+        raise ChemError(_SHAPE)
     total = 0
     for key, chance in reduced[who].items():
         states = _with_units(key)
