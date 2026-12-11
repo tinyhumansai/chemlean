@@ -464,8 +464,8 @@ def conduction_through_the_gap_and_the_heat_of_boiling_come_from_the_library():
 @theorem
 def the_ranges_are_tried_on_each_side_and_the_gap_stays_small_just_inside():
     """The gap formula is held to the raw sum in six puddles just inside each edge: a plate 1 K to
-    61 K above the highest Leidenfrost point (458.15 K), and radii from 1.001 to 1.051 and from 3.899 to
-    3.949 capillary lengths. A plate at 450 K, a puddle of 2 mm, and one of 10 mm are outside it."""
+    61 K above the highest Leidenfrost point (458.15 K), and radii from 1.001 to 1.051 and from
+    3.899 to 3.949 capillary lengths. A plate at 450 K, a puddle of 2 mm, and one of 10 mm are outside it."""
     steam = _STEAM[1]
     reach = _surfaces.capillary_length(floating_water.tension, floating_water.density)
     tolerance = exact("1/1000000")

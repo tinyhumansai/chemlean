@@ -192,12 +192,12 @@ def shoaled_height(height, period, depth1, depth2, width1, width2, length):
     The height goes as depth^(-1/4) times width^(-1/2). It is the energy flow, which is
     height^2 times width times the speed sqrt(g depth), that stays whole. The depth and width
     change in a straight line over `length`, and the wave comes in at the first end. The period
-    and length only decide the range.
+    and length only decide the range, which stops at slopes that need over 700 cells to step.
 
     Approximate: to 1% of the stepped equations, which are linear and have no dispersion. At the
-    edge of the range, the slowest slope that is allowed, it is up to 0.7% off (at the widest
-    change, 16 times in depth and 4 times in width), and cutting the cells to half or a quarter
-    moves that by 0.2%. A wave of finite height, and the dispersion at the short end of the long
+    edge of the range, the slowest slope that is allowed, it is up to 0.8% off (worst for a
+    depth change of 4 to 8 times with a width change of 4; 0.7% at 16 and 4), and doubling or
+    quadrupling the cells moves that by under 0.1%. A wave of finite height, and the dispersion at the short end of the long
     waves, are not in the stepped equations: the height is held to 1/20 of the shallow depth and
     the wavelength to 20 depths, and this is not tested here.
     """
