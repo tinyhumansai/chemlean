@@ -155,9 +155,9 @@ def _below_a_quarter(density, temperature, wavenumber):
     when=_below_a_quarter,
     tried=[
         (quantity("1e16 m^-3"), quantity("1e5 K"), quantity("1e3 m^-1")),
-        (quantity("1e16 m^-3"), quantity("1e5 K"), quantity("3e3 m^-1")),
-        (quantity("1e18 m^-3"), quantity("1e6 K"), quantity("5e3 m^-1")),
-        (quantity("1e18 m^-3"), quantity("1e6 K"), quantity("2e4 m^-1")),
+        (quantity("1e16 m^-3"), quantity("1e5 K"), quantity("3e2 m^-1")),
+        (quantity("1e18 m^-3"), quantity("1e6 K"), quantity("2e3 m^-1")),
+        (quantity("1e18 m^-3"), quantity("1e6 K"), quantity("3.4e3 m^-1")),
     ],
     within=exact("0.02"),
 )
