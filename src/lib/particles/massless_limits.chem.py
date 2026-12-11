@@ -437,13 +437,26 @@ def the_formula_for_the_top_helicity_has_a_range_of_two_ranks():
 
 @theorem
 def senseless_cases_are_refused_with_a_reason():
-    messages = []
-    for rank, helicity in ((3, 1), (1, exact("1/3"))):
+    """A rank that is not 1 or 2, and a helicity that is not a whole or half number, are refused."""
+
+    def refused(call, *arguments):
         try:
-            survives(rank, helicity)
+            call(*arguments)
         except ChemError as error:
-            messages.append(str(error))
-    return len(messages) == 2 and "rank 1" in messages[0] and "not 1/3" in messages[1]
+            return str(error)
+        return None
+
+    ranks = (3, 0, -1, True, "1", None, exact("1/2"), quantity("1 m"))
+    spins = (exact("1/3"), True, "1/2", None, quantity("1 m"), 0.5)
+    messages = [refused(survives, rank, 1) for rank in ranks]
+    messages += [refused(turns_held, rank) for rank in ranks]
+    helicities = [refused(survives, 1, helicity) for helicity in spins]
+    return (
+        all(m and "rank 1" in m for m in messages)
+        and all(m and "a helicity is" in m for m in helicities)
+        and "not Fraction(1, 3)" in helicities[0]
+        and not any(top_helicity.applies(rank) for rank in ranks)
+    )
 
 
 # Limits on what the photon is, from the Particle Data Group (2025 update). A limit is not a

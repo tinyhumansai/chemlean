@@ -103,7 +103,7 @@ def time_to_reach(share, time_constant):
     """How long a beam takes to reach a polarization of `share`, from a build-up time."""
     if not (0 < share < polarization_limit):
         raise ChemError(
-            f"a beam reaches polarizations from 0 up to {float(polarization_limit):.4f}, "
+            f"a beam reaches polarizations from 0 up to {polarization_limit}, "
             f"and not {share}: flips alone cannot go further"
         )
     return -time_constant * log(1 - share / polarization_limit)
@@ -133,7 +133,7 @@ def _classical_beam(limit, time, energy, radius):
 
 @law(when=_classical_beam)
 def sokolov_ternov(limit, time, energy, radius):
-    """A beam in a bend of one radius polarizes to 8 / (5 sqrt 3) in 8 m rho^3 / (5 sqrt 3 r_e hbar g^5).
+    """A beam in a bend polarizes to 8 / (5 sqrt 3), in the time 8 m rho^3 / (5 sqrt 3 r_e hbar g^5).
 
     Holds for a flat ring with no spin rotators and no depolarization, which only lower the limit
     and change the time. The photon takes under 1% of the energy: where it takes more, the rates
