@@ -60,8 +60,9 @@ On 2026-12-11, [`any_start_map.py`](any_start_map.py) asked about 2,000 starts d
 no time given, and five minutes for each. It settled 1,805 for ever: 1,156 *leaves*, 423 *hit*, and 226 *part*. All 663
 with energy above 0 are among them. The other 195 have energy below 0.
 [`tree_what_is_left.chem.py`](tree_what_is_left.chem.py) sends those down a tree of questions. For 176 of them the three
-are at about the same distance from each other at the start. Many need only more time: see
-[the longer runs](data/any_start_longer.csv), with two hours for each.
+are at about the same distance from each other at the start. Many need only more time.
+[With two hours each](data/any_start_longer.csv), 67 of them were settled so far (47 *leaves*, 20 *hit*), 32 were not, and 96
+had not ended when this was written.
 
 ## A yes or a no for every start
 
