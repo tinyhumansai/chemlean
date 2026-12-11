@@ -184,8 +184,10 @@ def assume(what: list[str], caller: CodeType) -> None:
     """Record what the claim being checked takes for true, in words."""
     if not _open:
         # A True that rests on it could be kept, and used later without its mark.
-        raise ChemError("write `given`, `lasts`, and `repeats` inside a theorem or an assert")
-    _refuse_helper("`given`, `lasts`, and `repeats` say what one claim assumes", caller)
+        raise ChemError(
+            "write `given`, `lasts`, `happens`, and `repeats` inside a theorem or an assert"
+        )
+    _refuse_helper("`given`, `lasts`, `happens`, and `repeats` say what one claim assumes", caller)
     _add(what, _open[-1].evidence.assumed)
 
 
