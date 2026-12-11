@@ -347,28 +347,27 @@ def svedberg_has_no_answer_for_a_particle_as_dense_as_the_liquid():
 
 
 @theorem
-def a_hydrated_ball_drags_least_so_proteins_are_slower_than_one():
-    """Both proteins are a little slower than a ball that holds their water, and not far off.
+def a_ball_drags_least_so_the_stokes_radius_of_a_protein_is_above_its_wet_ball():
+    """Both proteins have a Stokes radius from D above that of a ball that holds their water, and not by half.
 
-    A ball has the least drag for its volume, so D can only be below that of a ball. The ball is
-    the volume of the protein plus its water (`v` + `h` over the density of water), with the drag
-    of Stokes from `diffusion`, and the spread from Einstein. `h` is a measurement, from other
-    work than D and v, and its bound is a guess from its two digits.
+    A ball has the least drag for its volume, so the radius from D can only be above that of a
+    ball. The ball is the volume of the protein plus its water (`v` + `h` over the density of
+    water). The radius comes from Einstein's D = kT / f and the drag of Stokes in `diffusion`. The
+    limit of 1.5 times the radius is where a protein would be far from round; it is a bound that
+    these two meet, and not a law. `h` is a measurement, from other work than D and v, and its
+    bound is a guess from its two digits.
     """
 
-    def ball(M, v, h):
-        volume = (v + h / _rho) * M / _N_A
-        radius = (3 * volume / (4 * pi)) ** (exact(1) / 3)
-        return _diffusion.spread_rate(_warm, _diffusion.friction(_eta, radius))
+    def volume_ratio(D, M, v, h):
+        """The cube of the Stokes radius from D, over the cube of the radius of the wet ball."""
+        drag_per_metre = _diffusion.friction(_eta, quantity("1 m"))
+        stokes = _k * _warm / D / drag_per_metre
+        ball = 3 * (v + h / _rho) * M / _N_A / (4 * pi)
+        return stokes**3 / ball
 
-    haemoglobin = ball(_haemoglobin_M, _haemoglobin_v, _haemoglobin_h)
-    lysozyme = ball(_lysozyme_M, _lysozyme_v, _lysozyme_h)
-    return (
-        _haemoglobin_D < haemoglobin
-        and _lysozyme_D < lysozyme
-        and 3 * _haemoglobin_D > 2 * haemoglobin
-        and 3 * _lysozyme_D > 2 * lysozyme
-    )
+    haemoglobin = volume_ratio(_haemoglobin_D, _haemoglobin_M, _haemoglobin_v, _haemoglobin_h)
+    lysozyme = volume_ratio(_lysozyme_D, _lysozyme_M, _lysozyme_v, _lysozyme_h)
+    return all(1 < ratio < exact("27/8") for ratio in (haemoglobin, lysozyme))
 
 
 # ---------------------------------------------------------------------------

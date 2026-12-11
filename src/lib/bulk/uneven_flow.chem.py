@@ -498,3 +498,30 @@ def the_flow_around_a_turning_ball_obeys_stokes_and_pulls_as_minus_three_mu_spin
         for at, n in zip(on_surface, _out, strict=True)
     )
     return all(_obeys_stokes(flow, e) for e in [(2, 3, 6), (-4, 4, 7)]) and stuck and even
+
+
+def _held_ball_by_reciprocity(flow, centre, radius, viscosity, bands):
+    """The force and torque on a ball held still in a creeping flow, without any law of Faxen.
+
+    The reciprocal theorem says that the force on the held ball, along the direction of a ball that
+    moves at 1 m/s in still fluid, is minus the sum of (flow x pull of that moving ball) over the
+    surface. The same holds for a ball that turns at 1 / s, and that gives the torque. The pulls are
+    taken from the flows of Stokes above at each point, in the metre, kilogram, and second.
+    """
+    a, mu = (x.value for x in (radius / quantity("1 m"), viscosity / quantity("1 Pa s")))
+    unit = [tuple(exact(int(i == k)) for i in range(3)) for k in range(3)]
+    here = _seen(flow, centre, radius, bands)
+    area = 4 * pi * radius**2
+    pa, per_speed, per_spin = quantity("1 Pa"), quantity("1 m/s"), quantity("1 s^-1")
+    force, torque = [], []
+    for e in unit:
+        moving, turning = _translating_ball(a, mu, e), _turning_ball(a, e)
+        sums = [0 * quantity("1 N m/s"), 0 * quantity("1 N m/s")]
+        for n, share, u in here:
+            at = tuple(a * c for c in n)
+            for s, field in zip((0, 1), (moving, turning), strict=True):
+                pull = _pull(field, mu, at, n)
+                sums[s] = sums[s] - share * area * _plus(c * w * pa for c, w in zip(u, pull, strict=True))
+        force.append(sums[0] / per_speed)
+        torque.append(sums[1] / per_spin)
+    return tuple(force), tuple(torque)
