@@ -1017,7 +1017,7 @@ def a_step_costs_a_third_of_a_bit():
 
     `up` and `down` are the roots of t and s, and x is `down` h. If t <= s, the cost is `_growth` at
     0.1886 at most. If not, take the body with the stiffness t after. With y^2 its own stiffness
-    before, times h^2, y <= x. So the theorems before give (`up` h)^2 <= y^2 (64 / (60 + 3 u))^3, and
+    before, times h^2, y <= x. The theorems before give (`up` h)^2 <= y^2 (64 / (60 + 3 u))^3. So
     `up` / `down` times the growth at x is at most the growth at y times the root of that cube.
     """
     up, down = unknown("sqrt(t)", above=0), unknown("sqrt(s)", above=0)
