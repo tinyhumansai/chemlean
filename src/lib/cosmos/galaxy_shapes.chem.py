@@ -32,15 +32,34 @@ def _check_index(n):
     return n
 
 
+def _number(value, what, /):
+    """Return the value, or refuse it if it is text, None or True, which are not numbers here."""
+    if value is None or isinstance(value, (str, bool)):
+        raise ChemError(f"{what} must be a number or a quantity: it is {value!r}")
+    return value
+
+
+def _is_number(value, /):
+    """Whether the value is something that can be compared with zero: not text, None or True."""
+    return not (value is None or isinstance(value, (str, bool)))
+
+
 def _check_radii(radius, half_radius):
     """Refuse a radius or a half-light radius that is zero or less."""
+    _number(radius, "the radius")
+    _number(half_radius, "the half-light radius")
     if not (radius > 0 and half_radius > 0):
         raise ChemError(f"both radii must be above zero: they are {radius} and {half_radius}")
 
 
 def _index_in_range(n):
     """The index n is from 1 to 20."""
-    return 1 <= exact(n) <= 20
+    if not _is_number(n):
+        return False
+    try:
+        return 1 <= exact(n) <= 20
+    except ChemError:
+        return False
 
 
 def _power(s, p, /):
@@ -130,6 +149,7 @@ def profile_magnitude(n, radius, half_radius, edge_magnitude):
     """
     n = _check_index(n)
     _check_radii(radius, half_radius)
+    _number(edge_magnitude, "the brightness at Re")
     steep = exact("5/2") * half_light_constant(n) / log(10)
     return edge_magnitude + steep * (exp(log(radius / half_radius) / n) - 1)
 
@@ -138,6 +158,7 @@ def profile_light(n, radius, half_radius, edge_light):
     """The light per area at a radius, in the unit of `edge_light`: Sersic's law as written."""
     n = _check_index(n)
     _check_radii(radius, half_radius)
+    _number(edge_light, "the light per area at Re")
     return edge_light * exp(-half_light_constant(n) * (exp(log(radius / half_radius) / n) - 1))
 
 
@@ -146,12 +167,14 @@ def brightness_ratio(fainter, brighter):
 
     Two magnitudes of one kind give a pure number: 5 magnitudes are a factor of 100.
     """
+    _number(fainter, "the magnitude")
+    _number(brighter, "the magnitude")
     return exp(exact("2/5") * (fainter - brighter) * log(10))
 
 
 def _fit_range(n, radius, half_radius, edge_magnitude, magnitude):
     """The index n is from 1 to 20, and both radii are above zero."""
-    return _index_in_range(n) and radius > 0 and half_radius > 0
+    return _index_in_range(n) and all(_is_number(x) and x > 0 for x in (radius, half_radius))
 
 
 @law(when=_fit_range)
@@ -186,7 +209,7 @@ def light_inside(n, radius):
     for a whole 2n is 1 - exp(-y) times the sum of y^k / k! for k below 2n.
     """
     n = _check_half_whole(n)
-    if not radius > 0:
+    if not _number(radius, "the radius") > 0:
         raise ChemError(f"the radius must be above zero: it is {radius}")
     y = half_light_constant(n) * exp(log(radius) / n)
     return 1 - exp(-y) * sum(y**k / _factorial(k) for k in range(int(2 * n)))

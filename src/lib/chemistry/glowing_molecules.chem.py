@@ -51,7 +51,7 @@ pyrene_s1_life = measured("354(1) ns", _PYRENE + ", degassed solvent (Crawford 2
 # https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nbsspecialpublication260-64.pdf, section on photon yield
 # as a function of excitation wavelength: "constant within experimental error (+-5%)" over 224 to
 # 390 nm. The ratio of the yield at two colours in that range is then 1 within 0.05.
-quinine_yield_ratio = measured("1.00(2)", "NIST SP 260-64, 224 to 390 nm, within +-5% (bound 3 x 0.02 is 6%)")
+quinine_yield_ratio = measured("1.00(2)", "NIST SP 260-64, 224 to 390 nm, constant within +-5%")
 
 # A red naphthalenediimide dye (rNDI, with amino and Br on the core) in acetonitrile: Yushchenko,
 # Licari, Mosquera Vazquez, Sakai, Matile, and Vauthey, "Ultrafast Intersystem-Crossing Dynamics and
@@ -307,7 +307,8 @@ def el_sayed_rule(changed, same):
     Approximate: the rule says "much quicker", and reviews give 10 to 1000 times, so only the
     lowest factor is claimed. It has exceptions: a heavy atom lets any crossing in, and an orbital
     that mixes the kinds (as the lowest triplet of benzophenone is thought to) does too. Published
-    calculations on xanthone itself disagree about some crossings by a factor of 40.
+    calculations of one crossing of xanthone, 1(n,pi*) to 3(pi,pi*), differ by 15 times (0.13 ps
+    and 2.0 ps), so a factor much above 10 would not be honest.
     """
     return changed[2] >= 10 * same[2]
 
@@ -450,6 +451,34 @@ def benzazulene_breaks_vavilov_by_a_factor_of_a_thousand():
         and slower < 1200
         and not vavilov_rule.applies(rungs)
         and sum(photons(rungs, 0), exact(0)) > 1000 * sum(photons(rungs, 1), exact(0))
+    )
+
+
+@theorem
+def quinine_sulfate_glows_with_one_yield_at_every_colour_to_five_percent():
+    """Measured: the yield of quinine sulfate at two colours between 224 and 390 nm is the same to 5%.
+
+    Vavilov's rule, as far as 5% can tell: the rule's own 1% (in `vavilov_rule`) is finer than
+    this measurement. The ratio of the yields is 1 within its bound.
+    """
+    return agrees(quinine_yield_ratio, exact(1), within=exact("0.07"))
+
+
+@theorem
+def a_red_naphthalenediimide_breaks_vavilov_by_a_factor_of_two_when_lifted_to_s2():
+    """Measured: rNDI glows with yield 0.22 from S1, and 1.9 times less when lifted to S2.
+
+    Its S1 lifetime is 5.5 ns at both colours, so the loss is at the S2 step: the authors give a
+    fast crossing to a triplet there (under 200 fs) that competes with the step down. With the
+    quinine ratio, this is the measured pair: a yield ratio of 1 and of 1.9, where `vavilov_rule`
+    would say 1 within 1%.
+    """
+    return (
+        rndi_yield_drop > 1 + exact("0.1") * 5
+        and rndi_yield_drop > quinine_yield_ratio + exact("0.5")
+        and rndi_yield / rndi_yield_drop > exact("0.1")
+        and rndi_yield / rndi_yield_drop < exact("0.13")
+        and rndi_s1_life > quantity("5 ns")
     )
 
 
