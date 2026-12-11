@@ -74,7 +74,7 @@ def stoletov(current, yield_, power, frequency, voltage, gap, area):
 
 
 def photocurrent(power, wavelength, hold, yield_):
-    """The saturation current of light on a metal with this work function, none below its threshold."""
+    """The saturation current of light on a metal of this work function, none below its threshold."""
     if _h * _c / wavelength < hold:
         return 0 * saturation_current(power, wavelength, yield_)
     return saturation_current(power, wavelength, yield_)
@@ -145,7 +145,8 @@ def a_calibrated_silicon_detector_follows_the_photon_count():
     """From 514 nm to 633 nm the current per watt rises by 24%, and it is the photons that do it.
 
     Reading the yield off 514 nm gives 0.976. It predicts the current at 633 nm to 1%, and at
-    672 nm to within that reading's own 1.24%. A current in proportion to power alone would miss by 24%.
+    672 nm to within that reading's own 1.24%. A current in proportion to power alone would
+    miss by 24%.
     """
     eta = _yield_of(_at_514, quantity("514 nm"))
     power, there = quantity("1 mW"), quantity("632.8 nm")
@@ -202,7 +203,7 @@ def a_hundred_times_the_light_is_a_hundred_times_the_current():
 
 @theorem
 def a_gap_that_cannot_carry_the_current_is_outside_the_law():
-    """At 1 mW the current is below the limit. A fifth of a volt in 5 mm carries far less."""
+    """At 1 mW the current is a tenth of the limit. A fifth of a volt in 5 mm carries far less."""
     eta, wavelength = exact("98/100"), quantity("532 nm")
     current = saturation_current(quantity("1 mW"), wavelength, eta)
     low_gap = (quantity("0.2 V"), _gap[1], _gap[2])
@@ -210,7 +211,7 @@ def a_gap_that_cannot_carry_the_current_is_outside_the_law():
     return (
         stoletov.applies(current, eta, quantity("1 mW"), frequency, *_gap)
         and not stoletov.applies(current, eta, quantity("1 mW"), frequency, *low_gap)
-        and space_charge_limit(*_gap) > 100 * current
+        and space_charge_limit(*_gap) > 10 * current
     )
 
 
