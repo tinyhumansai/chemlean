@@ -256,13 +256,15 @@ def a_massless_momentum_has_no_rest_frame_so_it_is_never_zero():
     seen = _space.seen_from(momentum, _c * exact("99/100"))
     massive = (quantity("2 GeV") / _c**2, quantity("1 GeV") / _c)
     at_rest = _space.seen_from(massive, massive[1] / massive[0])
-    zero = quantity("0 kg m/s")
+    # The boost uses a root, so a zero comes out within its bound, far below the size of a momentum.
+    nothing = quantity("1e-60 kg^2 m^2 s^-2")
+    small = quantity("1e-40 kg m/s")
     return (
-        _space.interval(momentum) == _space.interval(seen)
-        and _space.interval(momentum) == quantity("0 kg^2 m^2 s^-2")
-        and seen[1] > zero
-        and at_rest[1] == zero
-        and _space.interval(massive) > quantity("0 kg^2 m^2 s^-2")
+        abs(_space.interval(momentum)) < nothing
+        and abs(_space.interval(seen)) < nothing
+        and seen[1] > small
+        and abs(at_rest[1]) < small
+        and _space.interval(massive) > nothing
     )
 
 
