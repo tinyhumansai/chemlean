@@ -1,9 +1,9 @@
 """Long waves that climb a slope or run into a narrowing channel: Green's law.
 
 A wave in shallow water carries energy along at the speed sqrt(g depth). On a slope or in a
-narrowing channel the speed drops and the width shrinks, and the wave grows to keep its energy flow. Green
-(1838) found that the height goes as depth^(-1/4) and width^(-1/2), when the change is slow, the
-waves are long, and nothing is reflected. The law is held against the linear shallow water
+narrowing channel the speed drops and the width shrinks, and the wave grows to keep its energy
+flow. Green (1838) found that the height goes as depth^(-1/4) and width^(-1/2), when the change is
+slow, the waves are long, and nothing is reflected. The law is held against the linear shallow water
 equations, stepped over a sloping bed and a narrowing channel, and against the tsunami heights that
 offshore gauges and coastal tide gauges in Japan recorded. A sudden step is where it fails.
 """
@@ -453,9 +453,9 @@ def a_steady_energy_flow_gives_height_to_the_fourth_power_times_width_squared_ti
     height^4 width^2 depth.
 
     The speed is sqrt(g depth) at each end, so its square is g depth. The energy flow of a long
-    wave is proportional to height^2 times width times speed, and when it stays whole, the fourth power of
-    the height, times the width squared, times the depth, stays whole, which is Green's law with
-    the roots raised away. It assumes that the energy flow does not change, which is
+    wave is proportional to height^2 times width times speed, and when it stays whole, the fourth
+    power of the height, times the width squared, times the depth, stays whole, which is Green's
+    law with the roots raised away. It assumes that the energy flow does not change, which is
     what the stepped equations show with no reflection.
     """
     with given(
