@@ -534,7 +534,7 @@ def wrong_spectra_fail_and_the_range_is_tried_on_both_sides():
 @theorem
 def depletion_is_half_a_percent_here_and_the_sum_over_modes_agrees_up_to_the_range_edge():
     """For 1e20 per cubic metre and a = 5 nm, n a^3 is 1.25e-5 and 0.53% of the atoms are out. The
-    sum over modes is within 1e-6 for n a^3 from 1e-9 to just under 1e-3. The range refuses 5e-2."""
+    sum over modes is within 1e-6 for n a^3 from 1e-9 to just under 1e-3. The range refuses 8e-2."""
     share = depletion_coefficient * sqrt(_DENSITY * _LENGTH**3)
     edge = [
         (quantity("1e14 m^-3"), quantity("5e-9 m")),
@@ -548,6 +548,7 @@ def depletion_is_half_a_percent_here_and_the_sum_over_modes_agrees_up_to_the_ran
         and not quantum_depletion(share / 2, _DENSITY, _LENGTH)
         and not quantum_depletion(share * sqrt(pi), _DENSITY, _LENGTH)
         and not quantum_depletion.applies(share, quantity("1e22 m^-3"), quantity("2e-8 m"))
+        and not depleted_share.applies(quantity("1e22 m^-3"), quantity("2e-8 m"))
         and all(abs(depleted_share.gap(n, a)) < exact("1e-6") for n, a in edge)
     )
 

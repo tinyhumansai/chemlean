@@ -270,6 +270,9 @@ def the_rates_make_the_limit_and_the_time():
         and not sokolov_ternov.applies(limit, time, energy, quantity("1 pm"))
         and sokolov_ternov.applies(limit, time, 100 * _GEV, quantity("3 m"))
         and not sokolov_ternov.applies(limit, time, 100 * _GEV, quantity("1 m"))
+        and polarization_by_formula.applies(energy, radius, 4 * time)
+        and not polarization_by_formula.applies(energy, radius, 6 * time)
+        and not polarization_of_a_bunch.applies(energy, radius, 4 * time)
     )
 
 
