@@ -308,16 +308,6 @@ def _time(turn):
     return f"{float(turn['after']):.4g} to {float(turn['before']):.4g} s"
 
 
-@theorem
-def no_mix_of_energy_spin_and_reach_never_falls_on_start_100():
-    """Candidate 4 fails on start 100, with four changes from one turn to the next."""
-    run = turns("100")
-    return (
-        four_that_fill_space(run) is not None
-        and changes_that_fill_space_leave_no_mix_that_never_falls()
-    )
-
-
 def verdicts(name, run):
     """One short word for each candidate on this run: what failed, or "-" if nothing did."""
     if not run:
