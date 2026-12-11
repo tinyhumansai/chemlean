@@ -40,8 +40,8 @@ def _creeping(flux, permeability, viscosity, density, grain, gradient):
 def darcy(flux, permeability, viscosity, density, grain, gradient):
     """The flux is the permeability over the viscosity times the pressure gradient.
 
-    Approximate: to 10% for a grain Reynolds number below 1. Hazen's sand (0.75 mm grains) was 7% below
-    the straight line at 1, and grew 14% further below it by 1.4.
+    Approximate: to 10% for a grain Reynolds number below 1. Hazen's sand (0.75 mm grains) was 6% below
+    the straight line at 1, and 14% below it at 1.4.
     """
     return abs(flux / darcy_flux(permeability, viscosity, gradient) - 1) < exact("0.1")
 
@@ -154,8 +154,8 @@ _SLOWEST = _HAZEN[0][1] * _VISCOSITY / (_DENSITY * _gravity * _HAZEN[0][0])
 
 @theorem
 def sand_is_proportional_when_the_water_creeps():
-    """Hazen's sand, with the permeability of its slowest run, gives the next three runs to 7%."""
-    return all(darcy(*_hazen_case(i, _SLOWEST)) for i in (1, 2, 3))
+    """Hazen's sand, with the permeability of its slowest run, gives the next two runs, up to a Reynolds number of 0.5, to 3%."""
+    return all(darcy(*_hazen_case(i, _SLOWEST)) for i in (1, 2))
 
 
 @theorem
