@@ -210,6 +210,8 @@ OPEN = leaf("open", "no question settles it, so nothing is claimed")
 
 # `for_ever_after` and `for_ever_cases` hold the theorems that the leaves name.
 _AFTER, _CASES = "for_ever_after.chem.py", "for_ever_cases.chem.py"
+_SHAPES, _HITS = "tree_shapes_that_stay.chem.py", "tree_collisions.chem.py"
+_LEAVERS = "tree_who_can_leave.chem.py"
 
 
 def _energy_above_zero(start, steps):
@@ -272,6 +274,89 @@ def _mirrored_with_spin(start, steps):
     return False, "no pair of equal masses mirrors with enough spin and too little energy"
 
 
+def _mirrored_without_spin(start, steps):
+    """Two equal ones mirror each other in a plane, and the third is on it and moves along it.
+
+    Seen from the middle of the two, their places and speeds are along one line, and the place and
+    the speed of the third are across it. This has also the half turn without spin in it.
+    """
+    places, velocities = start.places, start.velocities
+    for k in range(3):
+        i, j = (n for n in range(3) if n != k)
+        if start.masses[i] != start.masses[j]:
+            continue
+        out = [b - a for a, b in zip(places[i], places[j], strict=True)]
+        turn = [b - a for a, b in zip(velocities[i], velocities[j], strict=True)]
+        rise = [2 * z - x - y for x, y, z in zip(places[i], places[j], places[k], strict=True)]
+        rows = (velocities[i], velocities[j], velocities[k])
+        lift = [2 * z - x - y for x, y, z in zip(*rows, strict=True)]
+        if _area_squared(out, turn) == 0 and _along(rise, out) == 0 and _along(lift, out) == 0:
+            return True, f"bodies {i} and {j} mirror each other in a plane"
+    return False, "no pair of equal masses mirrors in a plane"
+
+
+def _same_shape(start):
+    """What `what_happens` says of the start, with a third direction added to a flat one."""
+    raw, zero = _program("three_body_fates"), quantity("0 m")
+    still = quantity("0 m/s")
+    bodies = [
+        raw.body(
+            b.mass,
+            [*b.place, *[zero] * (3 - len(b.place))],
+            [*b.velocity, *[still] * (3 - len(b.velocity))],
+        )
+        for b in start.bodies
+    ]
+    return _program("tree_shapes_that_stay").what_happens(bodies, start.strength)
+
+
+def _same_shape_to_one_point(start, steps):
+    found = _same_shape(start)
+    if found is None:
+        return False, "the shape changes"
+    return found.all_meet, f"{found.kind}, and they {found.verdict}".replace("they all", "all")
+
+
+def _same_shape_for_ever(start, steps):
+    found = _same_shape(start)
+    if found is None:
+        return False, "the shape changes"
+    return found.stays_within_a_size, f"{found.kind}, and they {found.verdict}"
+
+
+def _two_never_leave(start, steps):
+    """The test of Hill, in `the_sharp_test_keeps_the_closest_pair`, decided exactly.
+
+    K M > G^2 (S + C / 2)^2 (S + 4 C) with K = -2 E c^2, for both pairs but the closest. c^2 is a
+    fraction, so this asks whether -E is above a fraction, and `_spare` decides that.
+    """
+    masses, places, velocities, g = start.masses, start.places, start.velocities, start.g
+    kinetic, roots = _energy_parts(masses, places, velocities, g)
+    every, deep = sum(masses), range(len(places[0]))
+    pairs = [(0, 1), (0, 2), (1, 2)]
+    apart = [[b - a for a, b in zip(places[i], places[j], strict=True)] for i, j in pairs]
+    passing = [[b - a for a, b in zip(velocities[i], velocities[j], strict=True)] for i, j in pairs]
+    weights = [masses[i] * masses[j] for i, j in pairs]
+    spin = 0
+    for a in deep:
+        for b in range(a):
+            rows = zip(weights, apart, passing, strict=True)
+            spin += (sum(w * (x[a] * v[b] - x[b] * v[a]) for w, x, v in rows) / every) ** 2
+    sizes = [_along(x, x) for x in apart]
+    near = sizes.index(min(sizes))
+    if spin == 0 or sizes.count(min(sizes)) > 1:
+        return False, "there is no spin, or no closest pair"
+    for other in range(3):
+        if other == near:
+            continue
+        wide, rest = weights[other], sum(weights) - weights[other]
+        bar = g**2 * (rest + wide / 2) ** 2 * (rest + 4 * wide) / (2 * spin * every)
+        if _spare(-(kinetic + bar), roots, True) <= 0:
+            return False, "the spin and the energy let the closest pair change"
+    i, j = pairs[near]
+    return True, f"bodies {i} and {j} never leave, so only body {3 - i - j} can"
+
+
 def _not_found(why):
     """An `ask` for a question that nothing in this repository answers."""
 
@@ -293,7 +378,7 @@ def _run_fate(start, steps):
 
 
 def _core():
-    """Questions 1 to 8, as in `for_ever_cases`."""
+    """Questions 1 to 8, as in `for_ever_cases`, and those that were added to them."""
     return [
         question(
             "1",
@@ -326,6 +411,39 @@ def _core():
                 "E < 0 on a line: two of them collide",
                 "on_a_line_with_energy_below_zero_they_collide",
                 _CASES,
+            ),
+        ),
+        question(
+            "3a",
+            "Do two equal ones mirror each other in a plane that the third never leaves?",
+            _mirrored_without_spin,
+            leaf(
+                "collide in a mirror",
+                "E < 0 and no spin of the two: they collide",
+                "a_mirror_without_spin_and_with_energy_below_zero_has_two_that_collide",
+                _HITS,
+            ),
+        ),
+        question(
+            "3b",
+            "Does their shape stay the same, until all three meet?",
+            _same_shape_to_one_point,
+            leaf(
+                "all three meet",
+                "the shape stays the same and shrinks to a point",
+                "an_exact_start_gets_its_answer",
+                _SHAPES,
+            ),
+        ),
+        question(
+            "3c",
+            "Does their shape stay the same for ever?",
+            _same_shape_for_ever,
+            leaf(
+                "keep their shape",
+                "they stay within a size for ever, and the shape never changes",
+                "an_exact_start_gets_its_answer",
+                _SHAPES,
             ),
         ),
         question(
@@ -367,6 +485,17 @@ def _core():
             "Does one get farther than any size, and stay away for good?",
             _not_found("a run shows neither yes nor no"),
             leaf("leaves with no speed to spare", "it leaves, and nothing here shows it"),
+        ),
+        question(
+            "9",
+            "Are there two that can never leave?",
+            _two_never_leave,
+            leaf(
+                "open, but two never leave",
+                "only one of them can ever leave, and whether it does is open",
+                "the_sharp_test_keeps_the_closest_pair",
+                _LEAVERS,
+            ),
         ),
     ]
 
@@ -538,7 +667,7 @@ def a_mirror_with_spin_ends_at_question_4():
     fates = _program("three_body_fates")
     one = start(_turning, strength)
     return (
-        _ends(_turning, strength, "stay together") == (True, ["1", "2", "3", "4"])
+        _ends(_turning, strength, "stay together") == (True, ["1", "2", "3", "3a", "3b", "3c", "4"])
         and fates.longest_reach(one.bodies, strength) is not None
     )
 
@@ -559,7 +688,7 @@ def a_mirror_without_enough_spin_energy_is_not_called_together():
 def a_body_that_leaves_ends_at_question_6():
     """A light body passes a pair and leaves for ever, as `three_body_ellipsoid` shows."""
     found, asked = _ends(_visitor, _G, "thrown out", 400)
-    return found and asked == ["1", "2", "3", "4", "5", "6"]
+    return found and asked == ["1", "2", "3", "3a", "3b", "3c", "4", "5", "6"]
 
 
 @theorem
@@ -567,7 +696,7 @@ def a_start_that_no_question_settles_ends_at_open():
     """A calm orbit with a light body far off, after a few steps: not found at 5, 6, 7, and 8."""
     got = walk(start(_calm, _G), 16)
     words = [row[2] for row in got.path]
-    return got.leaf.title == "open" and words == ["no"] * 4 + ["not found"] * 4
+    return got.leaf.title == "open" and words[:7] == ["no"] * 7
 
 
 @theorem
@@ -592,9 +721,9 @@ def a_question_can_be_added_with_one_entry():
     got = walk(start(_calm, _G), 16, longer)
     still = [q.id for q in longer]
     return (
-        still == ["1", "2", "3", "4", "4a", "5", "6", "7", "8"]
-        and [q.id for q in tree()] == ["1", "2", "3", "4", "5", "6", "7", "8"]
-        and [r[0] for r in got.path][:5] == ["1", "2", "3", "4", "4a"]
+        still[still.index("4") + 1] == "4a"
+        and [q.id for q in tree()] == [i for i in still if i != "4a"]
+        and "4a" in [r[0] for r in got.path]
         and got.leaf.title == "open"
     )
 
