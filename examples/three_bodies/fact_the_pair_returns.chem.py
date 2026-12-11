@@ -104,7 +104,7 @@ _case = [
 def the_spin_and_energy_settle_both_ways():
     """After a time, c and h change by at most K / L^2 either way, once L is that far from 0.
 
-    `the_spin_and_energy_settle_the_pair` of `for_ever_parting` has the facts for one direction of
+    `the_spin_and_energy_of_the_pair_settle` of `for_ever_parting` has the facts for one direction of
     c and of h each. This has the other direction too, and so is a Cauchy bound: from a moment with
     L, for ever after, c is within G m3 A^2 / (w L^2) of what it was, and h within
     G m3 S / (w L^2).
@@ -201,11 +201,15 @@ def the_elements_of_the_pair_have_limits():
     each of them is within K / L(t)^2 of what it was at t, for ever after, with L(t) >= L(0) + w t.
     That K / L(t)^2 tends to 0. Such a quantity is a Cauchy sequence, and so tends to a limit.
     """
-    return the_spin_and_energy_settle_both_ways() and a_part_of_the_runge_lenz_vector_settles_too() and sorry(
-        "textbook: the completeness of the real numbers. If F(s) is within K / L(t)^2 of F(t) for"
-        " all s >= t, and L(t) >= L(0) + w t with w > 0, then F tends to a number as t grows,"
-        " and F(t) is within K / L(t)^2 of that number. It is not an open fact: the prover has no"
-        " limits, and no real numbers that are not given"
+    return (
+        the_spin_and_energy_settle_both_ways()
+        and a_part_of_the_runge_lenz_vector_settles_too()
+        and sorry(
+            "textbook: the completeness of the real numbers. If F(s) is within K / L(t)^2 of F(t) for"
+            " all s >= t, and L(t) >= L(0) + w t with w > 0, then F tends to a number as t grows,"
+            " and F(t) is within K / L(t)^2 of that number. It is not an open fact: the prover has no"
+            " limits, and no real numbers that are not given"
+        )
     )
 
 
@@ -312,7 +316,9 @@ def a_bound_pair_has_h_below_minus_g_over_A():
         ],
     ):
         first = show(_light * _level < -_light * _pull / _reach)
-        return first and show(_level < -_pull / _reach, using=[_light * _level < -_light * _pull / _reach])
+        return first and show(
+            _level < -_pull / _reach, using=[_light * _level < -_light * _pull / _reach]
+        )
 
 
 @theorem
@@ -456,9 +462,7 @@ def r_r_double_prime_is_a_pull_and_a_push():
         ],
     ):
         h = _v2 / 2 - _pull / _r
-        return show(
-            _r**2 * (_v2 / _r - _pull / _r**2 + _xf / _r) == _pull + 2 * h * _r + _r * _xf
-        )
+        return show(_r**2 * (_v2 / _r - _pull / _r**2 + _xf / _r) == _pull + 2 * h * _r + _r * _xf)
 
 
 @theorem
@@ -467,18 +471,21 @@ def the_push_on_a_turning_point_is_small():
 
     So E' = 2 G m3 A^3 / L^3 does. It tends to 0 as L grows.
     """
-    with given(_room > 0), given(
-        _xf >= -_r * _f_size,
-        _f_size <= 2 * _third * _r / _room**3,
-        _r <= _reach,
-        example=[
-            _r == quantity("1 m"),
-            _reach == quantity("2 m"),
-            _room == quantity("10 m"),
-            _third == quantity("1 m^3 s^-2"),
-            _xf == quantity("0 m^2 s^-2"),
-            _f_size == quantity("0.001 m s^-2"),
-        ],
+    with (
+        given(_room > 0),
+        given(
+            _xf >= -_r * _f_size,
+            _f_size <= 2 * _third * _r / _room**3,
+            _r <= _reach,
+            example=[
+                _r == quantity("1 m"),
+                _reach == quantity("2 m"),
+                _room == quantity("10 m"),
+                _third == quantity("1 m^3 s^-2"),
+                _xf == quantity("0 m^2 s^-2"),
+                _f_size == quantity("0.001 m s^-2"),
+            ],
+        ),
     ):
         a = show(_r**3 <= _reach**3, using=[_r**2 <= _reach**2])
         b = show(
@@ -539,7 +546,11 @@ def the_square_of_c_moves_little():
     ):
         return show(
             _spin_value**2 <= _spin_limit**2 + _spin_err * (2 * _spin_limit + _spin_err),
-            using=[(_spin_err - (_spin_value - _spin_limit)) * (_spin_err + (_spin_value - _spin_limit)) >= 0],
+            using=[
+                (_spin_err - (_spin_value - _spin_limit))
+                * (_spin_err + (_spin_value - _spin_limit))
+                >= 0
+            ],
         )
 
 
@@ -566,7 +577,10 @@ def the_value_at_the_middle():
     ):
         return show(
             2 * _limit * _middle**2 + 2 * _pull * _middle - _limit2 >= 0,
-            using=[_pull * _middle == 2 * (-_limit) * _middle**2, (-_limit) * (_pull * _middle - _limit2) >= 0],
+            using=[
+                _pull * _middle == 2 * (-_limit) * _middle**2,
+                (-_limit) * (_pull * _middle - _limit2) >= 0,
+            ],
         )
 
 
@@ -678,7 +692,9 @@ def a_nearest_point_above_d_leaves_a_margin():
             _spin_limit == quantity("3.5 m^2/s"),
         ],
     ):
-        return show(_spin_limit**2 > _pull * _near, using=[_near * (_pull + 2 * _limit * _near) > 0])
+        return show(
+            _spin_limit**2 > _pull * _near, using=[_near * (_pull + 2 * _limit * _near) > 0]
+        )
 
 
 @theorem
@@ -816,7 +832,7 @@ def the_test_says_yes_when_the_limit_is_above_d():
     `the_test_says_yes_above_d`: they are below any size asked from some time on, as eta_c + u
     and eta + v are, by `the_elements_of_the_pair_have_limits` and `the_spin_and_energy_settle_both
     _ways`. Then the three tests of `never_this_near` hold, with the values of p and q' of its
-    code, from `the_spin_and_energy_settle_the_pair`, which has the same fading terms.
+    code, from `the_spin_and_energy_of_the_pair_settle`, which has the same fading terms.
 
     **Not at every time.** The code asks for a reach A of `every_hold` at the time at which it
     is asked, and one A of the first yes does not carry on, as the list depends on R and r. A reach
