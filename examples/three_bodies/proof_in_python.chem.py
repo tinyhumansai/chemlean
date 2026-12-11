@@ -59,7 +59,9 @@ def a_body_that_is_far_and_fast_leaves_for_ever():
     The room to spare is that v^2 - 2 GM / (R - A) is at least some c above w^2, and that the pair
     is bound by more than G m1 m2 / A.
     """
-    with given(_first > _reach, _near > 0, _far > _near, _far > _reach, _kept > _least**2, example=_example):
+    with given(
+        _first > _reach, _near > 0, _far > _near, _far > _reach, _kept > _least**2, example=_example
+    ):
         bound = _share * _least**2 / 2 - _pull / (_first - _reach) - _energy
         with given(bound > _inner / _reach, example=_example):
             return lasts(
