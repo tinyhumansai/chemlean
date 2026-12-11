@@ -45,7 +45,7 @@ in words, or open.
     |   |- P = E t^2 - t I' + I never rises, P' = - t U: shown, `fact_someone_scaled`
     |   |- S = U + P / t^2, so S <= U + P0 / t^2 from t0 on: shown, `fact_someone_scaled`
     |   `- no chain of flybys, the nearest pair changing at times that grow: textbook, not read;
-    |      open for a direct proof, and P and S do not give it (see below)
+    |      open for a direct proof, and P and S do not give it
     |- (F) all three far for ever: r' >= s - K / t1 at each t1, so `all_part`: shown in numbers
     |   (`a_distance_that_is_far_for_ever_has_a_speed_in_the_end`,
     |   `three_far_for_ever_give_all_part`)

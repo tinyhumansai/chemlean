@@ -140,7 +140,7 @@ def a_pull_at_most_K_over_t_squared_never_lets_r_prime_climb_by_more_than_K_over
 
 @theorem
 def a_distance_with_a_slow_start_is_below_s_t_in_the_end():
-    """If r' <= c from t1 on, with c below s, then r < s t at some time, at most (r1 - s t1) / (s - c).
+    """If r' <= c from t1 on, with c below s, then r < s t some day, within (r1 - s t1) / (s - c).
 
     `counts_down` is r - s t, which falls at least at s - c, as long as r >= s t.
     """
