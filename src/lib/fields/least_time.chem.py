@@ -68,6 +68,8 @@ def light_time(stops, indices):
     for stop in stops:
         if not isinstance(stop, list | tuple) or len(stop) != 2:
             raise ChemError(f"a stop is a place (x, y), not {stop!r}")
+        if any(isinstance(v, bool | str) or v is None for v in stop):
+            raise ChemError(f"a stop is a place (x, y) of lengths, not {stop!r}")
     for n in indices:
         _positive(n, "an index")
     total = 0
