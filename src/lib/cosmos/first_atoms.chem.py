@@ -194,9 +194,14 @@ def light_set_free(path):
         )
     for (high, more), (low, less) in zip(reversed(path[:-1]), reversed(path[1:]), strict=True):
         reach = log((1 + high) / (1 + low))
-        part = (stopped(high, more) + stopped(low, less)) / 2 * reach
+        first, last = stopped(low, less), stopped(high, more)
+        part = (first + last) / 2 * reach
         if total + part > 1:
-            return middle((1 + low) * exp(reach * (1 - total) / part) - 1).value
+            # Within a step, how often light is stopped goes along a straight line, as in `part`. So
+            # the place where the sum is 1 solves a quadratic.
+            need, bend = (1 - total) / reach, (last - first) / 2
+            place = 2 * need / (first + sqrt(first * first + 4 * bend * need))
+            return middle((1 + low) * exp(reach * place) - 1).value
         total += part
     raise ChemError("the light was never stopped along this path, so start it earlier")
 
