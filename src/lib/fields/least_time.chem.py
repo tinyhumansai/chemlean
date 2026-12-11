@@ -123,7 +123,7 @@ def follow(indices, thicknesses, sine):
     return [*down, *(2 * x - d for d in reversed(down[:-1])), 2 * x]
 
 
-def _wave_sum(wavelength, up, down, over, first, last, step):
+def wave_sum(wavelength, up, down, over, first, last, step):
     """Add one wave for each point of a flat mirror from `first` to `last`, `step` apart.
 
     Light starts at height `up` above the mirror at 0, and goes to height `down` above it at
@@ -142,11 +142,12 @@ def _wave_sum(wavelength, up, down, over, first, last, step):
 def _add_every_path(wavelength, up, down, over):
     """Add the waves of all paths off a mirror that reaches 30 wavelengths past both ends.
 
-    There are 6 points to a wavelength, so each step of the phase is at most 2.1, below pi. The
+    There are 12 points to a wavelength, so each step of the phase is at most 1.05, below pi, and
+    twice as many change the answer by under 1%. The
     mirror is flat, and the answer is how strong the sum is, as a length.
     """
     reach = 30 * wavelength
-    return _wave_sum(wavelength, up, down, over, -reach, over + reach, wavelength / 6)
+    return wave_sum(wavelength, up, down, over, -reach, over + reach, wavelength / 12)
 
 
 def _waves_are_small(wavelength, up, down, over):
@@ -170,7 +171,7 @@ def one_path_is_enough(wavelength, up, down, over):
 
     Waves near it agree in phase, and the sum is the size sqrt(wavelength / L'') (stationary
     phase), where L'' is how fast the slope of the length changes at that path, found by the law
-    of reflection. The rest cancels, except at the ends of a mirror, which add about 4%.
+    of reflection. The rest cancels, except at the ends of a mirror, which add up to 4.5% in the cases tried.
     """
     point = over * up / (up + down)
     first, second = sqrt(point**2 + up**2), sqrt((over - point) ** 2 + down**2)
@@ -350,11 +351,49 @@ def a_mirage_ray_followed_layer_by_layer_is_found_by_the_search():
 
 
 @theorem
-def a_ray_that_cannot_turn_or_enter_is_refused():
+def a_ray_that_never_turns_is_refused():
+    """A ray whose sine is too small gets through to the bottom layer, which has no turn."""
     n = [exact("1.000293"), exact("1.000270"), exact("1.000250")]
-    steep = exact("1.000240") / n[0]
     try:
-        follow(n, [_m, _m / 2, _m], steep)
+        follow(n, [_m, _m / 2, _m], exact("1.000240") / n[0])
     except ChemError:
-        return not fermat.applies(_big, _tiny, _off_a_mirror, [_big])
+        return True
     return False
+
+
+@theorem
+def waves_add_up_near_the_stationary_path_and_cancel_far_from_it():
+    """A mirror 4 cm wide at 16 cm, where the paths are stationary, gives over 6 times a piece at 36 cm.
+
+    The light goes from 20 cm up to 30 cm up over 40 cm, in 1 cm waves. Each piece takes 49 waves,
+    so that the same number are added. 16 cm is 40 * 20 / 50, the point of equal angles.
+    """
+    cm = quantity("1 cm")
+    near = wave_sum(cm, 20 * cm, 30 * cm, 40 * cm, 14 * cm, 18 * cm, cm / 12)
+    far = wave_sum(cm, 20 * cm, 30 * cm, 40 * cm, 34 * cm, 38 * cm, cm / 12)
+    return near > 6 * far
+
+
+@theorem
+def a_sum_of_every_path_is_sqrt_wavelength_over_curvature_in_another_case():
+    """Light from 25 cm up to 35 cm up, 50 cm along, in 1 cm waves, off a mirror: 5% of the raw sum.
+
+    The same formula is refused for waves of 1 cm in a space of 5 cm, where nothing says that it
+    holds, and it is off by far more there.
+    """
+    cm = quantity("1 cm")
+    return (
+        abs(one_path_is_enough.gap(cm, 25 * cm, 35 * cm, 50 * cm)) < exact("0.05")
+        and not one_path_is_enough.applies(cm, 5 * cm, 5 * cm, 5 * cm)
+        and abs(one_path_is_enough.gap(cm, 5 * cm, 5 * cm, 5 * cm)) > exact("0.2")
+    )
+
+
+@theorem
+def light_that_is_not_small_against_its_surroundings_has_no_path():
+    """The rule is for waves under a hundredth of the size. At 1 m waves in a 1 mm gap, it is silent."""
+    return (
+        not fermat.applies(_big, _tiny, _off_a_mirror, [_big])
+        and not equal_times.applies(_big, _tiny, [_tiny, _tiny])
+        and fermat.applies(_tiny, _big, _off_a_mirror, [_big])
+    )
