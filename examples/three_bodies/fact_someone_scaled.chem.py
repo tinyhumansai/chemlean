@@ -26,7 +26,8 @@ _t = unknown("t", "s")
 _i, _j = unknown("I", "kg m^2"), unknown("I'", "kg m^2/s")
 _u, _du = unknown("U", "kg m^2 s^-2"), unknown("U'", "kg m^2 s^-3")
 _e = unknown("E", "kg m^2 s^-2", above=0)
-_e0 = quantity("0 kg m^2 s^-2")
+_t0 = unknown("t at t0", "s")
+_i0, _j0 = unknown("I at t0", "kg m^2"), unknown("I' at t0", "kg m^2/s")
 
 
 @theorem
@@ -38,10 +39,13 @@ def the_scaled_energy_never_rises():
     P' = 2 E t - J - t (2 E + U) + J = - t U. `throughout`: U >= 0, as U is the sum of
     G m m' / r. And `always`: t > 0, as the time runs up from a start above 0.
     """
-    with given(_t > 0):
+    with given(_t0 > 0, _t > 0):
         return lasts(
             [(_t, quantity("1")), (_i, _j), (_j, 2 * _e + _u), (_u, _du)],
             always=[_t > 0],
-            never_falls=[_t * _j - _i - _e * _t**2 >= _t * _j - _i - _e * _t**2],
+            never_falls=[
+                _t >= _t0,
+                _t * _j - _i - _e * _t**2 >= _t0 * _j0 - _i0 - _e * _t0**2,
+            ],
             throughout=[_u >= 0 * _u],
         )
