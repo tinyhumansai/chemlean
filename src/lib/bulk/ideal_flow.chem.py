@@ -787,20 +787,38 @@ def a_stretched_tube_spins_faster_by_as_much_as_it_gets_longer_for_every_tube():
 
 @theorem
 def senseless_flows_and_bodies_are_refused_with_a_reason():
-    """No speed, a circle that leaves a focus outside, and a whirl asked about at its own place."""
+    """No speed, text, a wrong unit, True, a focus outside the circle, and a whirl on its own place."""
+    kilo, zero = quantity("1 kg"), quantity("0 m/s")
+    five = quantity("5 m^2/s")
     messages = []
     for attempt in (
-        lambda: pressure_force(_shapes[0], _AIR, quantity("0 m/s"), quantity("5 m^2/s"), 0),
+        lambda: pressure_force(_shapes[0], _AIR, zero, five, 0),
+        lambda: pressure_force(_shapes[0], "air", _WIND, five, 0),
+        lambda: pressure_force(_shapes[0], _AIR, kilo, five, 0),
+        lambda: pressure_force(_shapes[0], _AIR, _WIND, five, True),
+        lambda: panel_force(_shapes[0], _AIR, _WIND, five, 0, True),
         lambda: body(quantity("1 m"), quantity("2 m"), (quantity("0 m"), quantity("0 m"))),
+        lambda: body(quantity("1 m"), quantity("0 m"), None),
         lambda: whirl_velocity((_METRE, _METRE), [(_THREE, (_METRE, _METRE))]),
+        lambda: follow_whirls([_THREE], [(_METRE, _METRE)], _SECOND, 0),
+        lambda: vortex_lines_do_not_end(curl(lambda x, y, z: (x, y, z)), (1, 2)),
+        lambda: d_alembert(quantity("0 N/m"), _AIR, _WIND, _METRE, _sound, True),
     ):
         try:
             attempt()
         except ChemError as error:
             messages.append(str(error))
-    return len(messages) == 3 and all(
-        words in message
-        for words, message in zip(
-            ("speed and a density", "surround both foci", "endless"), messages, strict=True
-        )
+    words = (
+        "speed must be above zero",
+        "density must be a quantity",
+        "speed must be a quantity",
+        "incidence must be a plain number",
+        "panels must be a whole number",
+        "surround both foci",
+        "centre must be two lengths",
+        "endless",
+        "count must be a whole number",
+        "point must be three numbers",
+        "refused",
     )
+    return len(messages) == len(words) and all(w in m for w, m in zip(words, messages, strict=True))
