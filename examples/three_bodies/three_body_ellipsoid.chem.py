@@ -459,13 +459,17 @@ class _Run:
     def step(self, h=None):
         """Move on by one step: the one given, as `top` and `down` for top / 2^down, or a good one.
 
-        It ends. Each try takes a shorter step, and after 40 of them it asks for more bits.
+        It ends. Each try takes a shorter step, and after enough of them it asks for more bits. So
+        does a run of very many steps, as one with too few bits could go on with ever shorter ones.
+        More bits allow more of both. So neither limit stands in the way of reaching a given time.
         """
         if h is not None:
             self._one(h)
             return
+        if self.steps >= self.guard << 16:
+            raise _Lost("so many steps need more bits")
         log = self._guess() if self.next is None else self.next
-        for _ in range(40):
+        for _ in range(40 + self.bits // 16):
             try:
                 rate = self._one(_as_step(log))
             except _Long:
@@ -498,6 +502,12 @@ class _Run:
         # velocities. Each is off by less than a unit, and so is its term in the rate, summed over
         # the step. `_shorten` adds one more unit at the start.
         unit = self.unit.scaled(-bits)
+        # By how many bits the gap is above the rounding. `_expand` stops after some small orders.
+        # Larger ones may follow, and the gap counts them. If it is this large, work out more.
+        pulls = pull_gap.bits() - unit.bits() - count.bit_length()
+        if self.orders is None and pulls > self.guard // 2:
+            self.later = max(self.later, 7 * bits // 24)
+            raise _Long
         in_place, in_pace = unit * (count + 2), unit * length * (count + 1) + pull_gap
         # While no distance is off by 1/256 of its own, the bounds hold, and they say that it is off
         # by less. It starts below that and cannot jump, so it stays there.
@@ -509,11 +519,11 @@ class _Run:
                 raise _Lost("the bounds grew too wide")
         start = (place * place + pace * pace).root()
         matrix, linear_place, linear_pace = self._solve(*self._tides(pairs, h))
+        if not linear_place + linear_pace < _ONE:  # The linear part is off by as much as the error.
+            raise _Long
         in_place += linear_place * start
         in_pace += linear_pace * start + bend * reach * reach
-        self._tune(
-            pull_gap.bits() - unit.bits() - count.bit_length(), (linear_place + linear_pace).bits()
-        )
+        self._tune(pulls, (linear_place + linear_pace).bits())
         self._push(matrix, *_grown(in_place, in_pace, stiff))
         self.places = [[sum(x) for x in pair.arrow] for pair in pairs[:2]]
         self.speeds = [[sum(x) for x in speed] for speed in speeds]
