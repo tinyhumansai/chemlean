@@ -1,4 +1,4 @@
-"""How much current light frees from a metal (Stoletov), and why its colour matters only for the threshold.
+"""How much current light frees from a metal (Stoletov), and what colour has to do with it.
 
 Light on a metal frees electrons, and a plate that collects them carries a current. Stoletov
 (1888) found that this saturation current is proportional to the light that falls on the metal.
@@ -18,7 +18,7 @@ _simulation = use("simulation")
 _h, _c, _e = _constants.planck, _constants.speed_of_light, _constants.elementary_charge
 
 _PHOTONS = 40000
-"""How many photons the raw physics throws. Chance moves a current by about 0.7% at a yield of 0.2."""
+"""How many photons the raw physics throws. Chance moves a current by 0.7% at a yield of 0.2."""
 
 
 def _check_yield(yield_):
@@ -74,7 +74,7 @@ def stoletov(current, yield_, power, frequency, voltage, gap, area):
 
 
 def photocurrent(power, wavelength, hold, yield_):
-    """The saturation current of light on a metal with this work function: none below its threshold."""
+    """The saturation current of light on a metal of this work function. None below its threshold."""
     if _h * _c / wavelength < hold:
         return 0 * saturation_current(power, wavelength, yield_)
     return saturation_current(power, wavelength, yield_)
@@ -119,15 +119,15 @@ def photocurrent_by_counting(power, wavelength, hold, yield_):
 # The responsivity of a silicon trap detector (two photodiodes and a mirror), from J. H. Lehman,
 # I. Vayshenker, D. J. Livigni and J. Hadler, J. Res. NIST 109, 291 (2004), Table 1, DUT1. The
 # laser-optimised cryogenic radiometer (LOCR, relative uncertainty 0.05%, k = 2) measured the
-# first two, in watts, with no photon counting. The spectral comparator (SR, 10 uW, 1.24%) the third.
-# Each bound below is the table's expanded uncertainty, as a spread.
+# first two, in watts, with no photon counting. The spectral comparator (SR, 10 uW, 1.24%) the
+# rest. Each bound below is the table's expanded uncertainty, as a spread.
 _SOURCE = "Lehman et al., J. Res. NIST 109, 291 (2004), Table 1 (DUT1)"
 _at_514 = measured("0.4046(2) A/W", _SOURCE + ", LOCR, 514 nm, 0.05%")
 _at_633 = measured("0.5014(3) A/W", _SOURCE + ", LOCR, 632.8 nm, 0.05%")
 _at_633_weak = measured("0.5013(62) A/W", _SOURCE + ", SR at 10 uW, 632.8 nm, 1.24%")
 _at_672 = measured("0.5332(66) A/W", _SOURCE + ", SR, 672.4 nm, 1.24%")
-# Millikan, Phys. Rev. 7, 355 (1916), sodium: "the slope of the volt-frequency line ... 4.128 x 10^-15",
-# with "the maximum uncertainty in the slope at about 1 in 200 or 0.5 per cent."
+# Millikan, Phys. Rev. 7, 355 (1916), sodium: "the slope of the volt-frequency line ... 4.128 x
+# 10^-15", with "the maximum uncertainty in the slope at about 1 in 200 or 0.5 per cent."
 _millikan_slope = measured("4.128(21)e-15 V/Hz", "Millikan, Phys. Rev. 7, 355 (1916), sodium")
 
 
