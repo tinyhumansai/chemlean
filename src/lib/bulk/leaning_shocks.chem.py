@@ -153,9 +153,14 @@ def _quick(ratio, mach_squared, slope):
     return _slow_down(ratio, mach_squared, slope**2 / (1 + slope**2), 1 / slope)
 
 
-def _steeper(ratio, mach, slope, turn):
-    """The slope is above that of the lines of sound, 1 / sqrt(M^2 - 1), and the ratio is above 1."""
+def _steep(ratio, mach, slope):
+    """The ratio of heat capacities and the Mach number are above 1, and the shock is steeper than sound."""
     return ratio > 1 and mach > 1 and slope > 0 and _leans(mach**2, slope)
+
+
+def _steeper(ratio, mach, slope, turn):
+    """The same, for a case that names the turn as well."""
+    return _steep(ratio, mach, slope)
 
 
 @law(when=_steeper)
@@ -259,7 +264,7 @@ _CASES = [
 ]
 
 
-@reduction(of=_follow_the_gas, when=_steeper, tried=_CASES, within=exact("1e-9"))
+@reduction(of=_follow_the_gas, when=_steep, tried=_CASES, within=exact("1e-9"))
 def oblique_turn(ratio, mach, slope):
     """The slope of the turn that a leaning shock gives, from the theta-beta-Mach relation.
 
