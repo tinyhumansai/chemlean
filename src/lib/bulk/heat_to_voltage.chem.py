@@ -6,7 +6,8 @@ current gives the reverse effect (Peltier), and the two are tied by Kelvin's rel
 Peltier coefficient is S T. For free electrons Mott's formula gives the size, S = -(pi^2/3) (k/e)
 (k T / E) times a number that depends on how collisions change with energy, and it was checked
 against a sum over the Fermi function. It gives the right sign and order for sodium and potassium,
-and the wrong sign for copper, silver, and gold.
+and the wrong sign for copper, silver, and gold. The best share of heat that a generator turns into
+current, with the Ioffe formula, is checked against a search over the load of a thermocouple.
 """
 
 from chemlean import *
@@ -23,17 +24,51 @@ _NIST = (
     "Thermocouple Types Based on the ITS-90 (1993), https://nvlpubs.nist.gov/nistpubs/Legacy/MONO/nistmonograph175.pdf"
 )
 _WIKI = (
-    "Wikipedia, Seebeck coefficient, table of room-temperature values, "
+    "Wikipedia, Seebeck coefficient, table of room-temperature values relative to platinum, "
     "https://en.wikipedia.org/wiki/Seebeck_coefficient"
+)
+_BURKOV = (
+    "A. T. Burkov, A. I. Fedotov, S. V. Novikov, Methods and Apparatus for Measuring Thermopower and "
+    "Electrical Conductivity of Thermoelectric Materials at High Temperatures, in Thermoelectrics for "
+    "Power Generation (InTech, 2016), Table 1 (R. B. Roberts' absolute scale), "
+    "https://www.intechopen.com/chapters/53165"
+)
+_KASAP = (
+    "Seebeck coefficients table (S at 0 C and 27 C) from Kasap, Principles of Electronic Materials "
+    "and Devices, in lecture slides MTLE-6120, http://abinitiomp.org/teaching/mtle6120/slides/metalMetal.pdf"
+)
+_AMAGAI = (
+    "Y. Amagai, T. Shimazaki, K. Okawa, H. Fujiki, T. Kawae, AIP Advances 9, 065312 (2019), "
+    "https://pubs.aip.org/aip/adv/article/9/6/065312/22205/Precise-measurement-of-absolute-Seebeck"
 )
 _LATTICE = "Wikipedia, infobox of the element: lattice constant at 20 C (Arblaster 2018)"
 
+_PLAIN = pi.dimension  # the dimension of a number with no unit
 
-def _above_zero(**parts):
-    """Refuse a part that is not above zero, naming it: the temperature must be above zero."""
-    for name, value in parts.items():
-        if not value > 0 * value:
-            raise ChemError(f"the {name} must be above zero: it is {value}")
+
+def _is(x, unit):
+    """Whether x is a quantity in `unit` (or of its kind); `None` asks for a plain number. Never raises."""
+    if unit is None:
+        return (isinstance(x, int | type(exact(1))) and not isinstance(x, bool)) or (
+            isinstance(x, Quantity) and x.dimension == _PLAIN
+        )
+    return isinstance(x, Quantity) and x.dimension == quantity(f"1 {unit}").dimension
+
+
+def _in(unit, **values):
+    """Refuse a value that is not a quantity in `unit` (or of its kind), naming it."""
+    for name, x in values.items():
+        if not _is(x, unit):
+            how = "a plain number" if unit is None else f"a quantity in {unit} or a unit of its kind"
+            raise ChemError(f"the {name} must be {how}: it is {x!r}")
+
+
+def _need(unit, **values):
+    """Refuse a value of the wrong kind (see `_in`), or one that is not above zero."""
+    _in(unit, **values)
+    for name, x in values.items():
+        if not x > 0 * x:
+            raise ChemError(f"the {name} must be above zero: it is {x}")
 
 
 def pair_voltage(s_cold, s_mid, s_hot, cold, hot):
