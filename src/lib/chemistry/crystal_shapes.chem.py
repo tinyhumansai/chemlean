@@ -92,7 +92,8 @@ def hauy(system, cell, first, second, angle):
     """The angle between two faces is what whole-number planes of the cell give.
 
     Faces are planes of a lattice, each named by three whole numbers (Miller indices). The cell
-    comes from X-rays and the angle from a goniometer. Approximate: they agree to the error of the angle,
+    comes from X-rays and the angle from a goniometer. Approximate: they agree to the error of
+    the angle,
     which is taken as one minute of arc (read to a minute) and counted three times. An angle
     that is not near one that the lattice gives is false.
     """
@@ -445,24 +446,32 @@ def _like_in_size(first, second):
     return x1 == x2 and big * 5 <= small * 6
 
 
+def edge_shares(first, second):
+    """How far apart the cell edges of two salts are, as a share of the smaller edge, in each form they share.
+
+    It is a dictionary from the name of a form to the shares of its edges, in the order of the cell.
+    """
+    for name in (first, second):
+        if name not in salts:
+            raise ChemError(f"{name} is not a listed salt: use one of {', '.join(salts)}")
+    forms1, forms2 = salts[first][2], salts[second][2]
+    return {
+        form: [abs(e1 - e2) / min(e1, e2) for e1, e2 in zip(forms1[form][1], forms2[form][1], strict=True)]
+        for form in forms1
+        if form in forms2
+    }
+
+
 @law(when=_like_in_size)
 def mitscherlich(first, second):
-    """Salts of like make and like ions share a form, and their cells differ less than their ions.
+    """Salts of like make and like ions share a crystal form.
 
     Two salts of one anion, whose cations differ in radius by under a fifth, share at least one
-    form (the same space group, so also the same system), and in a shared form every edge of the
-    cell differs by no larger a share than the radius. This is a tendency and not a rule: it is
-    false for rubidium and caesium chloride. A salt of two forms, such as calcium carbonate,
-    needs only one of them in common.
+    form: the same space group, so also the same system. This is a tendency and not a rule, and
+    it is false for rubidium and caesium chloride. A salt of two forms, such as calcium
+    carbonate, needs only one of them in common (Mitscherlich's isodimorphism).
     """
-    (c1, _, forms1), (c2, _, forms2) = salts[first], salts[second]
-    shares = [name for name in forms1 if name in forms2]
-    spread = exact(max(_RADII[c1], _RADII[c2])) / min(_RADII[c1], _RADII[c2]) - 1
-    for name in shares:
-        for e1, e2 in zip(forms1[name][1], forms2[name][1], strict=True):
-            if abs(e1 - e2) / min(e1, e2) > spread:
-                return False
-    return bool(shares)
+    return bool(edge_shares(first, second))
 
 
 def _like_mixed_crystal(share, first, second, mixed):

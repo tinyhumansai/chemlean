@@ -422,7 +422,7 @@ def levels_of_the_pair_matrix_are_a_ground_energy_plus_whole_numbers_of_excitati
 
 @theorem
 def the_pair_matrix_agrees_with_the_formula_up_to_its_edges_and_not_beyond():
-    """Six cases just inside each edge are within 1e-6. A fifth of the push is too little
+    """Six cases just inside each edge are within 1e-6. A tenth of the push is too little
     kinetic energy for a ladder of 14 pairs, and 100 times is too much."""
     low = [_EV * (exact(25 + k) / 100) for k in range(6)]
     high = [_EV * (exact(50) - exact(k) / 2) for k in range(6)]
