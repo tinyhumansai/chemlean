@@ -295,10 +295,11 @@ def _settle(bodies, strength, time, near, bits, count):
     with digits(_ell._enough(bits)):
         total = _fates.energy(bodies, strength)
         run = _Watched(bodies, strength, bits)
-        ratio = (time / run.time).value * (1 << 64)
-        horizon = Fraction(ratio // 1, 1 << 64)
-        if not horizon > 0:
-            raise ChemError(f"{time} is too short to count: below 2^-64 of {run.time}")
+        # `time` is rounded down by less than 2^-64 of itself, to a number that steps can reach.
+        ratio = (time / run.time).value
+        grid = 1 << (64 + max(0, ratio.denominator.bit_length() - ratio.numerator.bit_length() + 1))
+        ratio *= grid
+        horizon = Fraction(ratio // 1, grid)
         close = (near / run.length).value
         while run.passed < horizon:
             run, hit = _advance(run, horizon, close, near, count)
