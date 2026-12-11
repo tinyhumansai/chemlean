@@ -48,7 +48,7 @@ def test_one_over_a_model_holds_one_over_each_value() -> None:
     a = _model(s, Fraction(5, 2), (Fraction(1, 2), Fraction(-1, 3)))
     for f, exact in (
         (tm.inverse, lambda x: 1 / x),
-        (tm.inverse_root_cubed, lambda x: x ** -1.5),
+        (tm.inverse_root_cubed, lambda x: x**-1.5),
     ):
         model = f(a)
         for xi in CORNERS:
@@ -103,7 +103,11 @@ def test_a_disc_holds_the_return_of_each_point_and_a_wrong_rest_is_caught() -> N
     points = tm.Setting(fence.ENERGY, fence.SCALE, 30, Fraction(1, 5))
     wrong = tm.Model(disc.x.s, disc.x.c, 0)  # the rest of degree 4 and beyond, dropped
     caught = False
-    for xi in [(Fraction(1), Fraction(0)), (Fraction(-1), Fraction(1)), (Fraction(0), Fraction(-1))]:
+    for xi in [
+        (Fraction(1), Fraction(0)),
+        (Fraction(-1), Fraction(1)),
+        (Fraction(0), Fraction(-1)),
+    ]:
         start = (disc.centre[0] + xi[0] / 100, disc.centre[1] + xi[1] / 100)
         point = tm.point_return(start, Fraction(0), points)
         assert tm.encloses(disc.x, xi, point[0])

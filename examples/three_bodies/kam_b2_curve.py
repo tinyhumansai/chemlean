@@ -167,7 +167,9 @@ def errors_at(sample: dict[str, str]) -> tuple[object, object]:
     return angle, size
 
 
-def sampled_bound(values: list[object], strip: Fraction, wide: Fraction, most: Fraction) -> Fraction:
+def sampled_bound(
+    values: list[object], strip: Fraction, wide: Fraction, most: Fraction
+) -> Fraction:
     """A bound on |E| for |Im t| <= strip, from E at t_j = j / (2 n), j < n, n odd.
 
     E has period 1/2, so E = sum_k c_k e^(4 pi i k t). The discrete transform of the samples gives
@@ -188,7 +190,10 @@ def sampled_bound(values: list[object], strip: Fraction, wide: Fraction, most: F
     x = _exp_up(4 * pi_high * strip)
     total = Fraction(0)
     with digits(60):
-        waves = [(cos(2 * pi * Fraction(l, n) * one), sin(2 * pi * Fraction(l, n) * one)) for l in range(n)]
+        waves = [
+            (cos(2 * pi * Fraction(l, n) * one), sin(2 * pi * Fraction(l, n) * one))
+            for l in range(n)
+        ]
         mids = [((q.least + q.most) / 2, (q.most - q.least) / 2) for q in values]  # type: ignore[attr-defined]
         rounding = [(_bounds(c), _bounds(s_)) for c, s_ in waves]
         for k in range(-m, m + 1):
@@ -357,7 +362,10 @@ def search(u: list[Fraction], v: list[Fraction], steps: int, workers: int) -> tu
             ]
         largest = max(abs(x) for x in miss)
         width = max(Fraction(g[k]) for g in got for k in ("pxe", "pye"))
-        print(f"  step {step}: largest miss {float(largest):.3e} (balls {float(width):.1e})", flush=True)
+        print(
+            f"  step {step}: largest miss {float(largest):.3e} (balls {float(width):.1e})",
+            flush=True,
+        )
         scale = float(largest) or 1.0
         change = _least_squares(rows, [float(x / Fraction(scale)) for x in miss])
         values = [*u, *v]
@@ -387,7 +395,9 @@ def kam(points: int, workers: int) -> None:
     got = samples(u, v, ts, workers)
     angles, sizes = zip(*(errors_at(g) for g in got))
     largest = max(max(abs(q).most for q in angles), max(abs(q).most for q in sizes))  # type: ignore[attr-defined]
-    print(f"  {points} samples in {time.time() - begun:.0f} s; largest |E| there {float(largest):.2e}")
+    print(
+        f"  {points} samples in {time.time() - begun:.0f} s; largest |E| there {float(largest):.2e}"
+    )
     most_angle = rest_angle + 2 * waves_wide
     most_size = rest_size + 2 * sizes_wide
     miss = max(

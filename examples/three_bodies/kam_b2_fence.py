@@ -215,8 +215,14 @@ def _spread_in_cell(
         if k or not c:
             continue
         for slot, (da, db, weight) in enumerate(
-            ((0, 0, 1), (1, 0, i), (0, 1, j), (2, 0, i * (i - 1) // 2), (1, 1, i * j),
-             (0, 2, j * (j - 1) // 2))
+            (
+                (0, 0, 1),
+                (1, 0, i),
+                (0, 1, j),
+                (2, 0, i * (i - 1) // 2),
+                (1, 1, i * j),
+                (0, 2, j * (j - 1) // 2),
+            )
         ):
             if weight == 0:
                 continue
@@ -227,7 +233,10 @@ def _spread_in_cell(
         if i + j >= 3:
             full = (near[0] + rho) ** i * (near[1] + rho) ** j
             low = sum(
-                math.comb(i, a) * math.comb(j, b) * near[0] ** (i - a) * near[1] ** (j - b)
+                math.comb(i, a)
+                * math.comb(j, b)
+                * near[0] ** (i - a)
+                * near[1] ** (j - b)
                 * rho ** (a + b)
                 for a in range(min(i, 2) + 1)
                 for b in range(min(j, 2 - a) + 1)
@@ -260,7 +269,10 @@ def cells(
     with digits(50):
         for p in range(along):
             real = left + wide * Fraction(2 * p + 1, 2 * along)
-            c_, s_ = _ball(_bounds(cos(2 * pi * real * one))), _ball(_bounds(sin(2 * pi * real * one)))
+            c_, s_ = (
+                _ball(_bounds(cos(2 * pi * real * one))),
+                _ball(_bounds(sin(2 * pi * real * one))),
+            )
             for q in range(across):
                 low = -FAR + 2 * FAR * Fraction(q, across)
                 high = low + 2 * FAR / across
@@ -374,8 +386,12 @@ def main() -> None:
         found = dict(
             zip(
                 sorted(records),
-                pool.map(cells, [records[j] for j in sorted(records)], [numbers] * len(records),
-                         [splits] * len(records)),
+                pool.map(
+                    cells,
+                    [records[j] for j in sorted(records)],
+                    [numbers] * len(records),
+                    [splits] * len(records),
+                ),
             )
         )
     for j in sorted(records):

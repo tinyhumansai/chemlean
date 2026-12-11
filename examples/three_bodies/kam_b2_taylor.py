@@ -542,8 +542,10 @@ def _float_inverse(a: list[list[float]]) -> list[list[float]]:
     """
     n = len(a)
     scale = [max(abs(a[i][j]) for i in range(n)) or 1.0 for j in range(n)]
-    m = [[a[i][j] / scale[j] for j in range(n)] + [1.0 if i == j else 0.0 for j in range(n)]
-         for i in range(n)]
+    m = [
+        [a[i][j] / scale[j] for j in range(n)] + [1.0 if i == j else 0.0 for j in range(n)]
+        for i in range(n)
+    ]
     for i in range(n):
         pivot = max(range(i, n), key=lambda r: abs(m[r][i]))
         m[i], m[pivot] = m[pivot], m[i]
@@ -582,7 +584,9 @@ def _ranges(rows: list[list[Model]], h: int, tails: list[int]) -> list[tuple[int
     return out
 
 
-def integrate(state: list[Model], until: Fraction, setting: Setting) -> tuple[list[Model], list[Step]]:
+def integrate(
+    state: list[Model], until: Fraction, setting: Setting
+) -> tuple[list[Model], list[Step]]:
     """Follow every start of the disc to the time `until`, and keep what `_next_check` needs."""
     now, steps = Fraction(0), []
     until = Fraction(_down(until), ONE)
@@ -788,9 +792,7 @@ def point_return(
     )
 
 
-def encloses(
-    model: Model, xi: tuple[Fraction, Fraction], point: tuple[Fraction, Fraction]
-) -> bool:
+def encloses(model: Model, xi: tuple[Fraction, Fraction], point: tuple[Fraction, Fraction]) -> bool:
     """Whether a model's set at a real xi meets a ball (middle, radius) found on its own.
 
     A check from outside: a point return does not share the polynomial or its rest. If they miss
