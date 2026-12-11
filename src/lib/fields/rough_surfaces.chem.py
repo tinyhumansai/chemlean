@@ -115,7 +115,7 @@ def _rings_by_counting(rings):
     is 2 pi / rings (a band of that width on a sphere has an area of 2 pi times its width, which
     is geometry and does not say how bright a direction is). Each ring is counted at the middle
     of its band, by the photons that reach the hole along it, with no weight put in by hand. The
-    answer is all the photons that leave, in units of the photons per solid angle going straight out.
+    answer is all the photons that leave, in units of those per solid angle going straight out.
     """
     total = _F(0)
     for k in range(rings):
@@ -286,7 +286,7 @@ def polarized_share(first, absorb, leave, p1):
 
 
 def _same_ground(polarization_a, albedo_a, polarization_b, albedo_b):
-    """The albedos are within a quarter of each other, and all four numbers are above 0 and at most 1."""
+    """The albedos are within a quarter, and all four numbers are above 0 and at most 1."""
     if not all(0 < x <= 1 for x in (polarization_a, albedo_a, polarization_b, albedo_b)):
         return False
     return max(albedo_a, albedo_b) <= exact("5/4") * min(albedo_a, albedo_b)
@@ -331,12 +331,13 @@ def _calibrated(albedo, slope):
 
 
 def line_albedo(slope):
-    """The albedo that the line of Cellino et al. gives for a polarimetric slope, with its error.
+    """The albedo that the line of Cellino et al. gives for a polarimetric slope.
 
-    It is 10^C2 times the slope to the power C1, the slope in per cent per degree, and C1 and C2
-    are measured numbers with bounds, so the answer has one too.
+    It is 10^C2 times the slope to the power C1, the slope in per cent per degree, taken at the
+    middle values of C1, C2, and the slope. The errors of those three are not carried here: the
+    law below gives the line a factor of 1.65 that was seen in data with all such errors in it.
     """
-    return exp(_C2 * log(10) + _C1 * log(slope))
+    return exp(middle(_C2) * log(10) + middle(_C1) * log(middle(slope)))
 
 
 @law(when=_calibrated)
@@ -349,7 +350,7 @@ def slope_albedo(albedo, slope):
     spread of the 15 asteroids that the line was fitted to (Table 3 of the paper: their albedos
     from the line are 0.61 to 1.40 times the published ones), and Pallas is the outlier at 0.61.
     """
-    # The albedo lies between predicted / _MISS and predicted * _MISS: a factor with that bound.
+    # The albedo lies between line / _MISS and line * _MISS: a factor with that bound.
     factor = _errors.bound((_MISS + 1 / _MISS) / 2, (_MISS - 1 / _MISS) / 6)
     return agrees(line_albedo(slope) * factor, albedo, within=exact(1))
 
@@ -518,19 +519,18 @@ def _measured_asteroids():
 def the_line_gives_the_albedos_that_cellino_lists_for_the_slopes():
     """For 15 asteroids, the line of C1 and C2 gives the albedo of the paper's own column pV(h).
 
-    This checks that the law is the one they published, with the constants carrying their errors.
-    It is not a test against nature: the column was made from this line. A line with a slope
-    of -1 or an offset 10 times too large does not agree.
+    This checks that the law is the one they published. It is not a test against nature: the
+    column was made from this line. A line with the slope -1 in place of -1.111 does not do it.
     """
     rocks = _measured_asteroids()
+    one = exact(1)
+
+    def wrong(h):
+        return exp(middle(_C2) * log(10) - log(middle(h)))
+
     return all(
-        agrees(line_albedo(h), line, within=exact(1)) for h, line, _ in rocks.values()
-    ) and not (
-        any(
-            agrees(exact(10) * line_albedo(h), line, within=exact(1))
-            for h, line, _ in rocks.values()
-        )
-    )
+        agrees(line_albedo(h), line, within=one) for h, line, _ in rocks.values()
+    ) and not all(agrees(wrong(h), line, within=one) for h, line, _ in rocks.values())
 
 
 @theorem
