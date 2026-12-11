@@ -434,6 +434,7 @@ def a_hole_in_a_box_shines_as_the_cosine():
         and not lambert_cosine(exact(1), angles[1])
         and not lambert_cosine.applies(exact("0.5"), exact(2))
         and share_sent_along.gap(exact("1/2")) < exact("0.01")
+        and not share_sent_along.applies(exact(7))  # too few photons arrive to count
     )
 
 
@@ -447,6 +448,7 @@ def everything_out_of_the_hole_is_pi_times_what_goes_straight_out():
         and not lambert_total(2 * ratio * radiance, radiance)
         and not lambert_total(ratio * radiance / 2, radiance)
         and exitance_over_straight_on.gap(12) < exact("0.01")
+        and not exitance_over_straight_on.applies(3)  # too few rings to add up
     )
 
 
@@ -531,6 +533,8 @@ def dark_grains_polarize_more_and_the_product_stays_put():
         and umov(*pale, *paler)
         and not umov(*pale, *stronger)
         and not umov.applies(exact("1/2"), exact(2), exact("1/2"), exact("1/2"))
+        # too few of 40000 photons bounce once to say how polarized they are
+        and not polarized_share.applies(exact("1/100"), exact("1/4"), leave, exact(1))
     )
 
 

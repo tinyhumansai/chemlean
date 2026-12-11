@@ -452,6 +452,8 @@ def below_the_threshold_no_brightness_frees_an_electron():
         and photocurrent(dim, blue, hold, yield_) > quantity("0 A")
         and _light.threshold(hold) < red
         and _light.threshold(hold) > blue
+        and photocurrent_by_counting.applies(dim, blue, hold, exact("1/2"))
+        and not photocurrent_by_counting.applies(dim, red, hold, exact("1/2"))
     )
 
 

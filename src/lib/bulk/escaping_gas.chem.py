@@ -299,6 +299,7 @@ def a_dense_gas_does_not_effuse():
         and not hertz_knudsen.applies(*_case(gas, 0 * dense), rate)
         and hertz_knudsen.applies(*_case(gas), rate)
         and not molecules_escaping.applies(*_case(gas, dense), _ms)
+        and not energy_per_escaper.applies(*_case(gas, dense))
     )
 
 
