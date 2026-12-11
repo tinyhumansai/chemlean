@@ -448,7 +448,7 @@ def sound_is_linear_at_small_momentum_and_free_atoms_at_large():
 @theorem
 def sound_bends_into_free_atoms_at_the_healing_length():
     """There hbar^2 k^2 / 2m = g n. For rubidium 87 at 1e20 per cubic metre with a = 5 nm, that
-    length is 0.20 um and sound goes at 4.4 mm/s. Zero density or length is refused."""
+    length is 0.28 um and sound goes at 1.8 mm/s. Zero density or length is refused."""
     xi = healing_length(_DENSITY, _LENGTH)
     try:
         healing_length(0 * _DENSITY, _LENGTH)
@@ -457,8 +457,8 @@ def sound_bends_into_free_atoms_at_the_healing_length():
         refused = "density" in str(error)
     return (
         agrees(_hbar**2 / (2 * _RUBIDIUM * xi**2), push_energy(_DENSITY, _RUBIDIUM, _LENGTH))
-        and quantity("0.19 um") < xi < quantity("0.21 um")
-        and quantity("4.3 mm/s") < sound_speed(_DENSITY, _RUBIDIUM, _LENGTH) < quantity("4.5 mm/s")
+        and quantity("0.27 um") < xi < quantity("0.29 um")
+        and quantity("1.7 mm/s") < sound_speed(_DENSITY, _RUBIDIUM, _LENGTH) < quantity("1.9 mm/s")
         and refused
     )
 
@@ -521,13 +521,13 @@ def depletion_is_half_a_percent_here_and_the_sum_over_modes_agrees_up_to_the_ran
 def a_condensate_of_rubidium_87_sounds_as_the_trapped_formula_says_and_not_as_a_uniform_gas():
     """Steinhauer et al. measured the spectrum of a 87Rb condensate by Bragg light: mu / h is
     1.91(9) kHz and the slope at small k is 2.0(1) mm/s. Averaged over a parabolic trap the speed
-    is sqrt(32 / 15 pi) sqrt(mu / m), and a uniform gas would give sqrt(mu / m), 2.96 mm/s, which
+    is (32 / 15 pi) sqrt(mu / m), and a uniform gas would give sqrt(mu / m), 2.96 mm/s, which
     the measurement refuses. The slope was fitted with mu free, so they are not fully independent.
     The bounds are three times the printed errors and add up to over a tenth of the speed, so
     `agrees` needs the width stated: 0.5 mm/s."""
     potential = _h * measured("1.91(9) kHz", _STEINHAUER + ": time-averaged mu/h during the pulse")
     slope = measured("2.0(1) mm/s", _STEINHAUER + ": c_eff = 2.0 +- 0.1 mm/sec from the fit")
-    trapped = sqrt(32 / (15 * pi)) * sqrt(potential / _RUBIDIUM)
+    trapped = 32 / (15 * pi) * sqrt(potential / _RUBIDIUM)
     width = quantity("0.5 mm/s")
     return (
         agrees(slope, trapped, within=width)
