@@ -8,7 +8,7 @@ case, and not for a test of some.
 of things known to be above or at zero. A search finds the list, and `_adds_up` multiplies it out
 and compares. So a fault in the search can lose a proof, but not make a false one. What is left to
 trust is the arithmetic of formulas here and in `polynomials.py`, the rule for roots in `_shown`,
-`Unknown.change`, and the rule in `lasts`.
+`Unknown.change`, `_replaced`, and the rules in `lasts`, `happens`, and `repeats`.
 """
 
 import itertools

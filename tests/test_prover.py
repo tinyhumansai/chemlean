@@ -885,9 +885,12 @@ def test_what_is_given_at_the_start_does_not_help_it_happen() -> None:
 
 
 def test_a_count_without_a_value_is_refused() -> None:
+    """It had one where it was written down, and that may have been true at the start only."""
     x = unknown("x")
+    with given(x > 0):
+        part = 1 / x
     with pytest.raises(ChemError, match="may have no value"):
-        happens(x <= -1, [(x, -1)], counts_down=1 / x, by=1)
+        happens(x <= -1, [(x, -1)], counts_down=part, by=1)
     with given(x >= 0):
         root = sqrt(x)
     with pytest.raises(ChemError, match="may have no value"):
@@ -908,7 +911,7 @@ def test_what_is_assumed_until_it_happens_is_listed_and_has_to_be_possible() -> 
     )
     result = check(program)
     assert result.problems == []
-    [evidence] = [one for name, one in result.evidence.items() if "it_gets_there" in name]
+    [evidence] = result.evidence
     assert evidence.assumed == ["at every moment until then: '- v - 1 >= 0'"]
     x, v = unknown("x"), unknown("v")
     with pytest.raises(ChemError, match="no state was found"):
