@@ -106,7 +106,7 @@ not in a helper or a generator. What a number is `above` is part of what the num
   logarithms of an unknown, no sums of unknown length, and no limits.
 - `lasts` takes for granted that the motion goes on, and that what moves does so without a jump. It says nothing
   after a collision.
-- A motion needs something to show: `lasts(..., always=[])` is refused.
+- A motion needs something to show. `lasts` with no claim in `always` and none in `never_falls` is refused.
 - Numbers have to be exact, so `pi` and measured numbers are refused.
 - Many facts at once are slow. A claim about 14 unknowns took 45 seconds with every step named. `using` helps.
 - It shows what follows from a law, and not that nature obeys it.

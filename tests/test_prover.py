@@ -493,6 +493,27 @@ def test_a_size_that_was_divided_by_does_not_make_a_root_sure(spoil: Any) -> Non
         show(y >= 0, using=[root])
 
 
+@pytest.mark.parametrize(
+    "spoil",
+    [
+        lambda root: sqrt(1 - 0 / root),
+        lambda root: sqrt(1 / sqrt(1 / root**4)),
+        lambda root: sqrt(2 + sqrt(1 / root**4)),
+    ],
+)
+def test_a_root_that_was_divided_by_is_not_sure_either(spoil: Any) -> None:
+    """Nothing is left on top that shows the root, but the formula still has no value without it."""
+    x = unknown("x")
+    with given(x > 0):
+        root = sqrt(x)
+        with given(root > 0):
+            spoil(root)
+    with pytest.raises(ChemError, match="could be below"):
+        show(root >= 0)
+    with pytest.raises(ChemError, match="cannot help"):
+        show(x >= -5000, using=[root])
+
+
 def test_a_sure_root_has_a_value_whatever_the_unknown_is() -> None:
     """The rule itself, for each pair of these, put together in three ways where y is above 0."""
     y, sure = unknown("y"), 0
