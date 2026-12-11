@@ -192,7 +192,7 @@ def half_the_light_is_inside_the_half_light_radius(n):
     """Half the light lies inside Re, to 1e-5 of the total, as the constant b is meant to give.
 
     Approximate: b is from the short formula, so the share is off by its error times the density
-    of the light there, which is under 4e-6 for n from 1 to 20 (2n whole). The share is the closed
+    of the light there, which is under 2e-6 for n from 1 to 20 (2n whole). The share is the closed
     form of the gamma function and does not use the rings.
     """
     return abs(light_inside(n, exact(1)) - _half) < exact("1e-5")
