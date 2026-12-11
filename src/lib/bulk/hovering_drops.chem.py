@@ -11,7 +11,6 @@ Their gap is flat. The real one is a bubble with a thin neck, so the numbers are
 
 from chemlean import *
 
-_fluids = use("fluids")
 _heat_flow = use("heat_flow")
 _phases = use("phases")
 _surfaces = use("surfaces")
@@ -202,15 +201,8 @@ def shrinking_time(first, last, plate, liquid, steam):
     gap = film_gap(first, plate, liquid, steam)
     heat = _heat_per_mass(plate, liquid, steam)
     drive = steam.conductivity * (plate - liquid.boils)
-    return (
-        4
-        * liquid.density
-        * heat
-        * puddle_thickness(liquid)
-        * gap
-        * (1 - sqrt(last / first))
-        / drive
-    )
+    scale = 4 * liquid.density * heat * puddle_thickness(liquid)
+    return scale * gap * (1 - sqrt(last / first)) / drive
 
 
 def _a_hovering_gap(gap, radius, plate, liquid, steam):
@@ -226,10 +218,8 @@ def _a_hovering_time(time, first, last, plate, liquid, steam):
 
 @law(when=_a_hovering_gap)
 def leidenfrost_gap(gap, radius, plate, liquid, steam):
-    """Weight, flow of steam in the gap, and conduction through it fix the gap of a puddle.
-
-    The gap is that of `film_gap`, with its range.
-    """
+    """Weight, flow of steam in the gap, and conduction through it fix the gap of a puddle, as
+    `film_gap` says, with its range."""
     return agrees(gap, film_gap(radius, plate, liquid, steam))
 
 
@@ -237,8 +227,7 @@ def leidenfrost_gap(gap, radius, plate, liquid, steam):
 def leidenfrost_lifetime(time, first, last, plate, liquid, steam):
     """A puddle on its own steam shrinks from one radius to another in the time of `shrinking_time`.
 
-    The gap thickens as the fourth root of the excess over boiling, so the time falls only as that
-    excess to the power of -3/4.
+    The gap grows as the 1/4 power of the excess over boiling, so the time falls as its -3/4 power.
     """
     return agrees(time, shrinking_time(first, last, plate, liquid, steam))
 
@@ -382,8 +371,8 @@ def ranges_are_tried_on_each_side_and_formulas_hold_just_inside_them():
 
 @theorem
 def nonsense_is_refused_with_a_message_and_not_a_bare_error():
-    """A plate whose mean with the boiling point is not in the table, a puddle of no or negative
-    radius, and a plate below the boiling point are refused, or out of range without an error."""
+    """A plate off the steam table, a puddle of no or negative radius, and a plate below the boiling
+    point are refused with a message, or out of range without an error."""
     plate, steam = quantity("573.15 K"), _steam_table[1]
     refused = 0
     for call in (
