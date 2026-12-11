@@ -7,7 +7,7 @@ masses, d, G are fixed above 0, and the energy E and the spin (angular momentum)
 **Is the statement exactly right?** Yes, with the changes below. Read with care:
 
 - E < 0, kind 2 (one leaves, its speed tends to 0): the same body is the one that goes, from some
-  time on. Proved here (`far_body_cannot_change`). The other two stay within `rho0` of each other.
+  time on. Proved here (`far_body_cannot_change`). The other two stay within `2 rho0` of each other.
 - E < 0, kind 3 (out farther than any size, and back below some size each time): **not** the same
   body each time. Between two trips out the size is small, and any of the three can go out next.
   Inside one trip (size above an explicit number) it is one body. It is called oscillatory motion
@@ -24,9 +24,8 @@ masses, d, G are fixed above 0, and the energy E and the spin (angular momentum)
   on the energy of the pair. Cited, not read in the original.
 - "All speeds tend to 0" follows from "all three part" at E = 0: T = U, and U tends to 0.
 
-**What is shown, with two `sorry` below E = 0**: the completeness of the real numbers
-(`a_falling_number_with_a_floor_has_an_infimum`) and a plain induction
-(`a_property_that_passes_to_every_near_moment_lasts_to_the_end_of_the_stretch`):
+**What is shown, with one `sorry` for E < 0**, the completeness of the real numbers
+(`a_falling_number_with_a_floor_has_an_infimum`), and one for E = 0:
 
 1. E < 0: the nearest distance is at most `G (m1 m2 + m1 m3 + m2 m3) / |E|`. With a size above
    twice that, exactly one pair is near and which one cannot change.
