@@ -15,7 +15,7 @@ import itertools
 import random
 import sys
 import threading
-from collections.abc import Container, Iterator, Mapping, Sequence
+from collections.abc import Container, Iterable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from fractions import Fraction
@@ -317,7 +317,12 @@ class Unknown(OwnArithmetic):
             inside = tuple(power // 2 for power in _dimension(top))
             root = _named(f"sqrt({_text(top)})", inside, square=top)
             _roots[_key(top)] = root
-        root.sure |= self.never_negative
+        # This is not below zero wherever it has a value. That says something of every case only if
+        # it has one in every case: sqrt(x)^2 is x, but x can be below zero where sqrt(x) is not.
+        root.sure |= self.never_negative and all(
+            name.square is None or name.sure
+            for name in _all_names_in(self.top, *(key.base for key in self.below))
+        )
         return Unknown({((root.number, 1),): Fraction(1)}, below, half, True)
 
     # --- Change with time. ---
@@ -1040,7 +1045,8 @@ def unknown(name: str, unit: str = "", above: object = None) -> Unknown:
     return Unknown(top, {}, size.dimension)
 
 
-def _as_claims(claims: Sequence[object], word: str) -> list[Claim]:
+def _as_claims(claims: Iterable[object], word: str) -> list[Claim]:
+    claims = list(claims)  # What gives them one at a time can be gone through only once.
     for claim in claims:
         if claim is False or not isinstance(claim, Claim | bool):
             raise ChemError(f"{word} takes comparisons of unknowns, such as x > 0, not {claim!r}")
@@ -1268,6 +1274,8 @@ def lasts(
     strict, weak = _as_claims(always, "always"), _as_claims(never_falls, "never_falls")
     if any(c.kind != ">" for c in strict) or any(c.kind != ">=" for c in weak):
         raise ChemError("`always` takes claims with > or <, and `never_falls` those with >= or <=")
+    if not strict and not weak:
+        raise ChemError("say what lasts, as in always=[x > 0]")
     nature, helpers = _as_claims(throughout, "throughout"), _as_claims(using, "using")
     starts = [f"at the start: '{claim}'" for claim in [*strict, *weak]]
     starts += [f"at every moment: '{claim}'" for claim in nature]

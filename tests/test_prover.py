@@ -547,3 +547,87 @@ def test_what_is_kept_has_a_value_after_each_step() -> None:
         repeats([(x, x - 1)], [(x, 1)], keeps=[kept])
     with pytest.raises(ChemError, match="by zero"):
         repeats([(x, x + 1)], [(x, 0)], keeps=[kept])
+
+
+# --- Ways to a false proof that a second review found. ---
+
+
+@pytest.mark.parametrize(
+    "spoil",
+    [
+        lambda x, y: abs(sqrt(x)),
+        lambda x, y: sqrt(sqrt(x) ** 2),
+        lambda x, y: sqrt(1 / sqrt(x) ** 2),
+        lambda x, y: sqrt(sqrt(x) ** 2 * y**2),
+        lambda x, y: sqrt(abs(sqrt(x)) ** 2),
+        lambda x, y: sqrt(sqrt(x) * sqrt(x)),
+        lambda x, y: sqrt(sqrt(x) ** 2 + sqrt(y) ** 2),
+        lambda x, y: sqrt(1 / (sqrt(x) ** 2 + 1)),
+        lambda x, y: sqrt(y**2 / x),
+    ],
+)
+def test_a_root_of_a_root_does_not_make_it_a_root_of_anything(spoil: Any) -> None:
+    """|sqrt(x)| is the root of x again. It was once taken to exist for every x, as y^2 >= 0 is."""
+    x, y = unknown("x"), unknown("y")
+    with given(x > 0, y > 0):
+        root = sqrt(x)
+        spoil(x, y)
+    with pytest.raises(ChemError):
+        show(x >= -5000, using=[root])
+    with pytest.raises(ChemError):
+        show(root >= 0)
+
+
+def test_a_root_over_a_root_is_not_sure_either() -> None:
+    x, y = unknown("x"), unknown("y")
+    with given(x > 0):
+        root, larger = sqrt(x), sqrt(sqrt(x) ** 2 + y**2)
+    for made in (root, larger):
+        with pytest.raises(ChemError, match="could be below"):
+            show(made >= 0)
+    with pytest.raises(ChemError):
+        show(x + y**2 >= -5, using=[larger])
+
+
+def test_a_length_still_exists_in_every_case() -> None:
+    x, y = unknown("x"), unknown("y")
+    assert sqrt(x**2 + y**2) >= 0
+    assert sqrt(sqrt(x**2 + y**2) ** 2 + 1) >= 1
+    assert abs(abs(x)) >= x
+
+
+def test_what_was_built_before_does_not_change_an_answer() -> None:
+    """The root of x + w is one shared number, however it came about."""
+    x, w = unknown("x"), unknown("w", above=1)
+
+    def ask() -> bool:
+        with given(x > 0):
+            root = sqrt(x + w)
+        try:
+            return show(root >= 0)
+        except ChemError:
+            return False
+
+    assert not ask()
+    with given(x > 0):
+        sqrt(sqrt(x) ** 2 + sqrt(w) ** 2)
+    assert not ask()
+
+
+def test_claims_can_come_one_at_a_time() -> None:
+    """Looking at them once used them up, so that nothing was left to show."""
+    x, rate = unknown("x"), unknown("p", above=0)
+    with pytest.raises(ChemError, match="cannot show"):
+        one_at_a_time: Any = (x > k for k in [0])
+        lasts([(x, -rate)], always=one_at_a_time)
+    one_at_a_time = (x >= k for k in [0])
+    with pytest.raises(ChemError, match="does not fall"):
+        lasts([(x, -rate)], always=[rate > 0], never_falls=one_at_a_time)
+    with given(*(x > k for k in [1])):
+        assert show(x > 0)
+
+
+def test_a_motion_with_nothing_to_show_is_refused() -> None:
+    x = unknown("x")
+    with pytest.raises(ChemError, match="say what lasts"):
+        lasts([(x, 1)], always=[])

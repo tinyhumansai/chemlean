@@ -3,7 +3,8 @@
 Two dipoles that turn with the heat, a dipole and an atom it bends, and two atoms whose electrons
 sway together all pull with an energy that falls as 1/r^6. This program writes each
 formula and holds it against what it replaces: charges added up one by one, dipoles turned in every
-direction, and two coupled oscillators. It compares argon's pair with the Lennard-Jones shape and
+direction, and two coupled oscillators. Three atoms pull a little differently than their three pairs
+do, which nine coupled swings show. It compares argon's pair with the Lennard-Jones shape and
 with the van der Waals constants of `gases`, and shows that a crude scaling of the weak pulls
 leaves water boiling about 100 K later than it does, a gap that hydrogen bonds are thought to fill
 (they are not computed here).
@@ -18,6 +19,8 @@ _hbar = _constants.reduced_planck
 _electrostatics = use("electrostatics")
 _simulation = use("simulation")
 _gases = use("gases")
+_far = use("far_atoms")
+_variation = use("variation")
 
 # One debye is 1e-21 / c coulomb metres.
 _debye = exact("1e-21") / 299792458 * quantity("1 C m")
@@ -312,6 +315,156 @@ def london_of_oscillators(q1, m1, w1, q2, m2, w2, r):
     return -london_c6(i1, i2, _volume(q1, m1, w1), _volume(q2, m2, w2)) / r**6
 
 
+# Three atoms at once: Axilrod and Teller.
+
+
+def _apart(a, b):
+    return [x - y for x, y in zip(a, b, strict=True)]
+
+
+def _swaying_three(atoms):
+    """A charge on a spring in each of three atoms, 9 swings in all, coupled as dipoles are. Find
+    their speeds, and take the drop of the zero-point energy that no two atoms by themselves have.
+    """
+
+    _corners(atoms)  # Refuses what are not three atoms.
+
+    def zero_point(some):
+        rows = []
+        for a, (volume, speed, place) in enumerate(some):
+            for i in range(3):
+                row = []
+                for b, (other, its_speed, its_place) in enumerate(some):
+                    if a == b:
+                        row += [(speed / some[0][1]) ** 2 if i == j else exact(0) for j in range(3)]
+                        continue
+                    away = _apart(place, its_place)
+                    far = sqrt(_dot(away, away))
+                    link = sqrt(volume * other) / far**3 * speed * its_speed / some[0][1] ** 2
+                    bend = [3 * away[i] * away[j] / far**2 for j in range(3)]
+                    row += [link * (int(i == j) - bend[j]) for j in range(3)]
+                rows.append([_variation.whole(x) for x in row])
+        alone = [[_variation.ONE * (i == j) for j in range(len(rows))] for i in range(len(rows))]
+        squares = [exact(x) / _variation.ONE for x, _ in _variation.states(rows, alone)]
+        return _hbar * some[0][1] / 2 * sum(sqrt(x) for x in squares)
+
+    pairs = [[atoms[0], atoms[1]], [atoms[0], atoms[2]], [atoms[1], atoms[2]]]
+    single = sum(3 * _hbar * speed / 2 for _, speed, _ in atoms)
+    # Three pairs count each atom twice, and it is there only once.
+    return zero_point(atoms) - sum(map(zero_point, pairs)) + single
+
+
+def _corners(atoms):
+    """The squares of the three sides, the cosine of the angle at each atom times the two sides
+    there, and 1 + 3 cos a cos b cos c for the three angles.
+
+    This is where atoms that make no sense are refused, for the formula and the raw physics.
+    """
+    if len(atoms) != 3:
+        raise ChemError(f"give three atoms, not {len(atoms)}")
+    _three_above_zero(*((volume, speed) for volume, speed, _ in atoms))
+    if any(len(place) != 3 for _, _, place in atoms):
+        raise ChemError("the place of each atom must have 3 components, x, y and z")
+    places = [place for _, _, place in atoms]
+    sides = [_apart(places[j], places[i]) for i, j in ((0, 1), (1, 2), (2, 0))]
+    squares = [_dot(side, side) for side in sides]
+    if not all(square > 0 * square for square in squares):
+        raise ChemError("two of the atoms are in the same place; give each a place of its own")
+    # At each corner, the angle between two sides that both start there.
+    bends = [-_dot(sides[k], sides[k - 1]) for k in range(3)]
+    turned = 3 * bends[0] * bends[1] * bends[2] / (squares[0] * squares[1] * squares[2])
+    return squares, bends, 1 + turned
+
+
+def _three_loose(atoms):
+    """The next term is at most 1/25 of the first: 3/2 of the sum over the atoms of
+    a (1 + cos^2) (far / (near near'))^3, over the size of 1 + 3 cos cos cos. For each atom, a is
+    its volume, the angle is its own, near and near' are its two sides, and far is the third.
+
+    In the first term the sway goes around the triangle. In the next one it goes from an atom to
+    another and back, and then to the third and back, so the atom in the middle leans twice. That
+    is why the volume of one atom alone counts, and not only products of two. How it sways makes
+    the term a little smaller than here, and never larger. In 40,000 triangles of unlike atoms,
+    tried apart from this library, the formula was at most 4.1% off.
+    """
+    try:
+        squares, bends, turned = _corners(atoms)
+    except ChemError:
+        return False  # What are not three atoms is outside, and the formula says why.
+    if turned == 0:
+        return False
+    total = exact(0)
+    for k, (volume, _, _) in enumerate(atoms):
+        near = squares[k] * squares[k - 1]
+        far = squares[(k + 1) % 3]
+        total = total + volume * (1 + bends[k] ** 2 / near) * sqrt((far / near) ** 3)
+    return exact("3/2") * total <= abs(turned) / 25
+
+
+def _three_above_zero(one, two, three):
+    """Refuse a volume or a speed that is zero or less, and say whose."""
+    (a, u), (b, v), (c, w) = one, two, three
+    _above_zero(first_volume=a, second_volume=b, third_volume=c)
+    _above_zero(first_speed=u, second_speed=v, third_speed=w)
+
+
+def three_constant(one, two, three):
+    """The constant of the pull of three atoms, from a volume and a speed of sway for each.
+
+    For three alike it is 9/16 of the cube of the volume times hbar and the speed.
+    """
+    _three_above_zero(one, two, three)
+    (a, u), (b, v), (c, w) = one, two, three
+    speeds = u * v * w * (u + v + w) / ((u + v) * (v + w) * (w + u))
+    return exact("3/2") * _hbar * speeds * a * b * c
+
+
+def _triangle(side, other=None, height=None):
+    """Two atoms at a distance, and a third one beside the first."""
+    zero = 0 * side
+    return (zero, zero, zero), (side, zero, zero), (other or side / 2, height or zero, zero)
+
+
+_small = quantity("1.664e-30 m^3")  # As argon.
+_near = quantity("0.9 nm")
+
+
+@reduction(
+    of=_swaying_three,
+    when=_three_loose,
+    tried=[
+        ([(_small, _fast, p) for p in _triangle(_near, height=_near * exact("0.8660254"))],),
+        ([(_small, _fast, p) for p in _triangle(_near, other=2 * _near)],),
+        (
+            [
+                (volume, speed, p)
+                for volume, speed, p in zip(
+                    (_small, _small / 2, 2 * _small),
+                    (_fast, _slow, _fast / 2),
+                    _triangle(_near, other=0 * _near, height=exact("6/5") * _near),
+                    strict=True,
+                )
+            ],
+        ),
+    ],
+    within=exact("0.05"),
+)
+def axilrod_teller(atoms):
+    """Three atoms have an energy that no two of them have: C (1 + 3 cos a cos b cos c) / (r s t)^3.
+
+    The three angles and sides are those of their triangle. Give each atom as its polarizability
+    volume, the speed of its sway, and its place. In a triangle of equal sides the atoms are pushed
+    apart, and in a line they are pulled together.
+    Approximate: it keeps the first term in the volumes over the cubes of the distances. The next
+    one always pulls, and grows with the largest atom. Without it, the formula is 11% off for three
+    argon atoms that touch, and 25% if they stand in a line.
+    """
+    squares, _, turned = _corners(atoms)
+    product = squares[0] * squares[1] * squares[2]
+    constant = three_constant(*((volume, speed) for volume, speed, _ in atoms))
+    return constant * turned / (product * sqrt(product))
+
+
 # The shape of the whole pair: Lennard-Jones.
 
 
@@ -519,6 +672,77 @@ def london_gives_argon_85_percent_of_the_published_c6():
     ab initio value is 64.2295, so London's formula is about 15% low; it uses one sway only."""
     ratio = london_c6(_argon_i, _argon_i, _argon_a, _argon_a) / _c6_published
     return exact("0.8") < ratio < exact("0.9")
+
+
+def _argon_three(*places):
+    """Three atoms that sway like argon, at places in units of the distance where two touch."""
+    return [(_small, _fast, tuple(x * _contact for x in place)) for place in places]
+
+
+_contact = quantity("0.3761 nm")
+
+
+@theorem
+def three_atoms_push_in_a_triangle_and_pull_in_a_line():
+    """Three pulls do not add up to the energy of three. In a line the third atom helps."""
+    triangle = [(_small, _fast, p) for p in _triangle(_near, height=_near * exact("0.8660254"))]
+    line = [(_small, _fast, p) for p in _triangle(_near, other=2 * _near)]
+    nothing = quantity("0 J")
+    return axilrod_teller(triangle) > nothing > axilrod_teller(line)
+
+
+@theorem
+def three_alike_have_nine_sixteenths():
+    """Their constant is 9/16 of hbar and the speed times the cube of the volume."""
+    one = _small, _fast
+    return agrees(three_constant(one, one, one), exact("9/16") * _hbar * _fast * _small**3)
+
+
+@theorem
+def three_argon_atoms_that_touch_lose_a_hundredth():
+    """The raw swings push them apart by 1% of the pulls between pairs. It adds up in a crystal,
+    where each atom is in many triangles.
+
+    They are too close for the formula, which is 11% off there, so its range refuses them.
+    """
+    three = _argon_three((0, 0, 0), (1, 0, 0), (exact("1/2"), exact("0.8660254"), 0))
+    sway = _hbar * _fast
+    pairs = 3 * london_c6(sway, sway, _small, _small) / _contact**6
+    lost = axilrod_teller.raw(three) / pairs
+    return (
+        not axilrod_teller.applies(three)
+        and exact("0.009") < lost < exact("0.012")
+        and abs(axilrod_teller.formula(three) / axilrod_teller.raw(three) - 1) > exact("0.05")
+    )
+
+
+@theorem
+def at_117_degrees_three_atoms_have_no_first_term():
+    """There 1 + 3 cos a cos b cos c is zero, so what is left is the next term, which the formula
+    does not have. The range keeps away from such angles."""
+    bent = [(0, 0, 0), (2, 0, 0), (2 * exact("-0.454"), 2 * exact("0.891"), 0)]
+    three = _argon_three(*bent)
+    return not axilrod_teller.applies(three) and axilrod_teller.gap(three) > exact("0.5")
+
+
+@theorem
+def london_gives_hydrogen_a_sixth_too_much():
+    """Here the right answer is known, from `far_atoms`: one sway is not the whole atom.
+
+    With the energy that takes hydrogen apart, 1/2 hartree, and its volume, 9/2 cubic Bohr radii,
+    London's formula gives 7.6 for two atoms and 25.6 for three. Right are 6.5 and 21.6.
+    """
+    energy, volume = _hartree / 2, _far.polarizability() * _bohr**3
+    one = volume, energy / _hbar
+    two = london_c6(energy, energy, volume, volume) / (_hartree * _bohr**6)
+    three = three_constant(one, one, one) / (_hartree * _bohr**9)
+    low, high = _far.london_constant()
+    sways = _far.sways(5)
+    return (
+        exact("1.16") < two / high
+        and two / low < exact("1.18")
+        and exact("1.17") < three / _far.constant_of_three(sways, sways, sways) < exact("1.19")
+    )
 
 
 @theorem

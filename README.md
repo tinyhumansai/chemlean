@@ -7,7 +7,7 @@ In Chemlean you write down something you believe about the physical world, and t
 it. You can say that a reaction balances, that a satellite at 9 km/s stays in orbit, or that liquid
 oxygen sticks to a magnet. If a claim is false, the checker names the line and says what is wrong.
 
-It comes with a library of about 90 programs that describe nature, from quarks to the expansion of
+It comes with a library of over 160 programs that describe nature, from quarks to the expansion of
 the universe. Your own programs can build on any of them.
 
 Chemlean is written inside Python, so if you can read a little Python you can read it. Programs are
@@ -296,6 +296,22 @@ knows the exact rule for its energy, but good guesses cost little and get bonds 
 [`examples/bond_strengths.chem.py`](https://github.com/tinyhumansai/chemlean/blob/main/examples/bond_strengths.chem.py)
 compares three of them. Nitrogen comes out at 994 kJ/mol, where 958 is measured. Oxygen is a fifth too
 strong, and for bonds that are pulled apart the library refuses to use them.
+
+Two molecules that share no bond still pull on each other, because their electrons sway together. For two
+hydrogen atoms far apart, at a distance R, the pull is C / R^6. The Schrodinger equation alone puts C
+between two exact fractions, here in atomic units (hartrees, with R in Bohr radii of 0.0529 nm):
+
+```python
+from chemlean import *
+
+low, high = use("far_atoms").london_constant()
+assert exact("6.4990") < low < high < exact("6.4992")
+```
+
+This leaves out terms that are 10% at 14 Bohr radii (0.74 nm) and less beyond. From some hundred Bohr
+radii on the pull falls faster, as it takes time to arrive. For real molecules it is added to density
+functional theory: with the functional PBE, two methanes 0.37 nm apart hold together only with it, if 1.8
+times too strongly ([example](https://github.com/tinyhumansai/chemlean/blob/main/examples/why_methane_condenses.chem.py)).
 
 Molecules also find their own shape. Put the nuclei of ammonia down unevenly, and their electrons
 push them into a low pyramid. Chemists get nearly the same angle by counting groups of electrons,
