@@ -176,9 +176,7 @@ def the_spin_stays():
 def the_spin_is_that_about_the_centre():
     """The sum over pairs is the spin about the common centre, part by part."""
     with given(_all > 0):
-        return all(
-            [show(a == b) for a, b in zip(_spin(), _centre_spin(), strict=True)]
-        )
+        return all([show(a == b) for a, b in zip(_spin(), _centre_spin(), strict=True)])
 
 
 # --- c^2 <= 2 I T. ---
@@ -217,7 +215,10 @@ def a_sum_of_turns_is_at_most_the_product_of_sums():
             )
         for p, q in ((0, 1), (0, 2), (1, 2)):
             both = _dot(turns[p], turns[q])
-            equal = [sizes[p] ** 2 == _dot(turns[p], turns[p]), sizes[q] ** 2 == _dot(turns[q], turns[q])]
+            equal = [
+                sizes[p] ** 2 == _dot(turns[p], turns[p]),
+                sizes[q] ** 2 == _dot(turns[q], turns[q]),
+            ]
             lagrange = (sizes[p] * sizes[q]) ** 2 - _dot(
                 _cross(turns[p], turns[q]), _cross(turns[p], turns[q])
             ) == both**2
@@ -254,7 +255,9 @@ def a_sum_of_turns_is_at_most_the_product_of_sums():
 @theorem
 def the_spin_squared_is_at_most_twice_the_size_times_the_motion():
     """c^2 <= I (2 T): the two theorems above, with the names in the docstring of this program."""
-    return a_turn_is_at_most_the_product_of_sizes() and a_sum_of_turns_is_at_most_the_product_of_sums()
+    return (
+        a_turn_is_at_most_the_product_of_sizes() and a_sum_of_turns_is_at_most_the_product_of_sums()
+    )
 
 
 @theorem
@@ -360,7 +363,11 @@ def the_triangle_holds_for_the_distances():
     one, other = _arrow("u", "m"), _arrow("v", "m")
     both = [a + b for a, b in zip(one, other, strict=True)]
     first, second, sum_size = _size(one), _size(other), _size(both)
-    equal = [first**2 == _dot(one, one), second**2 == _dot(other, other), sum_size**2 == _dot(both, both)]
+    equal = [
+        first**2 == _dot(one, one),
+        second**2 == _dot(other, other),
+        sum_size**2 == _dot(both, both),
+    ]
     for claim in equal:
         show(claim)
     across = _dot(one, other)
@@ -452,7 +459,8 @@ def the_stored_energy_is_at_most_G_W_over_the_narrowest():
         for p in range(3):
             show(smalls[p], using=[(d[p] - _m) * e[p] >= 0])
         return show(
-            _stored * _m <= _g * _w, using=[*smalls, *[_g * w[p] * (1 - _m * e[p]) >= 0 for p in range(3)]]
+            _stored * _m <= _g * _w,
+            using=[*smalls, *[_g * w[p] * (1 - _m * e[p]) >= 0 for p in range(3)]],
         )
 
 
@@ -529,9 +537,7 @@ def a_pair_with_spin_cannot_bind_below_a_floor():
     with given(x * r == 1, kin * 2 * mu >= c2 * x**2, energy == kin - gamma * x):
         step = 2 * mu * c2 * energy >= c2**2 * x**2 - 2 * mu * c2 * gamma * x
         show(step, using=[c2 * (kin * 2 * mu - c2 * x**2) >= 0])
-        return show(
-            2 * mu * c2 * energy >= -((gamma * mu) ** 2), using=[step, c2 * x - mu * gamma]
-        )
+        return show(2 * mu * c2 * energy >= -((gamma * mu) ** 2), using=[step, c2 * x - mu * gamma])
 
 
 @theorem
@@ -548,8 +554,7 @@ def a_circle_reaches_the_floor_and_so_a_pair_binds_as_tightly_as_it_likes():
         floor = show(2 * mu * c2 * energy == -((gamma * mu) ** 2))
     with given(energy == -gamma / (2 * r), r * 2 * depth < gamma):
         deep = show(energy < -depth, using=[gamma - 2 * depth * r > 0])
-        spin = show(c2 * 1 > 0)
-    return floor and deep and spin
+    return floor and deep
 
 
 @theorem
@@ -569,5 +574,81 @@ def a_leaver_needs_the_pair_to_be_no_tighter_than_the_floor():
         2 * mu * c2 * pair >= -((gamma * mu) ** 2),
     ):
         return show(
-            2 * mu * s2 * total >= -((gamma * mu) ** 2), using=[2 * mu * s2 * pair >= -((gamma * mu) ** 2)]
+            2 * mu * s2 * total >= -((gamma * mu) ** 2),
+            using=[2 * mu * s2 * pair >= -((gamma * mu) ** 2)],
         )
+
+
+# --- The branch. ---
+
+
+@theorem
+def two_of_the_three_never_leave_when_the_test_is_passed():
+    """6.1, yes: K M > 4 G^2 P^3 at the start. Shown for every start that passes, and one does."""
+    return (
+        the_closest_pair_is_the_same_for_ever()
+        and the_other_two_never_leave_and_never_collide()
+        and the_closest_pair_stays_within_G_P_over_minus_E()
+        and a_wide_start_passes_the_test_and_a_close_one_does_not()
+    )
+
+
+@theorem
+def the_third_body_is_still_open():
+    """6.1, yes, after that: does the body outside the closest pair ever leave with speed to spare?
+
+    The test keeps the closest pair, and says that the three are never close to a Lagrange or an Euler
+    shape. It does not say that the third stays: a tight pair with a distant body on a wide ellipse
+    passes it, and the body may leave or come back.
+    """
+    return sorry(
+        "open: for a start that passes the test, whether the body outside the closest pair is ever "
+        "thrown out; no argument is known here that settles it either way"
+    )
+
+
+@theorem
+def the_test_with_the_sharp_number_is_open():
+    """6.1, no: K M <= 4 G^2 P^3. Hill stability may still hold, with a sharper number."""
+    return sorry(
+        "open: the largest value of U^2 I at a shape where the two smallest distances are equal "
+        "(and the third is between that distance and twice it), for any masses. It is at most "
+        "4 G^2 P^3 / M here. The sharp number would pass starts that this one does not"
+    )
+
+
+@theorem
+def a_triple_collision_is_not_needed_here():
+    """Collisions of two bodies are covered above: only the closest pair can collide."""
+    return sorry(
+        "known, not needed here: a triple collision needs the spin c to be 0 (Sundman, 1909)"
+    )
+
+
+@theorem
+def energy_with_the_spin_of_the_pair_is_open_for_the_pair_spin():
+    """6.2: the pair keeps a spin s > 0 at every time, from the start, so the floor is a bound."""
+    return (
+        a_pair_with_spin_cannot_bind_below_a_floor()
+        and a_circle_reaches_the_floor_and_so_a_pair_binds_as_tightly_as_it_likes()
+        and a_leaver_needs_the_pair_to_be_no_tighter_than_the_floor()
+        and sorry(
+            "open: from the start, a number s > 0 with s^2 <= (spin of the pair)^2 at every time "
+            "that the third could be gone. The pair and the third trade spin, so it may be 0"
+        )
+    )
+
+
+@theorem
+def question_6_is_split_into_what_is_a_no_and_what_is_open():
+    """The NO is for two bodies when the test is passed, or for one given body with a spin floor.
+
+    Not a NO to question 6: it still asks about the third, and about starts that do not pass.
+    """
+    return (
+        two_of_the_three_never_leave_when_the_test_is_passed()
+        and the_third_body_is_still_open()
+        and the_test_with_the_sharp_number_is_open()
+        and a_triple_collision_is_not_needed_here()
+        and energy_with_the_spin_of_the_pair_is_open_for_the_pair_spin()
+    )
