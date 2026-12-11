@@ -287,3 +287,42 @@ def the_fourth_root_is_not_driven_to_zero():
         never_falls=[clock >= 0, k0 - k >= 0],
         throughout=[u > 0, w <= 0, 6 * u**6 * w**2 + 3 * u**7 * b - c >= 0],
     )
+
+
+@theorem
+def a_bounded_k_keeps_the_size_above_zero():
+    """If K <= K0, then u^2 >= 3 c / (2 K0), so I = u^4 >= (3 c / (2 K0))^2 > 0."""
+    u, w = unknown("u", above=0), unknown("w")
+    k0, c = unknown("K0", above=0), unknown("c", above=0)
+    with given(k0 >= exact("9/2") * u**4 * w**2 + exact("3/2") * c / u**2):
+        return show(
+            u**2 * k0 >= exact("3/2") * c,
+            using=[u**2 * (exact("9/2") * u**4 * w**2) >= 0],
+        ) and show(u**2 >= exact("3/2") * c / k0)
+
+
+@theorem
+def with_spin_not_zero_the_three_never_meet_at_one_point():
+    """Question 5a. Suppose that the motion ends at a time t* with I -> 0, and that |L| > 0.
+
+    Then three things. (1) E and L are fixed, so for I below L2 / (4 |E|) the `throughout` fact
+    of `the_fourth_root_is_not_driven_to_zero` holds, with c = L2 / 2: that is the algebra above,
+    from `the_size_bends_up` (I'' = 2 T + 2 E) and the spin bound. (2) Near t*, I' <= 0. (3) Then
+    K <= K0 on the way to t*, so I stays above (3 c / (2 K0))^2, against I -> 0.
+
+    The algebra is shown. (2) is not, and it is the only step that needs a limit: a convex
+    function that is above 0 and goes to 0 at t* does not rise. The last step is the one above.
+    """
+    return (
+        the_spin_and_the_slide_are_at_most_the_size_times_the_motion()
+        and the_size_bends_up_by_at_least_its_slide_squared_over_four_and_the_spin()
+        and the_fourth_root_of_the_size_bends_up_by_a_fixed_amount()
+        and the_fourth_root_is_not_driven_to_zero()
+        and a_bounded_k_keeps_the_size_above_zero()
+        and sorry(
+            "I' <= 0 on some interval (t0, t*) when I > 0 there and I -> 0 at t*, given that "
+            "I'' > 0 there (I'' >= L2 / I + 2 E from the theorem above, which is above 0 once "
+            "I < L2 / (2 |E|)). By hand: if I'(t1) > 0, then I' > 0 after t1, so I grows from "
+            "t1 and cannot go to 0."
+        )
+    )
