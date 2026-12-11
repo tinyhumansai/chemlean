@@ -384,6 +384,27 @@ def a_pass_between_two_sample_times_is_not_missed():
 
 
 @theorem
+def a_pass_that_stays_just_above_the_size_is_a_hit_by_the_margin():
+    """The two of the last theorem come to 2.4998e-7 m, as bisecting on the size shows.
+
+    For the size 2.495e-7 m they stay above it by 1/500. The bound that holds for the whole step is
+    255/256 of the true distance, so it cannot say that the pair stayed above the size. The ends
+    of the steps are tight, and one is within the margin 1/100. So the answer is A, and it is
+    reached with the margin, which is what the margin is for. For 2.48e-7 m, 1/125 above, the bound
+    does say no for every step, and the answer is C.
+    """
+    rows = ((1, 0, 0, 0, 0), (1, 1, 0, 0, "1/1000"), (1, 50, 0, 0, 0))
+    just = _ask(rows, 1, "2495/10000000000")
+    over = _ask(rows, 1, "248/1000000000")
+    return (
+        just.answer == "A"
+        and just.pair == (0, 1)
+        and exact("2.495e-7") < just.distance.most <= exact("2.52e-7")
+        and over.answer == "C"
+    )
+
+
+@theorem
 def a_body_that_leaves_for_good_is_named():
     """A light body comes in at 1 m/s, passes a heavier pair and leaves, as in `_visitor`.
 
