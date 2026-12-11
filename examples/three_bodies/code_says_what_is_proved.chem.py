@@ -470,4 +470,4 @@ def energy_is_the_energy_seen_from_the_centre():
         for i, j in _PAIRS:
             apart = [a - b for a, b in zip(bodies[i].place, bodies[j].place, strict=True)]
             pulls = pulls + strength * bodies[i].mass * bodies[j].mass / sqrt(_dot(apart, apart))
-            return show(_fates.energy(bodies, strength).u == (moving - pulls).u)
+        return show(_fates.energy(bodies, strength).u == (moving - pulls).u)
