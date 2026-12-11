@@ -430,53 +430,49 @@ def the_pulls_change_as_said():
 
 @theorem
 def no_distance_is_ever_off_by_a_256th():
-    """The first time argument, as in `an_error_stays_below_the_guess`, whose names these are.
+    """The first time argument: no distance is ever off by 1/256 of its own.
 
-    The size of x - p is at most rest + added. `pull` is at least light / |a|^2 times 256^2 for each
-    pair. So while pull (rest + place)^2 is below 1, no distance is off by 1/256 of its own.
+    At any time, `far` bounds the size of x - p, and `fast` that of its pace. They start at `place`
+    and `pace`, which count all that the defects add on the way, so it is there from the start. Then
+    `far` grows at the size of the pace, and `fast` at most at `stiff` times `far`. `guess` and
+    `slope` are those of `the_guess_for_the_growth_is_consistent`.
 
-    Only then is the bound on the pulls known. `wrong` is what they could break it by: it is not
-    below 0, and it is 0 while `near` is above 0. This is what the product says. So nothing is
-    assumed of the pulls at a time when a distance is off by more.
+    `pull` is at least light / |a|^2 times 256^2 for each pair. So while pull far^2 is below 1, no
+    distance is off by 1/256 of its own. Only then is the bound on the pulls known. `wrong` is how
+    far they break it: it is not below 0, and it is 0 while `near` is above 0, which is what the
+    product says. So nothing is assumed of the pulls when a distance is off by more.
 
-    The test in `_one` gives pull reach^2 < 1. The guess only grows, and ends below `reach`, by
-    `the_growth_is_what_the_program_says`. So it is below `reach` all along.
+    The test in `_one` gives pull reach^2 < 1. The guess only grows, and ends at most at `reach`, by
+    `the_growth_is_what_the_program_says`. So it is at most `reach` all along. The guess starts with
+    some room, which can be as small as one likes, so the bound holds with none. That is by hand.
     """
-    place, pace = unknown("place", above=0), unknown("pace", above=0)
     stiff, pull = unknown("stiff", above=0), unknown("pull", above=0)
     reach, wrong = unknown("reach", above=0), unknown("wrong")
     guess, slope, bend = unknown("guess"), unknown("slope"), unknown("slope'")
-    rest, left = unknown("rest"), unknown("left")
-    rest_rate, left_rate = unknown("rest'"), unknown("left'")
-    added, pushed = unknown("p"), unknown("q")
+    far, fast = unknown("far"), unknown("fast")
+    far_rate, fast_rate = unknown("far'"), unknown("fast'")
     room, pace_room = unknown("room", above=0), unknown("room of the pace", above=0)
-    below, slower = guess - rest - place, slope - left - pace
-    near = 1 - pull * (rest + place) ** 2
+    below, slower = guess - far, slope - fast
+    near = 1 - pull * far**2
     with given(pull * reach**2 < 1):
         return lasts(
             [
-                *[(guess, slope), (slope, bend), (rest, rest_rate), (left, left_rate)],
-                *[(added, unknown("p'")), (pushed, unknown("q'")), (wrong, unknown("wrong'"))],
+                *[(guess, slope), (slope, bend), (far, far_rate), (fast, fast_rate)],
+                (wrong, unknown("wrong'")),
             ],
             always=[below > 0, slower > 0, near > 0],
-            never_falls=[rest >= 0, below >= room, slower >= pace_room],
+            never_falls=[far >= 0, below >= room, slower >= pace_room],
             throughout=[
-                *[bend >= stiff * guess, guess <= reach, added <= place, pushed <= pace],
-                *[rest_rate >= 0, rest_rate <= left + pushed],
-                *[wrong >= 0, wrong * near <= 0, left_rate <= stiff * (rest + added) + wrong],
+                *[bend >= stiff * guess, guess <= reach, far_rate >= 0, far_rate <= fast],
+                *[wrong >= 0, wrong * near <= 0, fast_rate <= stiff * far + wrong],
             ],
             using=[
-                wrong <= 0,
-                stiff * (rest + added) <= stiff * (rest + place),
-                stiff * below >= 0,
-                rest + place <= reach,
-                (rest + place) ** 2 <= reach**2,
-                pull * (rest + place) ** 2 <= pull * reach**2,
+                *[wrong <= 0, stiff * below >= 0, far <= reach, far**2 <= reach**2],
+                pull * far**2 <= pull * reach**2,
             ],
             example=[
-                *[place == 1, pace == 1, stiff == 1, pull == exact("1/1000"), reach == 10],
-                *[guess == 3, slope == 3, bend == 3, rest == 0, left == 0, wrong == 0],
-                *[rest_rate == 0, left_rate == 0, added == 1, pushed == 1],
+                *[stiff == 1, pull == exact("1/1000"), reach == 10, guess == 3, slope == 3],
+                *[bend == 3, far == 1, fast == 1, far_rate == 1, fast_rate == 1, wrong == 0],
                 *[room == 1, pace_room == 1],
             ],
         )
@@ -521,4 +517,397 @@ def the_true_motion_stays_within_reach():
         and _ellipsoid.the_growth_is_what_the_program_says()
         and the_test_is_about_every_pair()
         and no_distance_is_ever_off_by_a_256th()
+    )
+
+
+# --- 2. The linear part: `_tides`, `_solve`, and the second half of `_one`. ---
+
+
+@theorem
+def the_rest_obeys_the_linear_equations():
+    """z = x - p - Y e, in one direction, after the line `start = ...` in `_one`.
+
+    x'' is the pull F, p'' is the pull G along p with a defect, and (Y e)'' is T Y e with another.
+    T is the true matrix h^2 A along p, times an arrow. `left` is what a straight line leaves out of
+    F - G, so it is at most bend reach^2 in size. This is for one direction, where T is a number. In
+    more, T (x - p) is a sum over directions, and the same holds as T is linear.
+    """
+    x, p, moved, tide = unknown("x"), unknown("p"), unknown("Y e"), unknown("T")
+    g, left = unknown("G"), unknown("left")
+    off, linear = unknown("defect of p"), unknown("defect of Y e")
+    f = g + tide * (x - p) + left
+    z = x - p - moved
+    return show(f - (g + off) - (tide * moved + linear) == tide * z + (left - off - linear))
+
+
+@theorem
+def the_linear_defects_count_in_the_mass_norm():
+    """`linear_place * start`: the defect of Y is per unit of the plain length of e.
+
+    `_sizes` has `loose` in it, so `start` is at least `loose` times the plain length of e. The defect
+    of Y e is at most `gap` times that plain length, and its mass norm at most `loose` times more.
+    """
+    plain, loose = unknown("plain |e|"), unknown("loose", above=0)
+    gap, start = unknown("gap"), unknown("start")
+    defect, norm = unknown("plain defect"), unknown("mass norm of it")
+    with given(
+        *[plain >= 0, gap >= 0, defect <= gap * plain, norm <= loose * defect],
+        loose * plain <= start,
+    ):
+        return show(
+            norm <= gap * start,
+            using=[loose * defect <= loose * gap * plain, gap * (loose * plain) <= gap * start],
+        )
+
+
+@theorem
+def a_matrix_is_at_most_the_root_of_its_squares():
+    """|M x|^2 <= (sum of the squares of M) |x|^2, one row at a time.
+
+    Each row gives (row.x)^2 <= |row|^2 |x|^2, by `a_row_of_numbers_is_at_most_its_length`. This is
+    `each` in `_solve` too: n rows with 2 n parts of at most 1 have squares that add up to 2 n^2.
+    """
+    total, squares, size = unknown("|M x|^2"), unknown("squares"), unknown("|x|^2")
+    part, row = unknown("row.x"), unknown("|row|^2")
+    with given(size >= 0):
+        return _sums.a_row_of_numbers_is_at_most_its_length() and repeats(
+            [(total, total + part**2), (squares, squares + row)],
+            start=[(total, 0), (squares, 0)],
+            keeps=[total <= squares * size],
+            new=[part, row],
+            each=[part**2 <= row * size],
+        )
+
+
+@theorem
+def a_matrix_of_matrices_is_at_most_the_product():
+    """`size` in `_tides`: four parts c times one matrix T count as |c| |T|.
+
+    y and z are the sizes of T on the two halves of an arrow. Both are at most |T| times the halves.
+    The parts are the sizes of those of c.
+    """
+    a, b, c, d = (unknown(f"|c{i}|") for i in (11, 12, 21, 22))
+    y, z = unknown("|T x1|"), unknown("|T x2|")
+    return show(
+        (a * y + b * z) ** 2 + (c * y + d * z) ** 2 <= (a**2 + b**2 + c**2 + d**2) * (y**2 + z**2),
+        using=[a * z - b * y, c * z - d * y],
+    )
+
+
+@theorem
+def a_tide_is_at_most_2_over_the_cube():
+    """4 in `_tides`: T u = 3 a (a.u) / |a|^5 - u / |a|^3, with W = |a|^2 |u|^2 and C = (a.u)^2.
+
+    |T u|^2 is (3 C + W) / |a|^8, as in `a_pull_changes_by_at_most_2_over_the_cube`, so at most
+    4 |u|^2 / |a|^6. With each of four parts of c off by less than a unit, c is off by at most 2.
+    """
+    parts = [unknown(f"cut {i}") for i in range(4)]
+    with given(*(p >= 0 for p in parts), *(p <= 1 for p in parts)):
+        return _ellipsoid.a_pull_changes_by_at_most_2_over_the_cube() and show(
+            sum(p**2 for p in parts) <= 4, using=[p**2 <= 1 for p in parts]
+        )
+
+
+@theorem
+def a_mirrored_product_can_be_larger():
+    """`_tides` works out a_i b_j for i <= j alone, and puts the same number at j, i.
+
+    Here a is (3, 1), b is the error (1, 3) of a / |a|^5, and w is (1, 1). The matrix of all a_i b_j
+    has a size of |a| |b| = 10. But the mirrored one has the rows (3, 9) and (9, 3), and w.(matrix w)
+    is 12 |w|^2. So 3 in `_tides` is wrong to count the error as `longest * over_gap`.
+    """
+    a, b = (3, 1), (1, 3)
+    mirrored = [[a[min(i, j)] * b[max(i, j)] for j in (0, 1)] for i in (0, 1)]
+    form = sum(x for row in mirrored for x in row)
+    product = sum(x * x for x in a) * sum(y * y for y in b)
+    return mirrored == [[3, 9], [9, 3]] and form == 12 * 2 and product == 10**2
+
+
+@theorem
+def a_mirrored_product_is_at_most_root_2_times_larger():
+    """Its squares add up to at most twice |a|^2 |b|^2, here in three directions.
+
+    In two directions one can leave out the third. So `longest` times the root of `lost`, times a
+    bound on the root of 2, would do in `_tides`.
+    """
+    a, b = [unknown(f"a{i}") for i in range(3)], [unknown(f"b{i}") for i in range(3)]
+    squares = [[(x * y) ** 2 for y in b] for x in a]
+    mirrored = sum(squares[min(i, j)][max(i, j)] for i in range(3) for j in range(3))
+    product = sum(x**2 for x in a) * sum(y**2 for y in b)
+    return show(mirrored <= 2 * product, using=[x * y for x in a for y in b])
+
+
+@theorem
+def the_gap_of_the_tides_is_enough():
+    """`gap` from `_tides`, with its line `tide_gap = (tide_gap + longest * over_gap) * 3 + cube_gap`.
+
+    All the rest of its argument is shown here or in the other two programs. Of `over_gap`, the part
+    that comes from a times an error of |a|^-5, or from an error of a, gives a symmetric matrix, so
+    mirroring does not matter there. What is open is the part `lost` of `over_gap`, from cutting
+    a / |a|^5. In a search by floating point, 15,675 random sets of polynomials in a plane used at
+    most 77% of the whole gap. So there may be room elsewhere.
+    """
+    return (
+        a_matrix_is_at_most_the_root_of_its_squares()
+        and a_matrix_of_matrices_is_at_most_the_product()
+        and a_tide_is_at_most_2_over_the_cube()
+        and a_mirrored_product_can_be_larger()
+        and a_mirrored_product_is_at_most_root_2_times_larger()
+        and a_power_is_within_its_gap()
+        and a_power_changes_no_faster_than_this()
+        and _ellipsoid.the_error_of_a_power_changes_as_said()
+        and _ellipsoid.a_product_is_off_by_at_most_this()
+        and _sums.a_polynomial_is_at_most_the_sum_of_its_coefficients()
+        and _sums.rounding_each_term_costs_a_unit_an_order()
+        and sorry(
+            "`_tides` in three_body_ellipsoid: with a for the cut arrow and b for what cutting leaves "
+            "out of a / |a|^5, |a| <= longest + arrow_gap and |b| <= lost, the matrix a_i b_j "
+            "(i <= j), mirrored, is covered by the rest of `gap`. It can be 1.2 times |a| |b| in a "
+            "plane. Either find the room for it, or multiply `longest * lost` by a bound on the root "
+            "of 2 in the program, after which the theorems here show it"
+        )
+    )
+
+
+@theorem
+def an_order_left_out_counts_as_little():
+    """2 in `_solve`: an order k from count - 1 on adds |c_k| / (k + 1), so at most |c_k| / count.
+
+    And a matrix of n by n parts of at most s in size has a size of at most n s.
+    """
+    k, count, size = unknown("k"), unknown("count", above=0), unknown("|ck|")
+    with given(k >= count - 1, size >= 0):
+        return show(size / (k + 1) <= size / count)
+
+
+@theorem
+def a_long_number_gives_its_parts_back():
+    """`_solve` packs the columns in one whole number, with `wide` bits for each.
+
+    With 2^(wide - 1) added, each part is a digit from 0 to one - 1, with one = 2^wide. `low` is the
+    number made of the digits so far, and `size` the next place. As low <= size - 1, shifting cuts
+    exactly the lower digits, and the mask leaves one digit. The test before `each` says that every
+    part is below half of `one` in size: at most n sum(sizes) max(tops).
+    """
+    low, size, one, digit = unknown("low"), unknown("size"), unknown("one"), unknown("digit")
+    half, part = unknown("half"), unknown("part")
+    with given(part < half, -part < half):
+        digits_fit = show(part + half > 0) and show(part + half < 2 * half)
+    with given(one >= 2):
+        return digits_fit and repeats(
+            [(low, low + size * digit), (size, size * one)],
+            start=[(low, 0), (size, 1)],
+            keeps=[size >= 1, low >= 0, low <= size - 1],
+            new=[digit],
+            each=[digit >= 0, digit <= one - 1],
+            using=[size * digit >= 0, size * digit <= size * (one - 1)],
+        )
+
+
+@theorem
+def the_linear_part_is_within_its_gap():
+    """`_solve`, 1 to 3: Y' - Z and Z' - (true matrix) Y, summed over the step.
+
+    The places lose one cut an order, as do the paces, and `count` covers each. Then come the orders
+    left out. Last, the true matrix is off by `gap`, times the size of Y, which is at most the sum of
+    `tops`.
+    """
+    return (
+        the_gap_of_the_tides_is_enough()
+        and a_matrix_is_at_most_the_root_of_its_squares()
+        and an_order_left_out_counts_as_little()
+        and a_long_number_gives_its_parts_back()
+        and two_cuts_are_one()
+        and a_term_adds_its_coefficient()
+        and each_cut_coefficient_adds_a_unit()
+        and _sums.a_polynomial_is_at_most_the_sum_of_its_coefficients()
+    )
+
+
+@theorem
+def the_rest_grows_as_said():
+    """`_grown(in_place, in_pace, stiff)` bounds z at the end of the step.
+
+    z starts at what `_shorten` cut, which is one of the units in `in_place` and in `in_pace`. It
+    obeys the linear equations along p, where `stiff` holds. What is added to its pace has three
+    parts: those of p, those of Y times `start`, and bend reach^2. As these equations hold whatever
+    the size of z, the guess needs no first time here.
+    """
+    return (
+        the_true_motion_stays_within_reach()
+        and the_rest_obeys_the_linear_equations()
+        and the_linear_defects_count_in_the_mass_norm()
+        and the_linear_part_is_within_its_gap()
+        and the_sides_of_a_triangle()
+        and what_is_added_is_at_most_the_sum_of_the_sizes()
+        and a_bend_adds_half_of_itself()
+        and _ellipsoid.an_error_stays_below_the_guess()
+        and _ellipsoid.the_guess_for_the_growth_is_consistent()
+        and _ellipsoid.the_growth_is_what_the_program_says()
+    )
+
+
+# --- 3. The new ellipsoid: `_push`, `_widen`, `_rescale`, and `_shorten`. ---
+
+
+@theorem
+def a_row_can_be_moved_past_a_matrix():
+    """c.(M y) = (M^T c).y, for matrices of any size. So c.(M e) is a row of numbers times e.
+
+    The first `repeats` adds one row of M, over its parts j: d is the row made so far, and it becomes
+    d + c_i m. The second adds up the rows i, with `gain` for what the first one shows.
+
+    Use it for y = e: the old ellipsoid holds for the row M^T c. Use it for y = P (M^T c), and for
+    each part of M P M^T c, and that gives (M^T c).P (M^T c) = c.(M P M^T) c.
+    """
+    before, after, row = unknown("d.y"), unknown("(d + ci m).y"), unknown("m.y")
+    d, m, y, c = unknown("dj"), unknown("mj"), unknown("yj"), unknown("ci")
+    left, right, gain, value = unknown("c.(M y)"), unknown("d.y "), unknown("gain"), unknown("m.y ")
+    one_row = repeats(
+        [(before, before + d * y), (after, after + (d + c * m) * y), (row, row + m * y)],
+        start=[(before, 0), (after, 0), (row, 0)],
+        keeps=[after == before + c * row],
+        new=[d, m, y],
+    )
+    return one_row and repeats(
+        [(left, left + c * value), (right, right + gain)],
+        start=[(left, 0), (right, 0)],
+        keeps=[left == right],
+        new=[c, value, gain],
+        each=[gain == c * value],
+    )
+
+
+@theorem
+def the_last_cut_of_push_is_below_two_units():
+    """`x + (x >> 13)` against (1 + t) times the true part, with t = 1 / 8192.
+
+    x is the true part less a cut below 1. As x is whole, shifting it cuts at most 8191 / 8192. So
+    each part is too small by less than 2 units, and not too large. 2 n units on the diagonal cover
+    that, by `a_cut_matrix_is_covered_by_n_units` for half of each cut. The program adds 2 n + 2.
+    """
+    x, cut, shifted = unknown("x"), unknown("cut"), unknown("second cut")
+    t = exact("1/8192")
+    with given(cut >= 0, cut < 1, shifted >= 0, shifted <= 1 - t):
+        lost = (1 + t) * (x + cut) - (x + (t * x - shifted))
+        return show(lost >= 0) and show(lost < 2)
+
+
+@theorem
+def cuts_leave_the_ellipsoid_large_enough():
+    """If each part was cut by less than a unit, and n was added to the diagonal, it still holds e.
+
+    `form` is c.(P c), and `lost` what the cuts take from it, at most n |c|^2. This is for the start of
+    `_push`, for `_rescale`, and, with 2 units, for the end of `_push`. A cut that leaves P with more
+    bits than before is exact.
+    """
+    dot, form = unknown("c.e"), unknown("c.(P c)")
+    lost, n, size = unknown("lost"), unknown("n"), unknown("|c|^2")
+    with given(dot**2 <= form, lost <= n * size):
+        return _sums.a_cut_matrix_is_covered_by_n_units() and show(dot**2 <= form - lost + n * size)
+
+
+@theorem
+def a_new_unit_of_time_moves_the_ellipsoid():
+    """`_rescale`: the velocities of e times r, the new h over the old one.
+
+    This is the matrix with 1 for places and r for velocities. So a part of P for a place and a
+    velocity is multiplied by r, and one for two velocities by r^2. `up` / `low` is r, exactly.
+    """
+    c, d, r = unknown("c1"), unknown("c2"), unknown("r", above=0)
+    e, v = unknown("e1"), unknown("e2")
+    p, q, s = unknown("P11"), unknown("P12"), unknown("P22")
+    form = c**2 * p + 2 * c * d * (r * q) + d**2 * (r**2 * s)
+    with given((c * e + (d * r) * v) ** 2 <= c**2 * p + 2 * c * (d * r) * q + (d * r) ** 2 * s):
+        return show((c * e + d * (r * v)) ** 2 <= form)
+
+
+@theorem
+def the_pushed_ellipsoid_holds_the_sum():
+    """The end of `_push`, with `_widen`. `moved` is c.(M e), and y and w are c1.z1 and c2.z2.
+
+    `form` is c.(P' c) for P' = M P M^T, and `new` the same for what stands in `errors` before the last
+    line. `place` and `pace` bound the plain sizes of z1 and z2, as they bound the mass norm. C and D
+    are |c1|^2 and |c2|^2. `_widen` is given root(8193) times both, as 1 + 1 / t is 8193.
+    """
+    moved, y, w = unknown("c.(M e)"), unknown("c1.z1"), unknown("c2.z2")
+    form, new = unknown("form"), unknown("new")
+    place, pace = unknown("place"), unknown("pace")
+    c, d = unknown("C"), unknown("D")
+    t = exact("1/8192")
+    with given(
+        *[moved**2 <= form, (1 + t) * form <= new],
+        *[y**2 <= place**2 * c, w**2 <= pace**2 * d],
+    ):
+        z = y + w
+        return show(
+            (moved + z) ** 2 <= (1 + t) * moved**2 + 8193 * z**2, using=[moved - 8192 * z]
+        ) and (
+            show(
+                (moved + z) ** 2 <= new + 8193 * (2 * place**2 * c + 2 * pace**2 * d),
+                using=[moved - 8192 * z, y - w],
+            )
+        )
+
+
+@theorem
+def the_new_ellipsoid_holds_the_error():
+    """From e inside the old `errors`, to Y e + z inside the new ones."""
+    return (
+        a_row_can_be_moved_past_a_matrix()
+        and a_new_unit_of_time_moves_the_ellipsoid()
+        and the_last_cut_of_push_is_below_two_units()
+        and cuts_leave_the_ellipsoid_large_enough()
+        and the_pushed_ellipsoid_holds_the_sum()
+        and the_plain_length_is_close_to_the_mass_norm()
+        and two_cuts_are_one()
+        and _sums.a_row_of_numbers_is_at_most_its_length()
+        and _sums.a_cut_row_is_covered_by_the_diagonal()
+        and _ellipsoid.two_ellipsoids_fit_in_a_third()
+    )
+
+
+# --- 4. The start: the end of `_Run.__init__`. ---
+
+
+@theorem
+def the_start_is_inside():
+    """Rounding the start down is off by less than a unit in each direction, for both arrows.
+
+    `unit` bounds the mass norm of that, so the plain length too. h is 1, so it is the same for the
+    velocities. `errors` is 0, and `_widen` adds 2 unit^2 to the diagonal. y and w are c1.e1 and c2.e2.
+    """
+    y, w, unit = unknown("c1.e1"), unknown("c2.e2"), unknown("unit")
+    c, d = unknown("|c1|^2"), unknown("|c2|^2")
+    with given(y**2 <= unit**2 * c, w**2 <= unit**2 * d):
+        room = show((y + w) ** 2 <= 2 * unit**2 * c + 2 * unit**2 * d, using=[y - w])
+    return (
+        room
+        and a_unit_in_each_direction_counts_as_said()
+        and the_plain_length_is_close_to_the_mass_norm()
+        and _sums.a_row_of_numbers_is_at_most_its_length()
+    )
+
+
+# --- The whole step. ---
+
+
+@theorem
+def one_step_keeps_the_bounds():
+    """The true error at the end of a step is inside the ellipsoid that `_push` gives.
+
+    In the order of `_one`: `_rescale` and `_shorten` keep the error inside, up to a unit. `reach`
+    bounds x - p. Then z is bounded, and Y e + z is inside. All bounds are numbers of `_Most`. A try
+    that fails has changed `errors` by `_rescale` alone, and the places by a cut, so the next one
+    starts with what is said here.
+    """
+    return (
+        rounding_up_gives_a_bound()
+        and bounds_on_the_parts_bound_the_whole()
+        and newtons_method_never_falls_below_the_root()
+        and it_stops_at_the_root_rounded_down()
+        and the_start_is_inside()
+        and the_true_motion_stays_within_reach()
+        and the_rest_grows_as_said()
+        and the_new_ellipsoid_holds_the_error()
     )

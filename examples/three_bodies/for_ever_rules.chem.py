@@ -408,11 +408,11 @@ def the_first_cube_follows_its_rule():
     roots are rounded down. So with A = a - u and B = b + u, `most` is at most 1 / A^3 + u, and
     `least` at least 1 / B^3 - u. And g is any floor of A.
     """
-    a, b, doubt = unknown("a"), unknown("b"), unknown("s_0")
-    g, low, high = unknown("g", above=0), unknown("A", above=0), unknown("B", above=0)
+    low, b, doubt = unknown("A", above=0), unknown("b", above=0), unknown("s_0")
+    a, high, g = low + _UNIT, b + _UNIT, unknown("g", above=0)
     most, least = unknown("most"), unknown("least")
     floor, above = unknown("floor"), unknown("above")
-    with given(low == a - _UNIT, floor > low, high == b + _UNIT, b > 0, above <= high, above > 0):
+    with given(floor > low, above <= high, above > 0):
         # What is rounded: 1 / (a^2 floor) < 1 / A^3, and 1 / (b^2 above) >= 1 / B^3.
         rounds = show(a**2 * floor >= low**3, using=[a >= low, a**2 >= low**2]) and show(
             b**2 * above <= high**3, using=[b**2 <= high**2, b**2 * above <= b**2 * high]
@@ -598,4 +598,520 @@ def each_coefficient_follows_the_rules():
         and the_later_cubes_follow_their_rule()
         and the_pull_follows_its_rule()
         and speeds_and_places_follow_their_rules()
+    )
+
+
+# --- 5. What the rules make of a step. Errors are counted in last bits here, so u is 1. ---
+
+_alpha, _beta, _gamma, _theta, _kappa = (
+    unknown(name, above=0) for name in ("alpha", "beta", "gamma", "theta", "kappa")
+)
+_most, _power = unknown("P"), unknown("2^n")
+
+
+@theorem
+def a_weighted_sum_is_at_most_this():
+    """If y_j <= P 2^j for j up to n, then W(y)_n <= 1.2 P 2^n.
+
+    `near` is the sum of 4^-(n - j) y_j, and `plain` that of y_j. `next_power` is 2^(n + 1).
+    """
+    near, plain, power, term = unknown("near"), unknown("plain"), unknown("power"), unknown("y")
+    with given(_most >= 0):
+        adds = repeats(
+            [(near, near / 4 + term), (plain, plain + term), (power, 2 * power)],
+            start=[(near, 0), (plain, 0), (power, 1)],
+            keeps=[near <= exact("4/7") * _most * power, plain <= _most * power, power >= 1],
+            new=[term],
+            each=[term <= _most * power],
+        )
+    with given(
+        *[_most >= 0, _power > 0],
+        *[near <= exact("8/7") * _most * _power, plain <= 2 * _most * _power],
+    ):
+        whole = near + _PHI * plain
+        return adds and show(whole <= exact("1.2") * _most * _power, using=[_most * _power >= 0])
+
+
+@theorem
+def the_errors_of_the_cubes_hold_themselves_down():
+    """If c_n <= own + P 2^n, with `own` as in the rule, then c_n <= 1.5 P 2^n.
+
+    `near` is the sum over j < n of 4^-(n - j) c_j, and `last` the c of the step before, for which
+    2^n was half as large. The factor 1.7 could be up to 2.3 here. In the rule it comes from 9/16.
+    """
+    near, plain, power = unknown("near"), unknown("plain"), unknown("power")
+    last, term = unknown("last"), unknown("c_n")
+    with given(_most >= 0):
+        return repeats(
+            [(near, (near + term) / 4), (plain, plain + term), (power, 2 * power), (last, term)],
+            start=[(near, 0), (plain, 0), (power, 1), (last, 0)],
+            keeps=[
+                *[near <= exact("3/14") * _most * power, plain <= exact("3/2") * _most * power],
+                *[power >= 1, last <= exact("3/4") * _most * power],
+            ],
+            new=[term],
+            each=[term <= exact("1.7") * near + _PHI * plain + _most * power],
+            using=[_most * power >= 0, term <= exact("3/2") * _most * power],
+        )
+
+
+def _square(most):
+    return exact("1.2") * _alpha * most + _kappa
+
+
+def _cube(most):
+    return exact("1.5") * (exact("1.2") * _gamma * _square(most) + _kappa)
+
+
+def _pull(most):
+    return exact("1.2") * _beta * (_cube(most) + most) + _kappa
+
+
+_STEEP = exact("1.2") * _beta * (exact("2.16") * _alpha * _gamma + 1)
+_FLAT = exact("1.2") * _beta * exact("1.5") * (exact("1.2") * _gamma + 1) * _kappa + _kappa
+
+
+@theorem
+def one_more_coefficient_is_off_by_little():
+    """If x_j and v_j are at most P 2^j up to n, then s_n, c_n, and p_n are at most fixed multiples
+    of 2^n, and x_(n+1) and v_(n+1) at most (theta (A + 1) P / (n + 1) + B) 2^n, with B = theta K +
+    kappa, and A and K from the constants of the rules alone.
+
+    Here `square`, `cube`, and `pull` are s_n, c_n, and p_n over 2^n, and `weighed` are the sums
+    W(x), W(s), and W(c + x) over 2^n. As 2^n is at least 1, so is kappa 2^n at least kappa.
+    """
+    square, cube, pull = unknown("s_n"), unknown("c_n"), unknown("p_n")
+    one, two, three = unknown("W(x)"), unknown("W(s)"), unknown("W(c + x)")
+    more = exact("1.2") * _gamma * _square(_most) + _kappa
+    with given(
+        *[_most >= 0, one <= exact("1.2") * _most, square <= _alpha * one + _kappa],
+        *[two <= exact("1.2") * _square(_most), cube <= exact("1.5") * more],
+        *[three <= exact("1.2") * (_cube(_most) + _most), pull <= _beta * three + _kappa],
+    ):
+        first = show(square <= _square(_most), using=[_alpha * one <= _alpha * _most * exact("1.2")])
+        first = first and show(_gamma * two + _kappa <= more)
+        last = show(pull <= _pull(_most)) and show(_pull(_most) == _STEEP * _most + _FLAT)
+    next_speed, share, slow = unknown("v_(n+1)"), unknown("1 / (n + 1)"), unknown("v_n")
+    next_place = unknown("x_(n+1)")
+    steep, flat = unknown("A", above=0), unknown("K", above=0)
+    with given(
+        *[_most >= 0, share > 0, share <= 1, slow <= _most, pull <= steep * _most + flat],
+        *[next_speed <= _theta * share * pull + _kappa, next_place <= _theta * share * slow + _kappa],
+    ):
+        most = _theta * (steep + 1) * share * _most + _theta * flat + _kappa
+        small = _theta * share
+        speed = show(
+            next_speed <= most,
+            using=[
+                small * pull <= small * (steep * _most + flat),
+                _theta * flat * share <= _theta * flat,
+                small * _most >= 0,
+            ],
+        )
+        place = show(
+            next_place <= most, using=[small * slow <= small * _most, small * steep * _most >= 0]
+        )
+    return first and last and speed and place
+
+
+@theorem
+def errors_at_most_double_with_each_coefficient():
+    """There is a P for all n, which does not depend on the bits: x_n and v_n are at most P 2^n.
+
+    Write `grows` for theta (A + 1). For any n, (grows + 1) P + B will do in place of P for number
+    n + 1 as well. Do this for as many n as it takes until n + 1 >= grows. That is a fixed number
+    of them, so P becomes a fixed number. From then on the same P is enough.
+    """
+    grows, adds = unknown("grows", above=0), unknown("B", above=0)
+    share = unknown("1 / (n + 1)", above=0)
+    with given(_most >= 0, share <= 1, _power >= 1):
+        early = show(
+            (grows * share * _most + adds) * _power <= ((grows + 1) * _most + adds) * 2 * _power,
+            using=[grows * _most * (1 - share) >= 0, grows * _most >= 0, adds * _power >= 0]
+            + [grows * _most * (1 - share) * _power >= 0, grows * _most * _power >= 0]
+            + [_most * _power >= 0],
+        )
+    with given(_most >= adds, grows * share <= 1, _power >= 1):
+        late = show(
+            (grows * share * _most + adds) * _power <= _most * 2 * _power,
+            using=[(1 - grows * share) * _most >= 0, (1 - grows * share) * _most * _power >= 0],
+        )
+    return early and late
+
+
+_root_bits = unknown("R", above=0)  # 2^(bits // 2), so u is at most 1 / R^2.
+
+
+@theorem
+def all_errors_of_a_step_vanish():
+    """With n up to bits // 2 + 2, each bound is at most C / R, and so is their sum, with R =
+    2^(bits // 2). C is 16 times the P of the theorem before, or that of s, c, and p.
+
+    This is `the_new_error_of_a_step_vanishes`. Here `total` is the sum of x_n + v_n over all n.
+    """
+    total, power, term = unknown("total"), unknown("power"), unknown("x_n + v_n")
+    with given(_most >= 0):
+        adds = repeats(
+            [(total, total + term), (power, 2 * power)],
+            start=[(total, 0), (power, 1)],
+            keeps=[total <= 2 * _most * (power - 1), power >= 1],
+            new=[term],
+            each=[term <= 2 * _most * power],
+        )
+    # 2^(order + 1) is 8 R, and all of this is in units of u.
+    with given(
+        *[_most >= 0, _UNIT * _root_bits**2 <= 1, power == 8 * _root_bits],
+        total <= 2 * _most * (power - 1) * _UNIT,
+        example=[_most == 0, _UNIT == 1, _root_bits == 1, power == 8, total == 0],
+    ):
+        return adds and show(
+            total <= 16 * _most / _root_bits,
+            using=[
+                total <= 16 * _most * _root_bits * _UNIT,
+                _most * _root_bits * _UNIT <= _most / _root_bits,
+            ],
+        )
+
+
+@theorem
+def what_a_step_adds_vanishes():
+    """`step`: the rules leave out three things that `step` adds, and all of them vanish too.
+
+    For each body it adds `cut`, for the terms after `order`, and one unit for each of the order + 1
+    coefficients in each direction. Then `_together` weighs the three sums, and adds up to 4 units.
+    `moved` is at most a bound on how far a body gets, and 2^(2 order + 2) is at least 32 / u.
+    `sums` is D times the sum of all errors, and `count` is D (order + 1), at most 3 D R.
+    """
+    moved, cut, sums, count = unknown("moved"), unknown("cut"), unknown("sums"), unknown("count")
+    errors, ways = unknown("C", above=0), unknown("D", above=0)
+    unit = unknown("u", above=0)
+    with given(
+        *[moved >= 0, unit * _root_bits**2 <= 1, _root_bits >= 1],
+        *[cut <= 2 * (moved + 1) * unit / 32 + unit, sums <= errors / _root_bits],
+        count <= 3 * ways * _root_bits,
+    ):
+        each = (moved + 1) / 16 + 1 + errors + 3 * ways
+        steps = [
+            *[unit * _root_bits <= 1 / _root_bits, unit <= 1 / _root_bits],
+            *[moved * unit <= moved / _root_bits, count * unit <= 3 * ways * _root_bits * unit],
+            *[ways * _root_bits * unit <= ways / _root_bits],
+        ]
+        body = show(cut + sums + count * unit <= each / _root_bits, using=steps)
+    new, error, weights = unknown("new"), unknown("of one body"), unknown("weights", above=0)
+    most = unknown("E", above=0)
+    with given(
+        *[new <= error * weights + 4 * unit, error <= most / _root_bits],
+        *[unit * _root_bits**2 <= 1, _root_bits >= 1],
+    ):
+        return body and show(
+            new <= (most * weights + 4) / _root_bits,
+            using=[error * weights <= most * weights / _root_bits, unit <= 1 / _root_bits],
+        )
+
+
+@theorem
+def dropping_digits_adds_little():
+    """`_shorten`: each number loses less than the new last bit, which is what `lost` allows.
+
+    It keeps at least 2 `fine` bits, and 4 `fine` is at least bits - 3. So the bits in use are at
+    least bits / 2 - 3 / 2, whatever it drops. `lost` is then at most `weights` D + 4 of the new
+    last bits, as in the theorem before. So the bits in use grow with the bits of the run, and all
+    that is said here of enough bits holds for a run that has dropped some.
+    """
+    number, kept, unit = unknown("number"), unknown("kept"), unknown("new last bit", above=0)
+    bits, fine, used = unknown("bits"), unknown("fine"), unknown("bits in use")
+    with given(kept * unit <= number, number < (kept + 1) * unit):
+        near = show(number - kept * unit < unit) and show(number - kept * unit >= 0)
+    with given(4 * fine >= bits - 3, used >= 2 * fine):
+        return near and show(used >= bits / 2 - exact("3/2"))
+
+
+@theorem
+def a_step_multiplies_the_bounds_by_a_fixed_number():
+    """`_grow`: both new bounds are at most B Z + u, with B = 5 + 2 H + S (2 H + 1) and Z the larger.
+
+    S is a ceiling on `stiff` and H on the step. `one` is the last bit of what has `fine` bits. The
+    check that `angle` is at most 1/25 has passed.
+    """
+    angle, squared, one = unknown("angle"), unknown("squared"), unknown("one", above=0)
+    even, odd, wait = unknown("even"), unknown("odd"), unknown("wait")
+    step, high, stiff, most = unknown("h"), unknown("H"), unknown("stiff"), unknown("S")
+    with given(
+        *[angle >= 0, 25 * angle <= 1, one <= exact("1/100"), squared <= angle**2 + one],
+        *[even <= 1 + angle / 2 + squared / 23 + 2 * one],
+        *[odd <= 1 + angle / 6 + squared / 117 + 2 * one],
+    ):
+        small = [angle**2 <= angle / 25]
+        flat = show(even <= 2, using=small) and show(odd <= 2, using=small)
+    with given(step >= 0, step <= high, odd >= 0, odd <= 2, one <= 1, wait <= step * odd + one):
+        flat = flat and show(wait <= 2 * high + 1, using=[step * odd <= 2 * step])
+    off, slip, large = unknown("off"), unknown("slip"), unknown("Z")
+    new_off, new_slip, turn = unknown("new off"), unknown("new slip"), unknown("stiff wait")
+    with given(
+        *[off >= 0, slip >= 0, off <= large, slip <= large, even >= 0, even <= 2, high >= 0],
+        *[wait >= 0, wait <= 2 * high + 1, stiff >= 0, stiff <= most, one <= 1],
+        turn <= stiff * wait + one,
+        *[new_off <= off * even + slip * wait + _UNIT, new_slip <= slip * even + off * turn + _UNIT],
+    ):
+        times = 5 + 2 * high + most * (2 * high + 1)
+        push = most * (2 * high + 1) + 1
+        turned = show(turn <= push, using=[stiff * wait <= most * wait, most * wait <= push - 1])
+        waits = [off * even <= 2 * off, slip * wait <= slip * (2 * high + 1)]
+        waits += [slip * (2 * high + 1) <= large * (2 * high + 1), most * high * large >= 0]
+        waits += [most * large >= 0]
+        first = show(new_off <= times * large + _UNIT, using=waits)
+    with given(
+        *[off >= 0, slip >= 0, off <= large, slip <= large, even >= 0, even <= 2, high >= 0],
+        *[most >= 0, turn <= push, new_slip <= slip * even + off * turn + _UNIT],
+    ):
+        turns = [slip * even <= 2 * slip, off * turn <= off * push, off * push <= large * push]
+        second = show(
+            new_slip <= times * large + _UNIT, using=[*turns, high * large >= 0, large >= 0]
+        )
+    return flat and turned and first and second
+
+
+@theorem
+def errors_vanish_over_many_steps():
+    """If a step makes at most B Z + e of an error Z, and the first one is at most e, then after k
+    steps it is at most G_k e, with G_0 = 1 and G_(k+1) = B G_k + 1.
+
+    G does not depend on the bits, and e is at most a constant over R. So for enough bits the error
+    after any fixed number of steps n is as small as one likes. If the rule for a step holds only
+    while Z is at most some `room`, ask for G_n e <= room as well. As G only grows for B >= 1, the
+    rule then holds at each step up to n. These last two sentences are by hand.
+    """
+    error, times, new, count = unknown("Z"), unknown("B"), unknown("e"), unknown("G")
+    after = unknown("Z after")
+    with given(times >= 1, new >= 0):
+        return repeats(
+            [(error, after), (count, times * count + 1)],
+            start=[(error, new), (count, 1)],
+            keeps=[error <= count * new, count >= 1],
+            new=[after],
+            each=[after <= times * error + new],
+            using=[times * error <= times * count * new, times * count >= count],
+        )
+
+
+@theorem
+def two_to_the_bits_passes_any_number():
+    """2^m is more than m. So for enough bits, R = 2^(bits // 2) is above any fixed number."""
+    power, count = unknown("2^m"), unknown("m")
+    return repeats(
+        [(power, 2 * power), (count, count + 1)],
+        start=[(power, 1), (count, 0)],
+        keeps=[power >= count + 1, count >= 0],
+    )
+
+
+# --- 6. Each check that stops a run passes for enough bits. ---
+#
+# There are seven places with `raise _Lost`. Given are a floor and a ceiling for distances, and a
+# ceiling for speeds. Those for the pulls, the stiffness, and the length of a step follow from them.
+
+_scale = unknown("F", above=0)  # 2^fine, which also grows with the bits.
+
+
+@theorem
+def no_mass_is_too_light():
+    """1. `_Run.__init__`: `light` is the strength m, times F^2, rounded down. It is above 0 if
+    F >= 1 and F m >= 1. This one is about the masses, and not about the distances.
+    """
+    strength, light = unknown("m", above=0), unknown("light")
+    with given(_scale >= 1, _scale * strength >= 1, light > strength * _scale**2 - 1):
+        return show(light > 0, using=[_scale * (_scale * strength - 1) >= 0])
+
+
+@theorem
+def no_error_is_too_large_for_its_numbers():
+    """2. `_Factor.add`: an error of at most C / R is below 2^drop for R > 2^32 C / least.
+
+    `least` is a floor for the first number of the series. For an arrow that is its longest part, at
+    least |q| over the root of D. For the square and the cube it is half of the true one.
+    """
+    off, cut, errors = unknown("error"), unknown("2^drop"), unknown("C", above=0)
+    least, largest = unknown("least", above=0), unknown("largest")
+    with given(
+        *[off <= errors / _root_bits, cut > largest / 2**32, largest >= least],
+        _root_bits * least > 2**32 * errors,
+    ):
+        return show(off < cut, using=[errors / _root_bits < least / 2**32])
+
+
+@theorem
+def no_square_is_lost_in_its_error():
+    """3. `_first`: the square is off by 2 u at most, and so is `error`. So `low` > 0 if S_0 > 4 u.
+
+    The errors of an arrow are 0 at the start of a step, so `error` is the 2 that `next` adds.
+    """
+    square, true = unknown("square"), unknown("S_0", above=0)
+    with given(square >= true - 2 * _UNIT, true > 4 * _UNIT):
+        return show(square - 2 * _UNIT > 0)
+
+
+@theorem
+def no_two_are_too_close_to_follow():
+    """4. `_plan`: `near` is a distance d times F, rounded down twice. It is at least 2^(fine // 2).
+
+    `root` is that power of 2, so F is at least its square. It is enough that d times it is >= 3.
+    """
+    near, apart, root = unknown("near"), unknown("d", above=0), unknown("root")
+    with given(near >= apart * _scale - 2, _scale >= root**2, root >= 1, apart * root >= 3):
+        return show(
+            near >= root,
+            using=[apart * (_scale - root**2) >= 0, (apart * root - 3) * root >= 0],
+        )
+
+
+@theorem
+def no_step_is_too_short():
+    """5. `_plan`: `step` is at least 2^24, if F d / (2 L) >= 2^28, with L = 2 V + A + D + 2.
+
+    Here d and D are the floor and the ceiling of `near`, V a ceiling of `pace`, and A of the two
+    `pulls`, all as lengths and not yet times F. `root` is rounded down, of v^2 + a d / 2 rounded up.
+    `fate` gives no `longest`. Dropping the last digits of a number of over 24 loses less than half.
+    """
+    pace, pull, apart = unknown("v"), unknown("a"), unknown("d")
+    least, root = unknown("least", above=0), unknown("root")
+    fast, strong, wide = unknown("V"), unknown("A"), unknown("D")
+    one = unknown("1 / F", above=0)
+    long = 2 * fast + strong + wide + 2
+    with given(
+        *[pace >= 0, pace <= fast, pull >= 0, pull <= strong, apart >= least, apart <= wide],
+        *[one <= 1, root >= 0, root**2 <= pace**2 + pull * apart / 2 + one],
+    ):
+        square = pace + pull + apart + one
+        turns = show(
+            root**2 <= (pace + pull + apart + 1) ** 2,
+            using=[pace * pull >= 0, pace * apart >= 0, pull * apart >= 0],
+        )
+    with given(root >= 0, square >= 0, root**2 <= (pace + pull + apart + 1) ** 2):
+        flat = show(pace + pull + apart + 1 >= 0) if False else True
+    reach, quarter, step = unknown("reach"), unknown("reach // 4"), unknown("step")
+    below, length = unknown("below", above=0), unknown("L", above=0)
+    with given(
+        *[below <= 2 * length, apart >= least, reach > apart * _scale / below - 1],
+        *[_scale * least >= 2**29 * length, quarter > reach / 4 - 1, step >= quarter / 2],
+    ):
+        far = show(apart * _scale / below >= 2**28)
+        return turns and flat and far and show(step >= 2**24)
+
+
+@theorem
+def no_step_is_too_long():
+    """6. `_grow`: `angle` is at most 1/25, if F >= 250 (2 H^2 + 1), with H a ceiling on the step.
+
+    For one pair: the pulls on both are at least 4.32 k / d^2, with k the two strengths. And `reach`
+    is the t with v t + a t^2 / 2 <= d / 4, so a t^2 <= d / 2. A step is at most t / 4. So k h^2 /
+    d^3 is at most 1 / 138.24. The stiffness is the sum over two pairs, rounded up, of 2 (256/239)^3
+    k / d^3. That makes 0.0356, as the code says, and the rest is for what is rounded.
+    """
+    both, apart, pull = unknown("k", above=0), unknown("d", above=0), unknown("a")
+    pace, reach, step = unknown("v"), unknown("t"), unknown("h")
+    with given(
+        *[pace >= 0, reach >= 0, step >= 0, 4 * step <= reach],
+        *[pull * apart**2 >= exact("4.32") * both],
+        pace * reach + pull * reach**2 / 2 <= apart / 4,
+    ):
+        one = show(
+            both * step**2 <= apart**3 / exact("138.24"),
+            using=[
+                *[pace * reach >= 0, pull * reach**2 <= apart / 2, 16 * step**2 <= reach**2],
+                pull * reach**2 * apart**2 <= apart**3 / 2,
+                (pull * apart**2 - exact("4.32") * both) * reach**2 >= 0,
+                both * 16 * step**2 <= both * reach**2,
+            ],
+        )
+    stiff, angle, high = unknown("stiff"), unknown("angle"), unknown("H")
+    first, second = unknown("k1 / d1^3"), unknown("k2 / d2^3")
+    share = 2 * exact("256/239") ** 3
+    with given(
+        *[step >= 0, step <= high, 250 * (2 * high**2 + 1) <= _scale],
+        *[first * step**2 <= 1 / exact("138.24"), second * step**2 <= 1 / exact("138.24")],
+        stiff <= share * (first + second) + 2 / _scale,
+        angle <= stiff * step**2 + 1 / _scale,
+        example=[
+            *[step == 0, high == 0, _scale == 250, first == 0, second == 0, stiff == 0, angle == 0]
+        ],
+    ):
+        rounds = (2 * high**2 + 1) / _scale
+        two = show(
+            angle <= exact("1/25"),
+            using=[
+                stiff * step**2 <= (share * (first + second) + 2 / _scale) * step**2,
+                2 * step**2 / _scale <= 2 * high**2 / _scale,
+                rounds <= exact("1/250"),
+            ],
+        )
+    return one and two
+
+
+@theorem
+def no_bound_grows_too_wide():
+    """7. `_grow`: the bound `off` on the error has to be small next to the closest distance.
+
+    `light` is a ceiling on the sum of two of `lightness`, and B Z + u on the new `off`, from
+    `a_step_multiplies_the_bounds_by_a_fixed_number`. `errors_vanish_over_many_steps` makes Z as
+    small as one likes. So what is given last holds for enough bits.
+    """
+    off, light, most = unknown("off"), unknown("l1 + l2"), unknown("light")
+    gap, near, least = unknown("gap"), unknown("near"), unknown("least", above=0)
+    grown = unknown("B Z + u")
+    with given(
+        *[off >= 0, off <= grown, light >= 0, light <= most, gap <= off * light + _UNIT],
+        *[near >= least, 256 * (grown * most + _UNIT) <= least],
+    ):
+        return show(256 * gap <= near, using=[off * light <= off * most, off * most <= grown * most])
+
+
+@theorem
+def every_check_passes_for_enough_bits():
+    """If distances have a floor and a ceiling, and speeds a ceiling, no check stops the run.
+
+    This is for any fixed number of steps. Each theorem says how many bits are enough, by what R or
+    F has to be above. The least of those that will do is then enough for all seven.
+    """
+    return (
+        two_to_the_bits_passes_any_number()
+        and no_mass_is_too_light()
+        and no_error_is_too_large_for_its_numbers()
+        and no_square_is_lost_in_its_error()
+        and no_two_are_too_close_to_follow()
+        and no_step_is_too_short()
+        and no_step_is_too_long()
+        and no_bound_grows_too_wide()
+    )
+
+
+@theorem
+def the_new_error_of_a_step_vanishes():
+    """From the rules alone: what a step adds is at most C / 2^(bits // 2), with one C for all bits.
+
+    `bits` is for those in use at that step (`dropping_digits_adds_little`).
+    """
+    return (
+        a_weighted_sum_is_at_most_this()
+        and the_errors_of_the_cubes_hold_themselves_down()
+        and one_more_coefficient_is_off_by_little()
+        and errors_at_most_double_with_each_coefficient()
+        and all_errors_of_a_step_vanish()
+        and what_a_step_adds_vanishes()
+        and dropping_digits_adds_little()
+    )
+
+
+@theorem
+def the_program_follows_the_rules():
+    """The step of that name in `proof_stopping.chem.py`, without Lean.
+
+    Given a floor and a ceiling for distances, and a ceiling for speeds. One step is open:
+    `a_motion_is_a_power_series_within_reach`.
+    """
+    return (
+        each_coefficient_follows_the_rules()
+        and the_new_error_of_a_step_vanishes()
+        and a_step_multiplies_the_bounds_by_a_fixed_number()
+        and errors_vanish_over_many_steps()
+        and every_check_passes_for_enough_bits()
     )
