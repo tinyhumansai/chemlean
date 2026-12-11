@@ -565,13 +565,14 @@ def dropping_correlations_is_exact_for_independent_crowds_and_wrong_for_correlat
 def the_followed_steps_of_interacting_bodies_give_the_same_rate():
     """Following the crowd of four (19 members) with `interacting_bodies` for 1 ms each way, the
     change of the average of v0 v1, of x0 v1 and of (v0 - v1)^2 per second agrees with the exact
-    rate to 1e-5 of it. The step is second order, so this is an approximate check of the exact one."""
+    rate to 1e-4 of it (3e-5 at most; at 0.1 ms it is 100 times smaller, as a second-order step
+    gives). So this is an approximate check of the exact rate."""
     ensemble = _CROWDS["four particles whose places add to 4"][0]
     short = quantity("1 ms")
     for q in (_TWO[0], _TWO[1], _TWO[4]):
         exact_rate = followed_rate(ensemble, q, (0, 1), _PULL, _KG)
         stepped = followed_rate_in_steps(ensemble, q, (0, 1), _PULL, _KG, short)
-        if not abs(stepped - exact_rate) < abs(exact_rate) / 100000:
+        if not abs(stepped - exact_rate) < abs(exact_rate) / 10000:
             return False
     return True
 
@@ -611,8 +612,10 @@ def the_reduced_distributions_of_a_crowd_agree_with_each_other():
 def the_second_equation_needs_the_third_particle():
     """Two crowds of three: one independent (27 members), one with its places tied by a rule that
     leaves every single and every pair distribution the same (9 members). Their pair distributions
-    agree, and so does the part of the rate of v0 v1 that pairs give. The crowds themselves
-    differ in that rate, and only the rate with the triples says so, for both."""
+    agree, and so does the part of the rate of v0 v1 that pairs give (-14 m2/s3 per second). The
+    crowds themselves differ in that rate: -14 for the independent one and -18 for the tied one.
+    Only the rate with the triples says so: left out, it is right for the independent crowd (the
+    third particle pulls equally both ways) and 22% off for the tied one."""
     free = independent_crowd(_THREE, _THREE, 3)
     tied = _labelled((1, 1, 2))
     q, who = _TWO[0], (0, 1)
@@ -631,7 +634,9 @@ def the_second_equation_needs_the_third_particle():
         and pairs_only[0] == pairs_only[1]
         and rates[0] != rates[1]
         and all(bbgky_equation(each, q, who, _PULL, _KG, False) for each in (free, tied))
-        and all(pairs_only[i] != rates[i] for i in (0, 1))
+        and pairs_only[0] == rates[0]
+        and pairs_only[1] != rates[1]
+        and abs(pairs_only[1] - rates[1]) > abs(rates[1]) / 5
     )
 
 
