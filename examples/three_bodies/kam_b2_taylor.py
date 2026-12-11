@@ -767,6 +767,27 @@ def return_time(centre: tuple[Fraction, Fraction], setting: Setting) -> Fraction
     return Fraction(math.floor((early + Fraction(when.c[0], ONE)) * 256) - 1, 256)
 
 
+def point_return(
+    centre: tuple[Fraction, Fraction], delta: Fraction, setting: Setting
+) -> tuple[tuple[Fraction, Fraction], tuple[Fraction, Fraction]]:
+    """P at every real start within `delta` of `centre` in x and in Y: (middle, radius) of x' and Y'.
+
+    A disc of degree 0, so a ball; it is checked as every disc is.
+    """
+    until = return_time(centre, setting)
+    state = start(centre, delta, setting, 0)
+    state, steps = integrate(state, until, setting)
+    state, window = _event(state, setting)
+    _next_check(steps, window, until)
+    w, _, y, dy = state
+    x_end = times_ball(times(y, inverse(w)), ball(setting.scale)).folded()
+    y_end = times_ball(times(w, dy), ball(1 / setting.scale)).folded()
+    return (
+        (Fraction(x_end.c[0], ONE), Fraction(x_end.e, ONE)),
+        (Fraction(y_end.c[0], ONE), Fraction(y_end.e, ONE)),
+    )
+
+
 def _ball_of(q: object) -> tuple[int, int]:
     """A ball that holds a chemlean Quantity with bounds."""
     least, most = q.least, q.most  # type: ignore[attr-defined]
