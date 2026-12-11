@@ -8,8 +8,8 @@ number of them, K = -2 E c^2. Then at every time, for every shape of the three,
     U^2 I >= K,    U = the stored energy,    I = the sum of m |x|^2 about the centre.
 
 If all lengths grow alike, U^2 I does not change, so it is a number of the *shape* alone. It is
-small near a Lagrange or an Euler shape, and large when two bodies are close. So K keeps the three away
-from the shapes where it is small, for ever.
+small near a Lagrange or an Euler shape, and large when two bodies are close. So K keeps the
+three away from the shapes where it is small, for ever.
 
 ```text
 6.   Does one ever leave with speed to spare?
@@ -160,7 +160,7 @@ def _centre_spin():
 def the_energy_stays_the_same():
     """E, as `_energy` writes it, does not change while no two bodies meet.
 
-    The same is shown in `for_ever_after.chem.py`; it is shown again here to keep this program alone.
+    The same is shown in `for_ever_after.chem.py`; here it keeps this program on its own.
     """
     with given(*(d > 0 for d in _apart)):
         return show(change(_energy(), _motion()) == 0)
