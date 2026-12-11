@@ -116,31 +116,29 @@ def a_small_enough_floor_is_given_by_a_formula():
 
 
 _a, _b, _c = (unknown(f"m{i}", "kg", above=0) for i in (1, 2, 3))
-_side = unknown("a", "m", above=0)
-_root3 = sqrt(exact(3))
+_edge = unknown("a", "m", above=0)
 
 
 @theorem
 def an_equilateral_triangle_is_pulled_straight_at_its_centre():
-    """Corners at (0, 0), (a, 0), (a/2, a sqrt3/2): each is pulled to the centre of mass by G M / a^3.
+    """Corners (a, 0, 0), (0, a, 0), (0, 0, a): each is pulled to the centre of mass by G M / D^3.
 
-    M is the whole mass. So a(i) = -(G M / a^3) (x(i) - c), for every i and any three masses.
+    D = sqrt(2 a^2) is the side, and M is the whole mass. So a(i) = -(G M / D^3) (x(i) - c) for
+    every i, whatever the three masses. This triangle is a rotated copy of any equilateral one.
     """
-    places = [[0 * _side, 0 * _side], [_side, 0 * _side], [_side / 2, _side * _root3 / 2]]
+    zero = 0 * _edge
+    places = [[_edge, zero, zero], [zero, _edge, zero], [zero, zero, _edge]]
     masses = [_a, _b, _c]
-    bodies = [_raw.body(m, p, [0 * _side / quantity("1 s")] * 2) for m, p in zip(masses, places, strict=True)]
+    still = [quantity("0 m/s")] * 3
+    bodies = [_raw.body(m, p, still) for m, p in zip(masses, places, strict=True)]
     whole = _a + _b + _c
     pull = _raw.gravity(_g)
-    centre = [sum(m * p[k] for m, p in zip(masses, places, strict=True)) / whole for k in range(2)]
+    side = sqrt(2 * _edge**2)
+    centre = [sum(m * p[k] for m, p in zip(masses, places, strict=True)) / whole for k in range(3)]
     claims = []
-    if True:
-        roots = [
-            sqrt(_side**2) == _side,
-            sqrt(_side**2 / 4 + _side**2 * _root3**2 / 4) == _side,
-        ]
-        for one, place in zip(bodies, places, strict=True):
-            others = [x for x in bodies if x is not one]
-            force = [sum(pull(one, o)[k] for o in others) / one.mass for k in range(2)]
-            want = [-_g * whole / _side**3 * (place[k] - centre[k]) for k in range(2)]
-            claims += [show(f == w, using=roots) for f, w in zip(force, want, strict=True)]
+    for one, place in zip(bodies, places, strict=True):
+        others = [x for x in bodies if x is not one]
+        force = [sum(pull(one, o)[k] for o in others) / one.mass for k in range(3)]
+        want = [-_g * whole / side**3 * (place[k] - centre[k]) for k in range(3)]
+        claims += [show(f == w) for f, w in zip(force, want, strict=True)]
     return all(claims)
