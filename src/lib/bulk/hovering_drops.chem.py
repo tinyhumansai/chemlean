@@ -456,8 +456,8 @@ def conduction_through_the_gap_and_the_heat_of_boiling_come_from_the_library():
             flux, steam.conductivity, quantity("0.5 um"), plate, floating_water.boils
         )
         and _phases.points(water).boils == floating_water.boils
-        and agrees(floating_water.heat, heat, within=quantity("1 kJ/kg"))
-        and not agrees(floating_water.heat, exact("1.1") * heat, within=quantity("1 kJ/kg"))
+        and abs(floating_water.heat - heat) < quantity("1 kJ/kg")
+        and not abs(floating_water.heat - exact("1.1") * heat) < quantity("1 kJ/kg")
     )
 
 
