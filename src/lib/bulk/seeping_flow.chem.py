@@ -49,6 +49,13 @@ def darcy(flux, permeability, viscosity, density, grain, gradient):
     return abs(flux / darcy_flux(permeability, viscosity, gradient) - 1) < exact("0.1")
 
 
+def carman_permeability(porosity, grain):
+    """The permeability of packed equal spheres, d^2 p^3 / (180 (1 - p)^2), for porosity p."""
+    if not 0 < porosity < 1:
+        raise ChemError("a pack needs a porosity between 0 and 1")
+    return grain**2 * porosity**3 / (180 * (1 - porosity) ** 2)
+
+
 def _open(permeability, porosity, grain):
     """The pores are open: the share of the volume that is empty is above 0 and below 1."""
     return 0 < porosity < 1
@@ -62,7 +69,7 @@ def kozeny_carman(permeability, porosity, grain):
     One measured pack of glass beads, at porosity 0.38, lay 23% under it, and 0.38 itself was only
     known to 0.04, which moves the guess from 5e-4 to 12e-4 times the squared grain width.
     """
-    guess = grain**2 * porosity**3 / (180 * (1 - porosity) ** 2)
+    guess = carman_permeability(porosity, grain)
     return guess / 2 < permeability < 2 * guess
 
 
@@ -274,6 +281,20 @@ def the_guess_is_never_above_the_sum_of_two_pipes():
     """Kozeny's guess is never above the sum over two pipes, whatever their widths."""
     a, b = unknown("a", "m", above=0), unknown("b", "m", above=0)
     return show((a**4 + b**4) * (a + b) ** 2 >= (a**2 + b**2) ** 3, using=[a * b, (a - b) ** 2])
+
+
+@theorem
+def the_constant_180_is_five_times_the_surface_of_spheres_squared():
+    """Carman took Kozeny's constant to be 5: porosity^3 / (5 S^2), with S = 6 (1 - p) / d.
+
+    S is the surface of the grains per volume of the pack. For each of these porosities it gives the
+    guess above, and a different power of (1 - p) would not.
+    """
+    d = quantity("2 mm")
+    return all(
+        carman_permeability(p, d) == p**3 / (5 * (6 * (1 - p) / d) ** 2)
+        for p in (exact("0.3"), exact("0.38"), exact("0.45"))
+    )
 
 
 _BEADS = "Rodriguez et al., arXiv:1103.4338 (glass beads 0.5, 1 and 2 mm in water), text and Fig. 3"
