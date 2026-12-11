@@ -104,7 +104,7 @@ _case = [
 def the_spin_and_energy_settle_both_ways():
     """After a time, c and h change by at most K / L^2 either way, once L is that far from 0.
 
-    `the_spin_and_energy_of_the_pair_settle` of `for_ever_parting` has the facts for one direction of
+    `the_spin_and_energy_of_the_pair_settle` of `for_ever_parting` has the facts for one way of
     c and of h each. This has the other direction too, and so is a Cauchy bound: from a moment with
     L, for ever after, c is within G m3 A^2 / (w L^2) of what it was, and h within
     G m3 S / (w L^2).
@@ -205,9 +205,9 @@ def the_elements_of_the_pair_have_limits():
         the_spin_and_energy_settle_both_ways()
         and a_part_of_the_runge_lenz_vector_settles_too()
         and sorry(
-            "textbook: the completeness of the real numbers. If F(s) is within K / L(t)^2 of F(t) for"
+            "textbook: completeness of the real numbers. If F(s) is within K / L(t)^2 of F(t) for"
             " all s >= t, and L(t) >= L(0) + w t with w > 0, then F tends to a number as t grows,"
-            " and F(t) is within K / L(t)^2 of that number. It is not an open fact: the prover has no"
+            " and F(t) is within K / L(t)^2 of that number. It is not open: the prover has no"
             " limits, and no real numbers that are not given"
         )
     )
@@ -227,7 +227,9 @@ _taken = unknown("P", "kg m^2 s^-2", above=0)  # n G M / L
 
 @theorem
 def the_leaver_takes_this_much_energy():
-    """X <= P and n R'^2 >= n w^2 + 2 k P, for P = n G M / L, as e >= L and R'^2 >= w^2 + 2 k G M / L.
+    """X <= P and n R'^2 >= n w^2 + 2 k P, for P = n G M / L.
+
+    This is from e >= L and R'^2 >= w^2 + 2 k G M / L.
 
     X is the energy that the leaver and the pair share through their pull, G m3 (m1 / d1 + m2 / d2),
     which is at most n G M / e, the pull of the whole pair from the nearer one. That is what
@@ -323,7 +325,7 @@ def a_bound_pair_has_h_below_minus_g_over_A():
 
 @theorem
 def the_pair_stays_bound_by_g_over_A():
-    """The limit of h is at most -g / A, so it is below 0, for a pair that `leaves_sooner` calls bound.
+    """The limit of h is at most -g / A, so below 0, for a pair that `leaves_sooner` calls bound.
 
     So h < -g / A at every moment while r < A and the leaver goes on as `the_sooner_tests_last`
     says, and then so is the limit, as -g / A is a bound that is not strict only for a limit.
@@ -351,8 +353,8 @@ _r, _s2 = unknown("r", "m"), unknown("c^2", "m^4 s^-2")
 def a_turn_of_this_size_is_below_epsilon():
     """With u = r - d and k = g + 2 h r: 2 u k + 2 (-h) u^2 <= theta and k >= -E' give u < epsilon.
 
-    If u >= epsilon, then 2 u (-h u - E') is at most theta. But -h u >= (g / A) epsilon, which is at
-    least 2 E', so that is at least -h u^2, and so at least g epsilon^2 / A, and that is above theta.
+    If u >= epsilon, then 2 u (-h u - E') is at most theta. But -h u >= (g / A) epsilon, which is
+    at least 2 E', so that is at least -h u^2, so at least g epsilon^2 / A, and that is above theta.
     """
     with given(
         _level < 0,
@@ -534,7 +536,7 @@ _spin_err = unknown("eta_c", "m^2/s", above=0)
 
 @theorem
 def the_square_of_c_moves_little():
-    """If c is within eta_c of C, then c^2 <= C^2 + eta_c (2 C + eta_c): eta2 for the lemmas above."""
+    """If c is within eta_c of C, then c^2 <= C^2 + eta_c (2 C + eta_c): that is eta2 above."""
     with given(
         _spin_value - _spin_limit <= _spin_err,
         _spin_value - _spin_limit >= -_spin_err,
