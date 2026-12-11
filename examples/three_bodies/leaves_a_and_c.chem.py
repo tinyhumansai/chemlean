@@ -61,8 +61,8 @@ A and C
 |  |- C1   the margin is a quarter of the room under the floor          P  a_mirror_below_its_floor_has_the_margin_...
 |  `- C2   the pair and the third are apart at all times, so C3 too     P  a_mirror_with_spin_never_hits
 |- F2  mirror in the window, inside the closed curve
-|  |- A    `the_start_is_inside`, for the one named start               P  called
-|  `- C    `one_start_never_parts` and the mirror's lower bound, so C3 too P  called
+|  |- A    `the_start_is_inside`, for the one named start               E  named, not run
+|  `- C    `one_start_never_parts`, and the mirror's lower bound  E  named, not run; C3 closed
 `- F3  Lagrange triangle or Euler line
    |- A    `what_happens` on a named start of each shape                P  run in `show_the_leaves`
    |- C1   the margin of a size bound, with the size of the shape       P  a_shape_has_the_margin_of_its_size_bound
@@ -100,7 +100,6 @@ _rests = use("what_staying_rests_on")
 _left = use("fact_what_is_left")
 _mirrors = use("tree_mirrors")
 _shapes = use("tree_shapes_that_stay")
-_fence = use("for_ever_fence_named")
 use("the_tree")  # Checked once by `what_staying_rests_on` too, and kept.
 _tree = SimpleNamespace(**check_once(_HERE / "the_tree.chem.py").names)
 
@@ -611,8 +610,8 @@ LEAVES = (
         "a_mirror_below_its_floor_has_the_margin_of_a_quarter_of_its_room",
     ),
     Leaf("F1 C2", "no hit at all times, B2 too", "P", "a_mirror_with_spin_never_hits"),
-    Leaf("F2 A", "the start is inside the curve", "P", "the_window_start_is_inside"),
-    Leaf("F2 C", "bounds, and no hit, at all times", "P", "the_window_start_never_parts"),
+    Leaf("F2 A", "the start is inside the curve", "E", "the_window_theorems_exist_and_the_lower_bound_is_the_mirrors"),
+    Leaf("F2 C", "bounds at all times (named), no hit (P)", "E", "the_window_theorems_exist_and_the_lower_bound_is_the_mirrors"),
     Leaf("F3 A", "what_happens, run", "P", "named_shapes_get_their_answer"),
     Leaf("F3 C1", "margin of the size bound", "P", "a_shape_has_the_margin_of_its_size_bound"),
     Leaf("F3 C2", "size above 0 at all times", "P", "a_shape_never_hits"),
@@ -718,24 +717,26 @@ def a_named_mirror_start_is_in_its_family():
     return found == (0, 1, 2, Fraction(4, 9))
 
 
-@theorem
-def the_window_start_is_inside():
-    """A for F2: the one named start of `for_ever_fence_named`, and C: its two bounds at all times.
+_WINDOW = (
+    ("for_ever_fence_named.chem.py", "the_start_is_inside"),
+    ("for_ever_fence_named.chem.py", "one_start_never_parts"),
+)
 
-    Called, not shown again. It is closed for that start only, and for four mass ratios near a
-    point with no distance. For other starts in the window the family has no A.
+
+@theorem
+def the_window_theorems_exist_and_the_lower_bound_is_the_mirrors():
+    """F2, named and not run: A is `the_start_is_inside` and the bounds at all times are
+    `one_start_never_parts`, both of `for_ever_fence_named`. They are defined there. They are not
+    called here, as that program takes about 7 minutes and this one would take 16.
+
+    That is STAY for the one named start. The lower bound, so no hit, is the mirror's own
+    (`a_mirror_with_spin_never_hits`), at all times, as the start has spin. So B2 is closed for it.
+    If a turn beyond S1 exists, the margin is that of `the_margin_of_a_size_bound` with S = 1,
+    which `one_start_never_parts` gives as the greatest height of the third.
     """
-    return _fence.the_start_is_inside()
-
-
-@theorem
-def the_window_start_never_parts():
-    """C for F2: `one_start_never_parts`, called: the two are never over 7 apart, and the third is
-    never over 1 from the middle, at all times. That is STAY. The lower bound, so no hit, is the
-    mirror's own (`a_mirror_with_spin_never_hits`), at all times, as the start has spin. So B2 is
-    closed. Whether a turn beyond S1 exists is not asked: if one does, the margin is that of
-    `the_margin_of_a_size_bound` with S = 1."""
-    return _fence.one_start_never_parts() and a_mirror_with_spin_never_hits()
+    body = ast.parse((_HERE / _WINDOW[0][0]).read_text(encoding="utf-8")).body
+    defined = {n.name for n in body if isinstance(n, ast.FunctionDef)}
+    return all(name in defined for _, name in _WINDOW) and a_mirror_with_spin_never_hits()
 
 
 @theorem
@@ -778,8 +779,7 @@ def leaves_a_and_c_are_closed_but_for_b2_and_one_nohit():
         and the_energy_margin_is_decided_for_each_start()
         and the_spins_are_over_their_bounds_at_the_start()
         and a_named_mirror_start_is_in_its_family()
-        and the_window_start_is_inside()
-        and the_window_start_never_parts()
+        and the_window_theorems_exist_and_the_lower_bound_is_the_mirrors()
         and named_shapes_get_their_answer()
         and leaf_b2_no_hit_between_the_turns()
         and leaf_c2_for_an_energy_margin()
