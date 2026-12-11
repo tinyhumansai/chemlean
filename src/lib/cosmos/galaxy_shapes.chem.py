@@ -44,6 +44,16 @@ def _is_number(value, /):
     return not (value is None or isinstance(value, (str, bool)))
 
 
+def _above_zero(value, /):
+    """Whether the value is a number above zero. Text, None, True and a length are not."""
+    if not _is_number(value):
+        return False
+    try:
+        return bool(value > 0)
+    except ChemError:
+        return False
+
+
 def _check_radii(radius, half_radius):
     """Refuse a radius or a half-light radius that is zero or less."""
     _number(radius, "the radius")
@@ -174,7 +184,7 @@ def brightness_ratio(fainter, brighter):
 
 def _fit_range(n, radius, half_radius, edge_magnitude, magnitude):
     """The index n is from 1 to 20, and both radii are above zero."""
-    return _index_in_range(n) and all(_is_number(x) and x > 0 for x in (radius, half_radius))
+    return _index_in_range(n) and _above_zero(radius) and _above_zero(half_radius)
 
 
 @law(when=_fit_range)
