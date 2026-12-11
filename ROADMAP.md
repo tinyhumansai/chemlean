@@ -59,6 +59,8 @@
   a spinning cell, shocks that lean, and drops that hover on their own steam
 - crowds of molecules and of charges: gas that escapes through a hole, collisions that bring a gas to balance,
   waves that die in a plasma with no collisions, voltage from heat, and metals that bend and tire
+- light that takes the quickest path, ground that scatters it, metals and molecules that take it in, iron that
+  leads a magnetic field around, and the shapes of galaxies
 - every known nuclide and 305 particles made of quarks, from the published tables
 - over thirty famous experiments as programs, from the double slit to the first teleportation
 - molecules drawn with bonds, charges, isotopes, and handedness, and compared as graphs; SMILES

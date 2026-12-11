@@ -24,14 +24,15 @@ Chemistry: matter and conservation, bonds and molecules (from simple rules down 
 | [`equilibrium`](equilibrium.chem.py) | Where a reversible reaction settles: mass action, and equilibrium as the point where Gibbs energy stops falling. |
 | [`flat_molecules`](flat_molecules.chem.py) | How the links or double bonds of a flat molecule limit how many levels lie above 1, between -1 and 1, or at zero, for all shapes at once. The proofs are by an AI, and nobody has checked them. |
 | [`gaussian_orbitals`](gaussian_orbitals.chem.py) | Orbitals spread over several nuclei, and the integrals a molecule needs, with bounds. |
+| [`glowing_molecules`](glowing_molecules.chem.py) | Glow comes from the lowest excited state when each step down is far quicker than the glow (Kasha), its yield then does not depend on the starting state (Vavilov), and a crossing to a triplet is at least 10 times quicker if the kind of orbital changes (El-Sayed), held against molecules followed event by event, measured yields of quinine sulfate and a naphthalenediimide dye, measured rates of pyrene and benzazulene, and published calculations on xanthone. |
 | [`ionic_crystals`](ionic_crystals.chem.py) | A salt's energy by adding its ions: Madelung's sum, Born-Lande against the measured Born-Haber cycle (NaCl, KCl, NaF, AgCl), with its gap stated for each salt, and the radius-ratio rule with its exceptions. |
 | [`kinetics`](kinetics.chem.py) | How fast reactions go: rate laws and the Arrhenius equation. |
 | [`matter`](matter.chem.py) | Moles, mass, and the number of particles; definite proportions. |
 | [`metal_complexes`](metal_complexes.chem.py) | How point-charge ligands split the d orbitals, and what that says about colour, spin, magnetism, 18-electron counts and hydration energies. |
 | [`molecular_grids`](molecular_grids.chem.py) | Points all over a molecule, so that sums can stand in for integrals that have no formula. |
 | [`molecular_orbitals`](molecular_orbitals.chem.py) | Molecules from the Schroedinger equation: orbitals shared by several nuclei (hydrogen, water, nitrogen, oxygen, methane). |
-| [`molecule_vibrations`](molecule_vibrations.chem.py) | How whole molecules swing: the three ways of water, from electrons alone, and compared with nuclei that are followed in time. |
 | [`molecular_spectra`](molecular_spectra.chem.py) | CO, HCl, and DCl turn and swing at the measured microwave lines and constants, with the selection rules, branches, Raman shifts, isotope scaling, Morse break, and chemical shift that follow. |
+| [`molecule_vibrations`](molecule_vibrations.chem.py) | How whole molecules swing: the three ways of water, from electrons alone, and compared with nuclei that are followed in time. |
 | [`molecules`](molecules.chem.py) | Atoms joined by bonds: the octet rule, shape, and heat of reaction from bond strengths. |
 | [`moving_nuclei`](moving_nuclei.chem.py) | Molecules that find their own bond length and vibration from electrons alone, compared with measurements. |
 | [`oxidation`](oxidation.chem.py) | Oxidation numbers worked out from drawn molecules, half-reactions that add up to whole ones, and standard potentials that say which metal dissolves in which acid and which species disproportionates. |

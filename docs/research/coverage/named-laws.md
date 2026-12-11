@@ -5,7 +5,7 @@
 
 Wikipedia lists scientific laws
 [named after people](https://en.wikipedia.org/wiki/List_of_scientific_laws_named_after_people). Of
-these, 101 entries are about physics or chemistry: **74 are covered, 11 in part, and 16 not at all**.
+these, 101 entries are about physics or chemistry: **82 are covered, 11 in part, and 8 not at all**.
 
 The list is a yardstick that nobody here chose, and not a fair one. It leaves out laws without a
 name on them, and counts Bernoulli and Umov alike. Left out of the count are mathematics, computing,
@@ -43,8 +43,10 @@ The program named holds the law or a theorem that shows it.
 | Doppler effect | `waves` |
 | Ehrenfest's theorem | `time_evolution` |
 | Einstein's relativity | `einstein_equations` |
+| El-Sayed rule | `glowing_molecules` |
 | Faraday's laws | `electromagnetism` |
 | Faxén's law | `uneven_flow` |
+| Fermat's principle | `least_time` |
 | Fermi's golden rule | `time_evolution` |
 | Fick's law | `diffusion` |
 | Fourier's law | `heat_flow` |
@@ -57,12 +59,15 @@ The program named holds the law or a theorem that shows it.
 | Hess's law | `thermodynamics` |
 | Hollomon, Ludwik, Swift, Voce, Zener-Hollomon, and Basquin (bending and breaking of metals) | `bent_metals` |
 | Hooke's law | `solids` |
+| Hopkinson's law | `magnetic_circuits` |
 | Hubble's law | `expansion` |
 | Hund's rules | `many_electrons` |
 | Jurin's law | `surfaces` |
+| Kasha's rule | `glowing_molecules` |
 | Kepler's laws | `orbits` |
 | Kirchhoff's laws | `circuits`, `heat_flow` |
 | Lagrangian points | `tides` |
+| Lambert's cosine law | `rough_surfaces` |
 | Lamm equation | `settling` |
 | Langmuir equation | `catalysts` |
 | Larmor formula | `radiating_charges` |
@@ -83,10 +88,13 @@ The program named holds the law or a theorem that shows it.
 | Saha equation | `statistical_mechanics`, `starlight`, `plasma`, `oldest_light` |
 | Schrödinger equation | `schrodinger` |
 | Seebeck effect | `heat_to_voltage` |
+| Sérsic's law | `galaxy_shapes` |
 | Snell's law | `optics` |
 | Stefan-Boltzmann law | `statistical_mechanics` |
 | Stokes' law | `viscous_flow` |
+| Stoletov's law | `photocurrents` |
 | Torricelli's law | `fluids` |
+| Umov effect | `rough_surfaces` |
 | Van der Waals equation | `gases` |
 | Vlasov equation | `charged_crowds` |
 | Von Neumann entropy | `mixed_states` |
@@ -129,18 +137,10 @@ Covered does not mean held as firmly as the rest. Some stand in a narrower form 
 ## Missing
 
 - Bogoliubov transformation
-- El-Sayed rule
-- Fermat's principle
 - Haüy's law
 - Hellmann-Feynman theorem
-- Hopkinson's law
-- Kasha's rule
 - Kopp's law
-- Lambert's cosine law
 - Mitscherlich's law
 - Sokolov-Ternov effect
 - Sommerfeld-Kossel law
-- Stoletov's law
-- Sérsic's law
-- Umov effect
 - Weinberg-Witten theorem

@@ -148,6 +148,15 @@ line the same as the one in the code.
 | `hollomon_neck_strain` | `bent_metals` | Follow a bar that hardens as K strain^n, and find the strain of its largest load. | 1e-07 | The strength is above zero, and the exponent from 1/100 to 2. |
 | `hollomon_tensile_strength` | `bent_metals` | The largest load of that bar, as stress on the first area. | 1e-12 | The strength is above zero, and the exponent from 1/100 to 2. |
 | `swift_neck_strain` | `bent_metals` | Follow a bar that hardens as K (e0 + strain)^n, and find the strain of its largest load. | 1e-07 | The strength is above zero, the offset is not, and n is from 1/100 above it to 2. |
+| `one_path_is_enough` | `least_time` | Add the waves of all paths off a mirror that reaches 30 wavelengths past both ends. | 0.05 | The ends of the mirror add under 4%, the zone of agreeing waves is small, and light is far. |
+| `gapped_ring_flux` | `magnetic_circuits` | Flux in the leg beside the gap of a square ring, found from the magnetic potential on a grid. | 0.05 | The ring fits the grid: legs of 6 to 8 cells, sides of 3 to 4 legs, at most 24, a gap of at most a sixth of a leg, and a relative permeability from 300 up, all in whole numbers. |
+| `share_sent_along` | `rough_surfaces` | Photons leave a hole in a box that is full of light going every way, equally. | 0.01 | The sideways travel is at most 6 times the downward one, which is within 80.6 degrees. |
+| `exitance_over_straight_on` | `rough_surfaces` | Add up what leaves a hole in a box, over rings of equal solid angle. | 0.01 | There are at least 4 rings, a whole number of them. |
+| `polarized_share` | `rough_surfaces` | The share of the light that comes out polarized, found by throwing photons at grains. | 0.05 | The chances are above 0 and below 1; at least 1/30 bounce off the top; each bounce inside ends the walk with a chance of at least 1/4; and the first touch polarizes by a share up to 1. |
+| `space_charge_limit` | `photocurrents` | Step Poisson's equation across the gap, to find the current that gives the anode its voltage. | 0.003 | The voltage is above zero and at most 10 kV, so the electrons are slow enough for Newton. |
+| `photocurrent_by_counting` | `photocurrents` | Send 40000 photons, one at a time. Each frees an electron with the chance of the yield. | 0.02 | The photons carry more than the work function, and the yield is a share of 1/2 to 1. |
+| `half_light_constant` | `galaxy_shapes` | The constant b of Sersic's law, found by adding up the light ring by ring and searching. | 1e-05 | The index n is from 1 to 20. |
+| `share_from_lowest_state` | `glowing_molecules` | Follow 32000 molecules from state `start`, event by event, and count the glow of each state. | 0.03 | At least a third of the molecules put in `start` glow from the lowest state. |
 
 The raw physics is a model too, and starts from the laws of a deeper program. Hard balls obey
 Newton, and the wave in a well obeys Schrodinger. Most laws on the [map](world.md) have no raw physics behind
@@ -350,3 +359,18 @@ library tries every law here both inside its range and outside it.
 | `considere` | `bent_metals` | The true stress is above zero. |
 | `zener_hollomon` | `bent_metals` | The temperature is at least half the melting point, and all the numbers are above zero. |
 | `basquin` | `bent_metals` | The life is from 4000 to 10 million reversals (2000 to 5 million cycles). |
+| `fermat` | `least_time` | The nearest the light comes to a surface or an edge is over 100 wavelengths. |
+| `equal_times` | `least_time` | The nearest the light comes to a surface or an edge is over 100 wavelengths. |
+| `hopkinson` | `magnetic_circuits` | The flux density is below three quarters of the density where the material saturates. |
+| `gapped_ring_floor` | `magnetic_circuits` | The gap is at most one sixteenth of the root of the area, and the iron is above one. |
+| `gapped_ring` | `magnetic_circuits` | The gap is between one seventieth and one sixteenth of the square root of the area, the window is at least four gaps high, and the iron is above one. |
+| `electromagnet_pull` | `magnetic_circuits` | The gap is at most one fiftieth of the square root of the area, so the field is even. |
+| `lambert_cosine` | `rough_surfaces` | The angle is less than a quarter turn from the normal, so the patch can be seen at all. |
+| `umov` | `rough_surfaces` | The albedos are within a quarter, and all four numbers are above 0 and at most 1. |
+| `slope_albedo` | `rough_surfaces` | The slope is from 0.04 to 0.31 per cent per degree, as for the asteroids it was fitted to. |
+| `stoletov` | `photocurrents` | The current is below the Child and Langmuir limit of a flat gap, so no cloud forms. |
+| `sersic_law` | `galaxy_shapes` | The index n is from 1 to 20, and both radii are above zero. |
+| `half_the_light_is_inside_the_half_light_radius` | `galaxy_shapes` | The index n is from 1 to 20, and 2n is a whole number. |
+| `kasha_rule` | `glowing_molecules` | Every step down is quick: at least half of the molecules reach the lowest state, and what the upper states can glow is at most 1/200 of what the lowest one does. |
+| `vavilov_rule` | `glowing_molecules` | Every step down is quicker still: at most 1/200 of the molecules are lost at the steps, and what the upper states can glow is at most 1/200 of what the lowest one does. |
+| `el_sayed_rule` | `glowing_molecules` | The first crossing changes the kind of orbital, and the second does not. |
