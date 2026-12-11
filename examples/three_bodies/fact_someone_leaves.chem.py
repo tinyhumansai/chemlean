@@ -34,7 +34,7 @@ _k = unknown("K", "m", above=0)
 @theorem
 def a_pull_of_at_most_K_over_t_squared_moves_the_speed_by_at_most_K_over_t():
     """From t0 on, |v - v0| <= K / t0, and x stays within K / t0 of the line."""
-    with given(_t0 > 0):
+    with given(_t0 > 0, _t > 0):
         return lasts(
             [(_t, quantity("1")), (_x, _v), (_v, _a)],
             always=[_t > 0],
