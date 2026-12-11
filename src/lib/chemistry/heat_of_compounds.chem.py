@@ -3,8 +3,13 @@
 Neumann and Kopp found that the molar heat capacity of a solid compound is close to the sum of
 those of its atoms. A sum of one number per atom follows from Dulong and Petit: warm atoms hold
 3R each, whatever they are bound to. This program holds Kopp's law against measured heat
-capacities of twelve solids, shows with a chain of springs why warm atoms all hold alike, and
-says where it fails: compounds of light and stiff atoms, which are cold at room temperature.
+capacities of nineteen solids, shows with a chain of springs why warm atoms all hold alike, and
+says where it fails: compounds of light and stiff atoms, which are cold at room temperature, and
+sulfides, where Kopp's table counts sulfur too high. There are two ways to count the atoms. The
+Neumann-Kopp way adds the measured heats of the elements as solids, which is possible only when
+every element of the compound is a solid at room temperature (here PbS, MoS2 and Mg2Si). Kopp's
+own values per atom let a compound with oxygen or a halogen be counted too, but Kopp fitted them
+to compounds, so a test of them against compounds is not independent.
 """
 
 from chemlean import *
@@ -37,31 +42,61 @@ def kopp_atom(symbol):
     return exact(_KOPP.get(symbol, "26")) * _J
 
 
-# Solid elements at 298 K, NIST-JANAF (webbook.nist.gov, "Solid Phase Heat Capacity" table).
+# Solid elements at 298 K, NIST-JANAF (webbook.nist.gov, "Solid Phase Heat Capacity" table), in
+# the first listed phase: alpha for Ca, orthorhombic for S. Oxygen, the halogens and the other
+# gases and liquids at room temperature have no entry.
 _ELEMENTS = {
     "Al": _heat("24.20"),
     "Ca": _heat("25.93"),
     "Cu": _heat("24.47"),
     "K": _heat("29.57"),
     "Mg": _heat("24.85"),
+    "Mo": _heat("23.91"),
     "Na": _heat("28.15"),
     "Pb": _heat("26.84"),
+    "S": _heat("22.70"),  # orthorhombic sulfur, the stable form at 298 K
     "Si": _heat("19.99"),
 }
 
 
-def kopp_sum(atoms, solid_elements=False):
-    """The sum of the heat of each atom of a compound, in J/mol/K per formula unit.
+def kopp_sum(atoms):
+    """The sum of Kopp's values for the atoms of a compound, in J/mol/K per formula unit.
 
-    `atoms` maps a symbol to how many of them the formula has. With `solid_elements`, an atom
-    that is a solid at room temperature counts its measured heat; the others count Kopp's value.
+    `atoms` maps a symbol to how many of them the formula has.
     """
-    if not atoms or any(not isinstance(n, int) or n < 1 for n in atoms.values()):
+    return sum(kopp_atom(s) * _count(atoms, s) for s in atoms) if _check(atoms) else None
+
+
+def neumann_sum(atoms):
+    """The sum of the measured heats of the elements as solids, in J/mol/K per formula unit.
+
+    This is the Neumann-Kopp rule as it was first stated. It needs every element of the compound
+    to be a solid at 298 K with a measured heat here, so oxygen, fluorine and chlorine are
+    refused, and so is any element not yet listed.
+    """
+    _check(atoms)
+    missing = sorted(s for s in atoms if s not in _ELEMENTS)
+    if missing:
+        raise ChemError(
+            f"no measured heat as a solid at 298 K for {', '.join(missing)}: "
+            f"use kopp_sum, or one of {', '.join(sorted(_ELEMENTS))}"
+        )
+    return sum(_ELEMENTS[s] * n for s, n in atoms.items())
+
+
+def _check(atoms):
+    if (
+        not isinstance(atoms, dict)
+        or not atoms
+        or any(not isinstance(s, str) for s in atoms)
+        or any(type(n) is not int or n < 1 for n in atoms.values())
+    ):
         raise ChemError("give the atoms as symbols with whole numbers above zero: {'Na': 1}")
-    return sum(
-        (_ELEMENTS[s] if solid_elements and s in _ELEMENTS else kopp_atom(s)) * n
-        for s, n in atoms.items()
-    )
+    return True
+
+
+def _count(atoms, symbol):
+    return atoms[symbol]
 
 
 def _warm(heat, parts, temperature, debye_temperature):
