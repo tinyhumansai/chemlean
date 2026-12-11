@@ -105,8 +105,8 @@ def bogoliubov_separates_excitations(u, v, kinetic, push, energy, kind):
     """The mix b-dagger = u a1-dagger + v a2 satisfies [H, b-dagger] = E b-dagger.
 
     H is the pair Hamiltonian of `kind` with `kinetic` and `push` (for fermions, xi and the
-    gap). The check is made with the operators of `many_particles` on states with several particles. So
-    the pair energy has become excitations that stand alone, each costing E.
+    gap). The check is made with the operators of `many_particles` on states of several
+    particles. So the pair energy has become excitations that stand alone, each costing E.
     """
     up, _, _, _ = _operators(kind, u, v)
     h = _hamiltonian(kind, kinetic, push)
