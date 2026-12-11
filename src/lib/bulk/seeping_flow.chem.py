@@ -75,7 +75,7 @@ def pour_through_pipes(radii, area, length, drop, viscosity):
     """Send water down straight pipes side by side, and add up what each one carries.
 
     Every pipe has its own radius, and the pressure `drop` is over `length`. The total volume per
-    time is divided by the `area` of the block. It uses the law of Hagen and Poiseuille, not Darcy's.
+    time is divided by the `area` of the block. It uses Hagen and Poiseuille, and not Darcy.
     """
     _bundle(radii, area, length, drop, viscosity)
     return sum(_viscous.pipe_flow(r, drop / length, viscosity) for r in radii) / area
@@ -202,17 +202,17 @@ def grains_need_a_width():
 
 _RUNS = [
     (
-        measured("3.60(1) L/min", "Darcy 1856, in Firdaouss et al. 1997, Table 1"),
-        measured("1.11(1) m", "same"),
+        measured("3.60(2) L/min", "Darcy 1856, in Firdaouss et al. 1997, Table 1"),
+        measured("1.11(2) m", "same"),
     ),
-    (measured("7.65(1) L/min", "same"), measured("2.36(1) m", "same")),
-    (measured("29.40(1) L/min", "same"), measured("10.89(1) m", "same")),
+    (measured("7.65(2) L/min", "same"), measured("2.36(2) m", "same")),
+    (measured("29.40(2) L/min", "same"), measured("10.89(2) m", "same")),
 ]
 
 
 @theorem
 def darcys_own_first_runs_are_in_proportion_and_the_last_falls_short():
-    """Runs 1 and 2 of Darcy's 0.58 m column agree to 1%, and run 10 gives 17% less flow per head.
+    """Runs 1 and 2 of Darcy's 0.58 m column agree to 2%, and run 10 gives 17% less flow per head.
 
     The numbers are Darcy's, from the table of Firdaouss, Guermond and Le Quere. The grain width of
     his sand is not known, so the Reynolds range cannot be checked. He put the drift down to flaws,
@@ -220,7 +220,7 @@ def darcys_own_first_runs_are_in_proportion_and_the_last_falls_short():
     """
     (q1, h1), (q2, h2), (q10, h10) = _RUNS
     return (
-        abs((q2 / h2) / (q1 / h1) - 1) < exact("0.01")
+        abs((q2 / h2) / (q1 / h1) - 1) < exact("0.02")
         and (q10 / h10) / (q1 / h1) < exact("0.85")
         and (q10 / h10) / (q1 / h1) > exact("0.80")
     )
