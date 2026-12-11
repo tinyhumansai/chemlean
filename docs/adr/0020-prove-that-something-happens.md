@@ -12,10 +12,16 @@ time that it was asked about. All of these were argued by hand, at the end of a 
 ## Decision
 
 - `happens` takes a goal, a formula that counts down, and a fixed rate. While the goal is not met, the formula is at
-  least zero and falls at least at that rate. So the goal is met within a known time.
+  least zero and falls at least at that rate. So the goal cannot stay unmet for longer than a
+  known time. It may be met only just after it, if it is a strict one such as `y < 0`.
 - The rate has to be fixed. A formula that only falls may come near to zero for ever.
-- The claim is about a motion that goes on. If it can end first, that is the other way out, and the docstring and
-  the spec say so. This is also how to show that a motion ends.
+- There are two other ways out: the motion ends first, or something that was assumed for every moment stops being
+  true. The docstring and the spec say so. This is also how to show that a motion ends.
+- An unknown without a rate is taken as fixed if the proof uses it at more than one moment: if it is in what is
+  followed over time or in `by`, if something is given about it, or if it is `above` a number. Leaving out a rate by
+  mistake then makes a claim about less than it seems to say. So `--evidence` names those, for both rules. Any other
+  is only used at one moment at a time, and may change as it likes. Naming these as well would hide the rest: in the
+  research on three bodies, nearly every proof about motion has some.
 - The goal is one claim. What is assumed at every moment until then is listed by `--evidence`.
 
 ## Consequences

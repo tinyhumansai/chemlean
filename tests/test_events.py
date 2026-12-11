@@ -77,7 +77,19 @@ def test_what_follows_is_not_what_has_to_be_true_at_the_start() -> None:
     )
     assert result.problems == []
     [evidence] = result.evidence
-    assert evidence.assumed == ["at the start: 'x - p >= 0'"]
+    assert evidence.assumed == ["at the start: 'x - p >= 0'", "taken as fixed, having no rate: p"]
+
+
+def test_what_only_an_event_uses_is_not_taken_as_fixed() -> None:
+    """Each event is checked at its own moment, so what it uses may be another number each time."""
+    result = check(
+        "from chemlean import *\nx, v, k = unknown('x'), unknown('v'), unknown('k')\n"
+        "@theorem\ndef it():\n"
+        "    return lasts([(x, 0), (v, 0)], [], never_falls=[x >= 1], events=[event([(v, k)])])\n"
+    )
+    assert result.problems == []
+    [evidence] = result.evidence
+    assert evidence.assumed == ["at the start: '- 1 + x >= 0'"]
 
 
 def test_what_follows_has_to_have_a_value_and_to_be_claims() -> None:
