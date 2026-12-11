@@ -156,7 +156,7 @@ def _quick(ratio, mach_squared, slope):
 
 
 def _steep(ratio, mach, slope):
-    """The ratio of heat capacities and the Mach number are above 1, and the shock is steeper than sound."""
+    """The gas ratio and the Mach number are above 1, and the shock is steeper than sound."""
     return ratio > 1 and mach > 1 and slope > 0 and _leans(mach**2, slope)
 
 
@@ -341,7 +341,7 @@ def _can_turn_back(ratio, mach, slope):
 
 
 def _bounds_of_reflection(ratio, mach, slope):
-    """The ratio of heat capacities and the Mach number are above 1, and the shock steeper than sound."""
+    """The gas ratio and the Mach number are above 1, and the shock is steeper than sound."""
     return _steep(ratio, mach, slope)
 
 
@@ -398,7 +398,7 @@ def regular_reflection(ratio, mach, slope, reflected):
 
 def _stem_pressure(ratio, mach, slope):
     """Whether the pressure after two shocks is at least that behind a normal shock."""
-    turn, behind = _behind(ratio, mach, slope)
+    behind = _behind(ratio, mach, slope)[1]
     second = reflected_slope(ratio, mach, slope)
     first = _squeeze(ratio, mach**2 * slope**2 / (1 + slope**2))[0]
     last = _squeeze(ratio, behind * second**2 / (1 + second**2))[0]
@@ -406,13 +406,13 @@ def _stem_pressure(ratio, mach, slope):
 
 
 def _can_reflect(ratio, mach, slope):
-    """The shock is steeper than sound, and a regular reflection is possible, as in the criterion of detachment."""
+    """The shock is steeper than sound, and a regular reflection is possible (detachment)."""
     return _steep(ratio, mach, slope) and _can_turn_back(ratio, mach, slope)
 
 
 @law(when=_can_reflect)
 def von_neumann_criterion(ratio, mach, slope):
-    """A Mach stem can form only if the pressure after two shocks is at least that of a normal shock.
+    """A Mach stem can form only if two shocks leave at least the pressure of a normal one.
 
     The stem is a normal shock to the flow. It joins the gas behind it to that behind the reflected
     shock at a triple point, and there the pressures must be equal. Below this lean, no stem can
@@ -430,7 +430,7 @@ def kind_of_reflection(ratio, mach, slope):
 
 
 def _in_the_wedge(ratio, mach, steps, holds):
-    """Slope of the shock where `holds` turns from False to True, between sound and a square front."""
+    """The slope where `holds` turns from False to True, from sound up to a steep shock."""
     low = _simulation.middle(_line_of_sound(mach**2) * exact("1.000000001")).value
     return _bisect(holds, low, exact(20), steps)
 
@@ -447,7 +447,7 @@ def detachment_slope(ratio, mach):
 
 
 def von_neumann_slope(ratio, mach):
-    """The flattest shock from which a Mach stem can grow, if there is one that can also reflect regularly."""
+    """The flattest shock that can grow a Mach stem while still reflecting regularly, if any."""
     top = detachment_slope(ratio, mach)
     low = _simulation.middle(_line_of_sound(mach**2) * exact("1.0001")).value
 
@@ -523,7 +523,7 @@ _STATE = quantity("7 kg m^-3"), quantity("2 m/s"), quantity("5 Pa")  # Sound goe
 
 @theorem
 def gas_through_a_shock_keeps_mass_momentum_and_energy():
-    """Mach 2 gas through a shock does. The wrong jumps do not, and a pulling-apart shock is refused."""
+    """Mach 2 gas does. Wrong jumps do not, and a shock that pulls gas apart is refused."""
     after = state_behind(air, *_STATE)
     density, speed, pressure = _STATE
     isothermal = (density * 3, speed / 3, pressure * 3)
@@ -539,7 +539,7 @@ def gas_through_a_shock_keeps_mass_momentum_and_energy():
 
 @theorem
 def the_jumps_hold_for_every_strength_and_gas():
-    """For every Mach number above 1 and every ratio above 1, the gas is squeezed, but not past a limit.
+    """For every Mach number above 1 and every gas, the gas is squeezed, but not past a limit.
 
     The pressure rises, the density rises by less than (g + 1) / (g - 1), and the gas leaves
     slower than sound. This is a proof and not a test of some cases. Below Mach 1 the density
@@ -583,7 +583,7 @@ def a_strong_shock_is_the_front_of_a_blast():
 
 @theorem
 def the_temperature_jump_follows_from_the_gas_law():
-    """Pressure and density jump together, so the gas heats by their ratio, as the ideal gas law has it.
+    """Pressure and density jump together, so the gas heats by their ratio (ideal gas law).
 
     Mach 2 air at 1 atm and 288.15 K, 40 mol in a cubic metre. The heated gas obeys the law, and
     a shock that left the temperature alone does not.
@@ -672,7 +672,7 @@ def _kind_at(ends, wanted):
 
 @theorem
 def the_two_criteria_give_the_published_angles():
-    """The detachment and von Neumann angles at Mach 4.96, and the wedge angles at Mach 5, in degrees.
+    """The detachment and von Neumann angles at Mach 4.96, and the wedge angles at Mach 5.
 
     The review of Ben-Dor and others prints, for gas with a ratio of 7/5, shock angles of 39.3 and
     30.9 at Mach 4.96 and wedge angles of 27.8 and 20.9 at Mach 5. Each is worked out here from the
@@ -777,7 +777,7 @@ def a_stem_can_grow_only_from_a_steep_enough_shock():
 
 @theorem
 def the_normal_shock_law_accepts_the_jumps_and_refuses_others():
-    """At Mach 2 and 3 the jumps are accepted. A doubled density jump, a gas that stays fast, and a flow slower than sound are not.
+    """At Mach 2 and 3 the jumps are accepted, and wrong ones and slow flows are not.
 
     The Mach number behind is the square root of 1/3 at Mach 2 (a ratio of 7/5), so it is bounded
     and not exact, and the law compares within that bound.
@@ -786,7 +786,7 @@ def the_normal_shock_law_accepts_the_jumps_and_refuses_others():
     p, d, after = pressure_jump(air, mach), density_jump(air, mach), mach_behind(air, mach)
     return (
         normal_shock(air, mach, p, d, after)
-        and normal_shock(air, exact(3), exact("29/3"), exact("27/7"), mach_behind(air, exact(3)))
+        and normal_shock(air, exact(3), exact("31/3"), exact("27/7"), mach_behind(air, exact(3)))
         and not normal_shock(air, mach, p, 2 * d, after)
         and not normal_shock(air, mach, p, d, exact(2))
         and not normal_shock.applies(air, exact("1/2"), p, d, after)
@@ -796,7 +796,7 @@ def the_normal_shock_law_accepts_the_jumps_and_refuses_others():
 
 @theorem
 def the_formulas_for_a_turn_are_tried_inside_and_outside_their_ranges():
-    """The largest turn is held against the search only for Mach numbers up to 100, and not below 1."""
+    """The largest turn is held against the search for Mach numbers from 1 to 100."""
     return (
         largest_turn_by_formula.applies(air, exact(100))
         and not largest_turn_by_formula.applies(air, exact(101))
