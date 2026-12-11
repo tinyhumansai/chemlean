@@ -9,16 +9,17 @@ named before. Now they are one fact, and it rests on one `sorry`, which says not
 above 0 at which two bodies hit, in one fixed set of units as in `settled_by_proof`. Let V be a
 bound on the relative speed of each pair
 (`settled_by_proof.speeds_are_bounded_while_the_bodies_are_apart` gives it from the energy, the
-masses, G, and d alone). Then there is a time h from d, g = G (m1 + m2 + m3), and V alone, and a motion that is there up to a time t, with every pair at least d apart at
-t, goes on to t + h. There is only one motion from a start. So the motion reaches any time T, for
+masses, G, and d alone). Then there is a time h from d, g = G (m1 + m2 + m3), and V alone, with
+this: a motion that is there up to a time t, with every pair at least d apart at t, goes on to
+t + h. There is only one motion from a start. So the motion reaches any time T, for
 as long as no two bodies come within d.
 
 **The tree.** S: shown. W: in words. T: textbook.
 
 - `the_motion_goes_on_while_it_stays_apart`
   - one step of a span h, for a start that keeps the bodies apart:
-    `fact_one_step_exists.one_step_exists`. It is shown (S) but for its one `sorry`, `a_uniform_limit_of_paths_is_a_path` (T): completeness
-    of the real numbers and what a uniform limit of paths does to an integral, with nothing about
+    `fact_one_step_exists.one_step_exists`. It is shown (S) but for its one `sorry`,
+    `a_uniform_limit_of_paths_is_a_path` (T): completeness of the real numbers and what a uniform limit of paths does to an integral, with nothing about
     gravity in it. Its tree is the top of that file.
   - span after span reach any time: S, `spans_reach_any_time` (the one `each` of its `repeats` is
     **assumed**, and its docstring derives it from the line above and the line below).
