@@ -15,7 +15,7 @@ not have to grow for that, and only what is bent too much for the polynomials go
 """
 
 import sys
-from collections.abc import Callable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from fractions import Fraction
 from math import isqrt
@@ -69,7 +69,8 @@ def reaches(
 
     `goal` is one claim or several, which are all true at one moment. One of them can be an
     equality, and then that is the moment at which it comes true. To say when, add a clock:
-    `(t, 1)` to the rates, `t == 0` to the start, and `t == 5` to the goal. `within` is how long to look.
+    `(t, 1)` to the rates, `t == 0` to the start, and `t == 5` to the goal. `within` is how long
+    to look.
 
     This also shows that no such motion ends before the goal, as at a collision. It does not say
     that it is the first time that the goal is met, nor what comes after.
@@ -611,20 +612,22 @@ def _crossing(
     side = 1 if value.at(0).least() > 0 else -1
     if side < 0 and nothing.plus(value.at(0), -1).least() <= 0:
         return None  # It begins there, so wait until it has left.
-    parts = 4096
+    parts = 64 << 3 * guess.motion.digits
 
     def on(time: int, which: int) -> bool:
         """Whether it is surely on one side by then, with room for what another step rounds."""
         here = _at(value, Fraction(time, parts))
         return nothing.plus(here, which).least() > here.off
 
-    coarse = next((n for n in range(0, parts + 1, 64) if not on(n, side)), None)
-    if coarse is None:
+    every = range(0, parts + 1, parts // 64)
+    leaves = next((n for n in every if not on(n, side)), None)
+    if not leaves:
         return None
-    first = next(n for n in _down(coarse, side, on))
-    last = next((n for n in range(coarse, parts + 1) if on(n, -side)), None)
-    if last is None:
+    arrives = next((n for n in every if n >= leaves and on(n, -side)), None)
+    if arrives is None:
         return None  # Not all of them have passed by the end of the step.
+    first = _halved(leaves - parts // 64, leaves, lambda n: on(n, side))
+    last = _halved(arrives, first, lambda n: on(n, -side))
     steps = []
     if first > 0:
         before = _step_of(guess, tubes, step.time * Fraction(first, parts))
@@ -641,9 +644,12 @@ def _crossing(
     return [*steps, across]
 
 
-def _down(coarse: int, side: int, on: Callable[[int, int], bool]) -> Iterator[int]:
-    yield from (n for n in range(coarse, 0, -1) if on(n, side))
-    yield 0
+def _halved(good: int, bad: int, fits: Callable[[int], bool]) -> int:
+    """The last number that fits, on the way from one that does to one that does not."""
+    while abs(good - bad) > 1:
+        middle = (good + bad) // 2
+        good, bad = (middle, bad) if fits(middle) else (good, middle)
+    return good
 
 
 def _step_of(guess: _Guess, tubes: Sequence[Tube], long: Fraction) -> Stride | None:
