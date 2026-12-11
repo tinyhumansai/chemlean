@@ -46,8 +46,10 @@ def true_strain(engineering_strain):
 
 def engineering_stress(stress, strain):
     """The load over the first area, from the true stress at a true strain, at a fixed volume."""
-    if not _numbers(stress, strain):
-        raise ChemError("the stress and strain must be numbers or quantities")
+    if not _positive(stress) or not _numbers(strain):
+        raise ChemError(
+            "the true stress must be a number or quantity above zero, and the strain one too"
+        )
     return stress * exp(-strain)
 
 
@@ -316,7 +318,11 @@ def zener_hollomon(stress, rate, temperature, melting, energy, alpha, exponent, 
 
 def _many_cycles(amplitude, strength, exponent, reversals):
     """The life is from 4000 to 10 million reversals (2000 to 5 million cycles)."""
-    return _positive(strength) and _numbers(amplitude, exponent) and 4000 <= reversals <= 10**7
+    return (
+        _positive(strength)
+        and _numbers(amplitude, exponent, reversals)
+        and 4000 <= reversals <= 10**7
+    )
 
 
 @law(when=_many_cycles)
