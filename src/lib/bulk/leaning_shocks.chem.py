@@ -110,6 +110,15 @@ def state_behind(ratio, density, speed, pressure):
     faster than that: a shock that pulled the gas apart would lower its entropy.
     """
     _need_air(ratio)
+    for name, x, unit in (
+        ("density", density, "kg m^-3"),
+        ("speed", speed, "m/s"),
+        ("pressure", pressure, "Pa"),
+    ):
+        if not isinstance(x, Quantity) or x.dimension != quantity(f"1 {unit}").dimension:
+            raise ChemError(f"`{name}` must be a quantity in {unit}, not {x!r}")
+        if not x > 0 * x:
+            raise ChemError(f"`{name}` must be above zero, not {x}")
     mach_squared = speed**2 * density / (ratio * pressure)
     if not mach_squared > 1:
         raise ChemError("the gas ahead must move faster than its own sound, or no shock forms")
@@ -125,6 +134,10 @@ def rankine_hugoniot(ratio, before, after):
     This holds for any pair of states, so by itself it allows a shock that pulls gas apart. The
     second law does not (see `state_behind`, which refuses such gas).
     """
+    _need_air(ratio)
+    for name, state in (("before", before), ("after", after)):
+        if not isinstance(state, tuple | list) or len(state) != 3:
+            raise ChemError(f"`{name}` must be (density, speed, pressure), not {state!r}")
     (d1, u1, p1), (d2, u2, p2) = before, after
     heat = ratio / (ratio - 1)
     return (
@@ -136,7 +149,7 @@ def rankine_hugoniot(ratio, before, after):
 
 def _faster_than_sound(ratio, mach, pressure_ratio, density_ratio, mach_after):
     """The gas ahead is supersonic (Mach number above 1), and the gas has a ratio above 1."""
-    return ratio > 1 and mach > 1
+    return _numbers(ratio, mach, pressure_ratio, density_ratio, mach_after) and ratio > 1 and mach > 1
 
 
 @law(when=_faster_than_sound)
@@ -186,12 +199,14 @@ def _quick(ratio, mach_squared, slope):
 
 def _steep(ratio, mach, slope):
     """The gas ratio and the Mach number are above 1, and the shock is steeper than sound."""
+    if not _numbers(ratio, mach, slope):
+        return False
     return ratio > 1 and mach > 1 and slope > 0 and _leans(mach**2, slope)
 
 
 def _steeper(ratio, mach, slope, turn):
     """The gas ratio and the Mach number are above 1, and the shock is steeper than sound."""
-    return _steep(ratio, mach, slope)
+    return _numbers(turn) and _steep(ratio, mach, slope)
 
 
 @law(when=_steeper)
@@ -209,6 +224,7 @@ def theta_beta_mach(ratio, mach, slope, turn):
 def turn_slope(ratio, mach, slope):
     """The slope of the turn that a shock with this lean gives to the flow."""
     _need_shock(ratio, mach)
+    _need_numbers(slope=slope)
     if not _leans(mach**2, slope) or not slope > 0:
         raise ChemError(f"a shock at Mach {mach} must lean steeper than 1 / sqrt(M^2 - 1)")
     return _quick(ratio, mach**2, slope)[0]
@@ -321,6 +337,8 @@ def oblique_turn(ratio, mach, slope):
 
 def _scanned(ratio, mach):
     """The gas ratio is from 11/10 to 5/3, and the Mach number is above 1 and up to 100."""
+    if not _numbers(ratio, mach):
+        return False
     return exact("11/10") <= ratio <= exact("5/3") and 1 < mach <= 100
 
 
@@ -350,6 +368,7 @@ def _line_of_sound(mach_squared):
 def _behind(ratio, mach, slope):
     """The turn, and the square of the Mach number behind, of a leaning shock."""
     _need_shock(ratio, mach)
+    _need_numbers(slope=slope)
     if not (slope > 0 and _leans(mach**2, slope)):
         raise ChemError(f"a shock at Mach {mach} must lean steeper than 1 / sqrt(M^2 - 1)")
     return _quick(ratio, mach**2, slope)
@@ -396,7 +415,7 @@ def reflected_slope(ratio, mach, slope):
 
 def _regular(ratio, mach, slope, reflected):
     """The first shock leans steeper than sound, and so does the second to the gas behind it."""
-    if not _steep(ratio, mach, slope):
+    if not (_steep(ratio, mach, slope) and _numbers(reflected)):
         return False
     behind = _quick(ratio, mach**2, slope)[1]
     return behind > 1 and reflected > 0 and _leans(behind, reflected)
