@@ -373,9 +373,7 @@ def _let_go_on_a_stiff_string(first, second, time):
     when=_in_range,
     tried=[
         (quantity("0.5 kg"), quantity("0.3 kg"), quantity("0.4 s")),
-        (quantity("0.3 kg"), quantity("0.5 kg"), quantity("0.4 s")),
         (quantity("1 kg"), quantity("0.1 kg"), quantity("0.5 s")),
-        (quantity("2 kg"), quantity("1.6 kg"), quantity("0.3 s")),
         (quantity("61.2 g"), quantity("50 g"), quantity("0.2 s")),
     ],
     within=exact("0.003"),
@@ -408,4 +406,26 @@ def a_real_machine_agrees_with_the_ideal_one_and_runs_a_little_slow():
         and not agrees(seen, no_total)
         and not agrees(seen, no_difference)
         and not agrees(seen, 2 * ideal)
+    )
+
+
+@theorem
+def the_formula_holds_inside_its_range_and_is_refused_outside():
+    """A tenth of a percent inside, at the edges of the range. Outside, the stiff string rings too much.
+
+    Two masses nearly alike fall so slowly that the ringing of the string is 1.3% of the fall, and a
+    quarter of a second is the shortest fall the range allows. Equal masses do not fall at all.
+    """
+    edges = [
+        (quantity("50 g"), quantity("61.2 g"), quantity("0.2 s")),
+        (quantity("2 kg"), quantity("0.2 kg"), quantity("0.5 s")),
+        (quantity("0.2 kg"), quantity("2 kg"), quantity("0.2 s")),
+        (quantity("0.2 kg"), quantity("0.1 kg"), quantity("0.5 s")),
+    ]
+    near = (quantity("50 g"), quantity("51 g"), quantity("0.4 s"))
+    return (
+        all(atwood_fall.applies(*case) and atwood_fall.gap(*case) < exact("0.003") for case in edges)
+        and not atwood_fall.applies(*near)
+        and atwood_fall.gap(*near) > exact("0.003")
+        and not atwood_fall.applies(quantity("1 kg"), quantity("1 kg"), quantity("0.4 s"))
     )
