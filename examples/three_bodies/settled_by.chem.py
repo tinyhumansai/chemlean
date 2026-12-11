@@ -589,6 +589,19 @@ def the_bounds_of_one_step_hold_the_true_motion():
 
 
 # Prints:
+#
+#     two that fall onto each other: A at 0.7759404089 s, after 12 steps
+#       two bodies come within d * (1 + 1/100) of each other
+#       bodies (0, 1), at most 0.0912956 m apart
+#     a pass at 2.5e-7 m, with size 1/4100000 m: C at 1 s, after 186 steps
+#       no two came within d until this time, and nothing is said of what comes after it
+#       then the nearest pair is at least 0.626224 m apart
+#     a visitor: B at 3.911142066 s, after 40 steps
+#       one body leaves for good, until two of the other pair hit
+#       body 2, which keeps a speed of at least 1.140069841 ± 4.4e-10 m s^-1
+#     a calm orbit: C at 5 s, after 11 steps
+#       no two came within d until this time, and nothing is said of what comes after it
+#       then the nearest pair is at least 0.991242 m apart
 @main
 def settle_some_starts():
     far = ((1, 0, 0, 0, 0), (1, 1, 0, 0, "1/1000"), (1, 50, 0, 0, 0))
@@ -606,4 +619,5 @@ def settle_some_starts():
         if got.answer == "B":
             print(f"  body {got.leaver}, which keeps a speed of at least {got.speed}")
         if got.answer == "C":
-            print("  nearest pair at least", float(min(x.least for x in got.distances)), "m apart")
+            least = float(min(x.least for x in got.distances))
+            print(f"  then the nearest pair is at least {least:.6g} m apart")
