@@ -631,6 +631,24 @@ def the_aluminium_line_reaches_the_tensile_strength_where_its_fitted_range_begin
     return abs(_cycles_at_tensile_strength(_aluminium) / 2000 - 1) < exact("0.05")
 
 
+def _sigma_f(fit):
+    """The strength sigma_f in sigma_f (2N)^b, from the line S = A N^b of the NACA fit."""
+    return fit[0] * _power(2, -fit[1])
+
+
+@theorem
+def the_naca_line_in_cycles_is_basquins_law_in_reversals_and_not_ten_percent_off():
+    """With sigma_f = A 2^-b the line S = A N^b of 2024-T3 is Basquin's law in 2N, in its window."""
+    fit = _aluminium
+    return all(
+        basquin(fit[0] * _power(cycles, fit[1]), _sigma_f(fit), fit[1], 2 * cycles)
+        and not basquin(
+            fit[0] * _power(cycles, fit[1]) * exact("1.1"), _sigma_f(fit), fit[1], 2 * cycles
+        )
+        for cycles in (2000, 10**5, 5 * 10**6)
+    )
+
+
 @theorem
 def basquin_with_a_rising_exponent_is_refused():
     """A life that grew with the stress would not be Basquin's law."""
