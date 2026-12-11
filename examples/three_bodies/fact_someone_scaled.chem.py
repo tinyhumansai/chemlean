@@ -97,3 +97,60 @@ def the_scaled_kinetic_energy_is_P_over_t_squared_plus_the_pull():
         ],
     ):
         return show(_ss * _t**2 == _u * _t**2 + _e * _t**2 - _t * _jj + _i)
+
+
+_pp0 = unknown("P at t0", "kg m^2")
+_pt = unknown("P", "kg m^2")
+_c = unknown("c", "m/s")
+
+
+@theorem
+def the_shape_moves_less_than_the_pull_in_the_end():
+    """From t0 on, S t^2 <= U t^2 + P0, where P0 = P at t0, if P <= P0 and S t^2 = U t^2 + P.
+
+    `the_scaled_energy_never_rises` gives P <= P0 and the theorem above gives S t^2 = U t^2 + P.
+    So S <= U + P0 / t^2: the kinetic energy of the scaled places, the sum of m |x'/t ...| ... is
+    at most the pull plus a term that falls like t^-2. Where the pull is at most c, every body
+    moves in the scaled places at a speed of at most sqrt(2 (c + P0 / t^2) / m) / t.
+    """
+    with given(_t > 0, _ss * _t**2 == _u * _t**2 + _pt, _pt <= _pp0):
+        return show(_ss * _t**2 <= _u * _t**2 + _pp0)
+
+
+_rr, _pr, _br = unknown("r", "m"), unknown("r'", "m/s"), unknown("r''", "m s^-2")
+_k = unknown("K", "m", above=0)
+_s = unknown("s", "m/s", above=0)
+_t1 = unknown("t at t1", "s")
+_r1, _p1 = unknown("r at t1", "m"), unknown("r' at t1", "m/s")
+
+
+@theorem
+def a_pull_at_most_K_over_t_squared_never_lets_r_prime_climb_by_more_than_K_over_t1():
+    """From t1 on, r' + K / t does not rise, so r' <= r'(t1) + K / t1.
+
+    `throughout`: r'' <= K / t^2, as for two bodies far from the third, in
+    `fact_someone_leaves.a_ratio_that_does_not_fall_does_not_fall_much`, from the other side.
+    """
+    with given(_t1 > 0, _t > 0):
+        return lasts(
+            [(_t, quantity("1")), (_rr, _pr), (_pr, _br)],
+            always=[_t > 0],
+            never_falls=[_t >= _t1, -_pr - _k / _t >= -_p1 - _k / _t1],
+            throughout=[_k / _t**2 - _br >= 0],
+        )
+
+
+@theorem
+def a_distance_with_a_slow_start_is_below_s_t_in_the_end():
+    """If r' <= c from t1 on, with c below s, then r < s t at some time, at most (r1 - s t1) / (s - c).
+
+    `counts_down` is r - s t, which falls at least at s - c, as long as r >= s t.
+    """
+    with given(_t1 > 0, _t > 0):
+        return happens(
+            _rr < _s * _t,
+            [(_t, quantity("1")), (_rr, _pr), (_pr, _br)],
+            counts_down=_rr - _s * _t,
+            by=_s - _c,
+            throughout=[_pr <= _c],
+        )

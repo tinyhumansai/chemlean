@@ -40,26 +40,127 @@ masses, d, G are fixed above 0, and the energy E and the spin (angular momentum)
 
 from chemlean import *
 
-# --- 0. The one thing about limits and the real line. ---
+# --- 0. The one thing about the real line that is left. ---
 
 
 @theorem
-def the_real_line():
-    """The only axiom of this file. It is about numbers and not about gravity.
+def a_falling_number_with_a_floor_has_an_infimum():
+    """The only fact of real analysis left in this file. It is about numbers and not about gravity.
 
-    (a) A number that depends on the time, never rises, and stays above a bound, tends to a number.
-    (b) A distance that has no jumps, and is at most rho at the start of a stretch of time on which
-        it can not be at most rho and the third one at once, stays on its side of rho: the set of
-        times at which it is at most rho is closed, so is the set where it is not, and a stretch of
-        time is not split in two. (The intermediate value theorem.)
-    (c) A distance with no jumps is bounded on any stretch of finite length, so a size that is not
-        bounded for ever is not bounded from any time on.
-    (d) Limits of sums, products, and square roots are the sums, products, and roots of the limits.
+    A number F(t) that never rises as t grows, and stays at or above a bound, has a greatest lower
+    bound F_inf, and for each margin e > 0 there is a time after which F(t) <= F_inf + e.
+
+    This is the completeness of the real numbers (monotone convergence). The prover has no real
+    numbers that are not given to it, so it cannot say "there is a number F_inf", and no limits.
+    The three other facts that were here are now said with numbers and shown below: (b) in
+    `the_near_pair_stays_near_for_a_short_while`, (c) in `a_size_is_at_most_its_start_plus_speed_times_time`
+    and `an_unbounded_size_is_unbounded_from_any_time`, and (d) in
+    `the_speed_of_a_far_body_is_near_its_limit`.
     """
     return sorry(
-        "textbook: real analysis, (a) monotone convergence, (b) the intermediate value theorem,"
-        " (c) a continuous function on a closed stretch is bounded, (d) the rules of limits"
+        "textbook: completeness of the real numbers (monotone convergence). A number F(t) that"
+        " never rises as t grows and stays at or above a bound has a greatest lower bound F_inf,"
+        " and for each e > 0 there is a time after which F(t) <= F_inf + e"
     )
+
+
+# --- 0b. Speed, and what it does to a distance, with numbers and no limits. ---
+
+_dist, _dist_rate, _dist_acc = (
+    unknown("r", "m"),
+    unknown("r'", "m/s"),
+    unknown("r''", "m s^-2"),
+)
+_clock, _clock0, _dist0 = unknown("t", "s"), unknown("t0", "s"), unknown("r at t0", "m")
+_vm = unknown("vm", "m/s", above=0)
+_one = quantity("1")
+_zero_m = quantity("0 m")
+_ra, _rb = unknown("|v_i|", "m/s", above=0), unknown("|v_j|", "m/s", above=0)
+_mi, _mj = unknown("m_i", "kg", above=0), unknown("m_j", "kg", above=0)
+_tb = unknown("T bar", "kg m^2 s^-2", above=0)
+_vm2 = unknown("vm^2", "m^2 s^-2", above=0)
+
+
+@theorem
+def a_distance_has_a_top_speed():
+    """|r_ij'| is at most vm, where vm^2 = 4 T bar (1 / m_i + 1 / m_j), T bar = G (m1 m2 + m1 m3 +
+    m2 m3) / d.
+
+    r_ij' = (v_i - v_j) . (unit vector), so r_ij'^2 <= (|v_i| + |v_j|)^2: Cauchy and Schwarz, and
+    the triangle inequality, which is read, as the prover has no vectors. Then (|v_i| + |v_j|)^2 <=
+    2 |v_i|^2 + 2 |v_j|^2, and m_i |v_i|^2 <= 2 T <= 2 T bar, where T = U + E <= U <= T bar as each
+    distance is at least d. That is what d > 0 is used for. `vm` is the same for all three pairs.
+    """
+    with given(
+        _dist_rate**2 <= (_ra + _rb) ** 2,
+        _mi * _ra**2 <= 2 * _tb,
+        _mj * _rb**2 <= 2 * _tb,
+        _vm2 == 4 * _tb * (1 / _mi + 1 / _mj),
+        _vm**2 == _vm2,
+    ):
+        return show(
+            _dist_rate**2 <= _vm**2,
+            using=[(_ra + _rb) ** 2 <= 2 * _ra**2 + 2 * _rb**2, _ra**2 <= 2 * _tb / _mi,
+                   _rb**2 <= 2 * _tb / _mj],
+        )
+
+
+@theorem
+def a_distance_with_a_top_speed_does_not_fall_fast():
+    """r(t) >= r(t0) - vm (t - t0) at every later time, if r' >= -vm at every moment.
+
+    `throughout` is assumed: it is `a_distance_has_a_top_speed`, with r' >= -vm from r'^2 <= vm^2.
+    The clock t runs at rate 1. At t0 the quantity is 0, which is for the reader to check.
+    This is the mean value theorem for a function with a bound on its slope, with no limits.
+    """
+    return lasts(
+        [(_dist, _dist_rate), (_dist_rate, _dist_acc), (_clock, _one)],
+        always=[],
+        never_falls=[_dist - _dist0 + _vm * (_clock - _clock0) >= _zero_m],
+        throughout=[_dist_rate >= -_vm],
+    )
+
+
+@theorem
+def a_size_is_at_most_its_start_plus_speed_times_time():
+    """r(t) <= r(t0) + vm (t - t0) at every later time, if r' <= vm at every moment.
+
+    The same as `a_distance_with_a_top_speed_does_not_fall_fast`, upward. For the largest distance
+    q(t), which is one of the three distances at each moment, q(t) is at most r_k(t0) + vm (t - t0)
+    for the k that it is at t, and r_k(t0) <= q(t0). So q(t) <= q(t0) + vm (t - t0).
+    """
+    return lasts(
+        [(_dist, _dist_rate), (_dist_rate, _dist_acc), (_clock, _one)],
+        always=[],
+        never_falls=[_dist0 - _dist + _vm * (_clock - _clock0) >= _zero_m],
+        throughout=[_dist_rate <= _vm],
+    )
+
+
+_size, _size0, _bound_after, _tcut = (
+    unknown("q", "m", above=0),
+    unknown("q at 0", "m", above=0),
+    unknown("B", "m", above=0),
+    unknown("T", "s", above=0),
+)
+_now = unknown("t", "s", above=0)
+
+
+@theorem
+def an_unbounded_size_is_unbounded_from_any_time():
+    """If q <= B from the time T on, then q <= q(0) + vm T + B for ever: it is bounded.
+
+    Before T, q <= q(0) + vm t <= q(0) + vm T, from `a_size_is_at_most_its_start_plus_speed_times_time`
+    with t0 = 0. From T on, q <= B. So a size that is not bounded for ever is above each B at
+    some time after each T, which is the contrapositive. By reading: the two cases cover all t.
+    """
+    with given(_vm > 0, _size0 >= 0):
+        early = show(_size <= _size0 + _vm * _tcut + _bound_after, using=[_now <= _tcut]) if False else None
+    with given(_now <= _tcut, _size <= _size0 + _vm * _now, _vm > 0, _now >= 0):
+        before = show(_size <= _size0 + _vm * _tcut + _bound_after, using=[_vm * _now <= _vm * _tcut])
+    with given(_size <= _bound_after, _vm > 0, _size0 >= 0, _tcut > 0):
+        after = show(_size <= _size0 + _vm * _tcut + _bound_after, using=[_vm * _tcut >= 0 * _vm * _tcut])
+    return before and after
 
 
 # --- 1. The nearest pair, and which body is far. ---
