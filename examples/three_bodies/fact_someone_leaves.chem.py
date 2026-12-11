@@ -294,7 +294,7 @@ _h_end, _margin = unknown("H1", "kg m^2 s^-2"), unknown("e", "kg m^2 s^-2", abov
 _h_low = unknown("h", "kg m^2 s^-2")
 _clock = unknown("t", "s", above=0)
 _h_motion = [(_clock, quantity("1")), (_h, _hr)]
-_h_bounds = [_hr * _clock**2 + _c >= 0, _c - _hr * _clock**2 >= 0]
+_h_bounds = [_clock > 0, _hr * _clock**2 + _c >= 0, _c - _hr * _clock**2 >= 0]
 
 
 @theorem
@@ -302,7 +302,7 @@ def the_energy_of_the_pair_has_a_floor():
     """H - C / t never falls, so it is at least what it was at the start, h."""
     return lasts(
         _h_motion,
-        always=[_clock > 0],
+        always=[],
         never_falls=[_h - _c / _clock >= _h_low],
         throughout=_h_bounds,
     )
@@ -317,7 +317,7 @@ def what_never_rises_of_the_energy_settles():
         at=_h_end,
         within=_margin,
         never_below=_h_low,
-        throughout=[_clock > 0, _h - _c / _clock >= _h_low, *_h_bounds],
+        throughout=[*_h_bounds, _h - _c / _clock >= _h_low],
     )
 
 
@@ -330,7 +330,7 @@ def the_energy_of_the_pair_settles_at_one_number():
     return joined(
         [the_energy_of_the_pair_has_a_floor, what_never_rises_of_the_energy_settles],
         _h_motion,
-        start=[_clock > 0, _h - _c / _clock >= _h_low],
+        start=[_h - _c / _clock >= _h_low],
         throughout=_h_bounds,
         always=[_h >= _h_end - _c / _clock, _h < _h_end + _margin],
     )
@@ -420,11 +420,11 @@ def the_pattern_of_near_and_far_settles():
 
     With some s above 0, (F) all three r_ij are at least s t, or (C) one fixed pair has r < s t and
     the other two are at least s t. If a pair has q^3 < 1/2 at some z >= 4 D, it is (C), by
-    `a_pair_that_is_near_once_and_late_stays_near`. If none ever has, it is (F), with s / 2 for s,
+    `a_pair_of_a_motion_that_is_near_once_and_late_stays_near`. If none ever has, it is (F), with s / 2 for s,
     by `never_near_by_half_is_far`. It needs no limit.
     """
     return (
-        _pairs.a_pair_that_is_near_once_and_late_stays_near()
+        _pairs.a_pair_of_a_motion_that_is_near_once_and_late_stays_near()
         and _pairs.near_by_half_at_a_late_time_is_enough()
         and _pairs.never_near_by_half_is_far()
     )

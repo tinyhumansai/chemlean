@@ -253,7 +253,8 @@ def each_place_tends_to_a_speed_times_the_time():
     at least a t from then on, s = a / 2, and D for all three pairs. Then one of these is true:
 
     1. Some pair has q^3 < 1/2 at some z >= 4 D. Then it is near for ever, and the other two
-       distances are at least s t, by `a_pair_that_is_near_once_and_late_stays_near`. Its q^3
+       distances are at least s t, by
+       `a_pair_of_a_motion_that_is_near_once_and_late_stays_near`. Its q^3
        settles at some L >= 0.
        a. L = 0: r / t tends to 0. The third and the centre of the pair feel only far pulls, so
           part 2 gives each a limit. The two of the pair have the limit of their centre.
@@ -261,7 +262,7 @@ def each_place_tends_to_a_speed_times_the_time():
     2. No pair ever has. Then all three distances are at least s t / 2, by
        `never_near_by_half_is_far`, each body feels only far pulls, and part 2 gives the limits.
     """
-    near = _pairs.a_pair_that_is_near_once_and_late_stays_near()
+    near = _pairs.a_pair_of_a_motion_that_is_near_once_and_late_stays_near()
     far = _pairs.never_near_by_half_is_far() and _pairs.near_by_half_at_a_late_time_is_enough()
     at_zero = _pairs.if_it_settles_at_0_the_pair_grows_slower_than_the_time()
     above_zero = _pairs.if_it_settles_above_0_the_pair_is_far_for_a_smaller_s()

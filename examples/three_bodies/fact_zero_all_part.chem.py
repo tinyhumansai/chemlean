@@ -118,7 +118,12 @@ _push_up = [
 ]
 
 
-_is_nearest = [2 * (rho - 2 * r) >= rho, (r - _q) * rho <= 0 * rho**2, r <= _q]
+_is_nearest = [
+    2 * (rho - 2 * r) >= rho,
+    2 * (r - _q) * (rho - 2 * r) >= (r - _q) * rho,
+    (r - _q) * rho <= 0 * rho**2,
+    r <= _q,
+]
 
 
 @theorem
