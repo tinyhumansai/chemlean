@@ -29,7 +29,7 @@ def _need(x, unit, what):
     if (
         isinstance(x, bool)
         or not isinstance(x, _QUANTITY)
-        or x.dimension != quantity(unit).dimension
+        or x.dimension != quantity(f"1 {unit}").dimension
     ):
         raise ChemError(f'{what} must be a quantity in {unit}, such as quantity("1 {unit}")')
     if x.value <= 0:

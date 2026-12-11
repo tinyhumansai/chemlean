@@ -509,30 +509,34 @@ def whirls_keep_their_circulation_weighted_centre_for_every_circulation_and_dist
 
 @theorem
 def a_loop_that_moves_with_the_fluid_keeps_its_circulation_and_a_fixed_one_does_not():
-    """Kelvin's circulation theorem, for a loop of 32 fluid points around one of two whirls.
+    """Kelvin's circulation theorem, for a loop of 64 fluid points around one of two whirls.
 
-    The whirls are 3 and 1 m^2/s a metre apart, and the loop starts a quarter of a metre around
-    the first. After 2.5 s the pair has turned a good way, and the loop has been carried along
-    and bent. Its circulation is still the 3 of the whirl inside, to 2%. The same loop held at its
-    first place now has the whirls outside it, and counts less than a tenth of that. The error
-    at the start, 0.6%, comes from the loop being a polygon of 32 sides.
+    The whirls are 3 and 1 m^2/s a metre apart, and the loop starts 0.3 m around the first. After
+    2.5 s the pair has turned, the whirl has gone 0.36 m, and the loop went with it and was bent: its
+    points are now 0.294 to 0.313 m from the whirl. Its circulation is still the 3 of the whirl
+    inside, to 1%. The same loop held at its first place has the whirls outside it, and counts less
+    than a hundredth of that. At the start the loop is 0.2% short, as a polygon of 64 sides.
     """
     strengths = [_THREE, quantity("1 m^2/s")]
     places = [(0 * _METRE, 0 * _METRE), (_METRE, 0 * _METRE)]
-    sides = 32
+    sides = 64
     loop = [
-        (cos(2 * pi * k / sides) * _METRE / 4, sin(2 * pi * k / sides) * _METRE / 4)
+        (cos(2 * pi * k / sides) * _METRE * 3 / 10, sin(2 * pi * k / sides) * _METRE * 3 / 10)
         for k in range(sides)
     ]
     states = follow_whirls(strengths, places, _SECOND / 10, 25, loop)
     first, last = states[0], states[-1]
     held = [*last[:4], *first[4:]]
-    width = max(last[4::2]) - min(last[4::2])
+    reach = [
+        sqrt((x - last[0]) ** 2 + (y - last[1]) ** 2)
+        for x, y in zip(last[4::2], last[5::2], strict=True)
+    ]
     return (
-        abs(loop_circulation(first, strengths) - _THREE) < _THREE / 100
-        and abs(loop_circulation(last, strengths) - _THREE) < _THREE / 50
-        and abs(loop_circulation(held, strengths)) < _THREE / 10
-        and width > _METRE * exact("0.6")
+        abs(loop_circulation(first, strengths) - _THREE) < _THREE / 400
+        and abs(loop_circulation(last, strengths) - _THREE) < _THREE / 100
+        and abs(loop_circulation(held, strengths)) < _THREE / 100
+        and sqrt((last[0] - first[0]) ** 2 + (last[1] - first[1]) ** 2) > _METRE * 3 / 10
+        and max(reach) > exact("1.05") * min(reach)
     )
 
 
@@ -568,10 +572,10 @@ def a_stretched_tube_spins_faster_by_as_much_as_it_gets_longer_for_every_tube():
     l1, l2 = unknown("l1", "m", above=0), unknown("l2", "m", above=0)
     with given(a1 * l1 == a2 * l2, w1 * a1 == w2 * a2):
         every = show(w2 * l1 == w1 * l2)
-    spin, area = quantity("4 s^-1"), quantity("2 cm^2")
+    spin, area = quantity("4 s^-1"), quantity("0.03 m^2")
     water = _fluids.water_viscosity / _fluids.water_density
     here, there = (spin, area), (2 * spin, area / 2)
-    radius, soon, late = quantity("1 cm"), quantity("1 s"), quantity("1 h")
+    radius, soon, late = quantity("10 cm"), quantity("1 s"), quantity("1 h")
     return (
         every
         and helmholtz_tube(here, there, radius, soon, water)
