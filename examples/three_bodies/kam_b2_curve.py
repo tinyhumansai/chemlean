@@ -207,6 +207,82 @@ def sampled_bound(values: list[object], strip: Fraction, wide: Fraction, most: F
     return _up(total + mixed + unseen)
 
 
+def _return_of(job: tuple[tuple[Fraction, Fraction], tuple[Fraction, Fraction]]) -> list[str]:
+    """P of every point in the box of x and Y given by (least, most) pairs: middle and radius."""
+    middle, delta = [], Fraction(0)
+    for low, high in job:
+        m = Fraction(math.floor((low + high) / 2 * 2**170), 2**170)
+        middle.append(m)
+        delta = max(delta, high - m, m - low)
+    back = tm.point_return((middle[0], middle[1]), delta, POINT_SETTING)
+    return [str(x) for pair in back for x in pair]
+
+
+def twist_bound(
+    u: list[Fraction], v: list[Fraction], rest_angle: Fraction, wide: Fraction, workers: int
+) -> Fraction:
+    """A lower bound on |<T>|, as `_second_number` of `for_ever_fence_named` does it.
+
+    T(t) = s(t + w) s(t) d(t), with s = 1 / (rate of the angle of K) and d how fast the angle that P
+    gives changes with J at K(t). d is taken from J -+ 10^-6: that misses at most
+    10^-12 M / room^3 with M = rest_angle (Cauchy on the third rate), and the angle between the two
+    images is within |sine|^3 of its sine. The average over n points of a function of period 1/2
+    misses only the waves n, 2 n, ..., which are at most 2 M / room s^2 e^(-4 pi wide n) each.
+    """
+    from chemlean import cos, digits, pi, quantity, sqrt
+
+    one = quantity("1")
+    n, apart = 31, Fraction(1, 10**6)
+    room = fence.BAND - spread(u, v, wide)[1] - apart
+    off = apart**2 * rest_angle / room**3
+    jobs = []
+    with digits(60):
+        for j in range(n):
+            t = Fraction(j, 2 * n)
+            turn = 4 * pi * t * one
+            where = t * one + sum((c * _sin(i + 1, turn) for i, c in enumerate(u)), 0 * one)
+            size = sum((c * cos(i * turn) for i, c in enumerate(v)), 0 * one)
+            for x in (-apart, apart):
+                out = sqrt(2 * fence.UNIT * (size + x))
+                point = (out * cos(2 * pi * where), -out * _sin(1, 2 * pi * where))
+                jobs.append(tuple(_bounds(q) for q in point))
+    with ProcessPoolExecutor(workers) as pool:
+        results = list(pool.map(_return_of, jobs))
+    total = 0 * one
+    with digits(60):
+        w = share()
+
+        def slow(t: object) -> object:
+            turn = 4 * pi * t
+            waves = sum((c * (i + 1) * cos((i + 1) * turn) for i, c in enumerate(u)), 0 * one)
+            return 1 / (1 + 4 * pi * waves)
+
+        for j in range(n):
+            t = Fraction(j, 2 * n) * one
+            a, b = (_quantity(Fraction(x), Fraction(y)) for x, y in _pairs(results[2 * j]))
+            c, d = (_quantity(Fraction(x), Fraction(y)) for x, y in _pairs(results[2 * j + 1]))
+            sine = (c * b - d * a) / sqrt((a * a + b * b) * (c * c + d * d))
+            big = abs(sine).most  # type: ignore[attr-defined]
+            sine = _quantity((sine.least + sine.most) / 2, (sine.most - sine.least) / 2 + big**3)  # type: ignore[attr-defined]
+            bent = sine / (2 * pi) / (2 * apart)
+            bent = _quantity((bent.least + bent.most) / 2, (bent.most - bent.least) / 2 + off)  # type: ignore[attr-defined]
+            total += bent * slow(t) * slow(t + w)
+    steep = 1 / (1 - spread(u, v, wide, rates=True)[0])
+    mixed = _exp_up(-4 * _pi_bounds()[0] * wide) ** n
+    average = abs(total / n).least  # type: ignore[attr-defined]
+    return average - _up(2 * rest_angle / room * steep**2 * mixed / (1 - mixed))
+
+
+def _sin(i: int, turn: object) -> object:
+    from chemlean import sin
+
+    return sin(i * turn)
+
+
+def _pairs(flat: list[str]) -> list[tuple[str, str]]:
+    return [(flat[0], flat[1]), (flat[2], flat[3])]
+
+
 # --- The search: floats for the rates, the integrator for the misses. ---
 
 
