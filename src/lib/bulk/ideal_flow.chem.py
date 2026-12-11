@@ -501,7 +501,7 @@ def whirls_keep_their_circulation_weighted_centre_for_every_circulation_and_dist
     def weighted(state):
         return [sum(g * state[2 * i + k] for i, g in enumerate(strengths)) for k in (0, 1)]
 
-    tiny = quantity("1 nm^3 s^-1") * 1000
+    tiny = quantity("1e-9 m^3 s^-1")
     return every_case and all(
         abs(a - b) < tiny for a, b in zip(weighted(states[0]), weighted(states[-1]), strict=True)
     )

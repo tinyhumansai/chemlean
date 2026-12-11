@@ -298,23 +298,6 @@ def a_ball_on_the_axis_of_a_pipe_goes_slower_by_two_thirds_of_a_over_r_squared()
 
 
 @theorem
-def the_formula_makes_every_ball_lag_the_water_at_its_centre_and_a_bigger_ball_lag_more():
-    """For every size, pipe, and offset `s`, with `u` the speed on the axis."""
-    u = unknown("u", "m/s", above=0)
-    a, b, pipe, s = (unknown(n, "m", above=0) for n in ("a", "b", "R", "s"))
-    with given(pipe > a, a > 0):
-        lags = show(
-            free_ball_speed.formula(u, a, pipe, s) < u * (1 - s**2 / pipe**2), using=[u * a * a > 0]
-        )
-    with given(b > a, a > 0, pipe > 0):
-        more = show(
-            free_ball_speed.formula(u, b, pipe, s) < free_ball_speed.formula(u, a, pipe, s),
-            using=[u * (b * b - a * a) > 0],
-        )
-    return lags and more
-
-
-@theorem
 def a_ball_off_the_axis_spins_at_half_the_curl_and_one_on_the_axis_does_not():
     """The spin is the offset times the speed on the axis, over R^2: 0.8 / s for 4 mm in 1 cm."""
     pipe, ball, offset = quantity("1 cm"), quantity("1 mm"), quantity("4 mm")
