@@ -10,6 +10,7 @@
 - measured numbers, roots, exponentials, and waves, with guaranteed error bounds, to 48 digits or up
   to 3000
 - proofs with steps still missing, and a list of what is left to show
+- proofs for every case, with unknown numbers, such as that three bodies keep their energy
 - `src/lib/`: the physical world from particles to the cosmos, as laid out in the
   [map of the world](docs/specs/world.md)
 - equations checked by solving them: Schrodinger, Dirac, Maxwell, Navier-Stokes, and Einstein, with
@@ -83,7 +84,7 @@ lists the decisions each step needs. Its recommendations are proposals, not comm
 
 ## Out of scope for now
 
-- proving statements for all reactions or all step counts, which needs a proof kernel.
+- proving statements for all reactions or all step counts, which needs induction.
   One exception is worth noting: structural results about reaction networks — conservation
   invariants and deficiency — hold for every initial state and every rate constant and come
   from one finite exact computation, no kernel involved. See
