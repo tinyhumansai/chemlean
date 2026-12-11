@@ -101,16 +101,20 @@ def _levels(matrix, halvings):
     return [_matrices.eigenvalue(matrix, k, low, high, halvings) for k in range(matrix.shape[0])]
 
 
-def level_state(matrix, index):
-    """The state of the `index`th level from the bottom, counting from 0."""
+def _has_level(matrix, index):
     if not isinstance(index, int) or not 0 <= index < matrix.shape[0]:
         raise ChemError(f"a matrix of {matrix.shape[0]} states has levels 0 up to, not {index}")
+
+
+def level_state(matrix, index):
+    """The state of the `index`th level from the bottom, counting from 0."""
+    _has_level(matrix, index)
     return eigenstate(matrix, _levels(matrix, 30)[index])
 
 
 def level_gap(matrix, index):
     """A distance that a level surely keeps from every other level of a matrix."""
-    level_state(matrix, index)  # Refuses an index that is out of range.
+    _has_level(matrix, index)
     found = _levels(matrix, 12)
     mine = found[index]
     return min(
