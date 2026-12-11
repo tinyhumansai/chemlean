@@ -700,7 +700,7 @@ def experiment_finds_regular_and_mach_reflection_where_the_criteria_say():
     gives a real regular reflection up to 37.2 and no further, while the criterion says 39.3.
     The von Neumann angle is followed, as the Mach stem went away at about 30.9.
     """
-    low, both, high = (_seen(d, _GAP) for d in ("29.5", "34.5", "42"))
+    low, both, high = (_seen(d, _GAP) for d in ("29.5", "34.5", "42.0"))
     broke, returned = _seen("37.2", _GAP), _seen("30.9", _GAP)
     detach, neumann = detachment_slope(air, _MACH), von_neumann_slope(air, _MACH)
     return (
