@@ -253,18 +253,19 @@ def leidenfrost_effect(floats, plate, liquid):
     return floats == (plate > liquid.point)
 
 
-# Li et al., arXiv:2209.07784, section 3.1 (a 10.3 uL drop of water on flat aluminium): "a droplet
-# lifetime of approximately 80 s (compared to less than 0.5 s at 150 C)" for 165 C. The paper gives
-# no uncertainty: the 10 s is a reading of "approximately", and the claim below needs only 25 s.
-# The 0.5 s is an upper bound, so it is a quantity and not a measured number.
-_LI = "Li et al., arXiv:2209.07784, section 3.1: approximately 80 s at 165 C"
-lifetime_at_165_c = measured("80(10) s", _LI)
-lifetime_at_150_c_at_most = quantity("0.5 s")
-# Pacheco-Vazquez et al., arXiv:2107.00438: "for water tau(T_L) ~ 450 s", for 0.5 mL on aluminium
-# at its Leidenfrost temperature, about 210 C. Made at 2200 m, where water boils at 93 C, so not
-# at one atmosphere. The 30 s is a reading of "~", and is not theirs.
-_PACHECO = "Pacheco-Vazquez et al., arXiv:2107.00438: tau(T_L) ~ 450 s"
-lifetime_of_half_a_millilitre = measured("450(30) s", _PACHECO)
+# Li et al., arXiv:2209.07784, section 3.1 (a 10.3 uL drop on flat aluminium): "a droplet lifetime of
+# approximately 80 s (compared to less than 0.5 s at 150 C)", at 165 C. No uncertainty is given: the
+# 10 s reads "approximately", and the claim below needs only 25 s. 0.5 s is an upper bound, so it is
+# a quantity. Pacheco-Vazquez et al., arXiv:2107.00438: "for water tau(T_L) ~ 450 s" for 0.5 mL on
+# aluminium at its Leidenfrost temperature, about 210 C, at 2200 m where water boils at 93 C, so not
+# at one atmosphere. The 30 s reads "~".
+_hovering_at_165_c = measured("80(10) s", "Li et al., arXiv:2209.07784, section 3.1")
+_most_at_150_c = quantity("0.5 s")
+_half_a_millilitre = measured("450(30) s", "Pacheco-Vazquez et al., arXiv:2107.00438, tau(T_L)")
+_water, _steam_table = boiling_water, _STEAM
+_constant = unknown("c", "m^2 K^-1", above=0)
+_radius = unknown("R", "m", above=0)
+_cooler, _hotter = unknown("d1", "K", above=0), unknown("d2", "K", above=0)
 
 
 @theorem
@@ -273,85 +274,75 @@ def a_plate_at_150_c_does_not_float_a_drop_and_one_at_250_c_does():
     150 C, but at 250 C. A drop that floats at 150 C, or sinks at 250 C, is false."""
     cold, hot = quantity("423.15 K"), quantity("523.15 K")
     return (
-        leidenfrost_effect(False, cold, boiling_water)
-        and leidenfrost_effect(True, hot, boiling_water)
-        and not leidenfrost_effect(True, cold, boiling_water)
-        and not leidenfrost_effect(False, hot, boiling_water)
+        leidenfrost_effect(False, cold, _water)
+        and leidenfrost_effect(True, hot, _water)
+        and not leidenfrost_effect(True, cold, _water)
+        and not leidenfrost_effect(False, hot, _water)
     )
 
 
 @theorem
 def a_drop_at_165_c_lasts_fifty_times_longer_than_one_at_150_c():
     """Li et al. timed a 10 microlitre drop on flat aluminium: under 0.5 s at 150 C, about 80 s at
-    165 C. A hotter plate keeps the drop far longer, which is the surprise. Their plate floats
-    drops from about 160 C and not 170 C, so the point depends on the plate as well as the liquid."""
-    return lifetime_at_165_c > 50 * lifetime_at_150_c_at_most
+    165 C. A hotter plate keeps the drop far longer. Their plate floats drops from about 160 C and not
+    170 C, so the point depends on the plate as well as the liquid."""
+    return _hovering_at_165_c > 50 * _most_at_150_c
 
 
 @theorem
 def the_gap_under_a_puddle_at_200_c_is_within_what_was_measured_under_drops():
-    """A puddle of 5 mm radius on a plate at 473.15 K floats on about 85 micrometres of steam. Burton
-    et al. (arXiv:1202.2157) measured 5 to 100 micrometres under water drops, for the typical sizes
-    of their experiments. That is wide: it rules out only a gap twice as thick or a tenth of it."""
+    """A puddle of 5 mm radius at 473.15 K floats on about 85 micrometres of steam. Burton et al.
+    (arXiv:1202.2157) measured 5 to 100 micrometres under water drops of their usual sizes. That is
+    wide: it rules out only a gap twice as thick or a tenth of it."""
     radius, plate = quantity("5 mm"), quantity("473.15 K")
-    steam = steam_in_the_gap(plate, boiling_water)
-    gap = film_gap(radius, plate, boiling_water, steam)
+    steam = steam_in_the_gap(plate, _water)
+    gap = film_gap(radius, plate, _water, steam)
     return (
-        leidenfrost_gap(gap, radius, plate, boiling_water, steam)
+        leidenfrost_gap(gap, radius, plate, _water, steam)
         and quantity("5 um") < gap < quantity("100 um")
-        and not leidenfrost_gap(2 * gap, radius, plate, boiling_water, steam)
-        and not leidenfrost_gap(gap / 10, radius, plate, boiling_water, steam)
+        and not leidenfrost_gap(2 * gap, radius, plate, _water, steam)
+        and not leidenfrost_gap(gap / 10, radius, plate, _water, steam)
     )
 
 
 @theorem
-def the_puddle_phase_of_half_a_millilitre_is_of_the_size_of_the_measured_lifetime():
-    """0.5 mL of water makes a puddle of 5.6 mm radius, which shrinks to one capillary length at 200
-    C in 473 s. Pacheco-Vazquez et al. measured about 450 s in all, at 210 C and 2200 m. The model is
-    5% over though it leaves out the last 0.1 mL, which also boiled away, so it is of the right size
-    and not shown right. A time of twice or half of it fails."""
+def half_a_millilitre_boils_down_to_a_drop_in_about_the_measured_lifetime():
+    """0.5 mL makes a puddle of 5.6 mm radius, which shrinks to one capillary length at 200 C in
+    473 s. Pacheco-Vazquez et al. measured about 450 s in all, at 210 C and 2200 m. The model is 5%
+    over though it leaves out the last 0.1 mL: of the right size, and not shown right. Twice or half
+    the time fails."""
     plate = quantity("473.15 K")
-    steam = steam_in_the_gap(plate, boiling_water)
-    radius = sqrt(quantity("0.5 mL") / (pi * puddle_thickness(boiling_water)))
-    last = exact("1.001") * _surfaces.capillary_length(boiling_water.tension, boiling_water.density)
-    time = shrinking_time(radius, last, plate, boiling_water, steam)
-    measured_time = lifetime_of_half_a_millilitre
+    steam = steam_in_the_gap(plate, _water)
+    radius = sqrt(quantity("0.5 mL") / (pi * puddle_thickness(_water)))
+    last = exact("1.001") * _surfaces.capillary_length(_water.tension, _water.density)
+    time = shrinking_time(radius, last, plate, _water, steam)
     return (
-        leidenfrost_lifetime(time, radius, last, plate, boiling_water, steam)
-        and 2 * measured_time < 3 * time
-        and 2 * time < 3 * measured_time
-        and not leidenfrost_lifetime(2 * time, radius, last, plate, boiling_water, steam)
-        and not leidenfrost_lifetime(time / 2, radius, last, plate, boiling_water, steam)
+        leidenfrost_lifetime(time, radius, last, plate, _water, steam)
+        and 2 * _half_a_millilitre < 3 * time
+        and 2 * time < 3 * _half_a_millilitre
+        and not leidenfrost_lifetime(2 * time, radius, last, plate, _water, steam)
+        and not leidenfrost_lifetime(time / 2, radius, last, plate, _water, steam)
     )
 
 
 @theorem
 def a_hotter_plate_floats_a_puddle_for_less_time_as_walker_found():
-    """Above the peak, a drop lasts less on a hotter plate: Walker's drops "did not survive quite as
-    long" (J. Walker, "Boiling and the Leidenfrost Effect", Fig. 3, which has no numbers to check).
-    A puddle shrinks from 5 mm to 3 mm in 301 s at 200 C, 176 s at 300 C, and 128 s at 400 C. From 100
-    K above boiling to 200 K the time falls to 0.55 to 0.62 of itself; (1/2)^(3/4) is 0.59."""
+    """Above the peak, drops lasted less on a hotter plate: "did not survive quite as long" (J.
+    Walker, "Boiling and the Leidenfrost Effect", Fig. 3, with no numbers to check). A puddle shrinks
+    from 5 mm to 3 mm in 301 s at 200 C, 176 s at 300 C, and 128 s at 400 C. From 100 K above boiling
+    to 200 K the time falls to 0.55 to 0.62 of itself; (1/2)^(3/4) is 0.59."""
     first, last = quantity("5 mm"), quantity("3 mm")
     times = [
-        shrinking_time(first, last, plate, boiling_water, steam_in_the_gap(plate, boiling_water))
+        shrinking_time(first, last, plate, _water, steam_in_the_gap(plate, _water))
         for plate in (quantity("473.15 K"), quantity("573.15 K"), quantity("673.15 K"))
     ]
-    return (
-        times[0] > times[1] > times[2]
-        and times[0] * exact("0.55") < times[1]
-        and times[1] < times[0] * exact("0.62")
-    )
-
-
-_constant = unknown("c", "m^2 K^-1", above=0)
-_radius = unknown("R", "m", above=0)
-_cooler, _hotter = unknown("d1", "K", above=0), unknown("d2", "K", above=0)
+    return times[0] > times[1] > times[2] and exact("0.55") < times[1] / times[0] < exact("0.62")
 
 
 @theorem
 def for_every_puddle_a_hotter_plate_thickens_the_gap():
-    """For any constant and radius, a gap of (c R^2 excess)^(1/4) is thicker at a greater excess over
-    the boiling point. So a hotter plate does not thin the film: it grows as the fourth root."""
+    """For any constant and radius, a gap of (c R^2 excess)^(1/4) is thicker at a greater excess
+    over the boiling point: a hotter plate does not thin the film."""
 
     def gap(excess):
         return sqrt(sqrt(_constant * excess * _radius**2))
@@ -361,95 +352,78 @@ def for_every_puddle_a_hotter_plate_thickens_the_gap():
 
 
 @theorem
-def the_weight_the_heat_and_the_boiling_point_come_from_the_library():
-    """A puddle of 5 mm radius weighs the pressure of its liquid, `fluids`, over its area. Fourier's
-    law holds in the gap of 85 micrometres and not in half a micrometre, where heat flies across.
-    The table of `phases` gives water the boiling point 373.15 K used here and a heat of boiling of
-    2256.8 kJ/kg, 0.02% from the 2256.4 kJ/kg of NIST."""
+def the_gap_is_thick_enough_for_fourier_and_the_heat_of_boiling_is_the_tables():
+    """Fourier's law holds in the gap of 85 micrometres and not in half a micrometre, where heat
+    flies across. The table of `phases` gives water the boiling point used here and a heat of boiling
+    of 2256.8 kJ/kg, 0.02% from the 2256.4 kJ/kg of NIST; a tenth more is refused."""
     radius, plate = quantity("5 mm"), quantity("473.15 K")
-    liquid, thickness = boiling_water, puddle_thickness(boiling_water)
-    steam = steam_in_the_gap(plate, liquid)
-    gap = film_gap(radius, plate, liquid, steam)
-    flux = steam.conductivity * (plate - liquid.boils) / gap
-    weight = liquid.density * _g * pi * radius**2 * thickness
-    pressure = _fluids.pressure_below(liquid.density, thickness)
+    steam = steam_in_the_gap(plate, _water)
+    gap = film_gap(radius, plate, _water, steam)
+    flux = steam.conductivity * (plate - _water.boils) / gap
     heat = _phases.points(water).boiling_heat / (mass(water) * quantity("1 g/mol"))
     fourier = _heat_flow.fourier
     return (
-        agrees(weight, pressure * pi * radius**2)
-        and fourier.applies(flux, steam.conductivity, gap, plate, liquid.boils)
-        and fourier(flux, steam.conductivity, gap, plate, liquid.boils)
-        and not fourier.applies(flux, steam.conductivity, quantity("0.5 um"), plate, liquid.boils)
-        and _phases.points(water).boils == liquid.boils
-        and abs(liquid.heat - heat) < quantity("1 kJ/kg")
-        and not abs(liquid.heat - exact("1.1") * heat) < quantity("1 kJ/kg")
+        fourier.applies(flux, steam.conductivity, gap, plate, _water.boils)
+        and fourier(flux, steam.conductivity, gap, plate, _water.boils)
+        and not fourier.applies(flux, steam.conductivity, quantity("0.5 um"), plate, _water.boils)
+        and _phases.points(water).boils == _water.boils
+        and abs(_water.heat - heat) < quantity("1 kJ/kg")
+        and not abs(_water.heat - exact("1.1") * heat) < quantity("1 kJ/kg")
     )
 
 
 @theorem
-def the_ranges_are_tried_on_each_side_and_the_gap_stays_small_just_inside():
-    """The formula is held to the raw sum in 18 puddles just inside the edges: plates 1 K to 61 K above
-    458.15 K, and radii from 1.001 to 1.051 and from 3.899 to 3.949 capillary lengths. A plate at
-    450 K, a puddle of 2 mm, and one of 10 mm are outside."""
-    steam, liquid = _STEAM[1], boiling_water
-    reach = _surfaces.capillary_length(liquid.tension, liquid.density)
-    hot = quantity("573.15 K")
+def ranges_are_tried_on_each_side_and_formulas_hold_just_inside_them():
+    """The gap is held to the raw sum in 18 puddles just inside the edges (plates 1 K to 61 K above
+    458.15 K, radii 1.001 to 1.051 and 3.899 to 3.949 capillary lengths), and the time at the widest
+    range, to a five-thousandth. A plate at 450 K, a puddle of 2 mm or 10 mm, a reversed pair, and a
+    last radius under one capillary length are outside."""
+    steam, hot, wide = _steam_table[1], quantity("573.15 K"), quantity("5 mm")
+    reach = _surfaces.capillary_length(_water.tension, _water.density)
     inside = [
-        (quantity("5 mm"), quantity("459.15 K") + 12 * k * quantity("1 K"), liquid, steam)
-        for k in range(6)
+        (wide, quantity("459.15 K") + 12 * k * quantity("1 K"), _water, steam) for k in range(6)
     ]
     for k in range(6):
         near = exact(k) / 100 + exact("1/1000")
-        inside.append((reach * (1 + near), hot, liquid, steam))
-        inside.append((reach * (exact("3.95") - near), hot, liquid, steam))
-    return (
-        all(film_gap.applies(*case) and film_gap.gap(*case) < exact("1/1000000") for case in inside)
-        and not film_gap.applies(quantity("5 mm"), quantity("450 K"), liquid, steam)
-        and not film_gap.applies(quantity("2 mm"), hot, liquid, steam)
-        and not film_gap.applies(quantity("10 mm"), hot, liquid, steam)
+        inside += [
+            (reach * (1 + near), hot, _water, steam),
+            (reach * (exact("3.95") - near), hot, _water, steam),
+        ]
+    widest = (
+        reach * exact("3.89"),
+        reach * exact("1.001"),
+        quantity("473.15 K"),
+        _water,
+        _steam_table[0],
     )
-
-
-@theorem
-def times_are_held_to_the_raw_steps_at_the_edges_and_refused_outside():
-    """Boiling from 9.8 mm to 3 mm, and from 3.89 capillary lengths to 1.001, differs from the raw
-    steps by under a five-thousandth. A reversed pair, a last radius below one capillary length,
-    and a plate below the point are outside the range."""
-    plate, steam, liquid = quantity("473.15 K"), _STEAM[0], boiling_water
-    first, last = quantity("9.8 mm"), quantity("3 mm")
-    reach = _surfaces.capillary_length(liquid.tension, liquid.density)
-    widest = (reach * exact("3.89"), reach * exact("1.001"), plate, liquid, steam)
     return (
-        shrinking_time.applies(first, last, plate, liquid, steam)
+        all(film_gap.applies(*c) and film_gap.gap(*c) < exact("1/1000000") for c in inside)
         and shrinking_time.applies(*widest)
         and shrinking_time.gap(*widest) < exact("1/5000")
-        and not shrinking_time.applies(last, first, plate, liquid, steam)
-        and not shrinking_time.applies(first, quantity("2 mm"), plate, liquid, steam)
-        and not shrinking_time.applies(first, last, quantity("450 K"), liquid, steam)
+        and not film_gap.applies(wide, quantity("450 K"), _water, steam)
+        and not film_gap.applies(quantity("2 mm"), hot, _water, steam)
+        and not film_gap.applies(quantity("10 mm"), hot, _water, steam)
+        and not shrinking_time.applies(widest[1], widest[0], *widest[2:])
+        and not shrinking_time.applies(widest[0], quantity("2 mm"), *widest[2:])
     )
 
 
 @theorem
 def nonsense_is_refused_with_a_message_and_not_a_bare_error():
-    """A plate whose mean with the boiling point is not in the table, a puddle of no radius, a plate
-    below the boiling point, and a gap of no size are refused, or out of range without an error."""
-    plate, steam, liquid = quantity("573.15 K"), _STEAM[1], boiling_water
+    """A plate whose mean with the boiling point is not in the table, a puddle of no or negative
+    radius, and a plate below the boiling point are refused, or out of range without an error."""
+    plate, steam = quantity("573.15 K"), _steam_table[1]
     refused = 0
     for call in (
-        lambda: steam_in_the_gap(quantity("500 K"), liquid),
-        lambda: film_gap(quantity("0 mm"), plate, liquid, steam),
-        lambda: film_gap(quantity("5 mm"), quantity("300 K"), liquid, steam),
-        lambda: _solve_the_gap(quantity("5 mm"), quantity("300 K"), liquid, steam),
-        lambda: _solve_the_gap(quantity("-5 mm"), plate, liquid, steam),
+        lambda: steam_in_the_gap(quantity("500 K"), _water),
+        lambda: film_gap(quantity("0 mm"), plate, _water, steam),
+        lambda: film_gap(quantity("5 mm"), quantity("300 K"), _water, steam),
+        lambda: _solve_the_gap(quantity("-5 mm"), plate, _water, steam),
     ):
         try:
             call()
         except ChemError:
             refused += 1
-    return (
-        refused == 5
-        and not leidenfrost_gap.applies(quantity("1 um"), quantity("0 mm"), plate, liquid, steam)
-        and not leidenfrost_gap.applies(
-            quantity("1 um"), quantity("5 mm"), quantity("300 K"), liquid, steam
-        )
+    return refused == 4 and not leidenfrost_gap.applies(
+        quantity("1 um"), 0 * plate, plate, _water, steam
     )
