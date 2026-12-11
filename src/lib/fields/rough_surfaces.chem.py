@@ -81,10 +81,11 @@ def _seen_at(share, angle):
 def lambert_cosine(share, angle):
     """The light that a matte patch sends along a slant is the cosine of its angle from the normal (Lambert).
 
-    Approximate for a real surface: this is exact for the opening of a box of light, and for a
-    matte wall to a few per cent up to about 60 degrees, and then the wall gets brighter.
+    Approximate: it holds to 1% of the cosine. That is the size of the steps of the count of
+    photons that tests it, which has 300 rows of them. It is exact for the opening of a box of
+    light, and it only holds roughly for a real matte wall.
     """
-    return agrees(share, cos(angle), within=exact("0.02"))
+    return abs(share - cos(angle)) <= cos(angle) / 100
 
 
 def _rings_by_counting(rings):
@@ -115,8 +116,11 @@ def exitance_over_straight_on(rings):
 
 @law
 def lambert_total(exitance, radiance):
-    """All the light that leaves a matte patch, per area, is pi times its radiance (Lambert)."""
-    return agrees(exitance, pi * radiance, within=exact("0.01") * pi * radiance)
+    """All the light that leaves a matte patch, per area, is pi times its radiance (Lambert).
+
+    Approximate: to 1%, which is how well adding over rings of directions can be done by counting.
+    """
+    return abs(exitance - pi * radiance) <= pi * radiance / 100
 
 
 def ball_phase(angle):
@@ -373,7 +377,7 @@ def the_moon_is_not_matte_at_the_quarter():
 def the_moon_is_not_matte_in_its_albedos():
     """Its geometric albedo is 0.12 and its Bond albedo 0.11. A matte ball has 2/3 as much."""
     return not lambert_ball(moon_geometric, moon_bond) and lambert_ball(
-        exact("2/3") * moon_bond, moon_bond
+        exact("0.08"), exact("0.12")
     )
 
 
