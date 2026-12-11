@@ -348,7 +348,13 @@ def a_sample_that_says_no_has_every_distance_far():
     The true distance r is at least x - e, and `one_of_the_two_answers_is_always_found` gives
     x - e > 1.005 d. Here it is used with the x and e of this distance, which is checked.
     """
-    with given(_ea <= _SLACK * _d, _xa + _ea > _NEAR * _d, _ra >= _xa - _ea):
+    case = [
+        _xa == quantity("2 m"),
+        _ea == exact("1/1000") * quantity("1 m"),
+        _ra == quantity("2 m"),
+        _d == quantity("1 m"),
+    ]
+    with given(_ea <= _SLACK * _d, _xa + _ea > _NEAR * _d, _ra >= _xa - _ea, example=case):
         return show(
             _ra > _FAR * _d,
             using=[one_of_the_two_answers_is_always_found.where([(_x, _xa), (_e, _ea)])],
