@@ -58,7 +58,7 @@ def _hole_by_counting(slope):
     differs. This counts those going down and sideways by `slope` per unit down, and divides by
     those going straight out. It uses no sine or cosine: the direction is the slope itself.
     """
-    return _arriving(slope.value) / _arriving(0)
+    return _arriving(slope) / _arriving(0)
 
 
 def _countable(slope):
