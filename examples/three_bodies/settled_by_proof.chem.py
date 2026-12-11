@@ -371,15 +371,16 @@ def without_the_margin_a_tie_blocks_both():
     no nearer one, has such a distance at the samples around it, for any number of bits. A margin
     of 1/100 is more than twice the largest error, so each x has an answer.
     """
+    x, e, gap = unknown("x"), unknown("e", above=0), unknown("d", above=0)
     refused = False
     try:
-        with given(_e <= _SLACK * _d, _x + _e > _d):
-            show(_x - _e > _d)
+        with given(e <= _SLACK * gap, x + e > gap):
+            show(x - e > gap)
     except ChemError as error:
         refused = "does not hold in every case" in str(error)
     k = unknown("10^k", above=1)
     with given(k >= 1):
-        witness = show(_d - _d / k < _d) and show(_d + _d / k > _d)
+        witness = show(gap - gap / k < gap) and show(gap + gap / k > gap)
     return refused and witness
 
 
@@ -662,11 +663,13 @@ def the_distance_is_off_by_at_most_m():
             _off <= _margin,
             using=[
                 the_error_is_at_most_one_over_p_to_the_sixth,
-                _scale * _error <= _scale / _part**6,
-                _scale / _part**6 <= _margin,
+                _part >= 1,
                 _part**6 >= _part,
                 _margin * _part >= _margin * _c,
-                _part >= _c,
+                _margin * _part**6 >= _margin * _part,
+                _margin * _part**6 >= _scale,
+                _scale / _part**6 <= _margin,
+                _scale * _error <= _scale / _part**6,
             ],
         )
 
