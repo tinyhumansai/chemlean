@@ -31,9 +31,11 @@ _BENZAZULENE = "Awuku et al., Chem. Phys. Lett. 784, 139114 (2021), Table 2, tol
 benzazulene_s2_glow = measured("3.0(1)e7 s^-1", _BENZAZULENE)
 benzazulene_s2_other = measured("1.5(1)e10 s^-1", _BENZAZULENE)
 benzazulene_s2_yield = measured("2.0(1)e-3", _BENZAZULENE)
-# "fS1 < 3 x 10^-7" is an upper limit, not a value. The (1) is ours: it only widens the limit.
-benzazulene_s1_yield_limit = measured("3(1)e-7", _BENZAZULENE + ", upper limit")
-benzazulene_s1_glow = measured("2.0(1)e6 s^-1", _BENZAZULENE + ", calculated from S2 and the absorptions")
+# "fS1 < 3 x 10^-7" is an upper limit, not a value, so every claim made from it is an upper limit too.
+benzazulene_s1_yield_limit = measured("3.0(1)e-7", _BENZAZULENE + ", upper limit")
+benzazulene_s1_glow = measured(
+    "2.0(1)e6 s^-1", _BENZAZULENE + ", calculated from S2 and the absorptions"
+)
 
 # Pyrene, from the text of Majumdar et al., "Mechanism of the Non-Kasha Fluorescence in Pyrene"
 # (https://www.osti.gov/pages/servlets/purl/2569984), appendix B, which quotes both numbers.
@@ -150,7 +152,8 @@ def vavilov_rule(rungs):
     """
     base = lowest_yield(rungs)
     return all(
-        abs(sum(photons(rungs, start), exact(0)) - base) * 100 <= base for start in range(len(rungs))
+        abs(sum(photons(rungs, start), exact(0)) - base) * 100 <= base
+        for start in range(len(rungs))
     )
 
 
@@ -160,7 +163,7 @@ def _follow_molecules(rungs, start):
     At each event the three outcomes are drawn by their rates; with a seeded draw, every run is the
     same. The share from the lowest state is the photons from it over all photons.
     """
-    draw, here = _Random(7), len(rungs)
+    draw = _Random(7)
     plain = [tuple(_rate(r) for r in rung) for rung in rungs[start:]]
     seen = [0] * len(plain)
     for _ in range(4000):
@@ -175,7 +178,6 @@ def _follow_molecules(rungs, start):
                 break
             else:
                 break
-    del here
     return exact(seen[-1]) / sum(seen)
 
 
@@ -216,3 +218,303 @@ def share_from_lowest_state(rungs, start):
     a share of one in a thousand cannot be seen in it at all.
     """
     return share_from_lowest(rungs, start)
+
+
+_i = amplitude(0, 1)
+_zero, _unit = amplitude(0), amplitude(1)
+# The three p orbitals as sums of the states m = +1, 0, -1 of one unit of orbital angular momentum
+# (written in that order, and not scaled to a length of one, which changes no zero).
+_p = {
+    "x": _m.column(-_unit, _zero, _unit),
+    "y": _m.column(_i, _zero, _i),
+    "z": _m.column(_zero, _unit, _zero),
+}
+# A lone pair lies in the plane of the molecule, and pi and pi* orbitals stand out of it.
+_orbital = {"n": _p["x"], "pi": _p["z"], "pi*": _p["z"]}
+
+
+def orbital_element(a, b, axis):
+    """What a turn about one axis (x, y, or z) does between two p orbitals: <a| L |b>."""
+    parts = dict(zip("xyz", _angular.components(1), strict=True))
+    ((found,),) = (a.dagger @ parts[axis] @ b).rows
+    return found
+
+
+def crossing_coupled(before, after):
+    """Whether spin-orbit coupling joins two states of one open shell each, given as orbital kinds.
+
+    A state is named by the kinds of its two singly held orbitals: ("n", "pi*"), ("pi", "pi*").
+    The coupling is a sum of one-electron turns of an orbital times a flip of spin, so it needs
+    exactly one orbital to change, and a turn about some axis to carry the old one into the new one.
+    """
+    for kinds in (before, after):
+        if len(kinds) != 2 or any(kind not in _orbital for kind in kinds):
+            raise ChemError(
+                f"give two orbital kinds from n, pi, pi*, such as ('n', 'pi*'), not {kinds}"
+            )
+    left, right = list(before), list(after)
+    for kind in before:
+        if kind in right:
+            right.remove(kind)
+            left.remove(kind)
+    if len(left) != 1:
+        return False
+    old, new = _orbital[left[0]], _orbital[right[0]]
+    return any(not _m.is_zero(orbital_element(old, new, axis)) for axis in "xyz")
+
+
+def crossing(before, after, rate):
+    """A crossing from singlet to triplet: the kinds of orbital before and after, and its rate."""
+    crossing_coupled(before, after)
+    if rate <= 0 * _per_s:
+        raise ChemError("a rate is above zero, per second")
+    return (before, after, rate)
+
+
+def _one_changes_the_orbital(changed, same):
+    """The first crossing changes the kind of orbital, and the second does not."""
+    return crossing_coupled(*changed[:2]) and not crossing_coupled(*same[:2])
+
+
+@law(when=_one_changes_the_orbital)
+def el_sayed_rule(changed, same):
+    """A crossing that changes the kind of orbital is at least 1000 times quicker than one that does not.
+
+    The factor is what the measured pair below shows with room to spare, and not a derived number:
+    the rule says "much quicker". It has exceptions: a heavy atom lets any crossing in, and an
+    orbital that mixes the kinds (as the lowest triplet of benzophenone is thought to) does too.
+    """
+    return changed[2] >= 1000 * same[2]
+
+
+def _refuses(call, words):
+    """Whether `call()` raises a ChemError that says `words`."""
+    try:
+        call()
+    except ChemError as problem:
+        return words in str(problem)
+    return False
+
+
+def _benzazulene():
+    quick = benzazulene_s2_other
+    return ladder(
+        state(quick, benzazulene_s2_glow, 0 * _per_s),
+        state(
+            0 * _per_s,
+            benzazulene_s1_glow,
+            benzazulene_s1_glow * (1 / benzazulene_s1_yield_limit - 1),
+        ),
+    )
+
+
+@theorem
+def a_ladder_with_quick_steps_glows_from_its_lowest_state():
+    """Made-up rates of the usual sizes (1e13, 1e12 down; 1e8 glow): 99% or more from the lowest."""
+    return (
+        kasha_rule(_toy)
+        and share_from_lowest(_toy, 0) * 100 > 99
+        and share_from_lowest(_toy, 2) == 1
+        and vavilov_rule(_toy)
+    )
+
+
+@theorem
+def the_range_of_kasha_is_true_at_its_edge_and_just_inside_it():
+    """A ladder at the edge (half lost, upper glow 1/200 of the lowest) gives 99.5%, and six near it hold."""
+    edge = ladder(
+        state(200 * _per_s, 1 * _per_s, 99 * _per_s), state(0 * _per_s, 1 * _per_s, 0 * _per_s)
+    )
+    near = [
+        ladder(state(d * _per_s, 1 * _per_s, o * _per_s), state(0 * _per_s, g * _per_s, 1 * _per_s))
+        for d, o, g in (
+            (201, 99, 1),
+            (200, 98, 1),
+            (210, 99, 1),
+            (300, 40, 3),
+            (1000, 400, 5),
+            (400, 150, 3),
+        )
+    ]
+    return (
+        kasha_rule(edge)
+        and exact("0.994") < share_from_lowest(edge) < exact("0.996")
+        and all(kasha_rule(rungs) for rungs in near)
+    )
+
+
+@theorem
+def a_leaky_ladder_is_outside_kasha_and_is_refused():
+    """Steps only a few times quicker than the glow lose molecules and let the upper states glow."""
+    return (
+        not kasha_rule.applies(_leaky)
+        and not kasha_rule.applies(_gappy)
+        and share_from_lowest(_leaky) < exact("0.9")
+        and share_from_lowest(_gappy) < exact("0.8")
+        and _refuses(lambda: kasha_rule(_leaky), "applies")
+    )
+
+
+@theorem
+def a_dark_lowest_state_leaves_the_range():
+    """If the lowest state barely glows, the glow of the upper ones is no longer small beside it."""
+    dark = ladder(
+        state(exact("1e13") * _per_s, exact("1e8") * _per_s, 0 * _per_s),
+        state(0 * _per_s, 1 * _per_s, exact("1e12") * _per_s),
+    )
+    return not kasha_rule.applies(dark) and share_from_lowest(dark) < exact("0.001")
+
+
+@theorem
+def vavilov_yield_does_not_depend_on_the_starting_state():
+    """Made-up rates: lifting to the top, the middle, or the bottom gives one yield within 1%."""
+    ladder_ = ladder(
+        state(exact("1e13") * _per_s, exact("1e8") * _per_s, 0 * _per_s),
+        state(exact("1e12") * _per_s, exact("1e8") * _per_s, exact("1e8") * _per_s),
+        state(0 * _per_s, exact("1e8") * _per_s, exact("2e8") * _per_s),
+    )
+    yields = [sum(photons(ladder_, s), exact(0)) for s in range(3)]
+    return (
+        vavilov_rule(ladder_)
+        and abs(yields[0] - yields[2]) * 100 < yields[2]
+        and yields[0] != yields[2]
+        and not vavilov_rule.applies(_toy)
+    )
+
+
+@theorem
+def pyrene_steps_down_a_million_times_quicker_than_it_glows():
+    """Measured: S2 lasts 85 fs, S1 354 ns. The step is 4.2e6 times quicker than all S1 does."""
+    step, glow = 1 / pyrene_s2_life, 1 / pyrene_s1_life
+    ratio = step / glow
+    left_s2 = _kinetics.left_first_order(_one, step, quantity("1 ps"))
+    left_s1 = _kinetics.left_first_order(_one, glow, quantity("1 ns"))
+    return (
+        ratio > 4 * 10**6
+        and ratio < 5 * 10**6
+        and left_s2 < exact("1e-4")
+        and left_s1 > exact("0.99")
+        and _kinetics.half_life_first_order(glow) > quantity("200 ns")
+        and _kinetics.half_life_first_order(glow) < quantity("300 ns")
+    )
+
+
+@theorem
+def benzazulene_glows_from_its_second_state_against_kasha():
+    """Measured S2 rates give the S2 yield that was measured; S1 yield is below 3e-7, so the glow is S2's."""
+    rungs = _benzazulene()
+    from_rates = benzazulene_s2_glow / (benzazulene_s2_glow + benzazulene_s2_other)
+    return (
+        agrees(from_rates, benzazulene_s2_yield, within=exact("0.0001"))
+        and share_from_lowest(rungs) < exact("0.001")
+        and not kasha_rule.applies(rungs)
+        and _refuses(lambda: kasha_rule(rungs), "applies")
+    )
+
+
+@theorem
+def benzazulene_breaks_vavilov_by_a_factor_of_a_thousand():
+    """Lifting to S2 gives at least 1000 times the glow that lifting to S1 gives, from the same rates."""
+    rungs = _benzazulene()
+    return not vavilov_rule.applies(rungs) and sum(photons(rungs, 0), exact(0)) > 1000 * sum(
+        photons(rungs, 1), exact(0)
+    )
+
+
+@theorem
+def the_step_down_is_hundreds_of_times_slower_where_the_second_state_glows():
+    """Measured: pyrene's S2 empties 780 times quicker than benzazulene's, at 1.2e13 against 1.5e10 per s."""
+    ratio = (1 / pyrene_s2_life) / benzazulene_s2_other
+    return ratio > 700 and ratio < 900
+
+
+@theorem
+def a_ladder_with_one_state_or_a_rate_below_zero_is_refused():
+    """Each says what to change."""
+    one = state(1 * _per_s, 1 * _per_s, 0 * _per_s)
+    low = state(0 * _per_s, 1 * _per_s, 0 * _per_s)
+    return (
+        _refuses(lambda: ladder(low), "at least two states")
+        and _refuses(lambda: ladder(low, one), "rate down to the next state")
+        and _refuses(lambda: ladder(one, one), "rate down of zero")
+        and _refuses(lambda: state(-1 * _per_s, 1 * _per_s, 0 * _per_s), "cannot be negative")
+        and _refuses(lambda: state(0 * _per_s, 0 * _per_s, 0 * _per_s), "never decays")
+        and _refuses(lambda: state(quantity("1 s"), 1 * _per_s, 0 * _per_s), "unit")
+    )
+
+
+@theorem
+def a_turn_about_the_axis_joins_in_plane_and_out_of_plane_orbitals_only():
+    """<px|Lz|py> is not zero, <pz|Lz|pz> and <px|Lz|px> are, and <px|Ly|pz> is not."""
+    element = orbital_element
+    return (
+        not _m.is_zero(element(_p["x"], _p["y"], "z"))
+        and _m.is_zero(element(_p["z"], _p["z"], "z"))
+        and _m.is_zero(element(_p["x"], _p["x"], "z"))
+        and _m.is_zero(element(_p["z"], _p["z"], "x"))
+        and not _m.is_zero(element(_p["x"], _p["z"], "y"))
+        and _m.is_zero(element(_p["x"], _p["z"], "z"))
+    )
+
+
+@theorem
+def spin_and_orbit_turn_together_so_that_their_total_is_kept():
+    """For one unit of orbit and a half of spin, L.S commutes with Lz + Sz, and not with Lz alone."""
+    ls, ss = _angular.components(1), _angular.components(_one / 2)
+    big, small = _m.identity(3), _m.identity(2)
+    pair = sum(
+        (_m.together(a, small) @ _m.together(big, b) for a, b in zip(ls, ss, strict=True)),
+        _m.together(ls[0], small) @ _m.together(big, ss[0]) * 0,
+    )
+    orbit = _m.together(ls[2], small)
+    total = orbit + _m.together(big, ss[2])
+    nothing = _m.identity(6) * 0
+    return _m.same(_m.commutator(total, pair), nothing) and not _m.same(
+        _m.commutator(orbit, pair), nothing
+    )
+
+
+@theorem
+def a_crossing_that_changes_the_orbital_is_coupled_and_one_that_does_not_is_not():
+    """(n,pi*) to (pi,pi*) is coupled; (pi,pi*) to (pi,pi*) and (n,pi*) to (n,pi*) are not."""
+    return (
+        crossing_coupled(("n", "pi*"), ("pi", "pi*"))
+        and crossing_coupled(("pi", "pi*"), ("n", "pi*"))
+        and not crossing_coupled(("pi", "pi*"), ("pi", "pi*"))
+        and not crossing_coupled(("n", "pi*"), ("n", "pi*"))
+        and not crossing_coupled(("n", "pi"), ("pi", "pi*"))
+        and _refuses(lambda: crossing_coupled(("n", "sigma"), ("pi", "pi*")), "orbital kinds")
+    )
+
+
+@theorem
+def benzophenone_crosses_a_thousand_times_quicker_than_naphthalene():
+    """Measured: (n,pi*) to (pi,pi*) in 5 ps; naphthalene's (pi,pi*) singlet crosses at 8.0e6 per s.
+
+    Different molecules in different phases: benzophenone in the gas, naphthalene in solution. The
+    naphthalene rate is what is left of the singlet's rate after glow and conversion are taken off.
+    """
+    quick = crossing(("n", "pi*"), ("pi", "pi*"), 1 / benzophenone_crossing_time)
+    to_triplet = (1 - naphthalene_yield) / naphthalene_life - naphthalene_conversion
+    slow = crossing(("pi", "pi*"), ("pi", "pi*"), to_triplet)
+    return (
+        el_sayed_rule(quick, slow)
+        and agrees(to_triplet, quantity("8.0e6 s^-1"), within=quantity("0.3e6 s^-1"))
+        and quick[2] / slow[2] > 10**4
+        and quick[2] / slow[2] < 10**5
+    )
+
+
+@theorem
+def el_sayed_is_false_for_the_wrong_way_round_and_refused_without_a_contrast():
+    """Swapping the two rates fails; two crossings that both change the orbital are outside the rule."""
+    fast = crossing(("n", "pi*"), ("pi", "pi*"), exact("2e11") * _per_s)
+    slow = crossing(("pi", "pi*"), ("pi", "pi*"), exact("8e6") * _per_s)
+    other = crossing(("pi", "pi*"), ("n", "pi*"), exact("1e9") * _per_s)
+    return (
+        el_sayed_rule(fast, slow)
+        and not el_sayed_rule(slow, fast) is True
+        and not el_sayed_rule.applies(fast, other)
+        and not el_sayed_rule.applies(slow, slow)
+        and _refuses(lambda: crossing(("n", "pi*"), ("pi", "pi*"), 0 * _per_s), "above zero")
+    )
