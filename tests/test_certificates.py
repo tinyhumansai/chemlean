@@ -380,7 +380,9 @@ x, v = unknown("x"), unknown("v")
 
 @theorem
 def it():
-    return reaches([(x, v), (v, -x)], start=[x == 1, v == 0], goal=[x == 0, v < -exact("0.99")], within=2)
+    return reaches(
+        [(x, v), (v, -x)], start=[x == 1, v == 0], goal=[x == 0, v < -exact("0.99")], within=2
+    )
 """
     )
     assert not certificates.check(data).problems
