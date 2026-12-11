@@ -51,7 +51,9 @@ A crossing that comes later is not looked for: it is a question about a run, and
 different masses, one pair that never parts (Hill), and distances that stay above some number, the
 three stay within some size. That would settle the starts where one body only can leave.
 `a_start_that_hill_holds_can_still_lose_its_third` has a start with all of that, and the third
-passes every size. Do not use that theorem.
+passes every size. The paper speaks of all times, past and future. So the start was followed both
+ways with `any_start`, and each way the third leaves, final, and no two come within 1/1000. Do not
+use that theorem.
 
 **What a reader has to check.** The joins that docstrings name, and that `kept_by` and `spin_holds`
 work out what their docstrings say.
@@ -541,7 +543,8 @@ def a_start_that_hill_holds_can_still_lose_its_third():
     pair is never wider than a = G P / W, which is below 20. So R'^2 / 2 - G M / (R - a) is above
     0, which is above -G M / (S - a) for every S: `a_swing_that_is_too_fast_for_S_passes_S`. That
     the two never come near each other is not asked here. `any_start` says `leaves` of this start,
-    final, with no two ever within 1/1000.
+    final, with no two ever within 1/1000. It says the same with all velocities turned round, which
+    is the motion before the start: there the two stay within 4.91, and after it within 3.17.
     """
     first = start(_thrown)
     hill, _ = _tree._two_never_leave(first, 0)
