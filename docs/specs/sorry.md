@@ -75,7 +75,8 @@ plan.chem.py: not finished (2 theorems; resting 2 on sorry)
 | `chemlean --sorries FILE` | lists each gap, what it has to show, and which claims wait for it |
 | `chemlean --no-sorry FILE` | makes each gap an error, does not start the program, and exits with 1 |
 
-CI checks the library and the examples with `--no-sorry`, so neither can hold an unfinished proof.
+CI checks the library and the examples with `--no-sorry`, so neither can hold an unfinished proof. The
+open research in `examples/three_bodies/` is left out of that.
 
 ## Breaking a problem down
 

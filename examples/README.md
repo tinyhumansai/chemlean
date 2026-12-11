@@ -1,7 +1,7 @@
 # Examples
 
-Complete programs, checked in CI, except for [`three_bodies/`](three_bodies/README.md). Start with `combustion.chem.py`: it is the shortest tour of
-the language.
+Complete programs, checked in CI, except for [`three_bodies/`](three_bodies/README.md). Start with
+`combustion.chem.py`: it is the shortest tour of the language.
 
 ```sh
 uv run chemlean examples/combustion.chem.py   # check one program, then run its @main
@@ -38,7 +38,7 @@ library in `src/lib/`.
 ## Three bodies
 
 [`three_bodies/`](three_bodies/README.md) is open research: what can be proved about the fate of three
-bodies that pull on each other. Its programs can take minutes to hours, so CI does not run them.
+bodies that pull on each other. Some of its programs take minutes, so CI does not run them.
 
 ## Writing a new example
 

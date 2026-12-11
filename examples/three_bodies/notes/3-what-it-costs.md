@@ -307,5 +307,6 @@ That more bits always help is argued in the docstring of `fate`, and not proved 
 
 1. Done: `_COARSE`, `_shorten`, and the 96 bits are mended, and the docstring says 0.31 bits a step.
 2. Done: the defects and the ellipsoid, in whole numbers.
-3. Prove the bounds of the ellipsoid program in Lean, one docstring at a time.
+3. Begun: prove the bounds of the ellipsoid program, one docstring at a time. 12 arguments are shown in Python, in
+   [`proof_of_the_ellipsoid.chem.py`](../proof_of_the_ellipsoid.chem.py).
 4. Coefficients by fast power series would save a factor near `n` for very long runs. Nobody has tried it here.

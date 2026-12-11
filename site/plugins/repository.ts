@@ -39,6 +39,13 @@ function files(folder: string, suffix: string): string[] {
     .sort()
 }
 
+/** Programs that the site shows. The browser cannot run those that need others in their folder. */
+function shown(folder: string): string[] {
+  return files(folder, SUFFIX).filter(
+    (file) => !file.startsWith("examples/three_bodies/")
+  )
+}
+
 function documentPath(file: string): string {
   const fixed: Record<string, string> = {
     "docs/learn.md": "/learn/",
@@ -109,7 +116,7 @@ function experimentTitles(): Map<string, string> {
 
 function programs(folder: string) {
   const titles = experimentTitles()
-  return files(folder, SUFFIX).map((file) => {
+  return shown(folder).map((file) => {
     const name = basename(file, SUFFIX)
     const title = titles.get(name) ?? name.replaceAll("_", " ")
     return {
@@ -137,12 +144,10 @@ const MODULES: Record<string, () => unknown> = {
   /** What every program claims and every document discusses. Loaded when needed. */
   "virtual:claims": () => ({
     programs: Object.fromEntries(
-      [...files("src/lib", SUFFIX), ...files("examples", SUFFIX)].map(
-        (file) => {
-          const source = read(file)
-          return [file, { uses: uses(source), claims: claims(source) }]
-        }
-      )
+      [...files("src/lib", SUFFIX), ...shown("examples")].map((file) => {
+        const source = read(file)
+        return [file, { uses: uses(source), claims: claims(source) }]
+      })
     ),
     headings: Object.fromEntries(
       documents().map(({ file }) => [file, headings(read(file))])
@@ -181,7 +186,7 @@ function llms(): string {
     read("docs/specs/sorry.md"),
     read("docs/specs/every-case.md"),
     "## Examples\n",
-    ...files("examples", SUFFIX).map(
+    ...shown("examples").map(
       (file) =>
         `### ${file.replace("examples/", "")}\n\n\`\`\`python\n${read(file).trim()}\n\`\`\`\n`
     ),

@@ -4,6 +4,9 @@ This note tries to break [`three_body_fates.chem.py`](../three_body_fates.chem.p
 whether it can give a wrong "thrown out" or "flies apart", or bounds that do not hold the true motion.
 Line numbers are those of commit `69ba73b`.
 
+**This describes that commit.** Defects 1 to 4 are mended since, and several of the theorems proposed below are now
+in the program. What is said to fail "today" failed then.
+
 **Verdict.**
 
 - For three bodies made with `body`, and gravity in the right unit, no wrong bound and no wrong
@@ -274,6 +277,6 @@ formula and the same steps. Only rounding differs.
   solution of Euler ties both to an exact answer.
 - `least_speed` was tested in numbers only for some time after the answer, never "for ever".
 - The attacks on `least_speed` used ordinary floating point.
-- No theorem proposed above was written. The fixes for defect 4 were tried on a few starts only.
+- No theorem proposed above was written when this was. The fixes for defect 4 were tried on a few starts only.
 - Runs of more than 600 steps, and runs with more than one close pass, were not sought out.
 - Python, its whole numbers, and `sqrt` from the standard library are trusted.

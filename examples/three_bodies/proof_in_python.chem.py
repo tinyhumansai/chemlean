@@ -4,7 +4,8 @@
 chosen the numbers below, so what is shown holds for all that meet the conditions.
 
 It starts from three things, in `throughout`, which are **assumed here**. The first two are shown
-from the gravity of the library in `proof_of_the_facts.chem.py`, and by Lean in `lean/Leaving.lean`:
+from the gravity of the library in `proof_of_the_facts.chem.py`, and by Lean in
+`lean/Leaving.lean`, with R - A for R - r in the first:
 
 1. Each of the pair is at least R - r from the leaver, so gravity slows the leaver by at most
    GM / (R - r)^2, with GM for all three masses.

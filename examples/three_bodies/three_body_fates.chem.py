@@ -707,7 +707,7 @@ def fate(bodies, strength, steps=2000, bits=256, most_bits=4096):
                     if leaver is not None:
                         speed = least_speed(run.now(), strength, leaver, total)
                         if speed is not None:
-                            why = "it is too far and too fast to be pulled back"
+                            why = "it cannot be pulled back unless the others collide"
                             return _answer(
                                 "thrown out", why, run.clock(), run.steps, bits, leaver, speed
                             )
