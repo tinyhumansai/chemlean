@@ -18,6 +18,7 @@ from chemlean.chemistry import Mixture, Reaction, Species, Structure, electron
 from chemlean.errors import ChemError, TheoremError
 from chemlean.functions import cos, exp, log, pi, sin, sqrt
 from chemlean.inchi import read_inchi
+from chemlean.joins import joined
 from chemlean.language import (
     Law,
     Main,
@@ -114,6 +115,7 @@ __all__ = [
     "given",
     "happens",
     "ion",
+    "joined",
     "lasts",
     "law",
     "log",

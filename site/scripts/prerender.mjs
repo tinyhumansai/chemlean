@@ -7,7 +7,10 @@ import { card, HEIGHT, WIDTH } from "./card.mjs"
 
 const root = resolve(import.meta.dirname, "..")
 const dist = resolve(root, "dist")
-const site = "https://tinyhumansai.github.io/chemlean"
+const { homepage } = JSON.parse(
+  readFileSync(resolve(root, "package.json"), "utf8")
+)
+const site = homepage.replace(/\/$/, "")
 
 const { pages } = await import(resolve(root, "dist-ssr/entry-server.js"))
 const template = readFileSync(resolve(dist, "index.html"), "utf8")

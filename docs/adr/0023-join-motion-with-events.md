@@ -1,4 +1,4 @@
-# 22. Join motion with events
+# 23. Join motion with events
 
 - **Status:** Accepted
 - **Date:** 2026-12-11
@@ -41,6 +41,12 @@ loops of differential dynamic logic (A. Platzer, "Logical Foundations of Cyber-P
 chapters 7 and 10). There the region of a flow is assumed in the same way as `throughout` is here.
 
 ## Consequences
+
+- The second checker, `certificates.py` ([ADR 22](0022-write-proofs-down.md)), checks events and `so` too. A
+  statement of `lasts` lists its events, each with what it makes of the unknowns, its `when`, and one proof for each
+  claim of `start`. The checker puts the event into each claim, as it puts a step into a claim of `repeats`, and
+  asks for a proof of that from all that holds at each moment and from `when`. Claims of `so` come after those of
+  `start` in `always`, each with a proof from them, and none of them is used to show what lasts.
 
 - One more rule has to be trusted, and it is the first that joins two others. It was tried against random
   motions with random events, and five versions that were broken on purpose were caught.

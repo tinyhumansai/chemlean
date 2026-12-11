@@ -41,20 +41,58 @@ def three_bodies_keep_their_energy():
         return show(change(_raw.energy_of_motion(bodies) - stored, rates) == 0)
 
 
+# One body goes straight up from a planet of any mass, fixed in its place.
+_planet = unknown("M", "kg", above=0)
+_start, _slowest = unknown("start", "m", above=0), unknown("w", "m/s", above=0)
+_spare, _goal = unknown("c", "m^2 s^-2"), unknown("L", "m")
+
+
+def _straight_up():
+    return [(_far, _speed), (_speed, -_strength * _planet / _far**2)]
+
+
+def _speed_to_spare():
+    """The square of the speed, less that of the escape speed here."""
+    return _speed**2 - 2 * _strength * _planet / _far
+
+
 @theorem
 def faster_than_escape_speed_is_for_ever():
-    """Straight up from a planet of any mass. It starts at any distance, with v^2 above 2 G M / R.
+    """It starts at any distance, with v^2 above 2 G M / R.
 
     What v^2 has to spare is at least c, so the speed never falls to any w with w^2 below c.
     """
-    planet = unknown("M", "kg", above=0)
-    start, slowest = unknown("start", "m", above=0), unknown("w", "m/s", above=0)
-    spare = unknown("c", "m^2 s^-2")
-    with given(spare > slowest**2, _far > 0):
+    with given(_spare > _slowest**2, _far > 0):
         return lasts(
-            [(_far, _speed), (_speed, -_strength * planet / _far**2)],
-            always=[_speed > slowest, _far > start / 2],
-            never_falls=[_far >= start, _speed**2 - 2 * _strength * planet / _far >= spare],
+            _straight_up(),
+            always=[_speed > _slowest, _far > _start / 2],
+            never_falls=[_far >= _start, _speed_to_spare() >= _spare],
+        )
+
+
+@theorem
+def a_steady_climb_gets_to_any_height():
+    """If it always goes up faster than w, it gets to any height L in the end."""
+    with given(_far > 0):
+        return happens(
+            _far >= _goal,
+            _straight_up(),
+            counts_down=_goal - _far,
+            by=_slowest,
+            throughout=[_speed > _slowest],
+        )
+
+
+@theorem
+def faster_than_escape_speed_gets_to_any_height():
+    """The two theorems above, put together. What the second assumes is what the first showed."""
+    with given(_spare > _slowest**2, _far > 0):
+        return joined(
+            [faster_than_escape_speed_is_for_ever, a_steady_climb_gets_to_any_height],
+            _straight_up(),
+            once=[_far >= _goal],
+            always=[_speed > _slowest],
+            start=[_speed > _slowest, _far >= _start, _speed_to_spare() >= _spare],
         )
 
 

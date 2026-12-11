@@ -13,9 +13,9 @@ the universe. Your own programs can build on any of them.
 Chemlean is written inside Python, so if you can read a little Python you can read it. Programs are
 files whose names end in `.chem.py`.
 
-- [Learn it](https://tinyhumansai.github.io/chemlean/learn/) in fifteen minutes
-- [Try it in your browser](https://tinyhumansai.github.io/chemlean/play/), with nothing to install
-- [Read the documentation](https://tinyhumansai.github.io/chemlean/)
+- [Learn it](https://tinyhumansai.github.io/litmas/learn/) in fifteen minutes
+- [Try it in your browser](https://tinyhumansai.github.io/litmas/play/), with nothing to install
+- [Read the documentation](https://tinyhumansai.github.io/litmas/)
 - [Ask and share in the forum](https://github.com/tinyhumansai/chemlean/discussions), or
   [talk to us on Discord](https://discord.tinyhumans.ai/)
 
@@ -465,7 +465,8 @@ roots, and waves. Hidden rounding never decides one.
 
 There are limits. A theorem is a fact about the molecules and mixtures that it names. It can be about
 [every mass, distance, or speed at once](https://github.com/tinyhumansai/chemlean/blob/main/docs/specs/every-case.md), [any number of steps](https://github.com/tinyhumansai/chemlean/blob/main/docs/specs/every-case.md#any-number-of-steps),
-and [motion with sudden changes](https://github.com/tinyhumansai/chemlean/blob/main/docs/specs/every-case.md#through-sudden-changes), but not about every reaction. It takes the laws of nature as
+and [motion with sudden changes](https://github.com/tinyhumansai/chemlean/blob/main/docs/specs/every-case.md#through-sudden-changes), each with [a proof that a second program can check](https://github.com/tinyhumansai/chemlean/blob/main/docs/specs/certificates.md),
+but not about every reaction. It takes the laws of nature as
 given, and tests cases against them without proving them. It also cannot know whether a balanced
 reaction really happens. An
 [early decision](https://github.com/tinyhumansai/chemlean/blob/main/docs/adr/0002-embed-the-language-in-python.md)
@@ -475,7 +476,7 @@ explains why, and the [roadmap](https://github.com/tinyhumansai/chemlean/blob/ma
 ## Use it with an agent
 
 The whole language fits on one page, which is published as plain text at
-[`llms.txt`](https://tinyhumansai.github.io/chemlean/llms.txt). Give that to your agent. The checker
+[`llms.txt`](https://tinyhumansai.github.io/litmas/llms.txt). Give that to your agent. The checker
 prints problems as `file:line: error: message` and exits with code 1. It reports every false claim
 in one run, so an agent can fix them all before it tries again.
 

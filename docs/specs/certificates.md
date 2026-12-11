@@ -1,0 +1,118 @@
+# Proofs that another program can check
+
+Chemlean finds [proofs for every case](every-case.md). It can also write them down, with every step, so that
+something that does not trust it can check them.
+
+```sh
+chemlean --proofs proofs.json src/lib examples    # check programs, and write their proofs
+python -m chemlean.certificates proofs.json       # check the proofs, without the prover
+```
+
+The first does what `chemlean` always does. Then it writes each theorem about every case to the file, reads the
+file back, and checks it. It exits with 1 if a proof cannot be written down, or is refused.
+
+The second reads only the file. If you do not want to run any other part of Chemlean, copy `certificates.py` out of it
+and run `python certificates.py proofs.json`, as it needs nothing but Python. It prints what each theorem says, made from the formulas that it checked:
+
+```text
+proofs.json: ok (4 theorems)
+
+a_steady_climb_gets_to_any_height
+  R changes at the rate v
+  v changes at the rate -G * M * (1 / (R))**2
+  G, M, w, L never change
+  given: w > 0
+  at every moment: -w + v > 0
+  so, at some later moment: -L + R >= 0
+```
+
+**Read those lines.** The checker shows that what they say follows. Whether that is what you meant is up to you.
+
+## Why there are two
+
+The prover has to be clever, as it searches. The checker does not search. It is one file,
+`src/chemlean/certificates.py`, it uses nothing else of Chemlean, and it can be read in one sitting. A mistake in
+the prover gives a file that is refused, unless the checker has a mistake that fits it.
+
+It has been of use. A review found that `joined` forgot a bound: for `p` above 0, with `p` only in what is
+given, a theorem could be used for `p = -2`. So it was "shown" that a thing which falls stays up. The prover
+had passed 11,721 random joins by then. The checker refused that one, without having been written for it.
+
+## What is in the file
+
+`format` is 1. `theorems` lists each theorem, with the numbers of the `statements` that it shows. A statement
+builds only on those before it.
+
+**Formulas.** Each statement has a table of *atoms*. An atom is one of these, and is made of earlier ones only:
+
+| Atom | What it is |
+| --- | --- |
+| `{"name": "x"}`, `{"name": "w", "above": "0"}` | an unknown number, perhaps above a bound |
+| `{"root": P}` | the square root of the polynomial P |
+| `{"inverse": P}` | one over P |
+
+A polynomial is a list of terms, each a fraction with powers of atoms: `[["-1/2", [[0, 2], [1, 1]]]]` is
+`-(1/2) x^2 y`. A claim is `[">", P]`, which says that P is above zero. The others are `>=`, `==`, and `!=`.
+
+**Steps.** A proof is a list of steps. Each adds one fact, apart from `moving`, and can use the facts before it by
+number.
+
+| Step | What it adds |
+| --- | --- |
+| `given`, kind, P, whole | something taken for true. The rule has to allow it. `whole` says that it also gives P a value |
+| `moving` | that the rates have a value, as the motion goes on |
+| `above`, atom | that an unknown is above its bound |
+| `exists`, atom, fact | that a root or one over something has a value, as the fact is about what it is made of |
+| `sum`, kind, P, parts | P, as the sum of the parts. A part is a number times facts times squares |
+| `absurd`, kind, P, parts | P, as the parts add up to `0 > 0` if it is false. The fact -1 is that it is false |
+| `equal`, P, fact, fact | that P is zero, as neither P nor -P is below it |
+| `nonzero`, P, Q, fact | that P is not zero, as P times Q is not |
+| `factors`, P, facts | that P is not zero, as it is a product of what is not |
+| `square`, fact | that the square of what is not zero is above it |
+| `use`, statement, claim, formulas, facts, bounds | what an earlier statement says, with formulas in for its atoms |
+
+**Rules.** `rule` says what has to be shown. The checker works out the rates of change itself.
+
+| Rule | What is shown |
+| --- | --- |
+| `numbers` | each claim, from what is given |
+| `lasts` | that each claim with `>=` does not fall, and that each with `>` is not lost when it is only just true. Each claim of `always` after those of `start` follows from them at each moment. For each of its `events`, that each claim of `start` is true of what the event makes of a state in which they are, with its `when` |
+| `happens` | that the count is not below zero, and falls at a fixed rate above zero, until the goal is met |
+| `repeats` | each claim for what the unknowns start at, and for what one step makes of them |
+| `joined` | that each theorem speaks of this motion, and that what it needs is true at that moment |
+
+The reason why each is enough is in [proofs for every case](every-case.md).
+
+## Using another prover
+
+Nothing in the file is special to Chemlean or to Python, so a program in another language can check it. The step
+that does nearly all the work is `sum`, and it only asks whether two polynomials are the same. For that, each
+`inverse` is cleared by multiplying, and the square of each `root` is what is under it.
+
+We have written no such program. Until someone does, what is checked twice is checked by two programs of the same
+authors.
+
+## How we tried to fool it
+
+- Every claim that our tests of the prover show was written down and accepted, 227 in all, and so were the 372
+  theorems of the research on three bodies. Those took 0.6 seconds to check, and finding them takes minutes.
+- We changed 480,000 of these files at random, in one or two places. It took 102,771 of them. That can be right, as
+  a theorem with one more or one less thing given may still follow. So we looked for a case in which such a
+  theorem is false, with random numbers, motions in small steps, and repeated steps. There was none. This does not try
+  out theorems that say that something happens in the end.
+- An earlier version was caught in this way. It took `repeats` from a start that has no value, such as the root
+  of a number below zero.
+
+## Limits
+
+- **What was simplified before is not seen.** Chemlean writes `x - x` as 0 when a formula is made. So a theorem
+  that the rate of an energy is 0 is written as `0 == 0`, and all of its work was in the arithmetic. Say it
+  with `lasts` instead, and the checker works out the rate itself.
+- Units are not in the file. The prover has checked them.
+- It covers comparisons with an unknown in them, `show`, `lasts`, `happens`, `repeats`, and `joined`, where they are
+  used in a theorem. What a theorem does with them in Python is not in the file. Nor are comparisons of numbers, measurements, and
+  claims in an `assert`.
+- If what is given can never be true, anything follows. The prover looks for a case, and the checker does not.
+- Nor does it look for a state in which an event can happen, or from which a flight can follow it. An event
+  that never happens keeps any claim, and the prover refuses one for which it finds no such state.
+- A file says what follows from a law, and not that nature obeys it.
