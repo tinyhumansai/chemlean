@@ -354,10 +354,18 @@ def _table(centre, nucleus):
     return _found[centre, nucleus]
 
 
-def _even_energy(centre, nucleus):
-    """The energy of the sum of the two functions, with the protons pushing each other."""
+def _even_energy(centre, nucleus, weight=1):
+    """The energy of one function plus `weight` of the other, with the protons pushing apart.
+
+    With weight 1 this is the sum of the two, which is the best state when the protons are alike.
+    """
     h, s = _table(centre, nucleus)
-    return (h[0][0] + h[1][1] + 2 * h[0][1]) / (s[0][0] + s[1][1] + 2 * s[0][1]) + 1 / nucleus
+    w = weight
+
+    def mean(t):
+        return t[0][0] + w * w * t[1][1] + 2 * w * t[0][1]
+
+    return mean(h) / mean(s) + 1 / nucleus
 
 
 def _levels_of_two(centre, nucleus):
@@ -371,17 +379,20 @@ def _levels_of_two(centre, nucleus):
 
 
 def nucleus_slopes(distance):
-    """Slopes of the energy of H2+ with the place of one proton, four ways, and the next gap.
+    """Slopes of the energy of H2+ with the place of one proton, five ways, and the next gap.
 
     `moving`: the proton and its Gaussian go together. `frozen`: only the proton goes, so this is
     the average of the slope of H in the state as it was. `basis`: only the Gaussian goes.
     `fixed`: only the proton goes, and the best state of the same two functions is found again.
+    `lopsided`: as `frozen`, but in a state with half as much of the second function, which is not
+    the best state.
     The third slope of each is taken to be below 6 hartrees per Bohr radius cubed.
     """
     d = distance
     ways = {
         "moving": lambda e: _even_energy(d + e, d + e),
         "frozen": lambda e: _even_energy(d, d + e),
+        "lopsided": lambda e: _even_energy(d, d + e, exact("1/2")),
         "basis": lambda e: _even_energy(d + e, d) - 1 / d,
         "fixed": lambda e: _levels_of_two(d, d + e)[0],
     }
@@ -608,9 +619,12 @@ def the_best_state_of_a_fixed_basis_gives_the_force_from_the_average():
     """Two Gaussians stay put, one proton moves, and the best state is found again each time.
 
     The slope of that energy is the average of the slope of H in the state that was best before.
+    In a state that was not the best, with half of the second function, it is not.
     """
     found, gap = nucleus_slopes(exact(2))
-    return hellmann_feynman(found["fixed"], found["frozen"], gap)
+    return hellmann_feynman(found["fixed"], found["frozen"], gap) and not hellmann_feynman(
+        found["fixed"], found["lopsided"], gap
+    )
 
 
 @theorem
