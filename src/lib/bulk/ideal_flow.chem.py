@@ -1,8 +1,8 @@
-"""Flow with no friction: d'Alembert's paradox, Kutta and Joukowski's lift, and Helmholtz's vortices.
+"""Flow with no friction: d'Alembert's paradox, lift (Kutta and Joukowski), and Helmholtz's vortices.
 
 Without friction, a steady flow past a body pushes on it from the front and the back alike, and the
-body feels no drag. Circulation around it gives a push at a right angle to the flow, a lift. Vortices
-stay with the fluid and keep their strength. The pressure over a body is added up panel by panel,
+body feels no drag. Circulation around it gives a push at a right angle to the flow, a lift.
+Vortices stay with the fluid and keep their strength. The pressure over a body is added up panel by panel,
 and whirls are followed in time. Nature does feel drag, and it comes from the friction that these
 laws leave out.
 
@@ -46,7 +46,7 @@ def _length(z):
 
 
 def pressure_force(shape, density, speed, circulation, incidence):
-    """The drag and the lift on a body per length, as the sum over 256 panels (see `panel_force`)."""
+    """The drag and the lift on a body per length, summed over 256 panels (see `panel_force`)."""
     return panel_force(shape, density, speed, circulation, incidence, _PANELS)
 
 
@@ -56,8 +56,8 @@ def panel_force(shape, density, speed, circulation, incidence, panels):
     Gives the part of the force along the flow (the drag) and across it (the lift), with the lift
     positive when the circulation runs clockwise. The flow comes at `incidence` radians, a plain
     number, to the length of the body. Its speed along the surface is worked out from a complex
-    velocity potential, then Bernoulli gives the pressure on each of `panels` panels, and the force is the
-    sum of pressure times panel. A pressure that is the same everywhere adds up to nothing on a
+    velocity potential, then Bernoulli gives the pressure on each of `panels` panels, and the force
+    is the sum of pressure times panel. A pressure that is the same everywhere adds up to nothing on a
     closed body, so it is left out: the pressures are those above the far-away one.
     """
     if not (speed > 0 * speed and density > 0 * density):
@@ -144,11 +144,11 @@ def _not_squeezed(push, density, speed, size, sound_speed):
 
 @law(when=_not_squeezed)
 def kutta_joukowski(lift, density, speed, circulation, sound_speed):
-    """A body in a steady flow with no friction is pushed across the flow by density x speed x circulation.
+    """A body in a steady flow with no friction is pushed across it by density x speed x circulation.
 
     The push is per length of a long body, and the same for any shape. The circulation is that of
     the speed along any loop around the body, and it is what makes the pressure higher on one side.
-    Approximate: friction, and the squeezing of the fluid, are left out, and the flow must be steady.
+    Approximate: friction and the squeezing of the fluid are left out, and the flow must be steady.
     """
     return agrees(lift, density * speed * circulation)
 
@@ -205,7 +205,7 @@ def whirl_velocity(at, whirls):
 
 
 def _swirl(strength, dx, dy):
-    """The speed that a whirl gives at a distance, times 2 pi, which needs nothing but arithmetic."""
+    """The speed that a whirl gives at a distance, times 2 pi: nothing but arithmetic."""
     closeness = dx * dx + dy * dy
     if not closeness > 0 * closeness:
         raise ChemError("a point whirl has an endless speed at its own place")
@@ -228,7 +228,7 @@ def _carried(strengths, count):
 
 
 def follow_whirls(strengths, places, step, count, loop=()):
-    """The places of whirls, and of fluid points on a `loop` around them, after each of `count` steps.
+    """The places of whirls, and of fluid points on a `loop`, after each of `count` steps.
 
     Each whirl is carried by the flow of all the others, and each point of the loop by the flow of
     all whirls. A state lists every `x` and `y`, whirls first. Steps follow Runge and Kutta, so
@@ -379,7 +379,7 @@ def lift_is_the_density_times_speed_times_circulation_for_any_shape():
 
 @theorem
 def a_wrong_lift_or_a_fast_flow_is_refused():
-    """Twice the density fails, and a flow at 150 m/s, near half the speed of sound, is out of range."""
+    """Twice the density fails, and a flow at 150 m/s, near half the speed of sound, is too fast."""
     circulation, wanted = quantity("6 m^2/s"), _AIR * _WIND * quantity("6 m^2/s")
     return (
         kutta_joukowski(wanted, _AIR, _WIND, circulation, _sound)
@@ -470,7 +470,7 @@ def two_equal_whirls_circle_each_other_at_circulation_over_pi_distance_squared()
 
 @theorem
 def opposite_whirls_travel_together_at_circulation_over_two_pi_distance():
-    """Whirls of 2 and -2 m^2/s a metre apart move side by side at 1 / pi m/s and stay a metre apart."""
+    """Whirls of 2 and -2 m^2/s a metre apart move side by side at 1 / pi m/s, a metre apart."""
     strength = quantity("2 m^2/s")
     places = [(0 * _METRE, 0 * _METRE), (0 * _METRE, _METRE)]
     last = follow_whirls([strength, -strength], places, _SECOND / 20, 20)[-1]
@@ -517,8 +517,8 @@ def a_loop_that_moves_with_the_fluid_keeps_its_circulation_and_a_fixed_one_does_
     """Kelvin's circulation theorem, for a loop of 64 fluid points around one of two whirls.
 
     The whirls are 3 and 1 m^2/s a metre apart, and the loop starts 0.3 m around the first. After
-    2.5 s the pair has turned, the whirl has gone 0.36 m, and the loop went with it and was bent: its
-    points are now 0.294 to 0.313 m from the whirl. Its circulation is still the 3 of the whirl
+    2.5 s the pair has turned, the whirl has gone 0.36 m, and the loop went with it and was bent:
+    its points are now 0.294 to 0.313 m from the whirl. Its circulation is still the 3 of the whirl
     inside, to 1%. The same loop held at its first place has the whirls outside it, and counts less
     than a hundredth of that. At the start the loop is 0.2% short, as a polygon of 64 sides.
     """
@@ -550,7 +550,7 @@ def vortex_lines_close_for_any_flow_but_not_for_an_invented_vorticity():
     """The vorticity of a speed field has no divergence, however odd the field is.
 
     The speed is (x y z, sin(x z) + x y^2, e^y z^2), which nobody chose to be nice. A field of
-    vorticity (x, 0, 0) has a source, so it is not the vorticity of any flow, and the law refuses it.
+    vorticity (x, 0, 0) has a source, so it is not the vorticity of any flow, and is refused.
     """
 
     def odd(x, y, z):
