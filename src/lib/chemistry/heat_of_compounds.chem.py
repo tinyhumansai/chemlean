@@ -18,7 +18,6 @@ from chemlean.units import middle
 
 _constants = use("constants")
 _R, _k, _hbar = _constants.gas_constant, _constants.boltzmann, _constants.reduced_planck
-_solids = use("solids")
 _atoms = use("waves_of_atoms")
 
 _J = quantity("1 J/mol/K")
