@@ -453,19 +453,21 @@ def energy_is_the_energy_seen_from_the_centre():
     """
     case = _the_energy()
     bodies, strength = case.bodies, case.strength
-    every = sum((b.mass for b in bodies), 0 * bodies[0].mass)
-    centre = [
-        sum((b.mass * b.velocity[w] for b in bodies), 0 * bodies[0].mass * bodies[0].velocity[0])
-        / every
-        for w in range(3)
-    ]
-    moving = sum(
-        b.mass * sum((v - c) ** 2 for v, c in zip(b.velocity, centre, strict=True)) / 2
-        for b in bodies
-    )
-    pulls = 0 * strength
-    for i, j in _PAIRS:
-        apart = [a - b for a, b in zip(bodies[i].place, bodies[j].place, strict=True)]
-        pulls = pulls + strength * bodies[i].mass * bodies[j].mass / sqrt(_dot(apart, apart))
     with given(*case.base, example=case.atoms):
-        return show(_fates.energy(bodies, strength).u == (moving - pulls).u)
+        every = sum((b.mass for b in bodies), 0 * bodies[0].mass)
+        centre = [
+            sum(
+                (b.mass * b.velocity[w] for b in bodies), 0 * bodies[0].mass * bodies[0].velocity[0]
+            )
+            / every
+            for w in range(3)
+        ]
+        moving = sum(
+            b.mass * sum((v - c) ** 2 for v, c in zip(b.velocity, centre, strict=True)) / 2
+            for b in bodies
+        )
+        pulls = 0 * strength
+        for i, j in _PAIRS:
+            apart = [a - b for a, b in zip(bodies[i].place, bodies[j].place, strict=True)]
+            pulls = pulls + strength * bodies[i].mass * bodies[j].mass / sqrt(_dot(apart, apart))
+            return show(_fates.energy(bodies, strength).u == (moving - pulls).u)
