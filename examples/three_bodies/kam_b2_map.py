@@ -247,10 +247,8 @@ def _tube():
     for j in (1, 2, 3, 4):
         size = Fraction(math.isqrt(int(2 * unit * j * 10**36)) + 1, 10**18)
         try:
-            rest = named.bound_around_the_middle(size)
-            print(
-                f"  J = {j}: P is off the plain turn by {float(rest / size):.3f} times the size, at most"
-            )
+            share = float(named.bound_around_the_middle(size) / size)
+            print(f"  J = {j}: P is off the plain turn by at most {share:.3f} times the size")
         except ChemError as error:  # The bound stops here.
             print(f"  J = {j}: no bound ({error})")
 
