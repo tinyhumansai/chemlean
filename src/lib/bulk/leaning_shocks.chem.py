@@ -186,12 +186,6 @@ def turn_slope(ratio, mach, slope):
     return _quick(ratio, mach**2, slope)[0]
 
 
-def mach_behind_oblique(ratio, mach, slope):
-    """The Mach number behind a leaning shock. Behind a steep one it is below 1."""
-    turn_slope(ratio, mach, slope)
-    return sqrt(_quick(ratio, mach**2, slope)[1])
-
-
 def _bracket(holds, low, high, steps):
     """The ends of a range of width (high - low) / 2^steps where `holds` turns from False to True.
 
@@ -341,12 +335,7 @@ def _can_turn_back(ratio, mach, slope):
     return turn <= _largest_turn(ratio, behind)
 
 
-def _bounds_of_reflection(ratio, mach, slope):
-    """The gas ratio and the Mach number are above 1, and the shock is steeper than sound."""
-    return _steep(ratio, mach, slope)
-
-
-@law(when=_bounds_of_reflection)
+@law(when=_steep)
 def detachment_criterion(ratio, mach, slope):
     """A shock can reflect from a wall regularly only if its turn is within the largest of a second.
 
@@ -476,11 +465,6 @@ def _refused(function, *arguments):
 def _near(value, printed, half_unit):
     """The value is within half a unit of the last digit of the number that a table printed."""
     return abs(value - exact(printed)) <= exact(half_unit)
-
-
-def _angle(degrees):
-    """An angle given in degrees, as a plain number of radians."""
-    return degrees * pi / 180
 
 
 def _slope_between(slope, low, high):
@@ -614,7 +598,7 @@ def the_weakest_shock_is_a_wave_of_sound():
     on_the_cone = _slope_of(exact(30))
     just_steeper, just_flatter = on_the_cone * exact("1.000001"), on_the_cone * exact("0.999999999")
     return (
-        _waves.mach_cone(_angle(exact(30)), 2 * sound, sound)
+        _waves.mach_cone(exact(30) * pi / 180, 2 * sound, sound)
         and 0 < turn_slope(air, exact(2), just_steeper) < exact("1e-5")
         and "must lean steeper" in _refused(turn_slope, air, exact(2), just_flatter)
     )
