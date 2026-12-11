@@ -19,6 +19,7 @@ _optics = use("optics")
 _polarization = use("polarization")
 _heat_flow = use("heat_flow")
 _errors = use("errors")
+_calculus = use("calculus")
 
 # ----- Lambert: light out of a hole in a box -----
 
@@ -50,39 +51,40 @@ def _arriving(slope):
         row += 1
 
 
-def _hole_by_counting(angle):
+def _hole_by_counting(slope):
     """Photons leave a hole in a box that is full of light going every way, equally.
 
     So the photons that go one way at a time are all alike: only their number reaching the hole
-    differs. This counts those going at `angle` from the normal, and divides by those going straight
-    out. The sine and cosine only turn the angle into a slope. The count never uses a cosine as an
-    answer. The slope is rounded to 24 digits, far below the 1 in 300 that the rows allow.
+    differs. This counts those going down and sideways by `slope` per unit down, and divides by
+    those going straight out. It uses no sine or cosine: the direction is the slope itself.
     """
-    slope = middle(sin(angle) / cos(angle)).value
-    return _arriving(slope) / _arriving(0)
+    return _arriving(exact(slope).value) / _arriving(0)
 
 
-def _countable(angle):
-    """The angle is at most 7/5 of a radian (80 degrees) from the normal, either way.
+def _countable(slope):
+    """The sideways travel is at most 6 times the downward one, which is within 80.6 degrees.
 
     Nearer the edge than that, fewer than a hundred photons arrive, and counting them is coarse.
     """
-    return abs(angle) <= exact("7/5")
+    return abs(slope) <= 6
 
 
 @reduction(
     of=_hole_by_counting,
     when=_countable,
-    tried=[exact("1/5"), exact("1"), exact("5/4")],
+    tried=[exact("1/4"), exact(1), exact(3)],
     within=exact("0.01"),
 )
-def share_sent_along(angle):
+def share_sent_along(slope):
     """A patch sends light along a slant in proportion to the cosine of the angle from its normal.
+
+    The slant is given by its slope, the sideways run over the downward run, so its angle is
+    the arctangent of it.
 
     Approximate: the count of photons is whole, so it is off by up to 0.4% of the answer in the
     cases tried and at the edge of the range.
     """
-    return cos(angle)
+    return cos(_calculus.arctangent(slope))
 
 
 def _seen_at(share, angle):
@@ -339,14 +341,15 @@ def a_hole_in_a_box_shines_as_the_cosine():
     A wrong law fails: the cosine squared, and no cosine at all, do not agree with the count. So
     does an angle past a quarter turn, which the range refuses.
     """
-    angles = [exact("1/5"), exact(1), exact("5/4")]
-    counted = [_hole_by_counting(a) for a in angles]
+    slopes = [exact("1/4"), exact(1), exact(3)]
+    angles = [_calculus.arctangent(t) for t in slopes]
+    counted = [_hole_by_counting(t) for t in slopes]
     return (
         all(lambert_cosine(c, a) for c, a in zip(counted, angles, strict=True))
         and not any(lambert_cosine(c**2, a) for c, a in zip(counted, angles, strict=True))
         and not lambert_cosine(exact(1), exact(1))
         and not lambert_cosine.applies(exact("0.5"), exact(2))
-        and share_sent_along.gap(exact("0.7")) < exact("0.02")
+        and share_sent_along.gap(exact("1/2")) < exact("0.02")
     )
 
 
@@ -357,8 +360,11 @@ def seen_along_a_slant_the_patch_is_as_bright_as_ever():
     So the radiance, the light per apparent area, is equal from every side, to 2% from 0.2 to
     1.25 radian (71 degrees).
     """
-    angles = [exact("1/5"), exact("2/5"), exact("1"), exact("5/4")]
-    return all(abs(_hole_by_counting(a) / cos(a) - 1) < exact("0.02") for a in angles)
+    slopes = [exact("1/4"), exact("1/2"), exact(1), exact(3)]
+    return all(
+        abs(_hole_by_counting(t) / cos(_calculus.arctangent(t)) - 1) < exact("0.01")
+        for t in slopes
+    )
 
 
 @theorem
