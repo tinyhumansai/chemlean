@@ -211,13 +211,15 @@ def _range(series, bits):
 
     It is worked out at 9 times, 1/8 apart. Between two of them it is off the straight line by at
     most (1/8)^2 / 8 of its greatest second derivative, which is at most the sum of k (k-1) |c_k|.
-    Cutting a coefficient loses less than one unit, and so does each product with i / 8.
+    Cutting a coefficient loses less than one unit, and so does each product with i / 8. With n
+    orders that adds up to less than n^3 units, so it is worked out with 3 log2(n) bits more.
 
     The units must suit the size of the polynomial, which is near 1 here. The prototype cut every
     square of a distance to 2^-60 of the unit of the whole start. For bodies at 2^-26 that left 8
     bits, so no step was ever short enough.
     """
-    short = [_cut(x, bits - _ROOM) for x in series]
+    more = 3 * len(series).bit_length()
+    short = [_cut(x, bits - _ROOM - more) for x in series]
     values = []
     for i in range(9):
         y = 0
@@ -225,7 +227,8 @@ def _range(series, bits):
             y = (y * i >> 3) + x
         values.append(y)
     bend = _up(sum(k * (k - 1) * (abs(x) + 1) for k, x in enumerate(short)), 512)
-    return min(values) - bend, max(values) + bend + 2 * len(short)
+    low, high = min(values) - bend, max(values) + bend + 2 * len(short)
+    return low >> more, -(-high >> more)
 
 
 def _grown(place, pace, stiff):
@@ -508,7 +511,9 @@ class _Run:
         matrix, linear_place, linear_pace = self._solve(*self._tides(pairs, h))
         in_place += linear_place * start
         in_pace += linear_pace * start + bend * reach * reach
-        self._tune(pull_gap.bits() - unit.bits(), (linear_place + linear_pace).bits())
+        self._tune(
+            pull_gap.bits() - unit.bits() - count.bit_length(), (linear_place + linear_pace).bits()
+        )
         self._push(matrix, *_grown(in_place, in_pace, stiff))
         self.places = [[sum(x) for x in pair.arrow] for pair in pairs[:2]]
         self.speeds = [[sum(x) for x in speed] for speed in speeds]
@@ -519,7 +524,7 @@ class _Run:
     def _tune(self, pulls, linear):
         """Choose how many orders the next step works out, from what this one left out.
 
-        `pulls` says by how many bits the defect is above the rounding, and `linear` how large the
+        `pulls` says by how many bits the defect is above the rounding of all orders, and `linear` how large the
         gap of the linear part is. A product of two long polynomials can still count at orders where
         the polynomials themselves do not. This is a matter of time only.
         """
@@ -1168,6 +1173,18 @@ def what_a_product_drops_is_bounded():
             if _number(_dropped(x, y, first, 3)) != exact(sum(kept)) / 64:
                 return False
     return True
+
+
+@theorem
+def more_orders_do_not_blur_a_range():
+    """A distance that stays the same is known as well with 4,000 orders as with 2.
+
+    More digits need more orders. Cutting one coefficient of order k can add k (k-1) / 512 units, so
+    the sum grows with the cube of their number. With 64 bits for any number of orders, a distance
+    of 1 could have been 0 from about 2^25 orders on, and no step would have been short enough.
+    """
+    few, many = _range([1 << 200, 0], 200), _range([1 << 200] + [0] * 4000, 200)
+    return all(abs(x - (1 << _ROOM)) <= 4 for x in (*few, *many))
 
 
 @theorem
