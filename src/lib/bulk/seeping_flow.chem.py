@@ -22,6 +22,8 @@ _DAY = quantity("1 day")
 
 def darcy_flux(permeability, viscosity, gradient):
     """The volume per time and area that crosses sand. `gradient` is pressure per length."""
+    if viscosity <= quantity("0 Pa s"):
+        raise ChemError("a fluid that flows through sand needs a viscosity above zero")
     return permeability / viscosity * gradient
 
 
@@ -94,6 +96,8 @@ def bundle_permeability(radii, area):
 
 def _alike(radii, area, length, drop, viscosity):
     """The widest pipe is at most a fifth wider than the narrowest, and they fit in the area."""
+    if not radii or min(radii) <= quantity("0 m"):
+        return False
     return 5 * max(radii) <= 6 * min(radii) and pi * sum(r**2 for r in radii) < area
 
 
@@ -243,7 +247,7 @@ def a_bundle_of_equal_pipes_is_kozeny_exactly():
 
 
 @theorem
-def mixed_pipes_beat_the_guess_inside_the_range_and_not_outside():
+def very_unequal_pipes_are_outside_the_range_of_the_guess():
     """Pipes of 20 and 60 um are too different for the guess: it is under the sum by over 20%."""
     wide = (quantity("20 um"), quantity("60 um"))
     case = (wide, quantity("1 mm^2"), quantity("1 cm"), quantity("100 Pa"), quantity("1 mPa s"))
@@ -287,7 +291,7 @@ def beads_are_within_a_factor_of_two_of_kozeny_and_carman():
 
 
 @theorem
-def a_straight_pipe_guess_for_beads_is_ten_times_too_high():
+def a_straight_pipe_guess_for_beads_is_twenty_times_too_high():
     """Beads are no straight pipes: porosity * d^2 / 32 is 20 times the measured permeability."""
     d = quantity("1 mm")
     return not kozeny_carman(_BEAD_POROSITY * d**2 / 32, _BEAD_POROSITY, d)
