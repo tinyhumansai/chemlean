@@ -83,7 +83,7 @@ def _solve(rows, right):
 
 
 def _terms(terms):
-    """The powers to use. Ask before a cache is asked, as that takes True for 1."""
+    """The powers to use. Ask before a cache is asked, as Python may take True for 1 there."""
     if not isinstance(terms, int) or isinstance(terms, bool) or not 1 <= terms <= 8:
         raise ChemError(f"the number of terms is a whole number from 1 to 8, not {terms!r}")
     return range(1, terms + 1)
