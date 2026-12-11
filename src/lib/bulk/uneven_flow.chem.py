@@ -12,7 +12,8 @@ surface, by 3 mu U / (2 a) for each area, and a ball that turns by 3 mu (spin x 
 theorem then turns the force on a held ball into the sum of the flow times that pull, which is the
 flow averaged over the surface. Below, the flows of Stokes around both balls are checked against
 the equations and their pull is found from them, and the sums are compared with the laws. The
-theorem holds for any ambient flow that itself obeys the creeping-flow equations, such as a pipe flow.
+theorem holds for any ambient flow that itself obeys the creeping-flow equations, such as a pipe
+flow.
 """
 
 from functools import cache as _cache
@@ -448,8 +449,8 @@ def the_flow_around_a_moving_ball_obeys_stokes_and_pulls_evenly_on_its_surface()
 
     The flow is that of Stokes for a ball of radius 2 that moves at (1, -2, 3) in a fluid of
     viscosity 3. It obeys the creeping-flow equations at points outside the ball, moves with the
-    ball on its surface, and the force on each area of the surface found from its pressure and slopes
-    is -3 mu U / (2 a) at every direction tried. The sum is -6 pi mu a U, the drag of Stokes.
+    ball on its surface, and the force on each area of the surface found from its pressure and
+    slopes is -3 mu U / (2 a) at every direction tried. The sum is -6 pi mu a U, the drag of Stokes.
     The flow without its a^3 part fits the equations but not the ball, and one with twice the
     pressure fits the ball but not the equations.
     """
