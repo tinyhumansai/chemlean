@@ -147,7 +147,9 @@ def rankine_hugoniot(ratio, before, after):
 
 def _faster_than_sound(ratio, mach, pressure_ratio, density_ratio, mach_after):
     """The gas ahead is supersonic (Mach number above 1), and the gas has a ratio above 1."""
-    return _numbers(ratio, mach, pressure_ratio, density_ratio, mach_after) and ratio > 1 and mach > 1
+    return (
+        _numbers(ratio, mach, pressure_ratio, density_ratio, mach_after) and ratio > 1 and mach > 1
+    )
 
 
 @law(when=_faster_than_sound)
@@ -387,9 +389,11 @@ def detachment_criterion(ratio, mach, slope):
 
     The gas behind the shock must still be supersonic, and the turn that the first shock gave
     must be at most the largest that a shock can give to gas at the Mach number behind. This
-    holds for gas of fixed heat capacities and for straight shocks in steady flow. Between this
-    and the criterion of von Neumann a regular reflection is possible, but it is not the only
-    pattern that can form.
+    holds for gas of fixed heat capacities and for straight shocks in steady flow. It says that
+    beyond this lean no regular reflection exists, and not that one forms up to it: between this
+    and the criterion of von Neumann a regular reflection is possible but not the only pattern
+    that can form, and a wind tunnel at Mach 4.96 broke it down 2.1 degrees early. It is not the
+    sonic criterion, which differs a little from it.
     """
     return _can_turn_back(ratio, mach, slope)
 
