@@ -486,13 +486,16 @@ def a_block_on_a_wedge_obeys_both_routes_for_any_masses_and_any_angle():
 
 @theorem
 def a_lever_balances_for_any_masses_and_arms_when_the_moments_match():
-    """For any masses and arms, the virtual work is zero when m1 l1 = m2 l2.
+    """For any mass and arms, the virtual work is zero when the other mass is m1 l1 / l2.
 
-    The shifts are l1 up and l2 down, for each unit of turn.
+    That is m1 l1 = m2 l2. The shifts are l1 up and l2 down, for each unit of turn.
     """
     rest = (0 * _ACC, 0 * _ACC)
+    other = m1 * _arm1 / _arm2
     work = virtual_work(
-        (m1, m2), (-m1 * _pull, -m2 * _pull), rest, (_arm1 * _shift / _M, -_arm2 * _shift / _M)
+        (m1, other),
+        (-m1 * _pull, -other * _pull),
+        rest,
+        (_arm1 * _shift / _M, -_arm2 * _shift / _M),
     )
-    with given(m1 * _arm1 == m2 * _arm2):
-        return show(work == 0)
+    return show(work == 0)
