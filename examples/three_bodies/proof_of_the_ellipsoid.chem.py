@@ -59,40 +59,30 @@ def an_error_stays_below_the_guess():
 
     All that was added to the place so far is p, and to the pace q. Here `rest` is U - p, and `left`
     is V - q. So rest' is at most V = left + q, and left' at most stiff U = stiff (rest + p).
+    `guess` and `slope` are those of the theorem before, which shows what is said of them here.
 
     The start has to have some room. As it can be as small as one likes, the bound also holds with
     none. That last step is by hand.
     """
+    guess, slope, bend = unknown("guess"), unknown("slope"), unknown("slope'")
     rest, left = unknown("rest"), unknown("left")
     rest_rate, left_rate = unknown("rest'"), unknown("left'")
     added, pushed = unknown("p"), unknown("q")
     room, pace_room = unknown("room", above=0), unknown("room of the pace", above=0)
-    below = _most_place(_time) - (rest + _place)
-    slower = _most_pace(_time) - (left + _pace)
-    with given(_stiff <= 12):
-        return lasts(
-            [
-                *[(_time, 1), (rest, rest_rate), (left, left_rate)],
-                *[(added, unknown("p'")), (pushed, unknown("q'"))],
-            ],
-            always=[below > 0, slower > 0],
-            never_falls=[below >= room, slower >= pace_room],
-            throughout=[
-                *[_time >= 0, _time <= 1, added <= _place, pushed <= _pace],
-                *[rest_rate <= left + pushed, left_rate <= _stiff * (rest + added)],
-            ],
-            using=[
-                _stiff * _time**2 <= 12,
-                change(_most_pace(_time), [(_time, 1)]) >= _stiff * _most_place(_time),
-                _stiff * (rest + added) <= _stiff * (rest + _place),
-                _stiff * below >= 0,
-            ],
-            example=[
-                *[_stiff == 1, _place == 1, _pace == 1, _time == 0, rest == -1, left == -1],
-                *[added == 0, pushed == 0, room == exact("1/2"), pace_room == exact("1/2")],
-                *[rest_rate == -1, left_rate == -1],
-            ],
-        )
+    below, slower = guess - rest - _place, slope - left - _pace
+    return lasts(
+        [
+            *[(guess, slope), (slope, bend), (rest, rest_rate), (left, left_rate)],
+            *[(added, unknown("p'")), (pushed, unknown("q'"))],
+        ],
+        always=[below > 0, slower > 0],
+        never_falls=[below >= room, slower >= pace_room],
+        throughout=[
+            *[bend >= _stiff * guess, added <= _place, pushed <= _pace],
+            *[rest_rate <= left + pushed, left_rate <= _stiff * (rest + added)],
+        ],
+        using=[_stiff * (rest + added) <= _stiff * (rest + _place), _stiff * below >= 0],
+    )
 
 
 @theorem
@@ -125,13 +115,24 @@ def _pull():
     return _raw.gravity(quantity("1 m^3 kg^-1 s^-2"))(one, other)
 
 
+def _parts():
+    """|u|^2 |a|^2 and (a.u)^2. The first is larger, by the squares of what is turned away."""
+    along = sum(a * b for a, b in zip(_a, _u, strict=True))
+    return sum(x**2 for x in _u) * _distance**2, along**2
+
+
 @theorem
 def a_pull_changes_by_at_most_2_over_the_cube():
     """Move the other body by u for each unit of a clock. The pull changes by at most 2 |u| / r^3."""
     with given(_distance > 0):
         moving = list(zip(_a, _u, strict=True))
         changes = sum(change(x / _UNIT, moving) ** 2 for x in _pull())
-        return show(changes <= 4 * sum(x**2 for x in _u) / _distance**6, using=_turned())
+        both, along = _parts()
+        return (
+            show(changes == (3 * along + both) / _distance**8)
+            and show(both >= along, using=_turned())
+            and _a_mix_is_at_most(lambda w, c: 3 * c + w, 4)
+        )
 
 
 @theorem
@@ -140,7 +141,13 @@ def the_second_change_is_at_most_6_over_the_fourth():
     with given(_distance > 0):
         moving = list(zip(_a, _u, strict=True))
         bends = sum(change(change(x / _UNIT, moving), moving) ** 2 for x in _pull())
-        return show(bends <= 36 * sum(x**2 for x in _u) ** 2 / _distance**8, using=_turned())
+        both, along = _parts()
+        mix = 9 * both**2 - 18 * both * along + 45 * along**2
+        return (
+            show(bends == mix / _distance**12)
+            and show(both >= along, using=_turned())
+            and _a_mix_is_at_most(lambda w, c: 9 * w**2 - 18 * w * c + 45 * c**2, 36, 2)
+        )
 
 
 @theorem
@@ -233,14 +240,15 @@ def a_product_is_off_by_at_most_this():
 
 @theorem
 def an_arrow_is_no_longer_than_the_mass_norm_allows():
-    """|u12|^2 <= (m1 + m2) / (m1 m2) |u|^2, in one direction. The squares of all directions add up."""
+    """|u12|^2 <= (m1 + m2) / (m1 m2) |u|^2, with both sides times m1 m2 M.
+
+    This is for one direction. The squares of all directions add up.
+    """
     m1, m2, m3 = (unknown(f"m{i}", above=0) for i in (1, 2, 3))
     one, two = unknown("u12"), unknown("u13")
     norm = (m1 * m2 * one**2 + m1 * m3 * two**2 + m2 * m3 * (two - one) ** 2) / (m1 + m2 + m3)
-    return show(
-        one**2 <= (m1 + m2) / (m1 * m2) * norm,
-        using=[(m1 + m2) * two - m2 * one, (m1 * m2 * one**2) <= (m1 + m2) * norm],
-    )
+    pair, every = m1 + m2, m1 + m2 + m3
+    return show(pair * every * norm >= m1 * m2 * every * one**2, using=[pair * two - m2 * one])
 
 
 @theorem
