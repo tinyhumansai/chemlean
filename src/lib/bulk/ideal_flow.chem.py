@@ -539,12 +539,18 @@ def lift_is_the_density_times_speed_times_circulation_for_any_shape():
 
 @theorem
 def a_wrong_lift_or_a_fast_flow_is_refused():
-    """Twice the density fails, and a flow at 150 m/s, near half the speed of sound, is too fast."""
-    circulation, wanted = quantity("6 m^2/s"), _AIR * _WIND * quantity("6 m^2/s")
+    """A lift of twice or half the pressure sum fails, and a flow at 150 m/s is too fast.
+
+    The lift is the sum over the panels of one body, and not the formula, so the law is not fed
+    its own answer. (A sum over panels is exact to 1e-9, but not to the bounds that `agrees` asks
+    for, so the law is held against it by `lift_from_circulation`, which is the reduction.)
+    """
+    circulation = quantity("6 m^2/s")
+    lift = pressure_lift(_AIR, _WIND, circulation, _shapes[0], exact("1/10"))
     return (
-        kutta_joukowski(wanted, _AIR, _WIND, circulation, _sound)
-        and not kutta_joukowski(2 * wanted, _AIR, _WIND, circulation, _sound)
-        and not kutta_joukowski.applies(wanted, _AIR, quantity("150 m/s"), circulation, _sound)
+        not kutta_joukowski(2 * lift, _AIR, _WIND, circulation, _sound)
+        and not kutta_joukowski(lift / 2, _AIR, _WIND, circulation, _sound)
+        and not kutta_joukowski.applies(lift, _AIR, quantity("150 m/s"), circulation, _sound)
         and d_alembert(quantity("0 N/m"), _AIR, _WIND, quantity("2 m"), _sound, _NO_FRICTION)
         and not d_alembert(quantity("12 N/m"), _AIR, _WIND, quantity("2 m"), _sound, _NO_FRICTION)
         and not d_alembert.applies(
