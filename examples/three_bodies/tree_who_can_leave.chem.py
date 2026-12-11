@@ -369,3 +369,103 @@ def the_triangle_holds_for_the_distances():
     cauchy = across <= first * second
     show(cauchy, using=[*equal[:2], lagrange, across, first * second])
     return show(sum_size <= first + second, using=[*equal, cauchy, first + second])
+
+
+# --- 6.1: what follows if the widest is more than twice the narrowest at every time. ---
+
+
+@theorem
+def the_closest_pair_is_the_same_for_ever():
+    """If K M > 4 G^2 P^3 at the start, no two of the three distances that are smallest ever tie.
+
+    Take the three distances at any time, in order: m <= mid <= L. Then:
+    - `the_widest_is_more_than_twice_the_narrowest`, with the steps before it and `the_stored_energy_...`,
+      say L > 2 m. For that, E and c are those of the start, by `the_energy_stays_the_same` and
+      `the_spin_stays`, so K is the same at every time.
+    - The triangle (`the_triangle_holds_for_the_distances`) says L <= m + mid.
+    - `the_middle_is_farther_than_the_narrowest` says mid > m.
+
+    So at every time one pair is strictly the closest. **By hand:** the distances change without a
+    jump, so if the closest pair were another at a later time, there would be a first time at which
+    two of them are equal and smallest, and that is mid = m. It never happens, so the closest pair
+    at the start is the closest at every time, until a collision ends the motion.
+    """
+    return (
+        the_energy_stays_the_same()
+        and the_spin_stays()
+        and the_spin_is_that_about_the_centre()
+        and the_spin_squared_is_at_most_twice_the_size_times_the_motion()
+        and the_stored_energy_squared_times_the_size_is_at_least_K()
+        and the_widest_squared_is_at_least_K_over_this_times_the_narrowest_squared()
+        and the_widest_is_more_than_twice_the_narrowest()
+        and the_triangle_holds_for_the_distances()
+        and the_middle_is_farther_than_the_narrowest()
+    )
+
+
+@theorem
+def the_other_two_never_leave_and_never_collide():
+    """If 1 and 2 are the closest pair at every time, then body 1 never leaves, nor body 2.
+
+    "Body 1 leaves" is: it is at least R from both others, while 2 and 3 are within r < R of each
+    other. The closest pair is 1 and 2, so d12 < d23 <= r < R, and that is not at least R. The same for
+    body 2, with d12 < d13. A collision of 1 and 3 would be d13 = 0, but d13 > d12 >= 0.
+
+    Which pair is the closest is read off the start. Any numbering of the three is the same, as
+    the masses are any, so this is the case for each choice of the closest pair.
+    """
+    near_pair, one_three, two_three = unknown("d12", above=0), unknown("d13"), unknown("d23")
+    reach, apart = unknown("r"), unknown("R")
+    with given(near_pair < one_three, near_pair < two_three, two_three <= reach, reach < apart):
+        first = show(near_pair < apart, using=[near_pair < reach])
+    with given(near_pair < one_three, near_pair < two_three, one_three <= reach, reach < apart):
+        second = show(near_pair < apart, using=[near_pair < reach])
+    with given(near_pair < one_three, near_pair < two_three):
+        third = show(one_three > 0) and show(two_three > 0)
+    return first and second and third
+
+
+_g, _w, _m = unknown("G", above=0), unknown("W", above=0), unknown("m", above=0)
+_stored, _spare = unknown("U", above=0), unknown("w", above=0)
+
+
+@theorem
+def the_stored_energy_is_at_most_G_W_over_the_narrowest():
+    """U m <= G W, if each distance is at least m. Weights w_p add up to W; e_p = 1 / d_p."""
+    w = [unknown(f"w{p}", above=0) for p in "123"]
+    d = [unknown(f"d{p}", above=0) for p in "123"]
+    e = [unknown(f"e{p}", above=0) for p in "123"]
+    with given(
+        _w == sum(w),
+        *[_m <= x for x in d],
+        *[x * y == 1 for x, y in zip(d, e, strict=True)],
+        _stored == _g * sum(a * b for a, b in zip(w, e, strict=True)),
+        example=[
+            *[x == 1 for x in (_g, _m, *w)],
+            _w == 3,
+            *[x == 1 for x in d],
+            *[x == 1 for x in e],
+            _stored == 3,
+        ],
+    ):
+        smalls = [_m * x <= 1 for x in e]
+        for p in range(3):
+            show(smalls[p], using=[(d[p] - _m) * e[p] >= 0])
+        return show(
+            _stored * _m <= _g * _w, using=[*smalls, *[_g * w[p] * (1 - _m * e[p]) >= 0 for p in range(3)]]
+        )
+
+
+@theorem
+def the_closest_pair_stays_within_G_P_over_minus_E():
+    """m <= G P / (-E), at every time: E = T - U with T >= 0 makes U >= -E, and U m <= G W.
+
+    Without the Hill test the smallest distance is also that small, so some pair is always
+    within G P / (-E). With it, that pair is the same for ever, so the closest pair never drifts
+    apart farther than that. W is P here, the sum of m_i m_j.
+    """
+    motion = unknown("T")
+    with given(motion >= 0, _stored == motion + _spare, _stored * _m <= _g * _w):
+        return the_stored_energy_is_at_most_G_W_over_the_narrowest() and show(
+            _spare * _m <= _g * _w, using=[_spare * _m <= _stored * _m]
+        )
