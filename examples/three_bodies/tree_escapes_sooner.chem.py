@@ -161,34 +161,33 @@ def the_sooner_tests_last():
         _share * _least**2 / 2 - _energy > _inner / _reach,
         example=_case,
     ):
-        if True:
-            return lasts(
-                [
-                    *[(_room, _speed), (_speed, _gain), (_gain, _gain_rate)],
-                    *[(_within, _within_rate), (_gap, _gap_rate)],
-                ],
-                always=[_room > 0, _speed > 0, _within < _reach],
-                never_falls=[
-                    _room >= _room_first,
-                    _speed**2 - 2 * _pull / _room >= _least**2,
-                ],
-                throughout=[
-                    _within > 0,
-                    _triangle(_out, _within, _gap) >= 0,
-                    _slowing(_gain, _gap, _pull) >= 0,
-                    _binding(_within, _speed, _gap, _energy, _inner, _outer, _share) >= 0,
-                ],
-                using=[
-                    _gap >= _room,
-                    _pull / _room**2 >= _pull / _gap**2,
-                    _gain + _pull / _room**2 >= 0,
-                    _speed**2 >= _least**2,
-                    _share * _speed**2 >= _share * _least**2,
-                    _outer / _room >= _outer / _gap,
-                    _inner / _within > _inner / _reach,
-                ],
-                example=_case,
-            )
+        return lasts(
+            [
+                *[(_room, _speed), (_speed, _gain), (_gain, _gain_rate)],
+                *[(_within, _within_rate), (_gap, _gap_rate)],
+            ],
+            always=[_room > 0, _speed > 0, _within < _reach],
+            never_falls=[
+                _room >= _room_first,
+                _speed**2 - 2 * _pull / _room >= _least**2,
+            ],
+            throughout=[
+                _within > 0,
+                _triangle(_out, _within, _gap) >= 0,
+                _slowing(_gain, _gap, _pull) >= 0,
+                _binding(_within, _speed, _gap, _energy, _inner, _outer, _share) >= 0,
+            ],
+            using=[
+                _gap >= _room,
+                _pull / _room**2 >= _pull / _gap**2,
+                _gain + _pull / _room**2 >= 0,
+                _speed**2 >= _least**2,
+                _share * _speed**2 >= _share * _least**2,
+                _outer / _room >= _outer / _gap,
+                _inner / _within > _inner / _reach,
+            ],
+            example=_case,
+        )
 
 
 @theorem
@@ -206,10 +205,7 @@ def the_old_test_says_yes_only_where_the_new_one_does():
         _reach > 0,
         _share * _least**2 / 2 - _outer / _room - _energy > _inner / _reach,
     ):
-        if True:
-            return show(
-                _share * _least**2 / 2 - _energy > _inner / _reach, using=[_outer / _room > 0]
-            )
+        return show(_share * _least**2 / 2 - _energy > _inner / _reach, using=[_outer / _room > 0])
 
 
 @theorem
