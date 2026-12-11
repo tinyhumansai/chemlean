@@ -110,10 +110,15 @@ def step_two():
     with given(_a > 0, _b >= _a, _s >= _a, _far >= _b, _far >= _s, _kept * _all > 4 * gp**2 * _p,
                _u * _a * _b * _s == _stored(_a, _b, _s), _i * _all == _all * _size_of(_a, _b, _s),
                _u**2 * _i >= _kept, _u > 0, _i > 0, example=_case2):
-        c1 = _t("c1", lambda: show(_u * _a <= gp, using=[(_b - _a) * _s * _m1 * _m3, (_s - _a) * _b * _m2 * _m3]))
-        c2 = _t("c2", lambda: show(_i * _all <= _p * _far**2, using=[(_far - _a) * (_far + _a), (_far - _b) * (_far + _b), (_far - _s) * (_far + _s)]))
-        c3 = _t("c3", lambda: show((_u * _a)**2 <= gp**2, using=[(gp - _u * _a) * (gp + _u * _a)]))
-        c4 = _t("c4", lambda: show(_u**2 * _a**2 * _i * _all <= gp**2 * _p * _far**2, using=[(gp**2 - (_u*_a)**2) * _i * _all, gp**2 * (_p * _far**2 - _i * _all)]))
-        c6 = _t("c6", lambda: show(_kept * _all * _a**2 <= gp**2 * _p * _far**2, using=[(_u**2 * _i - _kept) * _all * _a**2]))
-        c7 = _t("c7", lambda: show(_far > 2 * _a, using=[(_kept * _all - 4 * gp**2 * _p) * _a**2]))
-        return c1 and c2 and c3 and c4 and c6 and c7
+        k1 = _u * _a <= gp
+        k2 = _i * _all <= _p * _far**2
+        k3 = (_u * _a) ** 2 <= gp**2
+        k4 = _u**2 * _a**2 * _i * _all <= gp**2 * _p * _far**2
+        k5 = _kept * _all * _a**2 <= gp**2 * _p * _far**2
+        k6 = _far > 2 * _a
+        show(k1, using=[(_b - _a) * _s * _m1 * _m3, (_s - _a) * _b * _m2 * _m3])
+        _t("c2", lambda: show(k2, using=[(_far - _a) * (_far + _a), (_far - _b) * (_far + _b), (_far - _s) * (_far + _s)]))
+        _t("c3", lambda: show(k3, using=[k1, (gp - _u * _a) * (gp + _u * _a)]))
+        _t("c4", lambda: show(k4, using=[k2, k3, (gp**2 - (_u*_a)**2) * _i * _all, gp**2 * (_p * _far**2 - _i * _all)]))
+        _t("c5", lambda: show(k5, using=[k4, (_u**2 * _i - _kept) * _all * _a**2]))
+        return _t("c6", lambda: show(k6, using=[k5, (_kept * _all - 4 * gp**2 * _p) * _a**2]))
