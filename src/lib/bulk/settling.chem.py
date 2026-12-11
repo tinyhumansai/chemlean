@@ -43,12 +43,12 @@ _COLVIN = (
 
 
 def _kind(x, unit):
-    """Whether `x` is a quantity in `unit`, or a unit of its kind (a plain number, text or True is not)."""
+    """Whether `x` is a quantity of the kind of `unit`. A plain number, text or True is not."""
     return isinstance(x, Quantity) and x.dimension == quantity(f"1 {unit}").dimension
 
 
 def _need(unit, above_zero=(), **values):
-    """Refuse a value that is not a quantity of the kind `unit`, or one of `above_zero` that is not."""
+    """Refuse a value that is not a quantity of the kind `unit`, or is not above zero if listed."""
     for name, x in values.items():
         if not _kind(x, unit):
             raise ChemError(f"the {name} must be a quantity in {unit} or a unit of its kind: {x!r}")
@@ -116,12 +116,18 @@ def spreading_cloud(s, D, omega, start):
         raise ChemError("the cloud needs s and the spin above zero; without them it only spreads")
 
     def density(r, t):
-        _need("m", r=r)
-        _need("s", t=t)
-        if t < 0 * t:
-            raise ChemError(
-                "the cloud is an exact solution for times from 0 on: give a time of 0 or more"
-            )
+        # The calculus hands in series of its own for r and t, so only plain mistakes are refused.
+        for name, x, unit in (("r", r, "m"), ("t", t, "s")):
+            if (
+                x is None
+                or isinstance(x, str | int | bool)
+                or (isinstance(x, Quantity) and not _kind(x, unit))
+            ):
+                raise ChemError(
+                    f"the {name} must be a quantity in {unit} or a unit of its kind: {x!r}"
+                )
+        if isinstance(t, Quantity) and t < 0 * t:
+            raise ChemError("the cloud is an exact solution for times from 0 on: give 0 s or more")
         shrink = _calculus.exponential(-2 * sigma * t)
         tau = (1 - shrink) / (2 * sigma) + start
         return shrink * _calculus.exponential(-(r**2) * shrink / (4 * D * tau)) / tau
