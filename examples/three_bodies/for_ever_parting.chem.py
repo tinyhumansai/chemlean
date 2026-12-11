@@ -509,7 +509,7 @@ _tide_case = [
 
 
 def _tide_is():
-    """|f|^2 = (G m3)^2 |y2 / |y2|^3 - y1 / |y1|^3|^2, where y1 and y2 are from the pair to the leaver.
+    """|f|^2 = (G m3)^2 |y2 / |y2|^3 - y1 / |y1|^3|^2, with y1, y2 from the two of the pair.
 
     With d1 = |y1|, d2 = |y2|, r = |y2 - y1|, and 2 y1.y2 = d1^2 + d2^2 - r^2, it is the formula.
     """
@@ -586,8 +586,8 @@ def the_leaver_pulls_the_two_of_the_pair_almost_alike():
     """The difference f of the pulls of the leaver on the two of the pair has |f| <= 2 G m3 r / L^3.
 
     That is the three theorems above, in order, joined by `show(..., using=[...])`: each is given
-    what the one before it shows. The pull G m3 / y^2 changes with place by at most 2 G m3 / y^3 is
-    in them as the formula for |f|, and needs no integral. d1 and d2, the distances of the two from
+    what the one before it shows. The formula for |f| below is the pull G m3 y / |y|^3 at the two
+    places, and the bound needs no integral: only |d1 - d2| <= r. d1 and d2, the distances of the two from
     the leaver, are at least L = R - A, as e >= R - r and r < A. And |d1 - d2| <= r is the triangle
     inequality. Both are facts of gravity and place, and are given here.
     """
