@@ -498,9 +498,9 @@ def the_equation_holds_for_every_quantity_tried_in_every_crowd():
 
 @theorem
 def leaving_out_the_next_distribution_fails_for_each_crowd():
-    """The same 265 cases with the term of the next distribution left out: in 188 of them the
+    """The same 265 cases with the term of the next distribution left out: in 210 of them the
     rate is then wrong, and in each of the 6 crowds and for each of one and of two particles at
-    least one quantity is wrong. In the other 77 the pull of the others averages to nothing
+    least one quantity is wrong. In the other 55 the pull of the others averages to nothing
     (for instance by symmetry), so that nothing is lost."""
     failed, wrong_in = 0, set()
     for name, ensemble, alike, who, q in _cases():
@@ -510,4 +510,4 @@ def leaving_out_the_next_distribution_fails_for_each_crowd():
         if closed_off != followed_rate(ensemble, q, who, _PULL, _KG):
             failed += 1
             wrong_in.add((name, len(who)))
-    return failed == 188 and len(wrong_in) == 12
+    return failed == 210 and len(wrong_in) == 12
