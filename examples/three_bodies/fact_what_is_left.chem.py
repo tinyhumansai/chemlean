@@ -56,7 +56,8 @@ def a_falling_number_with_a_floor_has_an_infimum():
     This is the completeness of the real numbers (monotone convergence). The prover has no real
     numbers that are not given to it, so it cannot say "there is a number F_inf", and no limits.
     The three other facts that were here are now said with numbers and shown below: (b) in
-    `the_near_pair_stays_near_for_a_short_while`, (c) in `a_size_is_at_most_its_start_plus_speed_times_time`
+    `the_near_pair_stays_near_for_a_short_while`, (c) in
+    `a_size_is_at_most_its_start_plus_speed_times_time`
     and `an_unbounded_size_is_unbounded_from_any_time`, and (d) in
     `a_far_body_that_goes_out_has_a_limit_speed`.
     """
@@ -163,7 +164,8 @@ _now = unknown("t", "s", above=0)
 def an_unbounded_size_is_unbounded_from_any_time():
     """If q <= B from the time T on, then q <= q(0) + vm T + B for ever: it is bounded.
 
-    Before T, q <= q(0) + vm t <= q(0) + vm T, from `a_size_is_at_most_its_start_plus_speed_times_time`
+    Before T, q <= q(0) + vm t <= q(0) + vm T, from
+    `a_size_is_at_most_its_start_plus_speed_times_time`
     with t0 = 0. From T on, q <= B. So a size that is not bounded for ever is above each B at
     some time after each T, which is the contrapositive. By reading: the two cases cover all t.
     """
@@ -281,7 +283,8 @@ def the_near_pair_stays_near_for_a_short_while():
     This is the use of the intermediate value theorem, said with numbers. At t1, r12 <= 2 rho0 and
     r13 + r23 >= 20 rho0 - r12 >= 18 rho0 (the sum of the three is at least the size), and by the
     triangle each of r13, r23 is at least (18 rho0 - 2 rho0) / 2 = 8 rho0. In the time up to t2 a
-    distance falls by at most vm (t2 - t1) <= rho0 (`a_distance_with_a_top_speed_does_not_fall_fast`,
+    distance falls by at most vm (t2 - t1) <= rho0
+    (`a_distance_with_a_top_speed_does_not_fall_fast`,
     given here as r13(t2) >= r13(t1) - rho0), so r13 and r23 are at least 7 rho0 at t2, and the pull
     from them is at most (G m1 m3 + G m2 m3) / (7 rho0). The pull is at least W = -E at every
     moment (`a_negative_energy_is_at_most_the_pull`), and rho0 W = S, so G m1 m2 / r12 >= W - W / 7
@@ -555,7 +558,8 @@ def a_far_body_that_goes_out_has_a_limit_speed():
     Then, for each margin e > 0 and from the time at which both R >= 2 K / e and Phi <= Phi_inf +
     e / 2 (the first by `a_far_body_in_a_bounded_stretch_turns_back`'s alternative, R is above
     every B and R' >= 0 keeps it there; the second by
-    `a_falling_number_with_a_floor_has_an_infimum`), R'^2 / 2 lies in [Phi_inf - e / 8, Phi_inf + e],
+    `a_falling_number_with_a_floor_has_an_infimum`), R'^2 / 2 lies in
+    [Phi_inf - e / 8, Phi_inf + e],
     and Phi_inf >= -e. As e is any margin above 0, Phi_inf >= 0, and R' is within a margin of the
     root of 2 Phi_inf from then on. That is the limit speed l = sqrt(2 Phi_inf) >= 0, said with
     margins and with no rule of limits: the three claims are plain inequalities, below.
@@ -573,9 +577,9 @@ def a_far_body_that_goes_out_has_a_limit_speed():
         _phi_now >= _phi_inf,
         _phi_now >= -_K / _R,
     ):
-        up = show(_w**2 / 2 <= _phi_inf + _eps, using=[_K / _R <= _eps / 2])
-        down = show(_w**2 / 2 >= _phi_inf - _eps / 8, using=[_K / (4 * _R) <= _eps / 8])
-        base = show(_phi_inf >= -_eps, using=[_K / _R <= _eps / 2])
+        up = show(_w**2 / 2 <= _phi_inf + _eps, using=[_eps / 2 >= _K / _R])
+        down = show(_w**2 / 2 >= _phi_inf - _eps / 8, using=[_eps / 8 >= _K / (4 * _R)])
+        base = show(_phi_inf >= -_eps, using=[_eps / 2 >= _K / _R])
     return near and low and floor and up and down and base
 
 
@@ -609,7 +613,8 @@ def the_split_is_by_plain_logic():
     on, or it does not. The three can not all be false, and the branches are these:
 
     - Bounded: kind 1, all three distances at most S for ever.
-    - Not bounded, and from some time on above L1 = max(S1, 20 rho0) + 2 rho0: it has the far body of
+    - Not bounded, and from some time on above L1 = max(S1, 20 rho0) + 2 rho0: it has the far body
+      of
       `far_body_cannot_change` from then on. It has R' >= 0 from some time on, or it would come
       below S1 and the size below L1, which it does not. So `a_far_body_goes_out_or_turns_back` has
       it go out with a limit speed l >= 0. If l > 0, one body leaves with a speed above 0, and the
@@ -864,7 +869,8 @@ def what_is_left_at_zero_energy():
 
     What our setting does show by itself: a pair that stays within a size for ever cannot go with
     a third body at E = 0 (its energy would tend to 0, so (r^2 / 2)'' >= G (m1 + m2) / (2 rho) in
-    the end, and r^2 / 2 would pass rho^2 / 2 by `a_quantity_pushed_by_at_least_c_goes_past_every_bound`).
+    the end, and r^2 / 2 would pass rho^2 / 2 by
+    `a_quantity_pushed_by_at_least_c_goes_past_every_bound`).
     A pair that returns again and again is what it does not shut out by itself.
     """
     return at_zero_energy_the_size_grows_for_ever() and sorry(
@@ -889,7 +895,8 @@ def at_zero_energy_all_three_part_and_the_speeds_tend_to_0():
 @theorem
 def what_goes_on_for_ever_is_one_of_three_kinds():
     """The sorry of `general_theorem.chem.py`, with its parts shown. E < 0: kind 1, 2, or 3. E = 0:
-    all three part, and all speeds tend to 0. Below E < 0 two `sorry` are left: `a_falling_number_with_a_floor_has_an_infimum` and the
+    all three part, and all speeds tend to 0. Below E < 0 two `sorry` are left:
+    `a_falling_number_with_a_floor_has_an_infimum` and the
     induction in `a_property_that_passes_to_every_near_moment_lasts_to_the_end_of_the_stretch`.
     For E = 0 also the step in `what_is_left_at_zero_energy`.
 

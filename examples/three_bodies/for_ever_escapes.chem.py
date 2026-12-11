@@ -1083,7 +1083,9 @@ def a_step_costs_a_third_of_a_bit():
 
 @theorem
 def a_distance_has_a_ceiling_up_to_any_time():
-    """A distance that changes by at most V a second is at most r0 + V t at the time t.
+    """A distance that changes by at most V a second is below r0 + V t + room at the time t.
+
+    The room is any number above 0, as `always` is a strict claim: so r <= r0 + V t.
 
     `throughout` is the assumption: r' <= V. It is so for the distance of each pair, as `V` bounds
     the speed of a pair (`for_ever_time.energy_bounds_the_speeds`, and `settled_by_proof` for the
@@ -1094,10 +1096,10 @@ def a_distance_has_a_ceiling_up_to_any_time():
     time T is r0 + V T: nothing about a closed stretch (Weierstrass) is used.
     """
     time, far, rate = unknown("t"), unknown("r"), unknown("r'")
-    start, fast = unknown("r0"), unknown("V")
+    start, fast, room = unknown("r0"), unknown("V"), unknown("room", above=0)
     return lasts(
         [(time, 1), (far, rate)],
-        always=[far <= start + fast * time],
+        always=[far < start + fast * time + room],
         never_falls=[start + fast * time - far >= 0],
         throughout=[rate <= fast],
     )
@@ -1150,9 +1152,9 @@ def a_clean_escape_is_found_by_the_faster_solver():
        products, quotients and roots.
 
     Left to the callers: that the bounds of the solver are the `w` of part 4 (read in the code, as
-    in `settled_by_proof`) and that the motion exists for ever (`a_motion_goes_on_while_it_stays_apart`
-    of `settled_by_proof`, from `fact_the_motion_goes_on`). 3000 digits do not limit it: the faster
-    solver has no such limit on its bits.
+    in `settled_by_proof`), and that the motion exists for ever (`settled_by_proof.
+    a_motion_goes_on_while_it_stays_apart`, from `fact_the_motion_goes_on`). The limit of 3000
+    digits is that of `fate`. `settled_by` has none, unless it is given a `budget`.
     """
     return (
         the_test_holds_from_some_time_on()

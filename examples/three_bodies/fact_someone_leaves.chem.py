@@ -69,6 +69,9 @@ Marchal and Saari (1976) that was not read here.
   |a_k| at most the size of the pull, and the sums of the three coordinates for the lengths;
 - the limits, which the prover does not have: a speed with a change of at most K / t0 after
   t0 is a Cauchy sequence, so it has a limit, and `x / t` tends to that limit;
+- round 2: that `the_pattern_of_near_and_far_settles` follows from `each_place_is_a_speed_times_time`
+  (the A_i with equal values are the near pair), and that case (F) gives `all_part`: the vector
+  fact r'' <= K / t^2 for each pair, in `three_far_for_ever_give_all_part`;
 - that the code of the three tests computes the formulas that are named for them.
 """
 
