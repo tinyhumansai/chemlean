@@ -752,11 +752,11 @@ def _check_joined(s: Statement, data: Json, before: Sequence[Statement]) -> None
     later = bool(s.goal) and not s.at_once
     _ask(waits == later, "it has to say what it waits for, and to wait for what it says")
     proofs = data["proofs"]
-    _ask(len(proofs) >= len(s.always), "each claim needs a proof")
-    for (kind, wanted), steps in zip(s.always, proofs, strict=False):
-        _shows(at(steps, False), kind, wanted)
-    then = [at(steps, True).last() for steps in proofs[len(s.always) :]]
-    _ask(all(claim in now or claim in then for claim in s.goal), "a goal is not shown")
+    _ask(len(proofs) == len(s.always) + len(s.goal), "each claim needs a proof")
+    for number, ((kind, wanted), steps) in enumerate(
+        zip([*s.always, *s.goal], proofs, strict=True)
+    ):
+        _shows(at(steps, number >= len(s.always)), kind, wanted)
     _check_fixed(s, *followed)
 
 

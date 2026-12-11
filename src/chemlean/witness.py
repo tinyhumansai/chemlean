@@ -411,7 +411,9 @@ class _Writer:
             return self.add("nonzero", _data(goal), _data(part), known)
         if why.root_of is not None:
             inside = self.not_zero(why.root_of, given)
-            return self.add("nonzero", _data(goal), _data(goal), inside)
+            # With a goal of c r, for a root r, that is c r times r / c.
+            [(monomial, number)] = goal.items()
+            return self.add("nonzero", _data(goal), _data({monomial: 1 / number}), inside)
         [(monomial, number)] = why.of.items()
         one = self.add("sum", ">", _data(_ONE), [["1", [], []]])
         known_numbers = [self.add("nonzero", _data({(): number}), _data({(): 1 / number}), one)]
