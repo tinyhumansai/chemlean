@@ -9,7 +9,7 @@ and reactions with `+` and `>>`. Where a substance is expected, atoms will do, s
 import sys
 from bisect import bisect_right
 from collections.abc import Callable, Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from fractions import Fraction
 from inspect import signature
 from itertools import accumulate
@@ -20,9 +20,9 @@ from typing import Any, TypeVar, overload
 from chemlean.bonding import Fragment
 from chemlean.chemistry import Mixture, Reaction, Species, Structure, differences
 from chemlean.errors import ChemError, TheoremError
-from chemlean.evidence import Evidence, body_of, gather, leave_out, use_theorem
+from chemlean.evidence import Evidence, body_of, gather, leave_out, shown_here, use_theorem
 from chemlean.graphs import match, without_marks
-from chemlean.prover import Claim, nothing_given
+from chemlean.prover import Claim, Usable, nothing_given
 from chemlean.solver import solve
 from chemlean.units import Quantity, agrees, as_quantity
 
@@ -209,15 +209,19 @@ def describe(value: Matter) -> str:
 
 
 @dataclass(frozen=True)
-class Theorem:
+class Theorem(Usable):
     """A statement that was checked and holds, but for the steps that its evidence says are missing.
 
     Call it inside another claim to build on it. That claim then rests on all that this one does.
+    Nothing then checks that the two speak of the same things. `show(..., using=[theorem])` and
+    `joined` do check that.
     """
 
     name: str
     statement: str
     evidence: Evidence
+    shown: tuple[object, ...] = field(default=(), compare=False, repr=False)
+    """What `show`, `lasts`, `happens`, and `joined` showed in it, for others to build on."""
 
     def __call__(self) -> bool:
         """Use this theorem as a step of another claim."""
@@ -259,11 +263,12 @@ def theorem(claim: Callable[[], bool]) -> Theorem:
         result = claim()
         if isinstance(result, Claim):
             result = bool(result)
+        shown = shown_here()
     if not isinstance(result, bool):
         raise TheoremError(f"theorem '{name}' must return True or False, not {result!r}")
     if not result:
         raise TheoremError(f"theorem '{name}' is false")
-    return Theorem(name, (claim.__doc__ or "").strip(), evidence)
+    return Theorem(name, (claim.__doc__ or "").strip(), evidence, shown)
 
 
 @dataclass(frozen=True)

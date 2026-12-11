@@ -36,6 +36,9 @@ src/chemlean/
 ├── turns.py        # exact amplitudes, made of turns around a circle
 ├── functions.py    # roots, exponentials, logarithms, and waves
 ├── prover.py       # unknown numbers, and proofs of what holds for every one of them
+├── witness.py      # writes proofs down, step by step
+├── certificates.py # checks written proofs, and shares no code with what found them
+├── joins.py        # puts theorems about one motion together, and checks that they fit
 ├── polynomials.py  # exact polynomials, and the search for proofs with them
 ├── reductions.py   # formulas that stand in for raw physics, once compared with it
 ├── claims.py       # what a search may guess: comparisons that cannot run code
@@ -63,7 +66,7 @@ uv run ruff format --check .
 uv run ruff check .
 uv run mypy
 uv run pytest --cov=chemlean
-uv run chemlean --no-sorry src/lib examples
+uv run chemlean --no-sorry --proofs proofs.json src/lib examples
 ```
 
 The tests take several minutes on one core. `uv run pytest -n 4 --dist loadgroup` runs the same ones
@@ -114,6 +117,8 @@ Do not hack things up, here or in the library. No hot fixes and no shortcuts.
   before returning it. Keep that check.
 - **Do not trust the search either.** `graphs.match` checks each pairing of atoms with `holds`,
   which does not rely on how the pairing was found. Keep it that way.
+- **Do not trust the prover either.** `certificates.py` imports nothing but the standard library and searches
+  for nothing. A new rule for proofs comes with its part there. Never make that file laxer so that a proof passes.
 - **Reject, do not guess.** Unreadable or unknown input raises `ChemError` with a
   message that says what to change.
 - **Laws belong in `src/lib/`,** not in `src/chemlean/`. Each has a docstring that says what it claims

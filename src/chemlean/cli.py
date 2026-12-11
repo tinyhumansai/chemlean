@@ -1,11 +1,13 @@
 """The `chemlean` command."""
 
 import argparse
+import json
 import sys
 from collections.abc import Sequence
 from contextlib import nullcontext
 from pathlib import Path
 
+from chemlean import certificates
 from chemlean.checker import SUFFIX, Result, run
 from chemlean.evidence import Sorry
 from chemlean.library import check_once, forget
@@ -13,6 +15,7 @@ from chemlean.questions import REJECTED
 from chemlean.records import Record, frozen, take_written
 from chemlean.reductions import Reduction
 from chemlean.units import printed
+from chemlean.witness import Book, NotWritten
 
 
 def main(arguments: Sequence[str] | None = None) -> int:
@@ -41,6 +44,12 @@ def main(arguments: Sequence[str] | None = None) -> int:
     parser.add_argument(
         "--no-sorry", action="store_true", help="fail if a step of a proof is missing"
     )
+    parser.add_argument(
+        "--proofs",
+        type=Path,
+        metavar="FILE",
+        help="write down each proof about every case, and check them all again from that file",
+    )
     options = parser.parse_args(arguments)
     with frozen() if options.frozen else nullcontext():
         return _check(options)
@@ -50,6 +59,7 @@ def _check(options: argparse.Namespace) -> int:
     forget()
     take_written()
     failed = False
+    book = Book()
     for path in options.paths:
         files = sorted(path.rglob(f"*{SUFFIX}")) if path.is_dir() else [path]
         if not files:
@@ -94,7 +104,34 @@ def _check(options: argparse.Namespace) -> int:
             for name, n in take_written().items():
                 print(f"  {n} {'entry' if n == 1 else 'entries'} written to {name}")
             failed = failed or bool(problems or refused)
+            if options.proofs and not problems:
+                failed = not _written(result, file, book) or failed
+    if options.proofs:
+        failed = not _proved_again(book, options.proofs) or failed
     return int(failed)
+
+
+def _written(result: Result, file: Path, book: Book) -> bool:
+    """Write down the proofs of a program, and say which of them could not be."""
+    good = True
+    for theorem in result.theorems:
+        try:
+            book.add(theorem, str(file))
+        except NotWritten as error:
+            print(f"{file}: error: the proof of {theorem.name}: {error}", file=sys.stderr)
+            good = False
+    return good
+
+
+def _proved_again(book: Book, file: Path) -> bool:
+    """Write a file of proofs, and check what is in it as anyone who is given it would."""
+    file.write_text(json.dumps(book.data()) + "\n", encoding="utf-8")
+    checked = certificates.check(json.loads(file.read_text(encoding="utf-8")))
+    for problem in checked.problems:
+        print(f"{file}: error: {problem}", file=sys.stderr)
+    if not checked.problems:
+        print(f"{file}: ok ({len(checked.theorems)} theorems about every case, checked again)")
+    return not checked.problems
 
 
 def _place(gap: Sorry, file: Path) -> str:

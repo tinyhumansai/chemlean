@@ -1,0 +1,440 @@
+"""The second checker: it takes the proofs that are found, and refuses what does not follow."""
+
+import ast
+import json
+import shutil
+import subprocess
+import sys
+from collections.abc import Callable
+from pathlib import Path
+from textwrap import dedent
+from typing import Any
+
+import pytest
+
+from chemlean import certificates, joins
+from chemlean.certificates import Checked, main
+from chemlean.checker import check
+from chemlean.cli import main as chemlean
+from chemlean.witness import Book, NotWritten
+
+HEAD = """
+from chemlean import *
+x, y, z = unknown("x"), unknown("y"), unknown("z")
+a, b = unknown("a", above=0), unknown("b", above=0)
+r, v = unknown("r", "m"), unknown("v", "m/s")
+R, w = unknown("R", "m", above=0), unknown("w", "m/s", above=0)
+g, far = unknown("g", "m s^-2", above=0), unknown("far", "m")
+"""
+
+
+def written(body: str, *, theorem: str = "") -> dict[str, Any]:
+    """The proofs of a program, as another program would read them from a file."""
+    result = check(dedent(HEAD) + dedent(body), "proofs.chem.py")
+    assert result.ok, result.problems
+    book = Book()
+    for one in result.theorems:
+        if theorem in ("", one.name):
+            assert book.add(one)
+    found: dict[str, Any] = json.loads(json.dumps(book.data()))
+    return found
+
+
+def one(claim: str, known: str = "") -> dict[str, Any]:
+    """The proofs of one theorem that returns this, with something given or not."""
+    inside = f"with given({known}):\n        return {claim}" if known else f"return {claim}"
+    return written(f"@theorem\ndef it():\n    {inside}\n")
+
+
+def words(checked: Checked) -> list[str]:
+    assert not checked.problems, checked.problems
+    [(_, [lines])] = checked.theorems
+    return lines
+
+
+def why(data: dict[str, Any]) -> str:
+    """Why a file is refused."""
+    problems = certificates.check(data).problems
+    assert problems, "it was accepted"
+    return problems[0]
+
+
+def by_hand(rule: str = "numbers", **parts: Any) -> dict[str, Any]:
+    """A file with one statement, for proofs that the prover would never write."""
+    theorem = {"name": "it", "file": "", "shows": [0]}
+    return {"format": 1, "theorems": [theorem], "statements": [{"rule": rule, **parts}]}
+
+
+X = [["1", [[0, 1]]]]
+"""The first atom, as a polynomial."""
+MINUS_X = [["-1", [[0, 1]]]]
+X_SQUARED = [["1", [[0, 2]]]]
+ONE = [["1", []]]
+
+
+@pytest.mark.parametrize(
+    ("given", "claim"),
+    [
+        ("", "show(x**2 + y**2 >= 2 * x * y)"),
+        ("", "show(a / b + b / a >= 2)"),
+        ("", "show(sqrt(a) * sqrt(b) <= (a + b) / 2)"),
+        ("", "show(abs(x + y) <= abs(x) + abs(y))"),
+        ("", "show(a * b != 0)"),
+        ("x != 0", "show(1 / x**2 > 0)"),
+        ("x >= 0, x <= 0", "show(x == 0)"),
+        ("", "lasts([(r, v), (v, g)], always=[], never_falls=[v >= w])"),
+        ("", "happens(r >= far, [(r, v)], counts_down=far - r, by=w, throughout=[v >= w])"),
+        ("", "repeats([(x, x + 2 * y + 1), (y, y + 1)], [(x, 0), (y, 0)], keeps=[x == y**2])"),
+        ("", "repeats([(x, x / 2 + y)], [(x, 0)], keeps=[x <= 1], each=[2 * y <= 1])"),
+    ],
+)
+def test_takes_what_the_prover_finds(given: str, claim: str) -> None:
+    assert not certificates.check(one(claim, given)).problems
+
+
+def test_what_a_formula_is_divided_by_is_not_shown_with_that_formula() -> None:
+    """That s > 0 comes from its parts, and not from the energy, which is divided by s."""
+    data = written("""
+        h, u, f = unknown("h", "m"), unknown("u", "m/s"), unknown("f", "m", above=0)
+        k, e = unknown("k", "m^3 s^-2", above=0), unknown("e", "m^2 s^-2")
+        q = unknown("q", "m s^-2")
+        s = sqrt(f**2 / 4 + h**2)
+
+        @theorem
+        def it_keeps_going():
+            with given(e >= 0):
+                return lasts(
+                    [(h, u), (u, q)],
+                    always=[u > 0],
+                    never_falls=[u**2 / 2 - k / s - e >= 0],
+                    throughout=[q * s**3 >= -k * h],
+                )
+        """)
+    assert not certificates.check(data).problems
+
+
+def test_what_each_step_is_given_may_have_roots_of_its_own() -> None:
+    claim = "repeats([(x, x / 2 + y)], [(x, 0)], keeps=[x <= 1], each=[2 * y <= 1, sqrt(a) > y])"
+    assert not certificates.check(one(claim)).problems
+
+
+def test_steps_have_to_start_from_numbers() -> None:
+    """Here y starts at the root of a number, which no step of the proof is about."""
+
+    def starts_at_the_root_of(number: str) -> dict[str, Any]:
+        y, root = [["1", [[1, 1]]]], [["1", [[2, 1]]]]
+        return by_hand(
+            "repeats",
+            atoms=[{"name": "x"}, {"name": "y"}, {"root": [[number, []]]}],
+            always=[[">=", X]],
+            first=[[0, []], [1, root]],
+            after=[[0, X], [1, y]],
+            new=[],
+            proofs=[
+                {
+                    "into": [[], None, None],
+                    "steps": [
+                        ["sum", ">=", [[number, []]], [[number, [], []]]],
+                        ["exists", 2, 0],
+                        ["sum", ">=", [], []],
+                    ],
+                },
+                {"into": [X, None, None], "steps": [["given", ">=", X, True]]},
+            ],
+        )
+
+    assert not certificates.check(starts_at_the_root_of("2")).problems
+    assert "a part may be below zero" in why(starts_at_the_root_of("-1"))
+    silent = starts_at_the_root_of("-1")
+    del silent["statements"][0]["proofs"][0]["steps"][:2]
+    assert "a formula may have no value" in why(silent)
+
+
+@pytest.mark.parametrize("part", ["new", "first"])
+def test_steps_are_only_of_unknowns_that_are_there(part: str) -> None:
+    data = one("repeats([(x, x / 2 + y)], [(x, 0)], keeps=[x <= 1], each=[2 * y <= 1])")
+    [statement] = data["statements"]
+    if part == "new":
+        statement["new"].append(99)
+    else:
+        statement["first"].append([99, []])
+        statement["after"].append([99, []])
+    assert "there is no such unknown" in why(data)
+
+
+JOINED = """
+@theorem
+def stays_fast():
+    return lasts([(r, v), (v, g)], always=[], never_falls=[v >= w])
+
+@theorem
+def gets_there():
+    return happens(r >= far, [(r, v)], counts_down=far - r, by=w, throughout=[v >= w])
+
+@theorem
+def whole():
+    return joined(
+        [stays_fast, gets_there], [(r, v), (v, g)], once=[r >= far], always=[v >= w], start=[v >= w]
+    )
+"""
+
+
+def test_says_what_was_shown_from_what_was_checked() -> None:
+    assert words(certificates.check(written(JOINED, theorem="whole"))) == [
+        "r changes at the rate v",
+        "v changes at the rate g",
+        "g, w, far never change",
+        "given: g > 0 and w > 0",
+        "at first: v - w >= 0",
+        "so, at some later moment: r - far >= 0",
+        "so, from some moment on: v - w >= 0",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("body", "shown"),
+    [
+        ("return a * b / (a + b) < a", ["given: a > 0 and b > 0", "so: a**2 * (1 / (a + b)) > 0"]),
+        ("return not x**2 < 0", ["so: x**2 >= 0"]),
+    ],
+)
+def test_a_claim_without_show_is_written_down_too(body: str, shown: list[str]) -> None:
+    data = written(f"""
+        @theorem
+        def it():
+            {body}
+        """)
+    assert words(certificates.check(data)) == shown
+
+
+def test_what_is_so_at_once_is_not_said_to_take_time() -> None:
+    data = one("joined([], [(r, v)], start=[r >= far + 1 * R], once=[r >= far])")
+    assert words(certificates.check(data))[-1] == "so, at that moment too: r - far >= 0"
+    data["statements"][0]["at_once"] = False
+    assert "it has to say what it waits for" in why(data)
+
+
+def test_what_is_only_so_at_once_is_not_taken_for_lasting() -> None:
+    """A theorem on numbers cannot have a goal, which would be printed and was never shown."""
+    data = one("show(x**2 >= 0)")
+    data["statements"][0]["goal"] = [[">", X]]
+    assert "not about a motion" in why(data)
+
+
+def test_catches_a_bound_that_a_join_does_not_ask_for(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The prover once lost the bound p > 0 here, and took it that x stays up as it falls."""
+    monkeypatch.setattr(joins, "_check_formulas", lambda *_, **__: {})
+    data = written("""
+        p, down = unknown("p", "m/s", above=0), quantity("-1 m/s")
+
+        @theorem
+        def it_grows():
+            with given(v > p):
+                return lasts([(r, v)], always=[], never_falls=[r >= far])
+
+        @theorem
+        def falls():
+            there = it_grows.where([(v, down), (p, 2 * down)])
+            return joined([there], [(r, down)], always=[r >= far], start=[r >= far])
+        """)
+    assert why(data) == "falls: a claim that is needed is missing"
+
+
+def test_says_what_steps_do() -> None:
+    data = one("repeats([(x, x / 2 + y)], [(x, 0)], keeps=[x <= 1], each=[2 * y <= 1], new=[y])")
+    assert words(certificates.check(data)) == [
+        "x starts at 0, and each step makes it (1/2) * x + y",
+        "each step has another y",
+        "at every step: -2 * y + 1 >= 0",
+        "so, after any number of steps: -x + 1 >= 0",
+    ]
+
+
+def test_a_theorem_comes_with_those_it_is_built_from() -> None:
+    data = written(JOINED, theorem="whole")
+    assert [each["rule"] for each in data["statements"]] == ["lasts", "happens", "joined"]
+    data["statements"][0]["always"][0][1][0][0] = "2"
+    assert certificates.check(data).problems
+
+
+# --- Files that say more than was shown. ---
+
+
+def change_claim(one: dict[str, Any]) -> None:
+    one["always"][0][1].append(["-1", []])
+
+
+def change_rate(one: dict[str, Any]) -> None:
+    one["rates"][-1][1][0][0] = "-1"
+
+
+def forget_start(one: dict[str, Any]) -> None:
+    one["start"].clear()
+
+
+def forget_given(one: dict[str, Any]) -> None:
+    one["atoms"] = [{"name": atom["name"]} for atom in one["atoms"]]
+
+
+def forget_fixed(one: dict[str, Any]) -> None:
+    one["fixed"].clear()
+
+
+def forget_proof(one: dict[str, Any]) -> None:
+    one["proofs"].clear()
+
+
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        (change_claim, "it has to be so at first"),
+        (change_rate, "a proof"),
+        (forget_start, "it has to be so at first"),
+        (forget_given, "an unknown has no bound"),
+        (forget_fixed, "an unknown has no rate, and is not said to be fixed"),
+        (forget_proof, "each claim needs a proof"),
+    ],
+)
+def test_refuses_another_statement_with_the_same_proof(
+    change: Callable[[dict[str, Any]], None], message: str
+) -> None:
+    data = one("lasts([(r, v), (v, g)], always=[], never_falls=[v >= w])")
+    assert not certificates.check(data).problems
+    change(data["statements"][0])
+    assert message in why(data)
+
+
+def test_refuses_a_proof_that_takes_its_claim_for_true() -> None:
+    data = by_hand(atoms=[{"name": "x"}], always=[[">", X]], proofs=[[["given", ">", X, True]]])
+    assert why(data) == "it: a proof assumes what it may not"
+    data["statements"][0]["given"] = [[">", X]]
+    assert not certificates.check(data).problems
+
+
+@pytest.mark.parametrize(
+    ("goal", "steps", "message"),
+    [
+        # x^2 is not above zero for x = 0, and x is not a sum of squares.
+        ([">", X_SQUARED], [["sum", ">", X_SQUARED, [["1", [], [X]]]]], "may add up to zero"),
+        ([">=", X], [["sum", ">=", X, [["1", [], [X]]]]], "do not add up to the goal"),
+        ([">=", MINUS_X], [["sum", ">=", [["-1", [[0, 2]]]], [["-1", [], [X]]]]], "below zero"),
+        ([">=", X], [["absurd", ">=", X, [["1", [-1], []]]]], "do not add up to 0 > 0"),
+        (["!=", X], [["absurd", "!=", X, [["1", [-1], []]]]], "only > and >="),
+        ([">=", X], [["sum", ">=", X, [["1", [0], []]]]], "there is no such fact"),
+        ([">", X], [["above", 0]], "an unknown has no bound"),
+        ([">", X], [["trust", "me"]], "unknown: trust"),
+        ([">", X], [["let_exist", [0]]], "unknown: let_exist"),
+        ([">", X], [], "a proof has no steps"),
+        ([">=", X], [["sum", ">=", X_SQUARED, [["1", [], [X]]]]], "a proof shows something else"),
+        ([">", X], [["use", 0, 0, [X], [], []]], "no such statement yet"),
+        ([">", X], [["moving"], ["sum", ">", ONE, [["1", [], []]]]], "nothing moves here"),
+        ([">=", X], [["sum", ">=", [[0.5, [[0, 1]]]], []]], "a number is inexact"),
+        ([">=", X], [["sum", ">=", [["1", [[1, 1]]]], []]], "used before it is defined"),
+        ([">=", X], [["sum", ">=", [["1", [[0, -1]]]], []]], "not a whole number above zero"),
+    ],
+)
+def test_refuses_steps_that_do_not_follow(goal: Any, steps: Any, message: str) -> None:
+    data = by_hand(atoms=[{"name": "x"}], always=[goal], proofs=[steps])
+    assert message in why(data)
+
+
+def test_one_over_something_needs_a_reason_to_have_a_value() -> None:
+    """x / x is 1, but not for x = 0."""
+    steps: list[Any] = [["sum", "==", [["1", [[0, 1], [1, 1]]], ["-1", []]], []]]
+    atoms = [{"name": "x"}, {"inverse": X}]
+    goal = ["==", [["1", [[0, 1], [1, 1]]], ["-1", []]]]
+    data = by_hand(atoms=atoms, always=[goal], proofs=[steps])
+    assert "it uses what may have no value" in why(data)
+    above = [{"name": "x", "above": "0"}, {"inverse": X}]
+    data = by_hand(atoms=above, always=[goal], proofs=[[["above", 0], ["exists", 1, 0], *steps]])
+    assert not certificates.check(data).problems
+
+
+def test_a_root_is_the_one_that_is_not_below_zero() -> None:
+    """Putting x in for sqrt(x^2) gives |x| = x, which is false for x = -1."""
+    root = [["1", [[1, 1]]]]
+    square = [["sum", ">=", X_SQUARED, [["1", [], [X]]]], ["exists", 1, 0]]
+    first = {
+        "rule": "numbers",
+        "atoms": [{"name": "x"}, {"root": X_SQUARED}],
+        "always": [[">=", root]],
+        "proofs": [square],
+    }
+    use = ["use", 0, 0, [X, [X, 0]], [], []]
+    second = {
+        "rule": "numbers",
+        "atoms": [{"name": "x"}],
+        "always": [[">=", X]],
+        "proofs": [[["sum", ">=", X_SQUARED, [["1", [], [X]]]], use]],
+    }
+    theorems = [{"name": "it", "file": "", "shows": [1]}]
+    data = {"format": 1, "theorems": theorems, "statements": [first, second]}
+    assert why(data) == "it: a root may be below zero"
+
+
+def test_refuses_what_it_cannot_read() -> None:
+    assert "another format" in why({"format": 2, "theorems": [], "statements": []})
+    assert "cannot be read" in why({})
+    assert "there is no rule trust" in why(by_hand("trust", atoms=[]))
+    assert "cannot be read" in why({**by_hand(), "statements": [{"rule": "numbers"}]})
+    assert "shows nothing" in why(
+        {"format": 1, "theorems": [{"name": "it", "shows": []}], "statements": []}
+    )
+    twice = by_hand(atoms=[{"name": "x"}, {"name": "x"}], always=[], proofs=[])
+    assert "two unknowns have the same name" in why(twice)
+
+
+# --- Keeping it apart, and using it. ---
+
+
+def test_shares_no_code_with_what_it_checks() -> None:
+    """If it used the prover, a mistake there could be in both."""
+    tree = ast.parse(Path(certificates.__file__).read_text(encoding="utf-8"))
+    names = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            names |= {alias.name.split(".")[0] for alias in node.names}
+        elif isinstance(node, ast.ImportFrom):
+            names.add((node.module or "").split(".")[0])
+    assert names <= set(sys.stdlib_module_names)
+
+
+def test_runs_where_chemlean_is_not_installed(tmp_path: Path) -> None:
+    """One file is all that somebody who does not trust the rest has to take."""
+    proofs, alone = tmp_path / "proofs.json", tmp_path / "checker.py"
+    proofs.write_text(json.dumps(one("show(x**2 >= 0)")), encoding="utf-8")
+    shutil.copy(certificates.__file__, alone)
+    run = [sys.executable, "-I", "-S", str(alone), str(proofs)]
+    done = subprocess.run(run, capture_output=True, text=True, check=True)
+    assert "ok (1 theorems)" in done.stdout
+
+
+def test_writes_proofs_and_checks_the_file(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    program, proofs = tmp_path / "a.chem.py", tmp_path / "proofs.json"
+    program.write_text(dedent(HEAD) + JOINED, encoding="utf-8")
+    assert chemlean(["--proofs", str(proofs), str(program)]) == 0
+    assert "proofs.json: ok (3 theorems about every case, checked again)" in capsys.readouterr().out
+    assert main([str(proofs)]) == 0
+    printed = capsys.readouterr().out
+    assert "proofs.json: ok (3 theorems)" in printed
+    assert "\ngets_there\n  r changes at the rate v\n" in printed
+    data = json.loads(proofs.read_text(encoding="utf-8"))
+    data["statements"][0]["proofs"] = []
+    proofs.write_text(json.dumps(data), encoding="utf-8")
+    assert main([str(proofs)]) == 1
+    assert "error: stays_fast: each claim needs a proof" in capsys.readouterr().err
+
+
+def test_says_which_proof_could_not_be_written(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def fail(*_: object) -> None:
+        raise NotWritten("a part is missing")
+
+    monkeypatch.setattr(Book, "number", fail)
+    program = tmp_path / "a.chem.py"
+    program.write_text(dedent(HEAD) + JOINED, encoding="utf-8")
+    assert chemlean(["--proofs", str(tmp_path / "proofs.json"), str(program)]) == 1
+    assert "error: the proof of whole: a part is missing" in capsys.readouterr().err

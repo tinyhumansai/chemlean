@@ -48,6 +48,7 @@ function documentPath(file: string): string {
     "docs/specs/records.md": "/records/",
     "docs/specs/sorry.md": "/unfinished/",
     "docs/specs/every-case.md": "/every-case/",
+    "docs/specs/certificates.md": "/certificates/",
     "ROADMAP.md": "/roadmap/",
     "CONTRIBUTING.md": "/contributing/",
   }
@@ -82,6 +83,7 @@ function documents() {
     "docs/specs/records.md",
     "docs/specs/sorry.md",
     "docs/specs/every-case.md",
+    "docs/specs/certificates.md",
     "ROADMAP.md",
     "CONTRIBUTING.md",
     ...files("docs/research", ".md"),
