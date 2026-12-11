@@ -11,21 +11,22 @@ Then u >= e at every turn, which is enough for the three to stay (`at_a_turn_the
 Liouville rules out a J that the motion carries strictly inside itself
 (`no_wall_is_crossed_one_way_only`), so J has to be made of whole motions. **Nothing here shows
 that any start stays.** This file lists the J that one would try first, and puts each to the real
-motion. A J that fails on a run is refuted for that start, as 1 and 2 give J at **every** turn.
+motion. A J that fails at one turn of a run is refuted for that start, as 1 and 2 give J at
+**every** turn.
 
 ```text
 Candidate J (at each turn)                Verdict
 1. u >= h, for a level h                  never refuted below the least u seen. It is Leaf B
                                           itself, and it is refuted for every h on a start that
                                           leaves (finitely many turns)
-2. spin of the pair above its bound,      REFUTED where it holds at the first turn: it is lost
-   v > 0 (reason 7)                       later. Kept by a mirror, as there the spin is constant
+2. spin of the pair above its bound,      REFUTED: held at a turn, and lost at a later one.
+   v > 0 (reason 7)                       Kept by a mirror, as there the spin is constant
 3. u, v, or R never falls, or never       REFUTED: each goes both ways, surely
    rises, from turn to turn
 4. a u + b v + c R never falls, for       REFUTED with four turns: their changes fill space, so
    some (a, b, c) other than 0            only a = b = c = 0 is left
 5. u stays within a band around its first REFUTED where u at a later turn is twice its first,
-   value that keeps it above 0 (averaging) so no band that keeps u > 0 is kept
+   value that keeps it above 0 (averaging) so the band that keeps u > 0 is left
 6. a closed curve of a return map, in a   not refuted, and shown (with a theorem on `sorry`) for
    symmetry with two free numbers         mirrors: `for_ever_fence`. No start of the 195 that are
                                           left has a symmetry (`kept_by`), so it does not apply
@@ -40,11 +41,16 @@ hold at every turn in each window. Here those rows are read and judged with frac
 start is a number of `any_start_map.draw("litmas", n)`, or `mirror`, a start that `any_start` shows
 to stay. Note 8 says what was run and what the failures teach.
 
+A row stands for the turn of its window at which R is greatest: u and v hold at every turn of the
+window, and R and r at that one. So each row is one true turn, and the rows are in order of time.
+
 **What a reader has to check.** That the rows are what the map wrote, and its argument for them.
-The judging below is exact. A refutation is of J **for that start**: J at the first turn that the
-run placed, and not J at a turn that it placed later. Turns that the run could not place (when the
-bounds could not tell which two are nearest) are left out. Leaving them out cannot make a refutation
-wrong: J has to hold at every turn, and those that are judged are turns.
+The judging below is exact. A refutation is of J **for that start**: one turn at which J surely
+fails. If J held at the first turn and were kept, it would hold there too. Turns that the run could
+not place (when the bounds could not tell which two are nearest) are left out. Leaving them out
+cannot make a refutation wrong: J has to hold at every turn, and those that are judged are turns.
+It does make the refutation of a J that is kept only at far turns (beyond S1) a separate question:
+`far_turns` keeps only those turns.
 """
 
 import csv
@@ -187,25 +193,27 @@ def any_turn_on_a_start_that_leaves(name, run):
 
 
 def level_left(run):
-    """Candidate 1: the levels h refuted by this run, as (least, most), and where; or None.
+    """Candidate 1: the least u that this run surely saw below, and at which turn.
 
-    J = "u >= h" holds at the first turn if h <= its u. It fails at a later turn whose u is surely
-    below h. So all h above the `most` of that u and up to the `least` of the first are refuted.
+    J = "u >= h" fails at a turn whose u is surely below h. So every h above the `most` of the
+    least u is refuted, and no h at or below its `least` is.
     """
-    first = run[0]["u"].least
     low = min(range(len(run)), key=lambda k: run[k]["u"].most)
-    if run[low]["u"].most < first:
-        return run[low]["u"].most, first, low
-    return None
+    return run[low]["u"], low
 
 
 def spin_lost(run):
-    """Candidate 2: a later turn with v < 0 surely, if v > 0 surely at the first; or None."""
-    if not run[0]["v"].above():
-        return None
+    """Candidate 2: (a turn with v > 0 surely, a later one with v < 0 surely), or None.
+
+    One turn with v < 0 refutes J = "v > 0". That one before it had v > 0 says more: the spin was
+    there, and was not kept.
+    """
     for k, turn in enumerate(run):
-        if turn["v"].below():
-            return k
+        if turn["v"].above():
+            for later in range(k + 1, len(run)):
+                if run[later]["v"].below():
+                    return k, later
+            return None
     return None
 
 
@@ -314,10 +322,11 @@ def verdicts(name, run):
     """One short word for each candidate on this run: what failed, or "-" if nothing did."""
     if not run:
         return None
-    first = run[0]["v"].above()
+    low, _ = level_left(run)
+    held = any(turn["v"].above() for turn in run)
     words = {
-        "1": "fails" if level_left(run) else "-",
-        "2": ("lost" if spin_lost(run) is not None else "kept") if first else "n/a",
+        "1": f"{float(low.most):.3f}",
+        "2": ("lost" if spin_lost(run) is not None else "kept") if held else "never",
         "3": "".join(key for key in ("u", "v", "R") if both_ways(run, key)) or "-",
         "4": "fails" if four_that_fill_space(run) else "-",
         "5": "fails" if band_left(run) is not None else "-",
