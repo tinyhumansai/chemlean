@@ -335,10 +335,11 @@ def the_energy_that_the_leaver_leaves_the_pair_is_at_most_B():
 
 @theorem
 def the_pair_moves_at_most_as_fast_as_the_energy_allows():
-    """m (r r')^2 <= 2 (B r^2 + G m1 m2 r), from (r r')^2 m / 2 <= r^2 K and K <= E - ... + G m1 m2 / r.
+    """m (r r')^2 <= 2 (B r^2 + G m1 m2 r), given E - n R'^2 / 2 + n G M / e <= B.
 
-    K is the energy of the pair's motion, m |x'|^2 / 2. The first is Cauchy and Schwarz
-    (x.x')^2 <= r^2 |x'|^2, the second the energy of the three, as in
+    Let K be the energy of the pair's motion, m |x'|^2 / 2. Then m (r r')^2 / 2 <= r^2 K, which is
+    Cauchy and Schwarz, (x.x')^2 <= r^2 |x'|^2, and K <= E - n R'^2 / 2 + n G M / e + G m1 m2 / r,
+    the energy of the three, as in
     `for_ever_after.the_pair_is_bound_by_at_least_this` but with the part K kept, and they are given
     together in `throughout` of `a_leaver_outruns_a_loose_pair_for_ever`. Here that is multiplied
     by r^2 and put next to E - n R'^2 / 2 + n G M / e <= B.
