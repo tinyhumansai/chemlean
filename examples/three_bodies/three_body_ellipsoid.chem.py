@@ -526,9 +526,10 @@ class _Run:
 
         `pulls` says by how many bits the defect is above the rounding of all orders, and `linear`
         how large the gap of the linear part is. A product of two long polynomials can still count
-        at orders where the polynomials themselves do not. This is a matter of time only. """
-        self.later = max(self.later + (2 if pulls > 14 else -1), 0) self.few = max(self.few + (2 if
-        linear > -self.thin // 2 else -1), 8)
+        at orders where the polynomials themselves do not. This is a matter of time only.
+        """
+        self.later = max(self.later + (2 if pulls > 14 else -1), 0)
+        self.few = max(self.few + (2 if linear > -self.thin // 2 else -1), 8)
 
     def _rescale(self, h):
         """Measure velocities by a new h, and give the sizes of the errors.
