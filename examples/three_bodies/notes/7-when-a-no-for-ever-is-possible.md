@@ -116,27 +116,21 @@ a search tool relayed it). Read:
 [mp_arc preprint page](https://web.ma.utexas.edu/mp_arc-bin/mpa?yn=04-10). The real Jupiter
 and the real Victoria do not follow the model (their orbits are not circles and not in
 one plane), so this is a NO for the model and not for the Sun-Jupiter-Victoria system.
-Note also that "near the observed data" is a region around one orbit, chosen where tori are
-known to exist. The regions between and around those tori are not covered.
+The tori cover a region around one orbit; the regions between and around them are not covered.
 Collision starts are dense in an open set there (1.1), and oscillatory motions exist (Guardia,
 Martin, Seara, [arXiv:1207.6531](https://arxiv.org/abs/1207.6531), abstract read).
 
-**2.2 Isosceles with spin: the mirror branch of `tree_mirrors.chem.py`.** The spatial isosceles
-problem, with two equal masses placed evenly about an axis and the third on the axis, keeps
-the symmetry, and with the spin about the axis fixed it is a problem of two degrees of
-freedom (r and h, with their speeds). Hu, Liu, Ou, Qiao, Salomao: "collisions do not occur"
-when the spin is positive, and the energy level is for a range of the spin and the energy
-a compact sphere-like surface with a Reeb flow, with an annulus-like global surface of section
+**2.2 Isosceles with spin: the mirror branch of `tree_mirrors.chem.py`.** With the spin about the
+axis fixed, the spatial isosceles problem has two degrees of freedom (r and h, with their speeds).
+Hu, Liu, Ou, Qiao and Salomao: "collisions do not occur" for positive spin; for a range of spin and
+energy the level is a compact sphere-like surface with an annulus-like global surface of section
 ([arXiv:2308.00338](https://arxiv.org/abs/2308.00338), abstract and introduction read, theorems
-not). This is the system of `tree_mirrors.chem.py`, with their parameters alpha (mass ratio) and
-varpi (spin) in their units; I did not map their window (1.2) to the floor e of that file.
-Where the level is compact, the third body cannot leave at all: that is the case "E below the
-floor" of `tree_mirrors` and Theorem A of note 4, **already settled** by an inequality. The
-interesting part is the window e <= E < 0, where the level is not compact. I found **no source
-that shows a KAM wall in that window**. The same group's next paper
-([arXiv:2602.24025](https://arxiv.org/abs/2602.24025), abstract read) treats the compact case
-and the non-compact one above the critical level, and finds infinitely many periodic and parabolic
-orbits there, not a trap.
+not). I did not map their window (1.2) to the floor e of `tree_mirrors`. Where the level is
+compact the third body cannot leave: the case "E below the floor", **already settled** by an
+inequality (note 4, Theorem A). The interesting part is e <= E < 0, where the level is not
+compact. I found **no source that shows a KAM wall there**. The same group's next paper
+([arXiv:2602.24025](https://arxiv.org/abs/2602.24025), abstract read) finds infinitely many
+periodic and parabolic orbits there, not a trap.
 
 What would have to be calculated, for fixed exact masses m and M, an exact spin L, and an exact
 energy E with e < E < 0 (everything is **mine**, a plan and not a result):
@@ -150,13 +144,11 @@ energy E with e < E < 0 (everything is **mine**, a plan and not a result):
 2. A section: h = 0 with h' > 0 (the third body crosses the plane of the pair, going up). A start
    there is (r, r'), and the energy gives h'. The return map P is defined where the third comes
    back, and not where it goes away. This is the place where the yes-leaf B ends.
-3. A *validated invariant circle* of P: a closed curve g in (r, r') with P(g) = g, with a
-   proof, by an a posteriori KAM theorem (de la Llave, Gonzalez, Jorba, Villanueva, Nonlinearity
-   18 (2005); Figueras, Haro, Luque, Found. Comput. Math. 17 (2017), "Rigorous computer-assisted
-   application of KAM theory"; neither read) from a numerical curve with a small, rigorously
-   bounded residual, a Diophantine rotation number (a rational bound, as an integer test), and a
-   proved lower bound on the twist. For the energy and the masses chosen, this needs the enclosure of
-   P and of its derivative along the curve, with the sizes of the analytic strip.
+3. A *validated invariant circle* of P: a closed curve g with P(g) = g, proved by an a posteriori
+   KAM theorem (de la Llave, Gonzalez, Jorba, Villanueva, Nonlinearity 18 (2005); Figueras, Haro,
+   Luque, Found. Comput. Math. 17 (2017); neither read) from a numerical curve with a rigorously
+   bounded residual, a Diophantine rotation number, and a proved lower bound on the twist. This
+   needs enclosures of P and of its derivative along the curve.
 4. The disc inside g is mapped into itself by P for ever, so each start in the region swept out by
    that disc never leaves. That is a NO for ever on an open set of the level, not on all of it:
    every other start needs its own wall, and in the chaotic sea there may be none.

@@ -192,12 +192,12 @@ def _advance(run, horizon, close, near, count):
                     run.next = _ell._log(run.h[0]) - 256 * run.h[1]
                 return run, None
             ends = _distances(run.now())
-            margin = near * 101 / 100
+            margin = near.value * 101 / 100
             for k, (reached, ok) in enumerate(zip(ends, clear, strict=True)):
                 if not ok and reached.most <= margin:
                     return run, (_PAIRS[k], reached)
             for k, ok in enumerate(clear):
-                if not ok and not (ends[k].most - ends[k].least) * 200 <= near:
+                if not ok and not (ends[k].most - ends[k].least) * 200 <= near.value:
                     raise _ell._Lost("the bounds on a distance are too wide for the margin")
             size, shortened = _halved(run.h), shortened + 1
             run = _saved(start)
