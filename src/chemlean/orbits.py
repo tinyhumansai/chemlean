@@ -195,17 +195,23 @@ def _has_a_state(claims: Sequence[Claim], changing: Mapping[int, Unknown]) -> bo
     rough: set[int] = set()
     waiting = [name for name in _unknowns_in([claim.of for claim in claims])]
     for name in [*waiting]:
-        alone, low, high = ((name.number, 1),), [], []
+        alone, low, high, ruled_out = ((name.number, 1),), [], [], []
         if name.above is not None and name.number not in changing:
             low.append(name.above)
         for claim in claims:
             top = claim.of.top
             if alone in top and not claim.of.below and set(top) <= {alone, ()}:
                 number = -top.get((), Fraction(0)) / top[alone]
+                if claim.kind == "!=":  # Not a bound: only a number that it may not be.
+                    ruled_out.append(number)
+                    continue
                 low += [number] if claim.kind == "==" or top[alone] > 0 else []
                 high += [number] if claim.kind == "==" or top[alone] < 0 else []
         if low and high:
-            case[name.number] = (max(low) + min(high)) / 2
+            point = _avoiding(max(low), min(high), ruled_out)
+            if point is None:
+                return False
+            case[name.number] = point
             waiting.remove(name)
     while waiting:
         for name in waiting:
