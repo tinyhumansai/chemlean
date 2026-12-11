@@ -301,27 +301,45 @@ def no_mix_of_energy_spin_and_reach_never_falls_on_start_100():
     )
 
 
+def verdicts(name, run):
+    """One short word for each candidate on this run: what failed, or "-" if nothing did."""
+    if not run:
+        return None
+    first = run[0]["v"].above()
+    words = {
+        "1": "fails" if level_left(run) else "-",
+        "2": ("lost" if spin_lost(run) is not None else "kept") if first else "n/a",
+        "3": "".join(key for key in ("u", "v", "R") if both_ways(run, key)) or "-",
+        "4": "fails" if four_that_fill_space(run) else "-",
+        "5": "fails" if band_left(run) is not None else "-",
+        "all": "fails" if any_turn_on_a_start_that_leaves(name, run) else "-",
+    }
+    return words
+
+
+def _line(name, run):
+    words = verdicts(name, run)
+    if words is None:
+        return f"{name:>6} {0:>5}   no turn placed"
+    return f"{name:>6} {len(run):>5}   " + " ".join(f"{words[k]:>5}" for k in words)
+
+
 # Prints:
 #
 #     (filled in from a real run)
 @main
 def judge_the_candidates():
-    for name in sorted(p.stem for p in _DATA.glob("*.csv")):
-        run = turns(name)
-        if not run:
-            print(f"start {name}: no turn placed")
-            continue
-        print(f"start {name}: {len(run)} turns, the first at {_time(run[0])}")
-        level = level_left(run)
-        if level is not None:
-            low, high, k = level
-            print(f"  1. u >= h fails for h in ({float(low):.4g}, {float(high):.4g}], at {_time(run[k])}")
-        k = spin_lost(run)
-        print("  2. spin kept: " + ("not held at the first turn" if not run[0]["v"].above() else "kept so far" if k is None else f"LOST at {_time(run[k])}"))
-        for key in ("u", "v", "R"):
-            found = both_ways(run, key)
-            print(f"  3. {key}: " + ("one way so far, or not sure" if found is None else "both ways"))
-        four = four_that_fill_space(run)
-        print("  4. " + ("no four found" if four is None else f"filled by changes after turns {[i for i, _ in four]}"))
-        k = band_left(run)
-        print("  5. " + ("band kept so far" if k is None else f"u doubled at {_time(run[k])}"))
+    names = sorted((p.stem for p in _DATA.glob("*.csv") if p.stem != "starts"), key=_order)
+    print("At every turn that the run placed. 1 to 5 are the candidates, `all` is any J at all:")
+    print(f"{'start':>6} {'turns':>5}   " + " ".join(f"{k:>5}" for k in ("1", "2", "3", "4", "5", "all")))
+    for name in names:
+        print(_line(name, turns(name)))
+    print("Only at turns with R >= 16 rho0, which holds at every turn beyond S1:")
+    for name in names:
+        run = far_turns(name, 16)
+        if run:
+            print(_line(name, run))
+
+
+def _order(name):
+    return (0, 0) if name == "mirror" else (1, int(name))
