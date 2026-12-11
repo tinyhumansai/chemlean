@@ -47,7 +47,8 @@ in words, or open.
     |   `- no chain of flybys, the nearest pair changing at times that grow: textbook, not read;
     |      open for a direct proof, and P and S do not give it (see below)
     |- (F) all three far for ever: r' >= s - K / t1 at each t1, so `all_part`: shown in numbers
-    |   (`a_distance_that_is_far_for_ever_has_a_speed_in_the_end`, `three_far_for_ever_give_all_part`)
+    |   (`a_distance_that_is_far_for_ever_has_a_speed_in_the_end`,
+    |   `three_far_for_ever_give_all_part`)
     `- (C) one pair near for ever: as steps 2, 2a, 2b, 2c of `a_test_says_yes_some_day`. Shown:
         the energy of the pair settles, `r (-H) <= g`, the leaver's test. In words, and with a
         limit: H tends to a number, and the sign of it; at H = 0 that r / t tends to 0.
