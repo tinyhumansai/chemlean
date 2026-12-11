@@ -419,7 +419,8 @@ def below_the_floor_the_third_stays_within_this():
     `the_pair_is_never_below_its_floor`. `kin` is mu h'^2 / 2, which is not below 0. The energy is
     E = pair + kin - 2 G m M / d, by `the_energy_of_a_half_turn_start`.
     """
-    energy, pair, kin = unknown("E", "kg m^2 s^-2"), unknown("pair"), unknown("kin")
+    energy = unknown("E", "kg m^2 s^-2")
+    pair, kin = unknown("pair", "kg m^2 s^-2"), unknown("kin", "kg m^2 s^-2")
     floor, d = unknown("floor", "kg m^2 s^-2", above=0), unknown("d", "m", above=0)
     pull = unknown("2 G m M", "kg m^3 s^-2", above=0)
     with given(
