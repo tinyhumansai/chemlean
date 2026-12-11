@@ -550,8 +550,8 @@ def a_circle_reaches_the_floor_and_so_a_pair_binds_as_tightly_as_it_likes():
 
     For any depth D there is an r with E12 below -D, and its spin goes down with r. So no number
     puts the energy of a pair above a floor, unless its spin is bounded below: **E alone gives no
-    reason that a body cannot leave**. That shows no start where one does leave: the thrown-out
-    starts of `for_ever_after.chem.py` are for E of any size, but that is not used here.
+    reason that a body cannot leave**. That shows no start where one does leave, and none is
+    used here.
     """
     mu, r, c2, gamma, depth = (unknown(n, above=0) for n in ("mu", "r", "c12^2", "gamma", "D"))
     energy = unknown("E12")
