@@ -29,7 +29,7 @@ where this theorem stops.
     uv run chemlean --sorries examples/three_bodies/general_theorem.chem.py
 
 lists every step that is not shown, each with a `sorry` of its own, also in the programs that this
-one builds on. There are five, of two kinds, and each `sorry` says which:
+one builds on. There are four, of two kinds, and each `sorry` says which:
 
 - **textbook**: a known theorem that the prover has no words for (limits, Chazy, Picard and
   Lindelof, Marchal and Saari).
@@ -314,8 +314,8 @@ def what_goes_on_for_ever_is_one_of_three_kinds():
     to spare. That all three then part, and all speeds (from the centre) tend to 0, is textbook
     (Marchal and Saari 1976, Pollard 1967, Chazy 1922), cited as quoted in arXiv:2310.06360 and
     arXiv:2002.06153, and the originals were not read. It is still a `sorry`, in
-    `fact_what_is_left.what_is_left_at_zero_energy`. The three kinds below 0 rest on one `sorry`
-    there, `a_falling_number_with_a_floor_has_an_infimum` (completeness of the real numbers). The
+    `fact_what_is_left.what_is_left_at_zero_energy`. The three kinds below 0 rest on no
+    `sorry`. That a far body has a limit speed is shown there with `settles`. The
     step that the far body cannot change is shown, by `a_near_pair_stays_near_after_any_number_of_
     steps`.
     """

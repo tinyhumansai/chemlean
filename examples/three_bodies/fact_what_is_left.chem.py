@@ -514,8 +514,8 @@ def the_energy_of_a_far_body_settles():
         at=_phi_inf,
         within=_half,
         never_below=-_K / _s1,
-        throughout=[_R >= _s1, _R * _K >= 2 * _C, *_goes_out],
-        using=[_phi >= -_K / _R, _K / _R <= _K / _s1],
+        throughout=[_s1 <= _R, _R * _K >= 2 * _C, *_goes_out],
+        using=[_phi >= -_K / _R, _K / _s1 >= _K / _R],
     )
 
 
@@ -562,7 +562,7 @@ def a_far_body_that_goes_out_has_a_limit_speed():
         ],
         _motion,
         start=[_R * _eps >= 2 * _K],
-        throughout=[_R >= _s1, _R * _K >= 2 * _C, *_goes_out],
+        throughout=[_s1 <= _R, _R * _K >= 2 * _C, *_goes_out],
         always=[
             _w**2 / 2 <= _phi_inf + _eps,
             _w**2 / 2 >= _phi_inf - _eps / 8,
@@ -885,9 +885,8 @@ def at_zero_energy_all_three_part_and_the_speeds_tend_to_0():
 @theorem
 def what_goes_on_for_ever_is_one_of_three_kinds():
     """The sorry of `general_theorem.chem.py`, with its parts shown. E < 0: kind 1, 2, or 3. E = 0:
-    all three part, and all speeds tend to 0. For E < 0 one `sorry` is left,
-    `a_falling_number_with_a_floor_has_an_infimum`, and for E = 0 the step in
-    `what_is_left_at_zero_energy`.
+    all three part, and all speeds tend to 0. For E < 0 no `sorry` is left.
+    For E = 0 there is the one in `what_is_left_at_zero_energy`.
 
     The statement there is right if "one goes out" in kind 3 is read as a body for each trip.
     """
