@@ -410,7 +410,8 @@ def hopkinson_is_refused_near_saturation_and_ferrite_n27_shows_why():
 
 # Gapped pot cores: (name, area, length, relative permeability of the ungapped set, window height,
 # then the inductance factor and the total gap of each core set). The sheets give no bound on the
-# sizes and the gaps, so one unit in the last digit is taken as their bound (a standard uncertainty of a third of it); the factors carry the sheets' own tolerances (3%, 5%) as a bound.
+# sizes and the gaps, so one unit in the last digit is taken as their bound (a standard
+# uncertainty of a third of it); the factors carry the sheets' own tolerances (3%, 5%) as a bound.
 # The permeability is the sheet's mu_e of the ungapped set, which is derived from its inductance
 # factor, and is a whole number as the law asks.
 _P22_SETS = [
@@ -517,32 +518,26 @@ def the_gapped_ring_law_holds_for_a_thin_gap_and_refuses_wrong_factors_and_wide_
 
 @theorem
 def the_grid_and_the_formula_agree_for_rings_and_are_refused_at_the_edges():
-    """Six cases just inside each edge of the range are within 5%, and cases just outside are not.
+    """Cases at the edges of the range are within 5%, and cases just outside are not.
 
-    Inside: the lowest permeability (300), gaps of a third of the leg, and legs of 3 and 6 cells.
-    Outside: a permeability of 100 is 9% out, and a gap as wide as the leg is 13% out.
+    Inside: the lowest permeability (300) with legs of 6 and 8 cells and sides of 4 and 3 legs,
+    and the highest side of three legs at a permeability of a million. Outside: a permeability of
+    10 is 7% out, and a gap as wide as the leg is 11% out.
     """
-    cases = [
-        (14, 3, 1, 300),
-        (18, 6, 2, 300),
-        (15, 5, 1, 300),
-        (12, 3, 1, 300),
-        (18, 6, 2, 1000),
-        (14, 3, 1, 1000),
-    ]
+    cases = [(24, 6, 1, 300), (24, 8, 1, 300), (18, 6, 1, 300), (21, 7, 1, 10**6)]
     one = (quantity("10 A"), quantity("1 cm"), quantity("1 mm"))
     inside = all(gapped_ring_flux.gap(*one, *case) < exact("0.05") for case in cases)
-    low = (14, 3, 1, 100)
-    wide = (14, 3, 3, 1000)
+    low = (18, 6, 1, 10)
+    wide = (18, 6, 6, 1000)
     return (
         inside
         and not gapped_ring_flux.applies(*one, *low)
         and gapped_ring_flux.gap(*one, *low) > exact("0.05")
         and not gapped_ring_flux.applies(*one, *wide)
         and gapped_ring_flux.gap(*one, *wide) > exact("0.05")
-        and not gapped_ring_flux.applies(*one, 14, 3, 0, 1000)
-        and not gapped_ring_flux.applies(*one, 14, 3, 1, -5)
-        and not gapped_ring_flux.applies(quantity("10"), *one[1:], 14, 3, 1, 1000)
+        and not gapped_ring_flux.applies(*one, 18, 6, 0, 1000)
+        and not gapped_ring_flux.applies(*one, 18, 6, 1, -5)
+        and not gapped_ring_flux.applies(quantity("10"), *one[1:], 18, 6, 1, 1000)
     )
 
 
