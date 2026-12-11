@@ -1209,7 +1209,7 @@ def show(claim: object, using: Sequence[object] = ()) -> bool:
 def _help_from(using: Sequence[object]) -> list[Polynomial]:
     """Formulas whose squares may help. Claims are shown, and then given until the caller ends."""
     helpers = []
-    for hint in using:
+    for hint in _listed(using, "using", "claims and formulas"):
         if isinstance(hint, Unknown):
             if not _is_defined(hint):
                 raise ChemError(f"{hint} may divide by zero, so it cannot help")
