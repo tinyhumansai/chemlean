@@ -11,6 +11,11 @@ A lean is given by its slope, the tangent of the angle between shock and flow, w
 algebra exact. `ratio` is the ratio of the heat capacities of the gas, 7/5 for air that is not
 too hot. The program leaves out the gas's viscosity, heat, and the curved shocks of a real Mach
 stem, and takes the Mach stem to be a normal shock.
+
+Everything here is steady flow: a fixed wedge in a stream, or two mirror shocks that meet on a
+line. The reflection of a moving blast from the ground is not steady, so it is not claimed here.
+Between the angle of von Neumann and the angle of detachment both patterns of reflection are
+possible, and these laws do not say which one forms.
 """
 
 from chemlean import *
@@ -28,8 +33,30 @@ air = exact("7/5")
 _BEN_DOR = "Ben-Dor et al., Progress in Aerospace Sciences 38 (2002) 347, page 351 and Fig. 3"
 
 
+def _plain(x):
+    """Whether x is a plain number: a whole number, a fraction, or a bound on one, but not True."""
+    if isinstance(x, bool):
+        return False
+    if isinstance(x, Quantity):
+        return x.dimension == pi.dimension
+    return isinstance(x, int | type(exact(1)))
+
+
+def _numbers(*values):
+    """Whether every value is a plain number."""
+    return all(_plain(x) for x in values)
+
+
+def _need_numbers(**values):
+    """Refuse text, None, True, and numbers with a unit, which no shock relation takes."""
+    for name, x in values.items():
+        if not _plain(x):
+            raise ChemError(f"`{name}` must be a plain number without a unit, not {x!r}")
+
+
 def _need_air(ratio):
     """Refuse a ratio of heat capacities that is not above 1."""
+    _need_numbers(ratio=ratio)
     if not ratio > 1:
         raise ChemError(f"the ratio of heat capacities must be above 1, not {ratio}")
 
@@ -37,6 +64,7 @@ def _need_air(ratio):
 def _need_shock(ratio, mach):
     """Refuse a flow that is not supersonic: only supersonic gas meets a shock."""
     _need_air(ratio)
+    _need_numbers(mach=mach)
     if not mach > 1:
         raise ChemError(f"a shock needs a Mach number above 1, not {mach}")
 
