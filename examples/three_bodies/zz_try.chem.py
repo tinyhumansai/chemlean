@@ -569,7 +569,12 @@ def _miss(t):
 @main
 def look():
     import time
-    for j in (0, 7, 100):
-        a = time.time()
-        with digits(60):
-            print((_miss(Fraction(j, 2 * _POINTS)) * 10**40) * _ONE, round(1000 * (time.time() - a)))
+    with digits(60):
+        state = _at_the_start(*_place(*_on_the_curve(0 * _ONE)))
+        far = (2 * pi).least * _WHOLE // _PACES
+        for i in range(_PACES):
+            p = next((q for q in range(40, 2, -1) if _disc(state, _WHOLE * q // 32)), None)
+            if i % 8 == 0: print(i, p, [round(Fraction(x[0], _WHOLE) * 1000) for x in state], [x[1].bit_length() - 200 for x in state])
+            left = _left_out(state, far, _ORDER)
+            rows = _motion_series(state, _ORDER - 1)
+            state = [_after(row, far, rest) for row, rest in zip(rows, left, strict=True)]
