@@ -80,9 +80,16 @@ def leaves_sooner(bodies, strength, leaver, total=None):
     are tried: shares of R, and some multiples of r. All arithmetic is on bounds, and each
     comparison is made for the worst ends of them.
     """
+    for _, speed in every_hold(bodies, strength, leaver, total):
+        return speed
+    return None
+
+
+def every_hold(bodies, strength, leaver, total=None):
+    """Each length A that passes the test of `leaves_sooner`, with its speed w, in turn."""
     near, far, leaving = _pair_and_leaver(bodies, leaver)
     if not near.most < far.least or not leaving.least > 0:
-        return None
+        return
     total = _fates.energy(bodies, strength) if total is None else total
     third = bodies[leaver].mass
     pair = [b.mass for i, b in enumerate(bodies) if i != leaver]
@@ -98,8 +105,7 @@ def leaves_sooner(bodies, strength, leaver, total=None):
             continue
         spare = share * kept / 2 - total
         if spare.least > 0 and (strength * pair[0] * pair[1] / spare).most < reach.least:
-            return sqrt(kept)
-    return None
+            yield reach, sqrt(kept)
 
 
 # --- The step that was left out: what the pair takes back is paid for by the leaver's speed. ---
