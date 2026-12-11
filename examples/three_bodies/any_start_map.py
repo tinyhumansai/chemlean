@@ -62,9 +62,7 @@ def draw(seed, number):
         pull += both / math.dist(places[i], places[j])
         moving += both * math.dist(speeds[i], speeds[j]) ** 2 / 2
     scale = Fraction(round(1000 * math.sqrt(luck.uniform(0, 1.5) * pull / moving)), 1000)
-    return [
-        (m, p, [scale * x for x in v]) for m, p, v in zip(masses, places, speeds, strict=True)
-    ]
+    return [(m, p, [scale * x for x in v]) for m, p, v in zip(masses, places, speeds, strict=True)]
 
 
 class Late(Exception):
