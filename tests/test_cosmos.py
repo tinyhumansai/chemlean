@@ -465,6 +465,10 @@ def test_numbers_for_the_first_atoms_may_be_exact_or_text() -> None:
     for steps in ("x", None, "60.5", exact("121/2")):
         with pytest.raises(ChemError, match="steps"):
             a.follow(steps=steps)
+    with pytest.raises(ChemError, match="exact number"):
+        a.follow(steps=quantity("60"))
+    with pytest.raises(ChemError, match="`redshift` must be a number"):
+        a.share_at(usual, None)
 
 
 def test_the_nucleons_for_each_photon_may_be_text() -> None:
