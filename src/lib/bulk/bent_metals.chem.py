@@ -717,8 +717,8 @@ _sae1045 = [
 def _replicate_spread():
     """The largest difference between two tests at one strain, as a share of the lower stress."""
     spreads = []
-    for strain in {row[0] for row in _sae1045}:
-        stresses = [row[2] for row in _sae1045 if row[0] == strain]
+    for strain in {row[0] for row in _sae1045_rows}:
+        stresses = [exact(row[2]) for row in _sae1045_rows if row[0] == strain]  # as printed
         if len(stresses) > 1:
             spreads.append(max(stresses) / min(stresses) - 1)
     return max(spreads)
