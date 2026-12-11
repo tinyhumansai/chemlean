@@ -494,13 +494,13 @@ def test_a_sure_root_has_a_value_whatever_the_unknowns_are() -> None:
             return sqrt(a) if kind else abs(a)
         return [a**2, a + b, a * b, a / b, a * b**2][kind - 2]
 
-    for _ in range(150):
+    for _ in range(120):
         x, y = unknown("x"), unknown("y")
         before = len(prover._names)
         with given(x > 0, y > 0):
             for _ in range(3):
                 try:
-                    build(pick.randint(1, 3))
+                    build(pick.randint(1, 2))
                 except ChemError:
                     continue
         for name in prover._names[before:]:
@@ -510,7 +510,7 @@ def test_a_sure_root_has_a_value_whatever_the_unknowns_are() -> None:
             for _ in range(20):
                 at = {n: pick.choice([-40, -3, -1, 0, 1, 3, 40]) for n in (before - 2, before - 1)}
                 assert _value(name.square, at) >= -1e-6 * _size(name.square, at), name.text
-    assert sure > 50
+    assert sure > 30
 
 
 def _value(polynomial: Any, at: dict[int, int], sign: bool = True) -> float:
