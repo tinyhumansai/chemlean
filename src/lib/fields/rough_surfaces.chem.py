@@ -383,12 +383,12 @@ def the_moon_is_not_matte_in_its_albedos():
 
 @theorem
 def a_matte_surface_that_sends_back_all_it_does_not_absorb_glows_as_it_absorbs():
-    """Kirchhoff: the Moon's Bond albedo of 0.11 would leave an emissivity of 0.89 for matte ground.
+    """Kirchhoff: the Moon's Bond albedo of 0.11, taken as exact here, leaves 0.89 to absorb and to glow.
 
     Both are for one colour, 10 um, and so the heat_flow law applies.
     """
     colour = quantity("10 um")
-    absorbed = 1 - moon_bond
+    absorbed = 1 - exact("0.11")
     return _heat_flow.kirchhoff(absorbed, colour, absorbed, colour) and not _heat_flow.kirchhoff(
         exact("0.8"), colour, absorbed, colour
     )

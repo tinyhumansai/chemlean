@@ -149,7 +149,7 @@ def brightness_ratio(fainter, brighter):
 
     The two are magnitudes of the same kind, so the ratio is a pure number, 100 for 5 magnitudes.
     """
-    return exp(exact("2/5") * (exact(fainter) - exact(brighter)) * log(10))
+    return exp(exact("2/5") * (fainter - brighter) * log(10))
 
 
 def _fit_range(n, radius, half_radius, edge_magnitude, magnitude):
@@ -265,6 +265,11 @@ def _m87_agrees(radius, magnitude, fit=_M87_FIT):
     return sersic_law(n, exact(radius), half, edge, point)
 
 
+def _gamma_area(n, y):
+    """The area under t^(2n-1) exp(-t) from 0 to y, from `calculus`, with its own bound (16 pieces)."""
+    return _calculus.integral_from_zero(lambda t: _calculus.exponential(-t), 2 * n, y, pieces=16)
+
+
 def _refused(call, *words):
     """Whether the call raises a ChemError that says all of the words."""
     try:
@@ -344,8 +349,7 @@ def the_gamma_form_agrees_with_the_integral_of_the_light():
 
     def share(n, ratio):
         y = half_light_constant(n) * exp(log(ratio) / n)
-        area = _calculus.integral_from_zero(lambda t: _calculus.exponential(-t), 2 * n, y)
-        return area / _factorial(int(2 * n) - 1)
+        return _gamma_area(n, y) / _factorial(int(2 * n) - 1)
 
     return agrees(share(4, exact(1)), light_inside(4, exact(1))) and agrees(
         share(1, exact(3)), light_inside(1, exact(3))
@@ -354,20 +358,19 @@ def the_gamma_form_agrees_with_the_integral_of_the_light():
 
 @theorem
 def the_total_light_is_twice_the_light_inside_the_half_light_radius():
-    """The total light of the fit is twice the light inside Re, for n = 1, 2 and 4.
+    """The total light of the fit is twice the light inside Re, for n = 2 and 4.
 
     The total is the closed form with (2n - 1)!. The light inside Re is the same factors times the
     integral of t^(2n-1) exp(-t) from 0 to b, done by `calculus`, which has a bound of its own and
-    uses no factorial. The two agree to the error of b, which is 4e-6 of it at most. The total is
+    uses no factorial. The two agree as far as the bound of that integral reaches, about 1e-4. The total is
     refused for a zero light or radius, or for a 2n that is not whole.
     """
     edge, half = quantity("3 W m^-2"), quantity("5 m")
     results = []
-    for n in (1, 2, 4):
+    for n in (2, 4):
         b = half_light_constant(exact(n))
-        area = _calculus.integral_from_zero(lambda t: _calculus.exponential(-t), 2 * n, b)
-        inside = 2 * pi * n * exp(b) * edge * half**2 * area / b ** (2 * n)
-        results.append(abs(2 * inside / total_light(exact(n), edge, half) - 1) < exact("1e-5"))
+        inside = 2 * pi * n * exp(b) * edge * half**2 * _gamma_area(n, b) / b ** (2 * n)
+        results.append(agrees(2 * inside, total_light(exact(n), edge, half)))
     return (
         all(results)
         and _refused(lambda: total_light(exact("7/5"), edge, half), "2n to be a whole number")

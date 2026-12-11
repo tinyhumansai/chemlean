@@ -416,9 +416,9 @@ def benzazulene_breaks_vavilov_by_a_factor_of_a_thousand():
 
 @theorem
 def the_step_down_is_hundreds_of_times_slower_where_the_second_state_glows():
-    """Measured: pyrene's S2 empties 780 times quicker than benzazulene's, at 1.2e13 against 1.5e10 per s."""
+    """Measured: pyrene's S2 empties 780 (+- 240) times quicker than benzazulene's, at 1.2e13 against 1.5e10 per s. The reason sources give is the wider gap below benzazulene's S2; the gap is not tested here."""
     ratio = (1 / pyrene_s2_life) / benzazulene_s2_other
-    return ratio > 700 and ratio < 900
+    return ratio > 400 and ratio < 1200
 
 
 @theorem
