@@ -65,14 +65,9 @@ def _let_the_wave_climb(height, period, depth1, depth2, width1, width2, length):
     sent back. A reflected wave leaves at the first end. The returned height is the largest rise
     of the last cell over the period after the wave has arrived and settled.
     """
-    for name, size in (
-        ("height", height),
-        ("period", period),
-        ("depth at the start", depth1),
-        ("depth at the end", depth2),
-        ("width at the start", width1),
-        ("width at the end", width2),
-        ("length", length),
+    names = ("height", "period", "start depth", "end depth", "start width", "end width", "length")
+    for name, size in zip(
+        names, (height, period, depth1, depth2, width1, width2, length), strict=True
     ):
         if not size > 0 * size:
             raise ChemError(f"the {name} must be above zero: it is {size}")
