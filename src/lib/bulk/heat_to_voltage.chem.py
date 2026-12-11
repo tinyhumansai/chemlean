@@ -345,7 +345,7 @@ _TABLES = [
     ("T", 100, 300, ("46.785", "53.150", "58.088"), "10583.4"),
 ]
 # Over 400 K the rule is off by 1.8% for type K, which is why the range of `seebeck` ends at 200 K.
-_TOO_WIDE = ("K", 0, 400, ("39.450", "39.965", "42.241"), "16397.1", "1")
+_TOO_WIDE = ("K", 0, 400, ("39.450", "39.965", "42.241"), "16397.1")
 
 
 def _from_the_table(kind, cold, hot, coefficients, voltage):
@@ -449,32 +449,33 @@ def kelvin_relations_accept_the_coefficients_they_imply_and_refuse_wrong_ones():
 
 
 @theorem
-def the_measured_thomson_coefficient_of_platinum_is_300_k_times_the_slope_of_its_absolute_s_to_10_percent():
-    """Platinum at 300 K: measured tau = -8.6(4) uV/K, against T dS/dT = -9.2 uV/K from Roberts' scale.
+def the_measured_thomson_coefficient_of_platinum_is_300_k_times_the_slope_of_its_absolute_s():
+    """Platinum at 300 K: measured tau = -8.6 uV/K, against T dS/dT = -9.2 uV/K from Roberts' scale.
 
-    Amagai and others measured the Thomson heat of a platinum wire directly (ac-dc method; the 0.4
-    is their expanded uncertainty, 2 sigma). The slope is a four-point difference of the absolute S of
-    Roberts' scale at 300, 350, 400, and 450 K, printed to 0.01 uV/K with a scale error that Burkov
-    gives as 0.01 at room temperature (taken for all four). The two differ by 7%, which is more than
-    the bounds (0.4 and 0.4): the difference of a 50 K table is the likely cause, and no more is claimed
-    than 10%. Roberts' scale was itself built with the second Kelvin relation, from Thomson heats of
+    Amagai and others measured the Thomson heat of a platinum wire directly (ac-dc method): -8.6 uV/K with
+    an expanded uncertainty (2 sigma) of 0.4, so the standard uncertainty is 0.2. The slope is a
+    four-point difference of the absolute S of Roberts' scale at 300, 350, 400, and 450 K, printed to
+    0.01 uV/K, with an error of at most 0.01 at room temperature (Burkov). The two differ by 7%,
+    and agree within their bounds, but the truncation of a difference over a 50 K table is not in the
+    bounds. Roberts' scale was itself built with the second Kelvin relation, from Thomson heats of
     lead and copper, so this holds one lab's direct Thomson heat against another lab's scale: it tests
-    the relation only if that scale is trusted. A T dS/dT with T left out (-0.03) or a factor 2 (-18) fails.
-    Their S of -4.8(2) uV/K at 300 K agrees with Roberts' -4.92(1).
+    the relation only if that scale is trusted. A Thomson coefficient with T left out (-0.03 uV/K) or a
+    factor 2 (-18 uV/K) is false. Their S of -4.8 uV/K at 300 K (also 2 sigma 0.2) agrees with Roberts' -4.92.
+    There is no measured Peltier coefficient here: the first relation is shown by the algebra above only.
     """
+    # Roberts' error of at most 0.01 uV/K is the bound, so the standard uncertainty is 0.0033.
     table = [
-        measured(f"{x}(1) uV/K", _BURKOV + ", platinum, Roberts")
-        for x in ("-4.92", "-6.33", "-7.53", "-8.59")
+        measured(f"{x}(3) uV/K", _BURKOV + ", platinum, Roberts")
+        for x in ("-4.920", "-6.330", "-7.530", "-8.590")
     ]
     slope = (-11 * table[0] + 18 * table[1] - 9 * table[2] + 2 * table[3]) / (6 * quantity("50 K"))
     kelvin = thomson_coefficient(slope, quantity("300 K"))
-    direct = measured("-8.6(4) uV/K", _AMAGAI + ", Thomson coefficient of Pt at 300 K")
-    s_amagai = measured("-4.8(2) uV/K", _AMAGAI + ", absolute S of Pt at 300 K")
-    close = lambda x: abs(x - direct) < exact("0.1") * abs(direct)  # noqa: E731
+    direct = measured("-8.6(2) uV/K", _AMAGAI + ", Thomson coefficient of Pt at 300 K")
+    s_amagai = measured("-4.8(1) uV/K", _AMAGAI + ", absolute S of Pt at 300 K")
     return (
-        close(kelvin)
-        and not close(slope * quantity("1 K"))
-        and not close(2 * kelvin)
+        agrees(kelvin, direct)
+        and not agrees(slope * quantity("1 K"), direct)
+        and not agrees(2 * kelvin, direct)
         and agrees(table[0], s_amagai)
     )
 
@@ -505,7 +506,8 @@ def a_merit_of_one_gives_8_percent_between_500_and_300_k_and_ten_gives_more_but_
 
 _ELECTRON = use("particles").electron.mass
 _ROOM = quantity("300 K")
-_PLATINUM = measured("-5(1) uV/K", _WIKI + " (after J. P. Moore, J. Appl. Phys. 44, 1174, 1973)")
+# Absolute S at 300 K of platinum, on Roberts' scale (the bound is Burkov's largest error, 0.01).
+_PLATINUM = measured("-4.920(3) uV/K", _BURKOV + ", platinum at 300 K")
 _METALS = {  # electrons per cubic metre: one per atom, two atoms in a body-centred cube
     "Na": 2 / measured("428.74(1) pm", _LATTICE) ** 3,
     "K": 2 / measured("532.69(1) pm", _LATTICE) ** 3,
@@ -513,12 +515,20 @@ _METALS = {  # electrons per cubic metre: one per atom, two atoms in a body-cent
     "Ag": 4 / measured("408.60(1) pm", _LATTICE) ** 3,
     "Au": 4 / measured("407.86(1) pm", _LATTICE) ** 3,
 }
-_ALKALI = {  # measured against platinum at room temperature, in uV/K, made absolute with platinum's
-    "Na": measured("-2.0(1) uV/K", _WIKI) + _PLATINUM,
-    "K": measured("-9.0(1) uV/K", _WIKI) + _PLATINUM,
+# The page prints S relative to platinum, to one decimal, for room temperature without saying which. For
+# copper it prints 6.5, and Roberts' scale gives 1.94 + 4.92 = 6.86, so the page is off by 0.4 for that
+# one. The standard uncertainty is taken as 0.13, which `measured` triples to that 0.4. The numbers are
+# written with a second decimal only to carry it. Silver is on the same row of the page as copper and gold.
+_ALKALI = {  # absolute, as the page's S against platinum plus platinum's own
+    "Na": measured("-2.00(13) uV/K", _WIKI) + _PLATINUM,
+    "K": measured("-9.00(13) uV/K", _WIKI) + _PLATINUM,
 }
-# The page says that Cu, Ag, and Au are 1.5 uV/K; it prints one digit, so 0.3 is taken as the error.
-_NOBLE = measured("1.5(3) uV/K", _WIKI + ": 'the Seebeck coefficients of Cu, Ag, Au are 1.5 μV/K'")
+# Copper at 300 K on Roberts' scale. Burkov gives its error as 0.1 uV/K from 70 K to 900 K: standard uncertainty 0.033.
+_COPPER = measured("1.94(3) uV/K", _BURKOV + ", copper at 300 K")
+# Gold at 27 C, from the older Cusack and Kendall scale, which for copper gives 1.84, 0.1 under Roberts. The same bound.
+_GOLD = measured("1.94(3) uV/K", _KASAP + ", gold at 27 C")
+_SILVER = measured("6.50(13) uV/K", _WIKI + ", gold, silver, copper") + _PLATINUM
+_NOBLE = {"Cu": _COPPER, "Ag": _SILVER, "Au": _GOLD}
 
 
 def _free(metal, scattering):
