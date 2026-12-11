@@ -390,11 +390,12 @@ def crossing(one, centre, edges):
 def rhythm_between(one, centre, inner, outer):
     """Whether two fences show that some path between them comes back to where it was.
 
-    They do if paths cross them in opposite directions, and go around the same way on both. What is
-    between them then never gets out, or never got in. The fences cannot cut each other, as one
-    would have to be steeper than the paths there and the other less steep. And nothing stands
-    still between them: along a line from the centre, how fast paths go around is linear in the
-    distance. So a path comes back (Poincare and Bendixson).
+    They do if paths cross them in opposite directions: what is between them never gets out, or
+    never got in. The fences cannot cut each other, as paths there would have to be steeper than
+    the one and less steep than the other. And nothing stands still between them. Along a line from
+    the centre, how fast paths go around is a + b r at the distance r, where b changes its sign in
+    the opposite direction. So paths go the same way around on both fences, and in between. Then one
+    of them comes back (Poincare and Bendixson).
     """
     ways = crossing(one, centre, inner), crossing(one, centre, outer)
     near, far = inner[0][0], outer[0][0]
@@ -402,7 +403,6 @@ def rhythm_between(one, centre, inner, outer):
         ways in ((1, -1), (-1, 1))
         and far[1] == near[1] == centre[1]
         and centre[0] < near[0] < far[0]
-        and (changes(one, *near)[1] > 0) == (changes(one, *far)[1] > 0)
     )
 
 

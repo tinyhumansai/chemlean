@@ -1,0 +1,131 @@
+"""What `invented_forces` refuses, and what its fences must not show."""
+
+from fractions import Fraction
+
+import pytest
+
+from chemlean import ChemError, quantity
+from chemlean.library import use
+
+pytestmark = pytest.mark.xdist_group("invented forces")
+
+
+def test_a_force_names_its_parts_and_takes_exact_numbers() -> None:
+    forces = use("invented_forces")
+    with pytest.raises(ChemError, match="'wu' is not one of the parts 1, u, w, uu, uw, ww"):
+        forces.force({"wu": 1})
+    with pytest.raises(ChemError, match="with quotes"):
+        forces.force({}, {"u": 0.5})
+    with pytest.raises(ChemError, match="not an exact number"):
+        forces.force({"u": True})
+
+
+def test_parts_that_there_are_none_of_are_left_out() -> None:
+    forces = use("invented_forces")
+    assert forces.twists(forces.force({"u": 1}, {"uu": 0})) == []
+
+
+def test_places_have_to_be_in_a_plane() -> None:
+    forces, moving = use("invented_forces"), use("moving_bodies")
+    metre, speed, mass = quantity("1 m"), quantity("1 m/s"), quantity("1 kg")
+    one = moving.body(mass, (0 * metre,) * 3, (speed,) * 3)
+    other = moving.body(mass, (metre,) * 3, (speed,) * 3)
+    with pytest.raises(ChemError, match="places in a plane"):
+        forces.pushes(forces.three_beats)(one, other)
+
+
+def test_only_a_steady_pair_can_be_a_centre() -> None:
+    forces = use("invented_forces")
+    spring = forces.force({"1": -4})
+    for ask in (
+        lambda: forces.fence(spring, (0, 1), 1),
+        lambda: forces.neutral_order(spring, 0, 1),
+        lambda: forces.crossing(spring, (0, 1), forces.fence(spring, (0, 2), 1, 20)),
+    ):
+        with pytest.raises(ChemError, match="u = 0 and w = 1 do not stay as they are"):
+            ask()
+
+
+def test_paths_have_to_go_around_the_centre() -> None:
+    """A push that drives the pair apart has a steady pair that does not turn at all."""
+    forces = use("invented_forces")
+    driven = forces.force({"1": 4})
+    with pytest.raises(ChemError, match="do not go round it"):
+        forces.neutral_order(driven, 2, 0)
+
+
+def test_a_path_that_flies_off_makes_no_fence() -> None:
+    forces = use("invented_forces")
+    with pytest.raises(ChemError, match="does not come back around the centre"):
+        forces.fence(forces.one_twist, (-2, 1), 4)
+
+
+def test_a_fence_has_to_be_closed() -> None:
+    forces = use("invented_forces")
+    edges = forces.fence(forces.one_twist, (-2, 1), 1, 40)
+    with pytest.raises(ChemError, match="start where the last one ends"):
+        forces.crossing(forces.one_twist, (-2, 1), edges[:-1])
+
+
+def test_a_fence_that_goes_around_twice_shows_nothing() -> None:
+    forces = use("invented_forces")
+    edges = forces.fence(forces.one_twist, (-2, 1), 1, 100)
+    assert forces.crossing(forces.one_twist, (-2, 1), edges) == 1
+    assert forces.crossing(forces.one_twist, (-2, 1), edges * 2) == 0
+
+
+def test_a_fence_works_whichever_way_it_is_listed() -> None:
+    forces = use("invented_forces")
+    edges = forces.fence(forces.one_twist, (-2, 1), 1, 100)
+    backwards = [edge[::-1] for edge in edges[::-1]]
+    assert forces.crossing(forces.one_twist, (-2, 1), backwards) in (0, 1)
+
+
+def test_a_dented_fence_shows_nothing() -> None:
+    """Moving one corner lets paths cross both ways beside it."""
+    forces = use("invented_forces")
+    edges = forces.fence(forces.one_twist, (-2, 1), 1, 100)
+    (a, b, c, d), (_, f, g, h) = edges[10:12]
+    d = (d[0] + (d[0] + 2) / 50, d[1] + (d[1] - 1) / 50)
+    edges[10:12] = [(a, b, c, d), (d, f, g, h)]
+    assert forces.crossing(forces.one_twist, (-2, 1), edges) == 0
+
+
+def test_two_fences_show_a_rhythm_only_in_order_and_if_crossed_opposite_ways() -> None:
+    forces = use("invented_forces")
+    one, centre = forces.one_twist, (-2, 1)
+    small, inner, outer = (
+        forces.fence(one, centre, Fraction(start), 200) for start in ("0.5", "1.5", "2.6")
+    )
+    assert forces.rhythm_between(one, centre, inner, outer)
+    assert not forces.rhythm_between(one, centre, outer, inner)
+    assert not forces.rhythm_between(one, centre, small, inner)
+
+
+def test_a_force_seen_in_a_mirror_or_backwards_has_as_many_rhythms() -> None:
+    """A mirror turns w around. Time backwards turns u, w, and drag around, and swaps directions."""
+    forces = use("invented_forces")
+    one = forces.one_twist
+    flip = {"1": 1, "u": 1, "uu": 1, "ww": 1, "w": -1, "uw": -1}
+    mirrored = forces.force(
+        {part: much * flip[part] for part, much in one.along.items()},
+        {part: -much * flip[part] for part, much in one.sideways.items()},
+    )
+    assert forces.rhythms_shown(mirrored, (-2, -1), (1, Fraction("2.6")), 200) == 1
+    assert forces.neutral_order(mirrored, -2, -1) == 2
+
+
+@pytest.mark.parametrize(
+    ("along", "sideways", "centre", "order"),
+    [
+        ({"1": -3, "u": -5, "uu": -2}, {"1": 1, "w": -3}, (-1, 1), 2),
+        ({"1": 3, "u": 4, "uu": 4, "ww": -3}, {"uu": -2}, (-1, 1), 2),
+        ({"1": -4, "u": -1}, {}, (0, 2), 0),
+        ({"1": -4}, {}, (0, 2), None),
+    ],
+)
+def test_neutral_orders_are_those_found_by_another_program(
+    along: dict[str, int], sideways: dict[str, int], centre: tuple[int, int], order: int | None
+) -> None:
+    forces = use("invented_forces")
+    assert forces.neutral_order(forces.force(along, sideways), *centre) == order
