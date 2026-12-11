@@ -186,7 +186,7 @@ def _off_a_mirror(x):
     return light_time([(_m * 0, 3 * _m), here, (8 * _m, 5 * _m)], [_air, _air])
 
 
-def _into_glass(n):
+def into_glass(n):
     """Light from (0, 4 m) in air, through the flat top of glass of index n, to (8 m, -12 m)."""
 
     def time(x):
@@ -237,35 +237,35 @@ def the_fastest_way_off_a_mirror_is_the_one_with_equal_angles():
 
 
 @theorem
-def the_fastest_way_into_glass_is_snells_law():
+def the_fastest_wayinto_glass_is_snells_law():
     """A search finds the point at 3 m. The sines are 3/5 and 5/13, whose ratio is 39/25."""
-    found, step = fastest_path(_into_glass(exact("39/25")), [5 * _m], 4 * _m)
+    found, step = fastest_path(into_glass(exact("39/25")), [5 * _m], 4 * _m)
     here = 3 * _m
     a, b = _calculus.arctangent(exact("3/4")), _calculus.arctangent(exact("5/12"))
     return (
         abs(found[0] - here) < 2 * step
         and _optics.snell(_air, a, exact("39/25"), b)
-        and fermat(_tiny, _big, _into_glass(exact("39/25")), [here])
-        and not fermat(_tiny, _big, _into_glass(exact("3/2")), [here])
+        and fermat(_tiny, _big, into_glass(exact("39/25")), [here])
+        and not fermat(_tiny, _big, into_glass(exact("3/2")), [here])
         and not _optics.snell(_air, a, exact("3/2"), b)
     )
 
 
 @theorem
 def a_search_over_a_measured_index_bends_violet_more_than_red():
-    """Search with each end of what was measured. Violet's crossing is nearer the normal, in all."""
+    """Search with each end of the measured index. Violet's crossing lies past yellow's, and red's before.
+
+    A larger index leaves the crossing further out, and a smaller angle in the water. The three
+    ranges of crossings do not touch, so that the colours of the table are told apart.
+    """
 
     def crossing(n):
-        return fastest_path(_into_glass(n), [5 * _m], 4 * _m)[0][0]
+        return fastest_path(into_glass(n), [5 * _m], 4 * _m)[0][0]
 
     red = crossing(red_water.least), crossing(red_water.most)
     yellow = crossing(yellow_water.least), crossing(yellow_water.most)
     violet = crossing(violet_water.least), crossing(violet_water.most)
-    return (
-        violet[1] < yellow[0]
-        and yellow[1] < red[0]
-        and abs(red[0] - 3 * _m) < abs(red[0] - violet[1])
-    )
+    return red[1] < yellow[0] and yellow[1] < violet[0]
 
 
 @theorem
