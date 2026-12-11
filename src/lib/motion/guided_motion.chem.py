@@ -321,9 +321,19 @@ _DIGITS = 400
 
 
 def _in_range(first, second, time):
-    """Each mass is between 50 g and 2 kg, and the fall lasts between 0.2 and 0.6 seconds."""
-    kilo = _KG
-    return all(kilo / 20 <= m <= 2 * kilo for m in (first, second)) and _S / 5 <= time <= _S * 3 / 5
+    """Each mass is between 50 g and 2 kg, they differ by at least a tenth of their sum, and the fall lasts 0.2 to 0.6 s.
+
+    A string stretches a little, and rings a little. With masses nearly alike the fall is slow, and the ringing is
+    a larger share of it.
+    """
+    low, high = _KG / 20, 2 * _KG
+    heavy, light = (first, second) if first > second else (second, first)
+    return (
+        low <= light
+        and heavy <= high
+        and 10 * (heavy - light) >= heavy + light
+        and _S / 5 <= time <= _S * 3 / 5
+    )
 
 
 def _let_go_on_a_stiff_string(first, second, time):
@@ -364,8 +374,8 @@ def _let_go_on_a_stiff_string(first, second, time):
         (quantity("0.5 kg"), quantity("0.3 kg"), quantity("0.4 s")),
         (quantity("0.3 kg"), quantity("0.5 kg"), quantity("0.4 s")),
         (quantity("1 kg"), quantity("50 g"), quantity("0.2 s")),
-        (quantity("2 kg"), quantity("1.9 kg"), quantity("0.6 s")),
-        (quantity("60 g"), quantity("50 g"), quantity("0.3 s")),
+        (quantity("2 kg"), quantity("1.6 kg"), quantity("0.6 s")),
+        (quantity("60 g"), quantity("50 g"), quantity("0.2 s")),
     ],
     within=exact("0.01"),
 )
