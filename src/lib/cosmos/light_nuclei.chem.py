@@ -395,7 +395,7 @@ def burn(families=3, ratio=None, until=None, careful="0.4"):
     `until` is 10 keV if not given, when nearly all burning is over. A step ends before any of the
     four most common nuclei changes by about the share `careful`.
 
-    The ratio may go from 1e-11 to 1e-9. With steps a quarter as long, nothing moves by more than
+    The ratio may go from 1e-11 to 1e-9. With steps a quarter as long, no nucleus moves by more than
     2% at either end. At 1e-8 hardly any deuterium is left, less than the error of the steps.
 
     Gives the amounts for each nucleon, by name, and the share of the mass that is helium-4. Each is
