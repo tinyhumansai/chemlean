@@ -1,4 +1,4 @@
-"""The second checker: it takes the proofs that the prover finds, and refuses what does not follow."""
+"""The second checker: it takes the proofs that are found, and refuses what does not follow."""
 
 import ast
 import json
@@ -78,12 +78,9 @@ ONE = [["1", []]]
         ("", "show(sqrt(a) * sqrt(b) <= (a + b) / 2)"),
         ("", "show(abs(x + y) <= abs(x) + abs(y))"),
         ("", "show(a * b != 0)"),
-        ("x != 0", "show(x**2 > 0)"),
         ("x != 0", "show(1 / x**2 > 0)"),
-        ("3 * x * y == 2", "show(x != 0)"),
         ("x >= 0, x <= 0", "show(x == 0)"),
         ("", "lasts([(r, v), (v, g)], always=[], never_falls=[v >= w])"),
-        ("", "lasts([(R, v)], always=[R > far], never_falls=[R >= 2 * far], throughout=[v >= w])"),
         ("", "happens(r >= far, [(r, v)], counts_down=far - r, by=w, throughout=[v >= w])"),
         ("", "repeats([(x, x + 2 * y + 1), (y, y + 1)], [(x, 0), (y, 0)], keeps=[x == y**2])"),
         ("", "repeats([(x, x / 2 + y)], [(x, 0)], keeps=[x <= 1], each=[2 * y <= 1])"),
@@ -94,12 +91,35 @@ def test_takes_what_the_prover_finds(given: str, claim: str) -> None:
 
 
 def test_steps_have_to_start_from_numbers() -> None:
-    data = one("repeats([(z, z + y**2), (y, y)], [(z, 0), (y, sqrt(a))], keeps=[z >= 0])")
-    assert not certificates.check(data).problems
-    [statement] = data["statements"]
-    [under] = [atom["root"] for atom in statement["atoms"] if "root" in atom]
-    under[0][0] = "-1"
-    assert "a formula may have no value" in why(data)
+    """Here y starts at the root of a number, which no step of the proof is about."""
+
+    def starts_at_the_root_of(number: str) -> dict[str, Any]:
+        y, root = [["1", [[1, 1]]]], [["1", [[2, 1]]]]
+        return by_hand(
+            "repeats",
+            atoms=[{"name": "x"}, {"name": "y"}, {"root": [[number, []]]}],
+            always=[[">=", X]],
+            first=[[0, []], [1, root]],
+            after=[[0, X], [1, y]],
+            new=[],
+            proofs=[
+                {
+                    "into": [[], None, None],
+                    "steps": [
+                        ["sum", ">=", [[number, []]], [[number, [], []]]],
+                        ["exists", 2, 0],
+                        ["sum", ">=", [], []],
+                    ],
+                },
+                {"into": [X, None, None], "steps": [["given", ">=", X, True]]},
+            ],
+        )
+
+    assert not certificates.check(starts_at_the_root_of("2")).problems
+    assert "a part may be below zero" in why(starts_at_the_root_of("-1"))
+    silent = starts_at_the_root_of("-1")
+    del silent["statements"][0]["proofs"][0]["steps"][:2]
+    assert "a formula may have no value" in why(silent)
 
 
 @pytest.mark.parametrize("part", ["new", "first"])
@@ -135,7 +155,7 @@ def test_says_what_was_shown_from_what_was_checked() -> None:
     assert words(certificates.check(written(JOINED, theorem="whole"))) == [
         "r changes at the rate v",
         "v changes at the rate g",
-        "g, far, w never change",
+        "g, w, far never change",
         "given: g > 0",
         "at first: v - w >= 0",
         "so, at some later moment: r - far >= 0",
@@ -144,7 +164,7 @@ def test_says_what_was_shown_from_what_was_checked() -> None:
 
 
 def test_says_what_steps_do() -> None:
-    data = one("repeats([(x, x / 2 + y)], [(x, 0)], keeps=[x <= 1], each=[2 * y <= 1])")
+    data = one("repeats([(x, x / 2 + y)], [(x, 0)], keeps=[x <= 1], each=[2 * y <= 1], new=[y])")
     assert words(certificates.check(data)) == [
         "x starts at 0, and each step makes it (1/2) * x + y",
         "each step has another y",

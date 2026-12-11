@@ -763,7 +763,7 @@ def _formula_in_words(atoms: Sequence[Atom], a: Polynomial) -> str:
         return word[one.kind] + (f"**{power}" if power > 1 else "")
 
     text = ""
-    for monomial, number in sorted(a.items(), reverse=True):
+    for monomial, number in sorted(a.items(), key=lambda term: (not term[0], term[0])):
         parts = [name(atom, power) for atom, power in monomial]
         if abs(number) != 1 or not parts:
             size = abs(number)
