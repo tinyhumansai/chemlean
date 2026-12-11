@@ -427,22 +427,22 @@ def _edge(first, others, particles, stiffness, mass_):
 @theorem
 def the_mean_field_step_holds_inside_its_range_and_fails_outside():
     """Six cases at 99% of the longest step, with 2, 3 and 4 particles and two masses, are each
-    off by under 3% (1.8% at most). At twice the longest step the range is False. Cases outside
-    are off by 3.5% (4 particles, 0.4 s) or more: the first is further than `within`."""
+    off by under 1.5% (1.4% at most). At twice the longest step the range is False, though the
+    formula is still within 2.6% there: the range is cautious. At 0.4 s with 4 particles it is
+    145% off."""
     gaps = []
     for particles in (2, 3, 4):
         for mass_ in (quantity("1 kg"), quantity("3 kg")):
             args = (_FIRST, _OTHERS, particles, _K, mass_)
             edge = _edge(*args)
+            if mean_field_speed_change.applies(*args, 2 * edge):
+                return False
             gaps.append(mean_field_speed_change.gap(*args, edge * exact("0.99")))
-            if not mean_field_speed_change.applies(*args, 2 * edge) and gaps[-1] < exact("0.03"):
-                continue
-            return False
     long_step = (_FIRST, _OTHERS, 4, _K, _KG, quantity("0.4 s"))
     return (
-        not mean_field_speed_change.applies(*long_step)
-        and mean_field_speed_change.gap(*long_step) > exact("0.03")
-        and max(gaps) < exact("0.02")
+        max(gaps) < exact("0.015")
+        and not mean_field_speed_change.applies(*long_step)
+        and mean_field_speed_change.gap(*long_step) > exact("1.4")
     )
 
 
@@ -480,7 +480,7 @@ def the_debye_sphere_here_is_the_one_of_the_plasma_program():
 @theorem
 def a_debye_sphere_of_jet_holds_over_a_hundred_million_electrons_so_a_pair_is_hardly_correlated():
     """JET pulse 42976 (4.1e19 electrons per m3 at 14 keV, Table II of the paper): a Debye sphere
-    holds 4.5e8 electrons at the middle values, and over 1e8 at the bounds of the measurement.
+    holds 4.5e8 electrons at the middle values, and over 1.7e8 at the bounds of the measurement.
     If the correlation that the closure drops is of the order of one over the particles that feel
     each other, as it is in the crowd above, the mean-field (Vlasov) pull of a plasma like this is
     right to 1e-8. That scaling is taken from the crowd, and is not derived for the Coulomb force.

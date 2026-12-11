@@ -19,6 +19,13 @@ _matter = use("matter")
 _statistical = use("statistical_mechanics")
 
 _k = _constants.boltzmann
+
+
+def _dense(moles):
+    """Molecules in each cubic metre, from moles of them."""
+    return exact(moles) * _constants.avogadro * quantity("1 mol/m^3")
+
+
 _KINETIC = "Wikipedia, Kinetic diameter (Breck 1974; Ismail et al.), table of kinetic diameters"
 
 
@@ -139,7 +146,7 @@ def _throw_at_the_wall(density, area, mass, size, temperature, time):
     when=_free_count,
     tried=[
         (
-            quantity("1 mol/m^3"),
+            _dense("1"),
             quantity("1 mm^2"),
             quantity("2 g/mol") / _constants.avogadro,
             quantity("289 pm"),
@@ -147,7 +154,7 @@ def _throw_at_the_wall(density, area, mass, size, temperature, time):
             quantity("1 ms"),
         ),
         (
-            quantity("0.01 mol/m^3"),
+            _dense("0.01"),
             quantity("0.1 mm^2"),
             quantity("32 g/mol") / _constants.avogadro,
             quantity("346 pm"),
@@ -155,7 +162,7 @@ def _throw_at_the_wall(density, area, mass, size, temperature, time):
             quantity("1 ms"),
         ),
         (
-            quantity("0.2 mol/m^3"),
+            _dense("0.2"),
             quantity("1 mm^2"),
             quantity("28 g/mol") / _constants.avogadro,
             quantity("364 pm"),
@@ -195,14 +202,14 @@ def _throw_and_weigh(density, area, mass, size, temperature):
     when=_free_energy,
     tried=[
         (
-            quantity("1 mol/m^3"),
+            _dense("1"),
             quantity("1 mm^2"),
             quantity("2 g/mol") / _constants.avogadro,
             quantity("289 pm"),
             quantity("300 K"),
         ),
         (
-            quantity("0.2 mol/m^3"),
+            _dense("0.2"),
             quantity("1 mm^2"),
             quantity("28 g/mol") / _constants.avogadro,
             quantity("364 pm"),
@@ -221,10 +228,13 @@ def energy_per_escaper(density, area, mass, size, temperature):
 
 _room = quantity("300 K")
 _hole = quantity("1 mm^2")
-_thin = quantity("1 mol/m^3")
+_thin = _dense("1")
 
 
-def _escaped(gas, density=_thin, time=quantity("1 ms")):
+_ms = quantity("1 ms")
+
+
+def _escaped(gas, density=_thin, time=_ms):
     return molecules_escaping.raw(density, _hole, gas.mass, gas.size, _room, time)
 
 
@@ -306,9 +316,7 @@ def light_gases_escape_faster_by_the_root_of_the_mass():
         graham(fast, hydrogen_gas, slow, oxygen_gas, _thin, _hole, _room)
         and not graham(fast, hydrogen_gas, slow * 4, oxygen_gas, _thin, _hole, _room)
         and abs(fast / slow - 4) < exact("0.001")
-        and not graham.applies(
-            fast, hydrogen_gas, slow, oxygen_gas, quantity("1e4 mol/m^3"), _hole, _room
-        )
+        and not graham.applies(fast, hydrogen_gas, slow, oxygen_gas, _dense("1e4"), _hole, _room)
     )
 
 
