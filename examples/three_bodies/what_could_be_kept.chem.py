@@ -158,6 +158,11 @@ def far_turns(name, times):
     return [turn for turn in turns(name) if turn["R"].least >= times * most]
 
 
+def hierarchical_turns(name, times):
+    """The turns at which the far body is surely at least `times` as far as the pair is wide."""
+    return [turn for turn in turns(name) if turn["R"].least >= times * turn["r"].most]
+
+
 def leaves(name):
     """Whether `any_start` says, final, that one body of this start leaves (`any_start_longer`)."""
     with (_HERE / "data" / "any_start_longer.csv").open(newline="") as file:
@@ -334,6 +339,9 @@ def judge_the_candidates():
     print(f"{'start':>6} {'turns':>5}   " + " ".join(f"{k:>5}" for k in ("1", "2", "3", "4", "5", "all")))
     for name in names:
         print(_line(name, turns(name)))
+    print("Only at turns with R >= 8 r, where the third is far from the pair:")
+    for name in names:
+        print(_line(name, hierarchical_turns(name, 8)))
     print("Only at turns with R >= 16 rho0, which holds at every turn beyond S1:")
     for name in names:
         run = far_turns(name, 16)
