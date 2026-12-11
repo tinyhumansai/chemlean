@@ -153,9 +153,11 @@ and a torus of 2 can: that is candidate 6.
 3. **Leaf B's turns are rare, and S1 is large.** TEACH3
 4. **A level of u does not separate leaving from staying.** On the two starts that leave and reach
    R >= 16 rho0, the last turns had u of LEAVEMAX, well above 0, and the body left anyway.
-5. **A J with an inside needs a wall.** Its edge is made of whole motions (Liouville), so it is a
-   surface of 4 dimensions in a level of 5 that the motion keeps (**mine**, for J with a smooth
-   edge). That is a quantity conserved on the surface. Three bodies are not known to have any
+5. **A J with an inside needs a wall.** In the planar problem the states at a turn, at the energy
+   and spin of the start and with the turn divided out, have 4 dimensions. The edge of J is made of
+   whole motions (Liouville), so it is a surface of 3 dimensions that the return to the next turn
+   keeps (**mine**, for J with a smooth edge). A torus there has 2 dimensions, and cannot be that
+   edge. A kept surface of 3 is a quantity conserved on it. Three bodies are not known to have any
    beyond energy, momentum and spin (Bruns and Poincaré, **textbook**, not read here), and in a
    mirror family the wall is a curve or a fixed spin. So the J that can be checked are walls, and
    walls need a symmetry.
