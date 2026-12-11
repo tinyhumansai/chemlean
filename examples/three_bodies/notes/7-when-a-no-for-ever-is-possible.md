@@ -155,8 +155,9 @@ energy E with e < E < 0 (everything is **mine**, a plan and not a result):
 
 Cost: not done for this problem, to my knowledge (Celletti-Chierchia: 12000 lines, one case).
 **Since then** `for_ever_fence` has done it near the middle (h and h' small), where the circles are small and
-Moser's theorem needs four numbers only. For a start that is named, the plan stands.
-So: **proved near the middle for four cases, possible in principle elsewhere in the window, and only for invariant
+Moser's theorem needs four numbers only. `for_ever_fence_named` has then gone through steps 1 to 4 for one start
+that is named, with the third at 1/10. It rests on a KAM theorem with explicit constants.
+So: **proved near the middle for four cases and for one named start, possible in principle elsewhere in the window, and only for invariant
 regions, never a random box.**
 
 **2.3 The other cases with two degrees of freedom or fewer.**
@@ -232,7 +233,7 @@ I did not find another proved NO for ever on an open set of the full problem.
 | Full, inside a Hill-stable region | **Proved possible, for two bodies.** Not for the third | The inequality, done (`tree_who_can_leave`) |
 | Full, third body, same region | **Unknown** | Same as the first row |
 | Mirror (isosceles, spin L > 0), E below the floor e | **Proved possible**, by energy and spin; the level is compact | Done in `tree_mirrors` and note 4 |
-| Mirror, e <= E < 0 (the window) | **Proved near the middle**, for four pairs of mass and ellipse, on an open set of mirrored starts; how near is not known | Done in `for_ever_fence`, with Moser's theorem taken as known. For a start that is named, a validated invariant circle of a return map (2.2, steps 1 to 4) |
+| Mirror, e <= E < 0 (the window) | **Proved near the middle**, for four pairs of mass and ellipse, on an open set of mirrored starts, and for one start that is named | Done in `for_ever_fence` and `for_ever_fence_named`, each with one theorem taken as known. For livelier starts, the same with better bounds on the return map |
 | Mirror, E >= 0, or planar isosceles with L = 0 | Impossible by the sign of E; for L = 0 collisions occur | Nothing; this is a yes |
 | Restricted circular planar, Jacobi constant high | **Proved possible**, open set (textbook) | An inequality |
 | Restricted circular planar, near Victoria-like data | **Proved possible** by computer for one set of numbers (Celletti-Chierchia) | A computer-assisted KAM proof with a 2-dimensional torus; many lines of code |

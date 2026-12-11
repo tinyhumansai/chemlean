@@ -225,8 +225,17 @@ or 1/4, and the twist. The rest is the theorem of Moser (in Siegel and Moser). [
 automated this for other systems, and the [CAPD paper][capd] gives an example that takes under a second. It
 names no start, except the centre.
 
-**Theorem B2 (target, open).** *The bodies that start as follows stay together for ever:* `G = 1`; masses
-1, 1, 1/10; the pair at `(1/2, 0, 0)` and `(-1/2, 0, 0)` with velocities `(0, 11/10, 0)` and
+**A named start. Done on 2026-12-11** in [`for_ever_fence_named`](../for_ever_fence_named.chem.py). It is the
+start of B2 below, but the third moves at 1/10 in place of 1/2. `H = -0.917`, above the -1 at which the third
+could leave. It goes through the certificate below and rests on the theorem of Figueras, Haro, and Luque, which
+is a `sorry` there. What has to be below 1 is at most 0.0019. The curve has 20 waves, and misses itself by at
+most `3 * 10^-33` for complex points up to 1/125 of a turn off the real line. It turns by
+`(2749 - sqrt(5)) / 3602` of a turn each time, and `|k w - l| >= 1 / (5 k)`. Step 7 needs no boxes: one bound on
+the return map covers all starts up to a size, real and complex. A plain Newton simulation of 601 returns
+agreed with the map, and kept 9% of `J` (the square of the size) clear of the curve.
+
+**Theorem B2 (target, still open at this speed).** *The bodies that start as follows stay together for
+ever:* `G = 1`; masses 1, 1, 1/10; the pair at `(1/2, 0, 0)` and `(-1/2, 0, 0)` with velocities `(0, 11/10, 0)` and
 `(0, -11/10, 0)`; the third at their middle, moving along the axis at 1/2 past them. Here `c = 11/10`,
 `E = -187/1050`, and `E c^2 = -0.2155`, so Theorem A does not apply.
 
@@ -252,7 +261,7 @@ says "leaves": the program's other tests do that.
 | The section is crossed cleanly, and the return map keeps area | **known** in general; here an interval check |
 | A curve that nearly maps to itself has a true one nearby, with explicit constants | **known** for maps: [Figueras, Haro, Luque][fhl]; for flows: [Figueras and Haro][fh] |
 | The curve has exactly our energy | **routine** with the map at fixed energy. The theorem for flows fixes both frequencies, and so does not let us choose the energy |
-| Bounds on the map over complex points | **routine** in principle, **not done** here. This is the hard part |
+| Bounds on the map over complex points | **done** for a third at 1/10, by one bound around the centre. An estimate says it would do up to at least 0.12. At 1/2 it needs bounds around the curve itself |
 | The inside is carried to itself, so the start is bounded | **routine** (the map is continuous and one-to-one, and returns take bounded time) |
 | The whole chain, for a real start of three full bodies | **open**. We found no published case |
 
@@ -260,7 +269,8 @@ says "leaves": the program's other tests do that.
 [Celletti and Chierchia][cc06] fenced in the asteroid Victoria between two tori, at the true mass of
 Jupiter, by computer. But their model cuts the pull to a short series, and they call that "rather
 unsatisfactory". Proofs of single tori in simplified planet models took [52 hours][hd] and [75 days][ua] of
-computing. So B2 could fail through bad constants, even if it is true.
+computing. For the third at 1/10 the
+constants were no trouble, as 40 more digits cost little. B2 itself needs better bounds on the map first.
 
 ## A quick look in floating point
 
@@ -317,10 +327,11 @@ that is what this folder asks.
 
 **Opened and read, at least in the parts used:** [Kapela and Simó][ks], [Capiński and Gidea][cg]
 (introduction), [Albouy and Dullin 2024][ad24], [Hu and others 2023][hu23] (introduction),
-[Hu and others 2026][hu26] (first sections), [Celletti and Chierchia 2006][cc06] (sections 2 and 3).
+[Hu and others 2026][hu26] (first sections), [Celletti and Chierchia 2006][cc06] (sections 2 and 3),
+[Figueras, Haro, Luque][fhl] (the theorem of section 2, its proof for the constants, and the bound on divisors).
 
 **Seen only as an abstract:** [Moeckel 1984][moeckel84], [Marchal and Bozis][mb82],
-[Wilczak and Barrio][wb], [Giorgilli and others][gls], [Figueras, Haro, Luque][fhl]. **Not seen:**
+[Wilczak and Barrio][wb], [Giorgilli and others][gls]. **Not seen:**
 Shibayama, Siegel and Moser, Arnold, Robutel, Féjoz; they are named as others cite them. **All the others**
 were read only as excerpts that a search gave.
 

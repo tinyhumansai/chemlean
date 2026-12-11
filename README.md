@@ -348,23 +348,24 @@ For molecules of two atoms, `moving_nuclei` finds the length of the bond and how
 
 ### Laws that a search found
 
-One search looked at every way to link up to 14 carbon atoms in a flat molecule, and at the levels of
-their shared electrons. An AI then wrote proofs of six laws that it guessed, which no mathematician
-has checked. Here is one of them for naphthalene:
+One search looked at every way to link up to 14 carbon atoms in a flat molecule, and at the levels of their shared electrons.
+Another made up forces, and asked which ones give two bodies a rhythm. An AI wrote the proofs, which no mathematician has checked:
 
 ```python
 from chemlean import *
 
-flat = use("flat_molecules")
+flat, forces = use("flat_molecules"), use("invented_forces")
 
-links = [(a, (a + 1) % 10) for a in range(10)] + [(0, 5)]  # two rings that share a side
+links = [(a, (a + 1) % 10) for a in range(10)] + [(0, 5)]  # naphthalene: two rings share a side
 # At most (11 + 1) / 3 levels lie higher than the empty level of a double bond.
 assert flat.one_high_level_takes_three_links(10, links)
+
+# Pairs that grow and turn near u = 0 and w = 2 are caught between two fences, and keep a rhythm.
+assert forces.rhythms_shown(forces.turning_drag, (0, 2), [1, exact("2.5")], 200) == 1
 ```
 
-We do not know whether they are new, and five related claims are still open.
-[The story](https://github.com/tinyhumansai/chemlean/blob/main/docs/research/flat-molecules/README.md)
-says where we looked, and how the search fooled us.
+We do not know whether they are new. The stories of [the molecules](https://github.com/tinyhumansai/chemlean/blob/main/docs/research/flat-molecules/README.md)
+and [the forces](https://github.com/tinyhumansai/chemlean/blob/main/docs/research/invented-forces/README.md) say where we looked, what is open, and how the searches fooled us.
 
 ### Stars, planets, and black holes
 
