@@ -49,11 +49,10 @@ limits of h and c. With `d` the size:
 - That the unknowns of the small theorems are the same numbers, as in `for_ever_parting`.
 - That `r'' r^2 = g + 2 h r + r (x.f)` at a nearest point and `r (x.f) >= -E` there. See 3.
 - That the code of `never_this_near` computes the test of `the_test_says_yes_above_d`. **It looks
-  at reaches A of two kinds, shares of R and multiples of r, from `every_hold`.** A reach has to
-  be at least g / |h| = q + Q, since 6c of `tree_escapes_sooner` needs it. The multiples 9/8 to 4 of
-  the present r reach that only when r is above (q + Q) / 4. So the test says yes some day only
-  when the pair is far enough from its nearest point, such as near its farthest, which comes again
-  and again (see the second `sorry`), or when it is a circle. Shares of R do not fade.
+  at reaches A of three kinds, from `every_hold`:** shares of R, multiples of r, and 5/4 and 2 times
+  G m1 m2 / (n R'^2 / 2 - E). A reach has to be at least g / |h| = q + Q, since 6c of
+  `tree_escapes_sooner` needs it, and it must not grow with R. The third kind is so at each late
+  moment, by `for_ever_parting.the_length_from_the_energy_passes_in_the_end`.
 - That the two cases of the limit, a circle or not, and the choice of d, are the cases of the text.
 
     uv run chemlean --sorries examples/three_bodies/fact_the_pair_returns.chem.py

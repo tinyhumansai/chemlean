@@ -51,10 +51,11 @@ faster solver, `three_body_ellipsoid`, and it has `b` bits to work with.
 6. `a_found_a_is_true`, `a_found_b_is_true`, `a_found_c_is_true`: each answer is right.
 7. `every_start_is_settled`: all of it together.
 
-**What waits for a textbook.** Two `sorry` of the theorem, each a fact from a textbook that the
-prover has no words for. Neither is research. See `a_short_step_cannot_reach_a_near_distance` and
-`a_motion_goes_on_while_it_stays_apart`. A third is in the example of `c_says_nothing_after_T`, and
-the theorem does not need it. Run `chemlean --sorries` on this file to see them.
+**What waits for a textbook.** Facts that the prover has no words for, as it has no limits. None is
+research. One is in `a_short_step_cannot_reach_a_near_distance`, and two are under
+`a_motion_goes_on_while_it_stays_apart`, in `fact_the_motion_goes_on`. One more is in the example
+of `c_says_nothing_after_T`, and the theorem does not need it. Run `chemlean --sorries` on this file
+to see them.
 
 **Joins.** `joined`, `theorem.where`, and `show(..., using=[theorem])` check that theorems fit: the
 same unknowns, the same units, what one needs is what another showed. Every join of this file, and
