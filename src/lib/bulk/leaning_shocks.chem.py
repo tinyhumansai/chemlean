@@ -405,7 +405,7 @@ def kind_of_reflection(ratio, mach, slope):
 
 def _in_the_wedge(ratio, mach, steps, holds):
     """Slope of the shock where `holds` turns from False to True, between sound and a square front."""
-    return _bisect(holds, _line_of_sound(mach**2), exact(20), steps)
+    return _bisect(holds, _line_of_sound(mach**2) * exact("1.000000001"), exact(20), steps)
 
 
 def detachment_slope(ratio, mach):

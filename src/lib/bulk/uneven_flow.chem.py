@@ -177,14 +177,14 @@ def _small_in_the_pipe(centre_speed, ball_radius, pipe_radius, offset):
 
 def _average_in_a_pipe(centre_speed, ball_radius, pipe_radius, offset):
     """The speed of a ball that nothing pushes: the flow averaged over its surface in pieces."""
-    where = (offset, 0 * offset, 0 * offset)
-    return surface_average(poiseuille(centre_speed, pipe_radius), where, ball_radius)[2]
+    flow, at = poiseuille(centre_speed, pipe_radius), (offset, 0 * offset, 0 * offset)
+    return surface_average(flow, at, ball_radius)[2]
 
 
 def _spin_in_a_pipe(centre_speed, ball_radius, pipe_radius, offset):
     """The spin of a ball that nothing turns, about the y axis, found from n x u on its surface."""
-    where = (offset, 0 * offset, 0 * offset)
-    return spin_from_surface(poiseuille(centre_speed, pipe_radius), where, ball_radius)[1]
+    flow, at = poiseuille(centre_speed, pipe_radius), (offset, 0 * offset, 0 * offset)
+    return spin_from_surface(flow, at, ball_radius)[1]
 
 
 _radius, _speed = quantity("1 cm"), quantity("2 cm/s")
@@ -204,7 +204,7 @@ def free_ball_speed(centre_speed, ball_radius, pipe_radius, offset):
     The speed of the fluid at the centre of the ball, less 2/3 of (a / R)^2 times the speed on the
     axis. So it always lags, more for a larger ball. The walls are not in the model: they slow a
     real ball further, by an amount that this program does not know. Approximate: to 1 part in
-    20,000 of the average that it replaces, which is the error of the raw sum.
+    20,000 of the raw average.
     """
     return centre_speed * (1 - (offset**2 + 2 * ball_radius**2 / 3) / pipe_radius**2)
 
