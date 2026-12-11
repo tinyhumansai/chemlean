@@ -500,28 +500,54 @@ def the_flow_around_a_turning_ball_obeys_stokes_and_pulls_as_minus_three_mu_spin
     return all(_obeys_stokes(flow, e) for e in [(2, 3, 6), (-4, 4, 7)]) and stuck and even
 
 
-def _held_ball_by_reciprocity(flow, centre, radius, viscosity, bands):
-    """The force and torque on a ball held still in a creeping flow, without any law of Faxen.
+def _held_ball_by_reciprocity(flow, centre, radius, viscosity, along, about, bands):
+    """The force along axis `along` and the torque about axis `about` on a ball held still.
 
-    The reciprocal theorem says that the force on the held ball, along the direction of a ball that
-    moves at 1 m/s in still fluid, is minus the sum of (flow x pull of that moving ball) over the
-    surface. The same holds for a ball that turns at 1 / s, and that gives the torque. The pulls are
-    taken from the flows of Stokes above at each point, in the metre, kilogram, and second.
+    This uses no law of Faxen. The reciprocal theorem says that the force on the held ball, along
+    the direction of a ball that moves at 1 m/s in still fluid, is minus the sum of (flow x pull of
+    that moving ball) over the surface. The same holds for a ball that turns at 1 / s, which gives
+    the torque. The pulls are taken from the flows of Stokes above, at each point of the surface
+    (not from the formula -3 mu U / 2 a), in the metre, kilogram, and second.
     """
     a, mu = (x.value for x in (radius / quantity("1 m"), viscosity / quantity("1 Pa s")))
-    unit = [tuple(exact(int(i == k)) for i in range(3)) for k in range(3)]
-    here = _seen(flow, centre, radius, bands)
-    area = 4 * pi * radius**2
-    pa, per_speed, per_spin = quantity("1 Pa"), quantity("1 m/s"), quantity("1 s^-1")
-    force, torque = [], []
-    for e in unit:
-        moving, turning = _translating_ball(a, mu, e), _turning_ball(a, e)
-        sums = [0 * quantity("1 N m/s"), 0 * quantity("1 N m/s")]
-        for n, share, u in here:
-            at = tuple(a * c for c in n)
-            for s, field in zip((0, 1), (moving, turning), strict=True):
-                pull = _pull(field, mu, at, n)
-                sums[s] = sums[s] - share * area * _plus(c * w * pa for c, w in zip(u, pull, strict=True))
-        force.append(sums[0] / per_speed)
-        torque.append(sums[1] / per_spin)
-    return tuple(force), tuple(torque)
+    axes = [tuple(exact(int(i == k)) for i in range(3)) for k in (along, about)]
+    moving, turning = _translating_ball(a, mu, axes[0]), _turning_ball(a, axes[1])
+    area, pa = 4 * pi * radius**2, quantity("1 Pa")
+    force = torque = 0 * quantity("1 N m/s")
+    for n, share, u in _seen(flow, centre, radius, bands):
+        at = tuple(a * c for c in n)
+        for field, mine in ((moving, "f"), (turning, "t")):
+            pull = _pull(field, mu, at, n)
+            part = share * area * _plus(c * w * pa for c, w in zip(u, pull, strict=True))
+            if mine == "f":
+                force = force - part
+            else:
+                torque = torque - part
+    return force / quantity("1 m/s"), torque / quantity("1 s^-1")
+
+
+@theorem
+def a_ball_held_in_a_pipe_flow_feels_the_faxen_force_and_torque_by_the_reciprocal_theorem():
+    """The pull of the moving and the turning ball, summed with the flow, gives Faxen's laws.
+
+    A ball one fifth as wide as the pipe, at 3/5 of the way out, is held still. The sum over its
+    surface of (the undisturbed flow x the pull on a ball that moves, or turns, in still fluid)
+    is the force along the pipe and the torque across it. They agree with 6 pi mu a (u + a^2/6 times
+    its Laplacian) and with 8 pi mu a^3 times half the curl, to 2 parts in 100,000 (the error of
+    the sum over the surface; it is 1 part in 10,000 with a third of the pieces). A force
+    without the curving term, or a torque of 6 pi mu a^3 times half the curl, are far off.
+    """
+    pipe, speed = quantity("2 cm"), quantity("1 mm/s")
+    ball, mu = pipe / 5, quantity("1 Pa s")
+    centre, flow = (pipe * exact("3/5"), _zero, _zero), poiseuille(speed, pipe)
+    force, torque = _held_ball_by_reciprocity(flow, centre, ball, mu, 2, 1, 10)
+    flat = 6 * pi * mu * ball * flow(*centre)[2]
+    faxen = 6 * pi * mu * ball * (flow(*centre)[2] + ball**2 * laplacian(flow, centre)[2] / 6)
+    half = 8 * pi * mu * ball**3 * curl(flow, centre)[1] / 2
+    limit = exact("0.00002")
+    return (
+        abs(force / faxen - 1) < limit
+        and abs(torque / half - 1) < limit
+        and abs(force / flat - 1) > exact("0.001")
+        and abs(torque / (3 * half / 4) - 1) > exact("0.1")
+    )
