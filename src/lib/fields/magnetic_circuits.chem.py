@@ -36,9 +36,7 @@ def _need(name, value, unit):
 
 def _count(name, value):
     """Refuse a value that is not a plain number above zero (a number of turns, or a ratio)."""
-    if isinstance(value, bool) or not (
-        isinstance(value, int | Fraction) or _like(value, "1")
-    ):
+    if isinstance(value, bool) or not (isinstance(value, int | Fraction) or _like(value, "1")):
         raise ChemError(f"the {name} must be a number above zero, without a unit: it is {value!r}")
     if not value > 0:
         raise ChemError(f"the {name} must be above zero: it is {value}")
@@ -137,7 +135,8 @@ def _narrow_gap(mmf, flux, iron_length, relative_permeability, gap, area):
         and area > 0 * area
         and iron_length > 0 * iron_length
         and gap > 0 * gap
-        and not isinstance(relative_permeability, Quantity)
+        and isinstance(relative_permeability, int | Fraction)
+        and not isinstance(relative_permeability, bool)
         and relative_permeability > 1
         and 2500 * gap**2 <= area
     )
@@ -322,6 +321,14 @@ def gapped_ring_flux(mmf, depth, cell, side, leg, gap, mu_r):
     of air round the ring is half a side, which moves the ratio by under half a point from a
     margin of twice the side.
     """
+    _need("mmf", mmf, "1 A")
+    _need("depth", depth, "1 m")
+    _need("cell", cell, "1 m")
+    for name, count in (("side", side), ("leg", leg), ("gap", gap), ("mu_r", mu_r)):
+        if isinstance(count, bool) or not isinstance(count, int) or count < 1:
+            raise ChemError(
+                f"the {name} must be a whole number of cells above zero: it is {count!r}"
+            )
     iron = (4 * (side - leg) - gap) * cell
     return mmf / gapped_ring_reluctance(iron, mu_r, gap * cell, leg * cell * depth)
 
