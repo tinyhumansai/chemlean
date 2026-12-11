@@ -247,16 +247,16 @@ def an_atwood_machine_needs_no_tension():
 def a_lever_balances_when_its_virtual_work_is_zero():
     """Archimedes' law of the lever as the case with no acceleration: 6 kg at 1 m against 2 kg at 3 m.
 
-    The lever turns about its middle, so the shifts are a up and b down. A balance of 2 kg at 2 m fails.
+    The lever turns about its pivot, so the shifts are 1 up and 3 down. With the 2 kg at 2 m it does not balance.
     """
     masses = (6 * _KG, 2 * _KG)
     forces = (-6 * _KG * _g, -2 * _KG * _g)
     rest = (0 * _ACC, 0 * _ACC)
     rows, shift = [(3, 1)], (1 * _CM, -3 * _CM)
-    not_balanced = ((-6 * _KG * _g, -2 * _KG * _g), (2 * _CM, -2 * _CM))
+    short_arm = ([(2, 1)], (1 * _CM, -2 * _CM))
     return (
         d_alembert(masses, forces, rest, rows, shift)
-        and not d_alembert(masses, forces, rest, [(2, 2)], not_balanced[1])
+        and not d_alembert(masses, forces, rest, *short_arm)
         and not d_alembert.applies(masses, forces, rest, rows, (_CM, _CM))
     )
 
@@ -311,7 +311,7 @@ def it_refuses_what_it_cannot_read():
     try:
         d_alembert((mass_,), (0 * _FORCE, 0 * _FORCE), (0 * _ACC,), [], (_CM,))
     except ChemError as problem:
-        lengths = "one" in str(problem)
+        lengths = "for each direction" in str(problem)
     else:
         lengths = False
     return lengths and not d_alembert.applies((mass_,), (0 * _FORCE,), (0 * _ACC,), [], (0 * _CM,))
