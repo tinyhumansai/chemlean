@@ -400,7 +400,7 @@ def the_formula_holds_inside_its_range_and_is_refused_outside():
 
 @theorem
 def a_real_machine_runs_slow_by_what_its_pulley_turns_and_its_bearing_drags():
-    """Real Atwood machines run slower than the ideal one: 14% at 26 g, 2% at 376 g in total.
+    """A real machine runs slower than the ideal one: it is 14% too high at 26 g, 2% at 376 g in all.
 
     Johnson let go masses with a light PASCO pulley and found g from a with the ideal formula.
     For masses of 26.01 g in all, 6.02 g apart, the ideal acceleration is 2.27 m/s^2 and the
