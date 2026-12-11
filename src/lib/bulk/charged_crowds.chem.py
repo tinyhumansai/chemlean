@@ -239,18 +239,18 @@ def a_density_is_carried_along_every_path_in_a_steady_field():
     except ChemError as error:
         refused = "does not hold in every case" in str(error)
 
-    def slopes(at):  # f = 1 / D, so its slope is minus that of D over D^2, with D = 1 + s1^2 + s2^2
-        s1, s2 = 1 / 3 - 2 * exact("1/2") + 2 * at * 2**0 * 0 + 0, 0
-        s1 = exact("1/3") - exact("1/2") * 2 + exact("1/5") * 2**2 / 2
-        s2 = exact("1/2") - exact("1/5") * 2
-        down = -1 / (1 + s1**2 + s2**2) ** 2
-        return (
-            down * 2 * (s1 * (-exact("1/2") + exact("1/5") * 2) + s2 * -exact("1/5")),
-            down * 2 * s1,
-            down * 2 * (s1 * -2 + s2),
-        )
-
-    rate, in_place, in_speed = slopes(0)
+    # f = 1 / D with D = 1 + s1^2 + s2^2, so each slope of f is minus that of D over D^2.
+    place, speed, time, push = exact("1/3"), exact("1/2"), exact(2), exact("1/5")
+    s1 = place - speed * time + push * time**2 / 2
+    s2 = speed - push * time
+    down = -1 / (1 + s1**2 + s2**2) ** 2
+    # (s1 and s2 change with time by -v + a t and -a, with place by 1 and 0, with speed by -t and 1)
+    slopes = (
+        down * 2 * (s1 * (-speed + push * time) + s2 * -push),
+        down * 2 * s1,
+        down * 2 * (s1 * -time + s2),
+    )
+    rate, in_place, in_speed = slopes
     return (
         carried
         and refused
