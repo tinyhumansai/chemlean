@@ -754,7 +754,10 @@ _SETS = (
 
 @theorem
 def the_mean_field_step_holds_inside_its_range_and_fails_outside():
-    """XXX"""
+    """Twelve cases at 99% of the longest step (3 sets of states, 2 and 3 particles, 0.2 and 1 kg)
+    are each off by under 0.3% (0.29% at most), though the range allows 3%. At twice the longest
+    step the range is False in each. The formula is off by 145% at 0.4 s with 4 particles, which
+    the range also refuses."""
     gaps = []
     for first, others in _SETS:
         for particles in (2, 3):
@@ -766,7 +769,7 @@ def the_mean_field_step_holds_inside_its_range_and_fails_outside():
                 gaps.append(mean_field_speed_change.gap(*args, edge * exact("0.99")))
     long_step = (_FIRST, _OTHERS, 4, _K, _KG, quantity("0.4 s"))
     return (
-        max(gaps) < exact("0.03")
+        max(gaps) < exact("0.003")
         and not mean_field_speed_change.applies(*long_step)
         and mean_field_speed_change.gap(*long_step) > exact("1.4")
     )
