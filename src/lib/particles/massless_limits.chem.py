@@ -134,12 +134,22 @@ def _is_thing(particle):
     return hasattr(particle, "properties") and "spin" in particle.properties
 
 
+def _is_exactly_massless(mass):
+    """A mass that is zero kilograms with no error. A limit below some mass is not a zero."""
+    return (
+        isinstance(mass, Quantity)
+        and mass.dimension == quantity("1 kg").dimension
+        and mass.error == 0
+        and mass.value == 0
+    )
+
+
 def _massless_with(particle, covariant):
     return (
         _is_thing(particle)
         and "mass" in particle.properties
         and covariant in particle.properties
-        and particle.mass == quantity("0 kg")
+        and _is_exactly_massless(particle.mass)
         and bool(particle.properties[covariant])
     )
 
@@ -148,6 +158,7 @@ def has_a_covariant_current(particle):
     """The particle has no mass, and its charge is that of a current that is Lorentz covariant.
 
     A current is covariant if it is a true vector and does not change with a choice of gauge.
+    That is a flag in the table, put there by hand: this range reads it and does not derive it.
     """
     return _massless_with(particle, "covariant_current")
 
@@ -155,7 +166,8 @@ def has_a_covariant_current(particle):
 def has_a_covariant_stress_tensor(particle):
     """The particle has no mass, and the theory has a stress tensor that is Lorentz covariant.
 
-    The tensor must be a true tensor, and must not change with a choice of gauge.
+    The tensor must be a true tensor, and must not change with a choice of gauge. That is a
+    flag in the table, put there by hand: this range reads it and does not derive it.
     """
     return _massless_with(particle, "covariant_stress_tensor")
 
@@ -165,7 +177,9 @@ def charge_needs_helicity_up_to_half(particle):
     """A massless particle with charge has helicity at most 1/2, if its current is covariant.
 
     The charge is the one of the current. This is a claim about theories, and says nothing
-    of a particle that has mass, or a current that changes with a choice of gauge.
+    of a particle that has mass, or a current that changes with a choice of gauge. Whether the
+    current is covariant is assumed, in the table, and is not found out here. A particle whose
+    mass is only known to lie below a limit is outside the range.
     """
     return particle.charge == 0 or survives(1, particle.spin)
 
@@ -175,7 +189,8 @@ def energy_needs_helicity_up_to_one(particle):
     """A massless particle has helicity at most 1, if the theory has a covariant stress tensor.
 
     Every particle carries energy, so the charge is never zero. It says nothing of a stress
-    tensor that changes with a choice of gauge.
+    tensor that changes with a choice of gauge. Whether the stress tensor is covariant is
+    assumed, in the table, and is not found out here.
     """
     return survives(2, particle.spin)
 
