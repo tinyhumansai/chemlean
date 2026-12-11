@@ -36,6 +36,29 @@ def _need(unit, **values):
             raise ChemError(f"the {name} must be above zero: it is {x}")
 
 
+_PLAIN = int | type(exact(1))
+
+
+def _numbers(name, values, low=None, high=None):
+    """Refuse values that are not a non-empty list of plain numbers (in [low, high) if given)."""
+    if not isinstance(values, list | tuple) or not values:
+        raise ChemError(f"the {name} must be a list of numbers, one for each sheet: {values!r}")
+    for x in values:
+        if isinstance(x, bool) or not isinstance(x, _PLAIN):
+            raise ChemError(f"each of the {name} must be a plain number: {x!r}")
+        if low is not None and not low <= x < high:
+            raise ChemError(f"each of the {name} must be in the box, from 0 up to 1: {x}")
+
+
+def _sheets(places, speeds=None):
+    """Refuse places that are not in the box, and speeds that do not match them."""
+    _numbers("places", places, 0, 1)
+    if speeds is not None:
+        _numbers("speeds", speeds)
+        if len(speeds) != len(places):
+            raise ChemError("there must be one speed for each place")
+
+
 def _fine(x):
     """Round to a multiple of 2^-50, which keeps fractions small in a long sum."""
     return round(x * _FINE) / _FINE
@@ -89,6 +112,7 @@ def sheet_pushes(places):
     ions spread evenly. Gauss's law gives a field that grows by one sheet's share at each sheet
     and falls along the ions, and that has zero mean, so that the potential matches round the box.
     """
+    _sheets(places)
     n = len(places)
     mean = sum(places) / n
     pushes = [0] * n
@@ -100,6 +124,7 @@ def sheet_pushes(places):
 def sheet_energy(places, speeds):
     """The energy of motion plus (n / 2) times the integral of the field squared over the box,
     which is the work that moving the sheets takes against `sheet_pushes`."""
+    _sheets(places, speeds)
     n, c = len(places), sum(places) / len(places) - exact("1/2")
     edges, field = [0, *sorted(places), 1], 0
     for j in range(n + 1):
@@ -112,6 +137,11 @@ def follow_sheets(places, speeds, step, steps):
     """Let the sheets move for `steps` steps of `step` (kick, drift, kick), and give the state
     after each one as (places, speeds). Places are kept in the box and rounded to 2^-50: the
     speeds are not rounded, so that their sum stays what it was."""
+    _sheets(places, speeds)
+    if isinstance(step, bool) or not isinstance(step, _PLAIN) or step <= 0:
+        raise ChemError(f"the step must be a plain number above zero: {step!r}")
+    if isinstance(steps, bool) or not isinstance(steps, int) or steps < 0:
+        raise ChemError(f"the steps must be a whole number, zero or more: {steps!r}")
     places, speeds, states = list(places), list(speeds), []
     pushes = sheet_pushes(places)
     for _ in range(steps):
@@ -219,8 +249,11 @@ def _swing(density, temperature, wavenumber):
 
 def _below_a_fifth(density, temperature, wavenumber):
     """The wave is long: its wavenumber times the Debye length is at most 1/5."""
-    if not all(x > 0 * x for x in (density, temperature, wavenumber)):
-        return False
+    for x, unit in ((density, "m^-3"), (temperature, "K"), (wavenumber, "m^-1")):
+        if not isinstance(x, Quantity) or x.dimension != quantity(f"1 {unit}").dimension:
+            return False
+        if not x > 0 * x:
+            return False
     return middle(wavenumber * _plasma.debye_length(density, temperature)) <= exact("1/5")
 
 
