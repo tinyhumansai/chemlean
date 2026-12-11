@@ -6,10 +6,10 @@ from typing import Any
 
 import pytest
 
-from chemlean import ChemError, certificates, given, settles, sqrt, unknown
+from chemlean import ChemError, certificates, given, joins, settles, sqrt, unknown
 from chemlean.checker import Result, check
 from chemlean.evidence import gather
-from chemlean.prover import Unknown, nothing_given
+from chemlean.prover import Claim, Unknown, nothing_given
 from chemlean.witness import Book
 
 x, v, a = unknown("x", "m"), unknown("v", "m/s"), unknown("a", "m s^-2")
@@ -77,12 +77,6 @@ def test_one_bound_is_asked_for() -> None:
             settles(v, MOTION, at=last, within=margin, **bounds)
 
 
-def _settles(at: object, within: object, **more: Any) -> bool:
-    told: dict[str, Any] = {"never_below": least, "throughout": [v >= least, a <= 0 * a], **more}
-    caller = settles
-    return caller(told.pop("formula", v), MOTION, at=at, within=within, **told)
-
-
 @pytest.mark.parametrize(
     ("at", "within", "message"),
     [
@@ -105,7 +99,7 @@ def test_the_limit_and_the_margin_are_new_numbers(at: object, within: object, me
 
 def test_nothing_may_be_assumed_of_the_limit_or_the_margin() -> None:
     """That v is always above `w` would be a floor that only a limit gives."""
-    with pytest.raises(ChemError, match="has w or e in it. What settles, its bound, the rates"):
+    with pytest.raises(ChemError, match=r"has w or e in it\. What settles, its bound"):
         settles(
             v, MOTION, at=last, within=margin, never_below=0, throughout=[v >= last, a <= 0 * a]
         )
@@ -225,7 +219,7 @@ def test_it_comes_near_only_later() -> None:
 
 
 def test_a_limit_is_not_there_because_something_is_assumed_of_it() -> None:
-    """v = -t is below no number for ever. That it stays above `w` cannot be what makes it settle."""
+    """v = -t has no floor. That it stays above `w` cannot be what makes it settle at `w`."""
     floor = """
         @theorem
         def slows_to():
@@ -479,16 +473,35 @@ def test_refuses_a_join_whose_limit_is_of_something_else() -> None:
 def test_refuses_a_limit_that_no_theorem_shows() -> None:
     data = joined_with_a_limit()
     one = data["statements"][-1]
-    number = next(n for n, atom in enumerate(one["atoms"]) if atom["name"] == "w")
-    one["links"].clear()
-    one["goal"].clear()
-    one["at_once"] = False
-    one["always"] = [[">", [["1", [[number, 1]]], ["-1", []]]]]
-    one["proofs"] = [[["given", *one["always"][0], True]]]
-    assert "a proof assumes what it may not" in certificates.check(data).problems[0]
-    one["given"].clear()
+    for word in ("links", "goal", "given"):
+        one[word].clear()
     one["always"], one["proofs"] = [[">=", []]], [[["sum", ">=", [], []]]]
     assert "nothing shows that there is such a limit" in certificates.check(data).problems[0]
+
+
+def test_catches_a_limit_that_rests_on_what_is_assumed_of_it(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The prover is made to use v >= w before it is shown that there is a `w`, as for v = -t."""
+
+    def all_of_it(told: joins._Told, moment: bool) -> list[Claim]:
+        return [*told.ever, *(told.now if moment else [])]
+
+    monkeypatch.setattr(joins._Told, "known", all_of_it)
+    result = run("""
+        @theorem
+        def slows_to():
+            return settles(v, A, at=w, within=e, never_below=n, throughout=[v >= n, a <= 0])
+
+        @theorem
+        def whole():
+            there = slows_to.where([(n, w)])
+            return joined([there], A, always=[v >= w], throughout=[v >= w, a <= 0])
+        """)
+    assert result.ok, result.problems
+    book = Book()
+    book.add(result.theorems[-1])
+    assert "a proof assumes what it may not" in certificates.check(book.data()).problems[0]
 
 
 def test_only_what_settles_or_is_joined_has_limits() -> None:
