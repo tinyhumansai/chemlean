@@ -253,6 +253,50 @@ def the_code_asks_what_the_last_theorem_is_given():
         return show(spare > _inner / reach)
 
 
+@theorem
+def the_bounds_give_what_the_last_theorem_starts_from():
+    """What `leaves_sooner` computes on bounds gives, for the truth, what `the_sooner_tests_last` needs.
+
+    The code has `low` for R', `near` for R - A, and w with w^2 = low^2 - 2 G M / near, which is its
+    `kept` at the worst ends. It asks that K = n w^2 / 2 - E is at least `spare` above 0, and that
+    G m1 m2 / spare is below A. The true R' is at least `low` and the true R - A at least `near`.
+    So R'^2 - 2 G M / (R - A) >= w^2 and R' > 0, which `the_sooner_tests_last` needs at the start,
+    and K > G m1 m2 / A, which it is given. These are in the unknowns of that theorem, so it is the
+    same R', R - A, w, G M, n, E, G m1 m2 and A, and not a copy of them.
+
+    **Not covered:** that w, which the code gives as a root, is not below the root of `kept` by
+    rounding. Here w^2 is `kept` to the digit; the program has the ends of a root.
+    """
+    low = unknown("R' at least", "m/s", above=0)
+    near = unknown("R - A at least", "m", above=0)
+    spare = unknown("K at least", "kg m^2 s^-2", above=0)
+    with given(_room >= near):
+        with given(
+            _speed >= low,
+            _least**2 == low**2 - 2 * _pull / near,
+            _share * _least**2 / 2 - _energy >= spare,
+            _inner / spare < _reach,
+            example=[
+                _room == quantity("18 m"),
+                near == quantity("18 m"),
+                _speed == quantity("3 m/s"),
+                low == quantity("3 m/s"),
+                _pull == quantity("1 m^3 s^-2"),
+                _least == sqrt(quantity("9 m^2 s^-2") - 2 * quantity("1 m^3 s^-2") / quantity("18 m")),
+                _share == quantity("1 kg"),
+                _energy == quantity("-15 kg m^2 s^-2"),
+                spare == quantity("1 kg m^2 s^-2"),
+                _inner == quantity("1 kg m^3 s^-2"),
+                _reach == quantity("2 m"),
+            ],
+        ):
+            return (
+                show(_speed**2 - 2 * _pull / _room >= _least**2, using=[_pull / _room <= _pull / near])
+                and show(_speed > 0)
+                and show(_share * _least**2 / 2 - _energy > _inner / _reach)
+            )
+
+
 _sun = quantity("1 m^3 kg^-1 s^-2")
 
 
