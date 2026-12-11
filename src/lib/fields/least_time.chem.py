@@ -20,8 +20,8 @@ _c = use("constants").speed_of_light
 _m = quantity("1 m")
 
 # Refractive index of water at 20 C at the hydrogen C and F lines and the sodium D line. From the
-# table "Refractive indices of water at 20 C" of physics.ru, R.3.30 (n = 1.3311, 1.3330, 1.3371). The
-# table gives no uncertainty, so the bound is one unit in its last digit, 1e-4.
+# table "Refractive indices of water at 20 C" of physics.ru, R.3.30 (1.3311, 1.3330, 1.3371). It
+# gives no uncertainty, so the bound is one unit in its last digit, 1e-4.
 _WATER = "physics.ru, table R.3.30 (water, 20 C)"
 red_water = measured("1.3311(1)", _WATER)  # 656.3 nm, line C
 yellow_water = measured("1.3330(1)", _WATER)  # 589.3 nm, line D
