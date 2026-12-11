@@ -38,6 +38,11 @@ above 0). So a run that ends in "could be zero" is run again with what it asked 
   Passing the root as an unknown of its own (r with r^2 = the sum, and r > 0) was not tried. It is
   what to try next, and then `leaves_a_loose_pair`, `leaves_sooner`, and `never_this_near`, which
   are **not covered here**: no check of them was made.
+- **The control by proof did not finish.** `_by_path` with `refused`, run on a copy of `all_part` with
+  its loss halved (`_with_half_the_loss`), asks the prover for claims that are false, and it did not
+  end in 9 minutes on a line. A proof that is refused is as slow as one that is searched for in
+  vain. What is here instead is a check on one start, in
+  `a_test_with_half_the_loss_says_yes_where_the_theorem_does_not_hold`: not a proof.
 - The run takes the code of `for_ever_parting`, `tree_escapes_sooner`, and `three_body_fates`
   without their theorems (`_loaded`), and the one theorem of `for_ever_parting` that is joined.
 
@@ -439,7 +444,7 @@ all_part_asks_what_the_proof_needs = _by_path(
 )
 
 
-# --- The control: a copy of the test with its loss halved is refused. ---
+# --- The control: a copy of the test with its loss halved is wrong. ---
 
 
 def _with_half_the_loss():
@@ -454,21 +459,6 @@ def _with_half_the_loss():
 
 
 _halved = _with_half_the_loss()
-
-a_test_with_half_the_loss_is_refused = _by_path(
-    "a_test_with_half_the_loss_is_refused",
-    """The same check, for a copy of `all_part` that counts only half of the pull: it is refused.
-
-    It says yes to starts where the speeds do not outrun the pull, so what the theorem needs does
-    not follow from its questions. This is the control: without it, a check that cannot fail
-    would look the same as one that passes.
-    """,
-    _flying,
-    lambda case: _halved(case.bodies, case.strength),
-    _means_all_part,
-    [_grows],
-    refused=("does not hold in every case", "cannot show"),
-)
 
 
 @theorem
