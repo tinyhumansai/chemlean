@@ -428,30 +428,43 @@ def the_flow_around_a_moving_ball_obeys_stokes_and_pulls_evenly_on_its_surface()
     viscosity 3. It obeys the creeping-flow equations at points outside the ball, moves with the ball
     on its surface, and the force on each area of the surface found from its pressure and slopes
     is -3 mu U / (2 a) at every direction tried. The sum is -6 pi mu a U, the drag of Stokes.
-    A flow without the a^3 term fails the equations and the surface.
+    The flow without its a^3 part fits the equations but not the ball, and one with twice the
+    pressure fits the ball but not the equations.
     """
     flow = _translating_ball(_ball, _grip, _push)
 
     def thin(x, y, z):
-        """The flow with its a^3 part left out, which is only the far field of the ball."""
+        """The flow with its a^3 part left out: it fits the equations but not the ball."""
         r = _calculus.root(x * x + y * y + z * z)
         along = _push[0] * x + _push[1] * y + _push[2] * z
-        pull = 3 * _ball * _grip * along / (2 * r**3)
-        return (pull, *(3 * _ball * (v / r + along * c / r**3) / 4 for v, c in zip(_push, (x, y, z), strict=True)))
+        return (
+            3 * _ball * _grip * along / (2 * r**3),
+            *(3 * _ball * (v / r + along * c / r**3) / 4 for v, c in zip(_push, (x, y, z), strict=True)),
+        )
+
+    def pushed(x, y, z):
+        """The same flow with twice the pressure: it fits the ball but not the equations."""
+        p, *u = flow(x, y, z)
+        return 2 * p, *u
 
     outside = [(2, 3, 6), (-4, 4, 7), (1, -4, 8)]
     wanted = tuple(-3 * _grip * v / (2 * _ball) for v in _push)
     on_surface = [tuple(_ball * c for c in n) for n in _out]
-    stuck = all(
-        all(agrees(u, v) for u, v in zip(flow(*at)[1:], _push, strict=True)) for at in on_surface
-    )
+
+    def sticks(f):
+        return all(
+            all(agrees(u, v) for u, v in zip(f(*at)[1:], _push, strict=True)) for at in on_surface
+        )
+
     even = all(
         all(agrees(f, w) for f, w in zip(_pull(flow, _grip, at, n), wanted, strict=True))
         for at, n in zip(on_surface, _out, strict=True)
     )
     return (
         all(_obeys_stokes(flow, e) for e in outside)
-        and stuck
+        and sticks(flow)
         and even
-        and not _obeys_stokes(thin, outside[0])
+        and _obeys_stokes(thin, outside[0])
+        and not sticks(thin)
+        and not _obeys_stokes(pushed, outside[0])
     )
