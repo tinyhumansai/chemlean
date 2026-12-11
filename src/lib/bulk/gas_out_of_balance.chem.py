@@ -399,6 +399,11 @@ def _dice(rate, time, seed):
     molecules. If they fly opposite ways along a line, they turn to fly one each way along the other
     line. A step is 1 / 19999 of the time that `rate` stands for, so a pair meets at 2 rate / 20000.
     """
+    _rate(rate)
+    _says(time, "s", "the time")
+    _time(time)
+    if rate * time > 5:
+        raise ChemError("the dice are run for rate times time up to 5, not more")
     count_ = 20000
     steps = (rate * time * (count_ - 1)).value
     draw = _Random(seed)
@@ -420,6 +425,13 @@ def _by_dice(rate, time):
 
 def _early_enough(rate, time):
     """The time is over a tenth and at most half of the time that `rate` stands for."""
+    if not (
+        isinstance(rate, Quantity)
+        and rate.dimension == _PER_SECOND.dimension
+        and isinstance(time, Quantity)
+        and time.dimension == _SECOND.dimension
+    ):
+        return False
     return exact("1/10") < rate * time <= exact("1/2")
 
 
@@ -438,8 +450,7 @@ def lopsidedness_in_time(rate, time):
     """A gas of four velocities loses its lopsidedness as exp(-2 rate time).
 
     Approximate: the dice of 20000 molecules differ from it by under 2 in 100 at worst over 30
-    seeds, where the range puts the case.
-    Later than the range, what is left is as small as the dice's noise.
+    seeds. Later than the range, what is left is as small as the dice's noise.
     """
     return lopsidedness(rate, time)
 
@@ -452,6 +463,12 @@ class Fluid:
 
     def __init__(self, molar_mass, temperature, density, heat_capacity, viscosity, conductivity):
         """Hold the numbers of one gas at one temperature."""
+        _says(molar_mass, "kg/mol", "the molar mass", above_zero=True)
+        _says(temperature, "K", "the temperature", above_zero=True)
+        _says(density, "kg/m^3", "the density", above_zero=True)
+        _says(heat_capacity, "J g^-1 K^-1", "the heat capacity", above_zero=True)
+        _says(viscosity, "Pa s", "the viscosity", above_zero=True)
+        _says(conductivity, "W/m/K", "the heat conductivity", above_zero=True)
         self.molar_mass, self.temperature, self.density = molar_mass, temperature, density
         self.heat_capacity, self.viscosity, self.conductivity = (
             heat_capacity,

@@ -47,12 +47,17 @@ _PLAIN = pi.dimension  # the dimension of a number with no unit
 
 
 def _is(x, unit):
-    """Whether x is a quantity in `unit` (or of its kind); `None` asks for a plain number. Never raises."""
-    if unit is None:
-        return (isinstance(x, int | type(exact(1))) and not isinstance(x, bool)) or (
-            isinstance(x, Quantity) and x.dimension == _PLAIN
-        )
-    return isinstance(x, Quantity) and x.dimension == quantity(f"1 {unit}").dimension
+    """Whether x is a quantity in `unit` (or of its kind); `None` asks for a plain number. Never raises.
+
+    A bare 0 fits every unit (the proofs write 0 for "no coefficient"), and so does an unknown
+    of the proofs of its unit.
+    """
+    if isinstance(x, bool):
+        return False
+    wanted = _PLAIN if unit is None else quantity(f"1 {unit}").dimension
+    if isinstance(x, int | type(exact(1))):
+        return unit is None or x == 0
+    return isinstance(getattr(x, "dimension", None), tuple) and x.dimension == wanted
 
 
 def _in(unit, **values):
