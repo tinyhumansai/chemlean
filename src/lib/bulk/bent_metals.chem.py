@@ -227,7 +227,7 @@ def hollomon_neck_strain(strength, exponent):
         (quantity("500 MPa"), exact("2")),
         (quantity("500 MPa"), exact("19/10")),
     ],
-    within=exact("1e-7"),
+    within=exact("1e-12"),
 )
 def hollomon_tensile_strength(strength, exponent):
     """The tensile strength of a bar of K strain^n is K n^n exp(-n)."""
@@ -656,7 +656,7 @@ def basquin_with_a_rising_exponent_is_refused():
 
 @theorem
 def the_neck_formulas_stop_where_the_search_was_not_tried():
-    """A bar that hardens almost not at all (n = 0.001), or past n = 2, or with e0 above n, is outside."""
+    """A bar with n = 0.001 or n = 2.5, or with e0 above n, is outside the ranges."""
     k = quantity("500 MPa")
     return (
         not hollomon_neck_strain.applies(k, exact("1/1000"))

@@ -142,7 +142,12 @@ def mott_thermopower(temperature, filling_level, scattering):
     return free_electron_thermopower(temperature, filling_level, scattering)
 
 
-@law(when=_degenerate)
+def _packed(seebeck_coefficient, temperature, filling_level, scattering):
+    """The filling level is above 50 k T, and `scattering` is 1 or 3/2."""
+    return _degenerate(temperature, filling_level, scattering)
+
+
+@law(when=_packed)
 def mott(seebeck_coefficient, temperature, filling_level, scattering):
     """The thermopower of free electrons is -(pi^2/3) (k/e) (k T / filling level) times 1 or 3/2.
 
@@ -406,6 +411,7 @@ def the_formula_is_refused_outside_its_range_and_for_senseless_input():
         mott_thermopower.applies(hot, mu, exact(2)),
         mott_thermopower.applies(quantity("0 K"), mu, exact(1)),
         mott.applies(quantity("-1 uV/K"), hot, near, exact(1)),
+        mott.applies(quantity("-1 uV/K"), quantity("-5 K"), mu, exact(1)),
     ]
     low = mott(free_electron_thermopower(hot, mu, exact(1)) * exact("1.5"), hot, mu, exact(1))
     return (
@@ -420,7 +426,11 @@ def a_generator_between_the_wrong_temperatures_or_below_zero_merit_is_refused():
     """The hot side must be above the cold side, which is above 0 K, and ZT cannot be negative."""
     hot, cold = quantity("500 K"), quantity("300 K")
     problems = 0
-    for arguments in ((exact(1), cold, hot), (exact(1), hot, quantity("0 K")), (exact(-1), hot, cold)):
+    for arguments in (
+        (exact(1), cold, hot),
+        (exact(1), hot, quantity("0 K")),
+        (exact(-1), hot, cold),
+    ):
         try:
             generator_efficiency(*arguments)
         except ChemError:

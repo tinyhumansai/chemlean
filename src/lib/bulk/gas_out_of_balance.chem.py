@@ -188,7 +188,7 @@ def _early_enough(rate, time):
 def lopsidedness_in_time(rate, time):
     """A gas of four velocities loses its lopsidedness as exp(-2 rate time).
 
-    Approximate: the dice of 20000 molecules differ from it by up to 6 in 100. Later than the range,
+    Approximate: the dice of 20000 molecules differ from it by by 4 in 100 at worst over eight seeds. Later than the range,
     what is left is smaller than the dice's noise.
     """
     return lopsidedness(rate, time)
