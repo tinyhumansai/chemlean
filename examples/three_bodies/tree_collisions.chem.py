@@ -437,6 +437,6 @@ def the_pull_of_the_pair_does_not_turn_its_spin():
     a, b, p, w = (unknown(n) for n in "abpw")
     k, fx, fy = unknown("k", above=0), unknown("fx"), unknown("fy")
     r = sqrt(a**2 + b**2)
-    rates = [(a, p), (b, w), (p, -k * a / r**3 + fx), (w, -k * b / r**3 + fy)]
     with given(r > 0):
+        rates = [(a, p), (b, w), (p, -k * a / r**3 + fx), (w, -k * b / r**3 + fy)]
         return show(change(a * w - b * p, rates) == a * fy - b * fx)
