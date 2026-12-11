@@ -7,7 +7,7 @@ In Chemlean you write down something you believe about the physical world, and t
 it. You can say that a reaction balances, that a satellite at 9 km/s stays in orbit, or that liquid
 oxygen sticks to a magnet. If a claim is false, the checker names the line and says what is wrong.
 
-It comes with a library of over 160 programs that describe nature, from quarks to the expansion of
+It comes with a library of about 200 programs that describe nature, from quarks to the expansion of
 the universe. Your own programs can build on any of them.
 
 Chemlean is written inside Python, so if you can read a little Python you can read it. Programs are

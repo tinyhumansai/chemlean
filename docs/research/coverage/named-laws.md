@@ -132,6 +132,12 @@ Covered does not mean held as firmly as the rest. Some stand in a narrower form 
 - **Kasha's and El-Sayed's rules:** rules of thumb, with a size put on them. The second leans on
   published calculations for one of its molecules.
 - **Sérsic's law:** a fit, which fails in the core of a large galaxy.
+- **Mitscherlich's law:** a tendency. Of 13 pairs of like salts 12 share a form.
+- **Weinberg-Witten theorem:** a theorem about theories, so nothing can be measured. That no such
+  current exists for photons or W bosons is read from a table, not shown.
+- **Sokolov-Ternov effect:** the two rates are taken from the paper, and the one ring whose measured
+  time could be worked out again takes 16% less time than they say.
+- **Kopp's law:** within 10% for salts that are warm enough, and not for light, stiff solids.
 
 ## In part
 
@@ -151,3 +157,5 @@ Covered does not mean held as firmly as the rest. Some stand in a narrower form 
 
 ## Missing
 
+None of the list since 2026-12-11. The laws in part are still in part, and the list leaves out laws
+without a name on them: see [what is missing by subject](README.md#subject-by-subject).

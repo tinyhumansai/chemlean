@@ -5,7 +5,7 @@ from typing import Any
 
 import pytest
 
-from chemlean import ChemError, agrees, exact, pi, quantity, use
+from chemlean import ChemError, agrees, exact, pi, quantity, sqrt, use
 
 G = quantity("9.81 m/s^2")
 
@@ -136,6 +136,56 @@ def test_a_ladder_with_slow_steps_glows_from_above_too() -> None:
     assert glow.lowest_yield(rungs) == exact("1/2")
 
 
+def test_a_slow_excitation_is_sound_and_a_fast_one_is_a_free_atom() -> None:
+    pairs, push = use("paired_excitations"), quantity("1 peV")
+    assert agrees(pairs.excitation_energy(2 * push, push), sqrt(exact(8)) * push)
+    slow, fast = push / 10**6, push * 10**6
+    assert abs(pairs.excitation_energy(slow, push) / sqrt(2 * slow * push) - 1) < exact("1e-6")
+    assert abs((pairs.excitation_energy(fast, push) - fast) / push - 1) < exact("1e-5")
+    assert agrees(pairs.quasiparticle_energy(-3 * push, 4 * push), 5 * push)
+
+
+def test_levels_and_averages_of_an_ion_grow_with_its_charge() -> None:
+    slopes = use("energy_slopes")
+    assert slopes.hydrogen_level(1, 2, 3) == exact("-9/32")  # n = 4, so -z^2 / 32
+    assert slopes.radial_average(1, 2, 3, -1) == exact("3/16")  # z / n^2
+
+
+def test_a_beam_settles_32_times_sooner_at_twice_the_energy() -> None:
+    beams, radius = use("self_polarizing_beams"), quantity("500 m")
+    slow, fast = (beams.build_up_time(quantity(f"{e} GeV"), radius) for e in (10, 20))
+    assert agrees(slow, 32 * fast)
+    toward, away = beams.flip_rates(quantity("10 GeV"), radius)
+    assert agrees((toward - away) / (toward + away), beams.polarization_limit)
+
+
+def test_a_tensor_of_rank_one_turns_at_most_half_a_helicity() -> None:
+    limits = use("massless_limits")
+    assert [limits.survives(1, exact(n) / 2) for n in range(4)] == [True, True, False, False]
+    assert [limits.survives(2, n) for n in range(3)] == [True, True, False]
+
+
+def test_levels_may_carry_whole_numbers() -> None:
+    atoms = use("stripped_atoms")
+    (protons, electrons, levels), after = atoms.spectrum("Mg I"), atoms.spectrum("Al II")
+    whole = tuple((name, term, int(j), energy) for name, term, j, energy in levels)
+    assert atoms.displaced_levels((protons, electrons, whole), after)
+    assert atoms.hund_term({(2, 1): 3}) == (4, 0)  # nitrogen: three spins one way
+
+
+def test_the_faces_of_a_cube_meet_at_the_angles_of_a_cube() -> None:
+    crystals, edge = use("crystal_shapes"), quantity("3 angstrom")
+    cube = (edge, edge, edge)
+    assert agrees(crystals.plane_spacing("orthorhombic", cube, (1, 2, 2)), edge / 3)
+    cosine = crystals.face_cosine("orthorhombic", cube, (1, 1, 1), (1, 0, 0))
+    assert agrees(cosine**2, exact("1/3"))
+
+
+def test_a_formula_twice_as_long_holds_twice_the_heat() -> None:
+    heats = use("heat_of_compounds")
+    assert heats.kopp_sum({"Na": 2, "Cl": 2}) == 2 * heats.kopp_sum({"Na": 1, "Cl": 1})
+
+
 REFUSED: list[tuple[str, Callable[[Any], object], str]] = [
     ("guided_motion", lambda p: p.atwood_acceleration(-1, 2, G), "first mass must be a quantity"),
     ("guided_motion", lambda p: p.wedge_accelerations(0, 3, 1, 0, 10), "mass must be above zero"),
@@ -178,6 +228,17 @@ REFUSED: list[tuple[str, Callable[[Any], object], str]] = [
     ("galaxy_shapes", lambda p: p.light_inside(4, 0), "radius must be above zero"),
     ("glowing_molecules", lambda p: p.ladder(), "at least two states"),
     ("glowing_molecules", lambda p: p.crossing_coupled("n", ("pi", "pi*")), "two orbital kinds"),
+    ("paired_excitations", lambda p: p.sound_speed(0, 1, 1), "density must be a quantity"),
+    ("paired_excitations", lambda p: p.excitation_energy(1, 1), "kinetic must be an energy"),
+    ("energy_slopes", lambda p: p.hydrogen_level(-1, 0, 1), "need whole nodes"),
+    ("energy_slopes", lambda p: p.radial_average(0, 0, 1, -3), "the integral blows up"),
+    ("self_polarizing_beams", lambda p: p.build_up_time(45, 3000), "energy must be a quantity"),
+    ("massless_limits", lambda p: p.survives(3, 1), "a current has rank 1"),
+    ("massless_limits", lambda p: p.survives(1, exact("1/3")), "a helicity is 0, 1/2, 1"),
+    ("stripped_atoms", lambda p: p.spectrum("Xx I"), "not in the tables"),
+    ("stripped_atoms", lambda p: p.ion_configuration(None, 1), "is not an element"),
+    ("crystal_shapes", lambda p: p.edge_shares("NaCl2", "NaCl"), "not a listed salt"),
+    ("heat_of_compounds", lambda p: p.kopp_sum({"Na": 0}), "whole numbers above zero"),
 ]
 
 

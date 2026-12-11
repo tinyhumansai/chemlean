@@ -824,7 +824,8 @@ def _is_level(level):
         and len(level) == 4
         and isinstance(level[0], str)
         and isinstance(level[1], str)
-        and isinstance(level[2], _NUMBER_TYPE)
+        and isinstance(level[2], int | _NUMBER_TYPE)
+        and not isinstance(level[2], bool)
         and isinstance(level[3], Quantity)
         and level[3].dimension == _zero.dimension
     )
