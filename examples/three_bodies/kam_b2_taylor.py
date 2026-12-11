@@ -1,19 +1,21 @@
 """Follow every start in a complex disc around a point of start B2's curve, and bound the return.
 
 This is the missing step of note 9: a bound on the return map P of the mirror family, and on its
-first two derivatives, over complex points near B2's curve. It is a validated integrator of its own,
-with *Taylor models*, and it uses no floats in anything that it claims.
+first two derivatives, over complex points near B2's curve. It is a validated integrator of its
+own, with *Taylor models*, and it uses no floats in anything that it claims. (Floats only guess:
+where the next nearest moment is, and the matrices of `absorb`; each guess is then checked.)
 
 **A Taylor model** is a polynomial in two numbers xi1 and xi2, of degree up to `degree`, and a bound
-`e` on the rest. It stands for every function f with |f(xi) - p(xi)| <= e for all complex xi1 and
-xi2 of size up to 1. The start is (x, Y) = centre + r (xi1, xi2), so one model holds every start of a
-complex disc of radius r in each coordinate at once. As the polynomial keeps where in the disc a
-start was, a disc that is stretched and turned does not make the bound grow. Only what the degree
-leaves out, what is rounded, and what the series in time leave out go into `e`.
+`e` on the rest. The start is (x, Y) = centre + r (xi1, xi2) with complex |xi1|, |xi2| <= 1, so one
+model holds every start of a complex disc of radius r in each coordinate at once. As the
+polynomial keeps where in the disc a start was, a disc that is stretched and turned does not make
+the bound grow. What the degree leaves out, what is rounded, and what the series in time leave out
+go into `e`. Four more numbers eta_1 .. eta_4, also of size up to 1, carry those errors with their
+directions (`absorb`, after Lohner): a bound that is only a size would grow by about 10^9 in a turn.
 
-The coefficients are real, as the centres are real and the law has real coefficients. They are whole
-numbers in units of 2^-BITS; each product is rounded down, and what that loses goes into `e`. So a
-model is exact arithmetic on integers. |p(xi)| <= sum |c| holds for every xi in the disc.
+The coefficients are real, as the centres are real and the law has real coefficients. They are
+whole numbers in units of 2^-BITS; each product is rounded down, and what that loses goes into `e`.
+So a model is exact arithmetic on integers, and |p| <= sum |c| holds everywhere on the polydisc.
 
 **The motion.** It is that of `for_ever_fence_named`, with the angle of the pair as the clock:
 
@@ -22,24 +24,27 @@ model is exact arithmetic on integers. |p(xi)| <= sum |c| holds for every xi in 
 with k = 1/20. A step is a series in time of `order` terms, each a model, found by the recursion of
 `_motion_series` there. What the series leaves out is bounded as in `_disc` and `_left_out` there:
 if every number stays within a room of where it is for all complex times up to `far` (shown by the
-rates at the edge of the rooms, which are at most the room over `far`), then the coefficient n is at
-most room / far^n (Cauchy), uniformly over the disc of starts.
+rates at the edge of the rooms, which are at most the room over `far`), then the coefficient n is
+at most room / far^n (Cauchy), for every start of the disc.
 
 **The section.** The start has W' = 0, y = (x / S) W and y' = Y S / W, with W solved from the
-energy. `_newton` solves it as a model and shows, by Kantorovich's argument, that for each xi just
-one W is within `rho` of the polynomial. The end is the next moment at which W' = 0 again with
-W'' < 0, found as a model in the same way (`_event`). That it is the *next* such moment is shown
-for real starts, step by step (`_next_check`): in each step W' has no zero, or W < 1 there (so
-W'' > 0 and a zero of W' is a farthest moment), or W > 7/5 and W' <= 0 at the step's start (so W'
-falls from there and has no zero in the step). In the last window W > 7/5, so W' falls and its one
-zero is the one found. On complex starts P is then the analytic continuation of the real map.
+energy (`start`): Kantorovich's argument shows that for each start just one W is within `rho` of
+the polynomial. The end is the next moment at which W' = 0 with W'' < 0, found in the same way
+(`_event`). That it is the *next* such moment is shown for real starts, step by step
+(`_next_check`): in each step W' has no zero, or W < 1 there (so W'' > 0, and a zero of W' is a
+farthest moment), or W > 7/5 and W' <= 0 at the step's start (so W' falls and has no zero in the
+step). In the last window W > 7/5, so W' falls there and its one zero is the one found. For a real
+start the etas are real, so that zero is real. On complex starts P is then the analytic
+continuation of the real map: each disc holds real points, and two discs meet in a convex set.
 
-**What it gives.** For each disc: bounds on P less the plain turn by w (in x - i Y and in J), and
-on DP and D2P in a disc of a quarter of the radius, by Cauchy on the rest. `cover` then says how many
-discs, and of what radius, hold every point of the region of the KAM theorem; see its docstring.
+**What it gives.** `disc` gives, for one disc, models of P less the plain turn by w (in x - i Y,
+x + i Y, and in J), and bounds on DP and D2P on the polydisc of a quarter of the radius, by the
+terms of the polynomial and Cauchy on the rest. `point_return` is the same for a single real point,
+as a ball. `kam_b2_fence` puts the discs together.
 
-Run it from the root of the repository; `--help` lists what it can do. It is research: CI does not
-run it, and its tests are in `test_kam_b2_taylor.py` beside it.
+It is research: CI does not run it. Its tests are in `test_kam_b2_taylor.py` beside it:
+
+    uv run pytest examples/three_bodies/test_kam_b2_taylor.py
 """
 
 from __future__ import annotations
