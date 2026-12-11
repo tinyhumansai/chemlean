@@ -97,7 +97,9 @@ def polarization_after(energy, radius, time):
 def settles_along_field(charge_):
     """+1 if a beam of this charge polarizes along the field, -1 if against it."""
     if not _like(charge_, "C"):
-        raise ChemError(f"the charge must be a quantity in C, such as -1 e: {charge_!r}")
+        raise ChemError(
+            f"the charge must be a quantity in C, such as the charge of the electron: {charge_!r}"
+        )
     if charge_ == 0 * charge_:
         raise ChemError("a particle with no charge does not radiate in a field: no polarization")
     return 1 if charge_ > 0 * charge_ else -1
@@ -389,7 +391,10 @@ def electrons_go_against_the_field_and_positrons_along_it():
         against_or_along(-1, _particles.electron.charge)
         and against_or_along(1, _particles.positron.charge)
         and not against_or_along(1, _particles.electron.charge)
-        and _refused(lambda: settles_along_field(0), "no polarization")
+        and _refused(lambda: settles_along_field(quantity("0 C")), "no polarization")
+        and _refused(lambda: settles_along_field(-1), "quantity in C")
+        and _refused(lambda: settles_along_field(True), "quantity in C")
+        and _refused(lambda: settles_along_field("electron"), "quantity in C")
     )
 
 
@@ -438,4 +443,6 @@ def things_that_make_no_ring_are_refused():
         and _refused(lambda: build_up_time(quantity("0.1 MeV"), quantity("3 m")), "0.511 MeV")
         and _refused(lambda: ring_build_up_time(_GEV, quantity("30 m"), quantity("1 m")), "short")
         and _refused(lambda: polarization_after(_GEV, quantity("30 m"), -_HOUR), "not below zero")
+        and _refused(lambda: ring_build_up_time(_GEV, "30 m", quantity("1 km")), "bending radius")
+        and _refused(lambda: ring_build_up_time(_GEV, None, quantity("1 km")), "bending radius")
     )
