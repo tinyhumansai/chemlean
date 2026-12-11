@@ -257,3 +257,266 @@ def a_bounded_number_cannot_keep_rising():
     how each test below says no: it names a number that has to rise, and the time when it is too big.
     """
     return happens(_F > _B, _course, counts_down=_B - _F, by=_least, throughout=[_f >= _least])
+
+
+# --- 4. The tests that come from J. ---
+
+_heat, _store = unknown("sum of T", _action), unknown("sum of U", _action)
+_with_heat = [(_clock, quantity("1")), (_J, _T - _W), (_heat, _T)]
+_with_store = [(_clock, quantity("1")), (_J, _U - 2 * _W), (_store, _U)]
+_J0 = unknown("J at the start", _action)
+_none = 0 * _clock
+
+
+@theorem
+def the_mean_motion_is_near_W():
+    """For as long as J stays between -B and B: |sum of T - W t| <= 2 B. So the mean is W +- 2 B / t.
+
+    J' = T - W is `the_push_is_also_this`, and the bound B is `the_lean_is_at_most_this`.
+    """
+    with given(_J0 <= _B, _J0 >= -_B):
+        return joined(
+            [
+                the_rate_of_a_bounded_number_averages_to_nothing.where(
+                    [(_F, _J), (_f, _T - _W), (_sum, _heat - _W * _clock), (_F0, _J0)]
+                )
+            ],
+            _with_heat,
+            always=[_heat <= _W * _clock + 2 * _B, _heat >= _W * _clock - 2 * _B],
+            start=[_J == _J0, _heat == _still, _clock == _none],
+            throughout=[_J <= _B, _J >= -_B],
+        )
+
+
+@theorem
+def the_mean_pull_is_near_two_W():
+    """For as long as J stays between -B and B: |sum of U - 2 W t| <= 2 B."""
+    with given(_J0 <= _B, _J0 >= -_B):
+        return joined(
+            [
+                the_rate_of_a_bounded_number_averages_to_nothing.where(
+                    [(_F, _J), (_f, _U - 2 * _W), (_sum, _store - 2 * _W * _clock), (_F0, _J0)]
+                )
+            ],
+            _with_store,
+            always=[_store <= 2 * _W * _clock + 2 * _B, _store >= 2 * _W * _clock - 2 * _B],
+            start=[_J == _J0, _store == _still, _clock == _none],
+            throughout=[_J <= _B, _J >= -_B],
+        )
+
+
+@theorem
+def a_size_below_G_P_over_2_W_is_passed():
+    """If G P / S >= 2 W + g, the three do not stay within S: J is above B after 2 B / g at most.
+
+    Within S, U >= G P / S, by `speeds_have_a_bound_in_the_set`. Within d and S, J <= B. So one of
+    the two is broken by then. **S >= G P / (2 W) for every start that stays within S.**
+    """
+    with given(_S * (2 * _W + _least) <= _G * _P):
+        show(_G * _P / _S >= 2 * _W + _least)
+        return joined(
+            [a_bounded_number_cannot_keep_rising.where([(_F, _J), (_f, _U - 2 * _W), (_sum, _J)])],
+            _with_store,
+            once=[_J > _B],
+            start=[],
+            throughout=[_U >= 2 * _W + _least],
+        )
+
+
+@theorem
+def the_nearest_two_come_within_G_P_over_2_W():
+    """If all distances stay above n with G P / n <= 2 W - g, J is below -B after 2 B / g at most.
+
+    So **d <= G P / (2 W) for every start that stays at least d apart**, and in each stretch of
+    that length the nearest two come within n.
+    """
+    return joined(
+        [a_bounded_number_cannot_keep_rising.where([(_F, -_J), (_f, 2 * _W - _U), (_sum, -_J)])],
+        _with_store,
+        once=[-_J > _B],
+        start=[],
+        throughout=[_U <= 2 * _W - _least],
+    )
+
+
+_Q = unknown("Q", "kg m^2", above=0)
+
+
+@theorem
+def a_spin_needs_room():
+    """If c^2 >= 2 Q (W + g) with Q = P S^2 / M, the three do not stay within S, as before.
+
+    c^2 <= 2 I T at every time (`the_spin_squared_is_at_most_twice_the_size_times_the_motion` in
+    `tree_who_can_leave`), and I <= Q within S. So T >= W + g at every time.
+    **S^2 >= M c^2 / (2 P W) for every start that stays within S.**
+    """
+    with given(_c2 <= 2 * _I * _T, _I <= _Q, _T >= 0 * _T, _c2 >= 2 * _Q * (_W + _least)):
+        fast = show(_T >= _W + _least, using=[(_Q - _I) * _T >= 0, _Q * _T >= _Q * (_W + _least)])
+    return fast and joined(
+        [a_bounded_number_cannot_keep_rising.where([(_F, _J), (_f, _T - _W), (_sum, _J)])],
+        _with_heat,
+        once=[_J > _B],
+        start=[],
+        throughout=[_T >= _W + _least],
+    )
+
+
+_inverse, _inverses = unknown("1/nearest", "1/m"), unknown("sum of 1/nearest", "s/m")
+
+
+@theorem
+def _the_pull_adds_up_to_at_most_this():
+    return lasts(
+        [*_with_store, (_inverses, _inverse)],
+        always=[],
+        never_falls=[_G * _P * _inverses - _store >= _still],
+        throughout=[_U <= _G * _P * _inverse],
+    )
+
+
+@theorem
+def how_near_the_nearest_two_are_on_average():
+    """The mean of 1 / nearest over a time t is at least (2 W - 2 B / t) / (G P).
+
+    U <= G P / nearest at each moment (`the_pull_is_at_most_its_sum_over_the_nearest` in
+    `fact_what_is_left`).
+    """
+    with given(_J0 <= _B, _J0 >= -_B):
+        return joined(
+            [_the_pull_adds_up_to_at_most_this, the_mean_pull_is_near_two_W],
+            [*_with_store, (_inverses, _inverse)],
+            always=[_G * _P * _inverses >= 2 * _W * _clock - 2 * _B],
+            start=[_J == _J0, _store == _still, _clock == _none, _inverses == 0 * _inverses],
+            throughout=[_J <= _B, _J >= -_B, _U <= _G * _P * _inverse],
+        )
+
+
+# --- 5. Each pair has a balance of its own. ---
+
+_m = unknown("m", "kg", above=0)
+_way, _pace, _gain = _arrow("q", "m"), _arrow("q'", "m/s"), _arrow("q''", "m s^-2")
+_one_pair = [*zip(_way, _pace, strict=True), *zip(_pace, _gain, strict=True)]
+_balance = unknown("sum of |q'|^2 + q.q''", "m^2/s")
+_K0 = unknown("q.q' at the start", "m^2/s")
+
+
+@theorem
+def each_pair_has_a_balance_of_its_own():
+    """For any arrow q of the motion with |q . q'| <= B / m: |q'|^2 + q . q'' averages to nothing.
+
+    q may be the arrow from one body to another, or from the middle of a pair to the third body. So
+    there are three such tests, and not one: for each pair |v|^2 has the same mean as the share of
+    the pull along q. Within K(d, S) |q . q'| <= S V, with V a bound on the speed. A pair that gains
+    in the mean is not balanced, also if the whole is.
+    """
+    push = _dot(_pace, _pace) + _dot(_way, _gain)
+    with given(_m * _K0 <= _B, _m * _K0 >= -_B):
+        return joined(
+            [
+                the_rate_of_a_bounded_number_averages_to_nothing.where(
+                    [
+                        (_F, _m * _dot(_way, _pace)),
+                        (_f, _m * push),
+                        (_sum, _m * _balance),
+                        (_F0, _m * _K0),
+                    ]
+                )
+            ],
+            [(_clock, quantity("1")), *_one_pair, (_balance, push)],
+            always=[_m * _balance <= 2 * _B, _m * _balance >= -2 * _B],
+            start=[_dot(_way, _pace) == _K0, _balance == 0 * _balance],
+            throughout=[_m * _dot(_way, _pace) <= _B, _m * _dot(_way, _pace) >= -_B],
+        )
+
+
+# --- 6. What each swing of a far body needs. ---
+
+_k = unknown("k", "m^3 s^-2", above=0)
+_R, _v = unknown("R", "m"), unknown("R'", "m/s")
+_a = unknown("R''", "m s^-2")
+_wide = unknown("a", "m", above=0)
+_level = unknown("q at the start", "m^2 s^-2")
+_slowest = unknown("w", "m/s", above=0)
+_R0 = unknown("R at the start", "m")
+_out = [(_clock, quantity("1")), (_R, _v), (_v, _a)]
+_spare = _v**2 / 2 - _k / (_R - _wide)
+
+
+@theorem
+def _a_swing_that_is_too_fast_goes_on():
+    with given(_R > _wide, _R0 > _wide, _S > _wide, _slowest**2 < 2 * (_level + _k / (_S - _wide))):
+        return lasts(
+            _out,
+            always=[_v > _slowest, _R > _wide],
+            never_falls=[_spare >= _level, _R >= _R0],
+            throughout=[_a >= -_k / (_R - _wide) ** 2, _R <= _S],
+        )
+
+
+@theorem
+def _and_passes_the_size():
+    return happens(
+        _R > _S, _out, counts_down=_S - _R, by=_slowest, throughout=[_v >= _slowest, _R <= _S]
+    )
+
+
+@theorem
+def a_swing_that_is_too_fast_for_S_passes_S():
+    """Let R' > 0 and R'^2 / 2 - k / (R - a) > -k / (S - a) at one moment. Then R passes S.
+
+    R is how far the far body is from the middle of the near pair, k = G M, and a is a bound on how
+    wide the near pair is, such as G P / W (`the_nearest_pair_is_at_most_this_far`). Each of the pair
+    is at least R - a away, so R'' >= -k / (R - a)^2: the turning only pushes out. It takes at most
+    (S - R) / w, for any w with w^2 < R'^2 - 2 k / (R - a) + 2 k / (S - a), and w < R'.
+
+    So a start that stays within S has R'^2 / 2 <= k / (R - a) - k / (S - a) at **every** moment at
+    which R > a and R' > 0. This is the test that says no long before the body is at S.
+    """
+    return _a_swing_that_is_too_fast_goes_on() and _and_passes_the_size()
+
+
+_S1, _V = unknown("S1", "m", above=0), unknown("V", "m/s", above=0)
+_bend = unknown("b", "m s^-2", above=0)
+
+
+@theorem
+def each_trip_is_short():
+    """From R = S1 with R' <= V, and R'' <= -b beyond S1: R is at most S1 + V t - b t^2 / 2.
+
+    So R is back at S1 after 2 V / b at most. Between S1 and S, b = k / (2 S^2) will do, for the S1
+    of `the_far_body_is_pulled_between_two_bounds_beyond_an_explicit_size` in `fact_what_is_left`.
+    S1 depends on E, the spin, the masses and d, and not on S. So each start that stays within S is
+    back in one and the same bounded set, where no distance is above S1 + G P / W, at least once in
+    each stretch of 4 V S^2 / k.
+    """
+    path = _S1 + _V * _clock - _bend * _clock**2 / 2
+    kept = lasts(
+        _out,
+        always=[],
+        never_falls=[_clock >= _none, _V - _bend * _clock - _v >= 0 * _v, path - _R >= 0 * _R],
+        throughout=[_a <= -_bend],
+    )
+    with given(_clock * _bend >= 2 * _V, _R <= path):
+        back = show(_R <= _S1, using=[_clock * (_bend * _clock - 2 * _V) >= 0 * _R * _v * _clock])
+    return kept and back
+
+
+@theorem
+def what_every_start_that_stays_needs():
+    """The list at the top of this file. Each is needed. Together they are not enough.
+
+    That E < 0 is needed is in `fact_what_is_left` (E = 0) and `general_theorem` (E > 0).
+    """
+    return (
+        the_size_is_pushed_by_the_motion_and_held_by_the_pull()
+        and the_lean_is_at_most_this()
+        and the_mean_motion_is_near_W()
+        and the_mean_pull_is_near_two_W()
+        and a_size_below_G_P_over_2_W_is_passed()
+        and a_spin_needs_room()
+        and the_nearest_two_come_within_G_P_over_2_W()
+        and how_near_the_nearest_two_are_on_average()
+        and each_pair_has_a_balance_of_its_own()
+        and a_swing_that_is_too_fast_for_S_passes_S()
+        and each_trip_is_short()
+    )
