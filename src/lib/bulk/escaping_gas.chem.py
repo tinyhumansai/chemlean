@@ -150,8 +150,14 @@ def graham_gap(time1, density1, time2, density2):
     """How far timed runs are from Graham's rule, as a share. Times go as sqrt(density)."""
     _need("first time", time1, "s")
     _need("second time", time2, "s")
-    _need("first density", density1, "kg/m^3" if _is(density1, "kg/m^3") else "1")
-    _need("second density", density2, "kg/m^3" if _is(density2, "kg/m^3") else "1")
+    for name, density in (("first", density1), ("second", density2)):
+        if not (
+            _is(density, "kg/m^3")
+            or (isinstance(density, Quantity) and density.dimension == pi.dimension)
+        ):
+            raise ChemError(f"the {name} density must be in kg/m^3 or relative to air: {density!r}")
+        if not _above_zero(density):
+            raise ChemError(f"the {name} density must be above zero: it is {density}")
     if density1.dimension != density2.dimension:
         raise ChemError("the two densities must be both in kg/m^3 or both relative to air")
     return time1 / time2 / sqrt(density1 / density2) - 1
