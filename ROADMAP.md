@@ -55,6 +55,10 @@
 - kinds of organic reactions, drawn with the arrows of chemists: every product that each can give
 - solutions, dipoles that pull, oxidation numbers, catalysts and barriers, salts, metal complexes, and
   the lines of turning molecules
+- lift without drag, whirls that last, water through sand, balls that lag in a pipe, particles that settle in
+  a spinning cell, shocks that lean, and drops that hover on their own steam
+- crowds of molecules and of charges: gas that escapes through a hole, collisions that bring a gas to balance,
+  waves that die in a plasma with no collisions, voltage from heat, and metals that bend and tire
 - every known nuclide and 305 particles made of quarks, from the published tables
 - over thirty famous experiments as programs, from the double slit to the first teleportation
 - molecules drawn with bonds, charges, isotopes, and handedness, and compared as graphs; SMILES

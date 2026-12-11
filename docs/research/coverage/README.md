@@ -14,8 +14,8 @@
    induction, and the magnetism of a spin were there. Magnetic materials, currents of any shape, the
    torque on a compass, coils in circuits, and charges that a field steers were not, and have been
    built since. Magnets that remember are still missing. See [Magnetism](#magnetism).
-3. **Of 101 named laws of physics and chemistry on an outside list, 60 are covered, 11 in part, and
-   30 not at all.** See [Named laws](named-laws.md).
+3. **Of 101 named laws of physics and chemistry on an outside list, 74 are covered, 11 in part, and
+   16 not at all.** See [Named laws](named-laws.md).
 4. **"Every row is defined" must not be read as "everything is covered".** The map says so, but its
    list of what is missing left out most of the gaps found here. They are now on it.
 5. **Almost every gap is ordinary work.** The gaps in [the list below](#what-to-build-in-order)
@@ -49,8 +49,8 @@ entries. This audit asks what is missing. It did not check again that what is th
 
 | Subject | Now | What is there | What is missing |
 | --- | --- | --- | --- |
-| Motion and gravity | Part | `mechanics`, `turning_bodies`, `orbits`, `oscillations`, `chaos`, `least_action`, `moving_bodies`, `tides` | rubbing friction; driven and damped swings; Hamilton's equations |
-| Waves and sound | Part | `waves`: strings, sound and its speed, beats, the Doppler shift, waves on water | sound in solids with a measured speed, waves that spread in two or three dimensions, shock waves in front of a body |
+| Motion and gravity | Part | `mechanics`, `turning_bodies`, `orbits`, `oscillations`, `chaos`, `least_action`, `moving_bodies`, `tides`, `guided_motion` | rubbing friction; driven and damped swings; Hamilton's equations |
+| Waves and sound | Part | `waves`: strings, sound and its speed, beats, the Doppler shift, waves on water; `shoaling_waves` | sound in solids with a measured speed, waves that spread in two or three dimensions, the shock that stands off a blunt body |
 | Electricity | Part | `electrostatics`, `maxwell`, `circuits`, `coils`, `radiating_charges` | insulators in a field, what an antenna does to the circuit that feeds it |
 | Magnetism | Strong | `magnetism`, `currents`, `charges_in_fields`, `coils`, `magnetic_materials`, `lined_up_spins`, `magnetic_moments`, `superconductivity` | see [below](#magnetism) |
 | Light | Strong | `light`, `optics`, `polarization`, `lasers`, `photon_scattering` | how a prism spreads color, fibers, light that changes its own color in a crystal |
@@ -61,12 +61,12 @@ entries. This audit asks what is missing. It did not check again that what is th
 | Particles | Strong | `particles`, `hadrons`, `strong_force`, `weak_force`, `electroweak`, `neutrino_oscillation` | decays of the Higgs boson, quarks seen inside the proton, quantum fields in general |
 | Nuclei | Strong | `nuclides`, `binding`, `shell_model`, `decay`, `fission`, `nuclear_reactions` | the force between nucleons, nuclei that turn and ring as a whole, how radiation slows in matter, and dose |
 | Heat | Part | `thermodynamics`, `statistical_mechanics`, `gases`, `phases`, `heat_flow` | heat carried away by a moving fluid, boiling, the free energy of Helmholtz and Maxwell's relations, the third law, entropy as information |
-| Heat out of balance | Part | `diffusion`, `colliding_molecules` | mean free path, the Boltzmann equation, friction and heat flow of a gas, noise |
+| Heat out of balance | Part | `diffusion`, `colliding_molecules`, `escaping_gas`, `gas_out_of_balance`, `crowd_correlations`, `heat_to_voltage` | the Boltzmann equation with every velocity, friction and heat flow worked out from how molecules collide, noise |
 | Phase transitions | Part | `phases`, `lined_up_spins`, `spin_chains` | critical points in three dimensions, most exponents, why unlike materials share them |
-| Fluids | Part | `fluids`, `viscous_flow`, `flowing_fluid`, `surfaces`, `blast_waves`, `moving_gas` | liquids that do not wet, the flow of rising warm fluid past its onset, lift, flow through sand, turbulence |
-| Solids | Part | `solids`, `bands`, `waves_of_atoms`, `electron_gas`, `conduction`, `superconductivity` | bands in three dimensions, the fractional Hall effect, transistors, bending and breaking |
+| Fluids | Part | `fluids`, `viscous_flow`, `flowing_fluid`, `surfaces`, `blast_waves`, `moving_gas`, `ideal_flow`, `seeping_flow`, `uneven_flow`, `settling`, `leaning_shocks`, `hovering_drops` | liquids that do not wet, the flow of rising warm fluid past its onset, the lift of a real wing, turbulence |
+| Solids | Part | `solids`, `bands`, `waves_of_atoms`, `electron_gas`, `conduction`, `superconductivity`, `bent_metals` | bands in three dimensions, the fractional Hall effect, transistors, how a crack grows |
 | Soft matter | Missing | - | polymers, liquid crystals, gels, glasses, foams |
-| Plasma | Part | `plasma`, `starlight`, `star_fusion` | a plasma followed charge by charge, fluids that carry current in motion, the balance of forces in a fusion machine |
+| Plasma | Part | `plasma`, `starlight`, `star_fusion`, `charged_crowds` | a plasma followed charge by charge in more than one direction, fluids that carry current in motion, the balance of forces in a fusion machine |
 | Stars and galaxies | Part | `stars`, `star_interiors`, `star_fusion`, `starlight`, `compact_stars`, `neutron_stars`, `accretion`, `galaxies`, `distances`, `expansion` | how heat gets out of a star and how it ages, how stars make elements past helium, the crust of a neutron star, the shape of the dark matter around a galaxy |
 | The early universe | Part | `first_minutes`, `light_nuclei`, `first_atoms`, `oldest_light`, and the growth of lumps in `galaxies` | the heights of the peaks in the oldest light, inflation |
 | Complex systems | Part | `chaos` | a pendulum that is driven, the Lorenz system, patterns that form by themselves, networks, oscillators that fall into step |

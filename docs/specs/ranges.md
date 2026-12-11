@@ -126,6 +126,28 @@ line the same as the one in the code.
 | `kinetic_ratio` | `competing_products` | Follow a start A that turns to B and to C, each way able to go back, in steps of time. | 0.05 | Time is above zero, under a twenty-fifth of the life of the faster way back, at least a millionth of the start has gone to each product, and the raw run takes at most 20,000 steps. |
 | `thermodynamic_ratio` | `competing_products` | Follow a start A that turns to B and to C, each way able to go back, in steps of time. | 0.0001 | Time is above zero, over twenty lives of the slowest of the four rates, and the raw run takes at most 20,000 steps. |
 | `curtin_hammett_ratio` | `competing_products` | Follow forms F and G that swap, and each turn to its own product, until all has reacted. | 0.02 | The temperature is above zero, each form swaps out 100 times as fast as it reacts, and the raw run takes at most 20,000 steps. |
+| `atwood_fall` | `guided_motion` | Let go, follow both masses on a stretchy string over a pulley: how far did the first fall? | 0.003 | Each mass is 50 g to 2 kg, they differ by a tenth of their sum to a factor of ten, and the fall lasts 0.2 to 0.5 s. |
+| `shoaled_height` | `shoaling_waves` | Step the linear shallow water equations over a bed and channel that change in a line. | 0.01 | The waves are long, the change is slow, the change is small, the wave is small, and it steps. |
+| `lift_from_circulation` | `ideal_flow` | The lift on a body per length, from the sum of the pressure over its surface. | 1e-09 | The circle clears both foci by a fifth of its radius, and the circulation is not small. |
+| `bundle_flux` | `seeping_flow` | Send water down straight pipes side by side, and add up what each one carries. | 0.03 | The widest pipe is at most a fifth wider than the narrowest, and they fit in the area. |
+| `free_ball_speed` | `uneven_flow` | The speed of a ball that nothing pushes: the flow averaged over its surface in pieces. | 5e-05 | The ball is at most a fifth as wide as the pipe, and lies wholly inside it. |
+| `free_ball_spin` | `uneven_flow` | The spin of a ball that nothing turns, about the y axis, found from n x u on its surface. | 5e-05 | The ball is at most a fifth as wide as the pipe, lies inside it, and is off its axis. |
+| `distance_sunk` | `settling` | Fill a cell evenly, spin it, and find how far the half-height of the boundary has sunk. | 0.005 | The particles sink, the cell is wide enough, and the boundary has room. |
+| `slope_at_rest` | `settling` | Fill 40 cells evenly and let them settle, to find how much more crowded the last one is. | 0.01 | The distances are in order, the spread is above zero, and the slope is under a factor e^3. |
+| `oblique_turn` | `leaning_shocks` | Send gas of Mach number `mach` at a front that leans at `slope`, and find the turn. | 1e-09 | The gas ratio and the Mach number are above 1, and the shock is steeper than sound. |
+| `largest_turn_by_formula` | `leaning_shocks` | Follow gas at ever narrower ranges of leans, and keep the largest turn that is found. | 1e-09 | The gas ratio is from 11/10 to 5/3, and the Mach number is above 1 and up to 100. |
+| `film_gap` | `hovering_drops` | Find the gap where the steam's pressure is density g thickness, by halving 30 times. | 1e-06 | The plate is above the Leidenfrost point, the puddle is between 1 and 3.95 capillary lengths wide, and the gap is under a tenth of its thickness. |
+| `shrinking_time` | `hovering_drops` | Boil a puddle from radius `first` to `last` in 40 steps of radius. | 0.0002 | Both radii are those of a hovering puddle, and the last is the smaller. |
+| `molecules_escaping` | `escaping_gas` | Throw molecules from a Maxwell gas at a wall with a hole, and count those that reach it. | 0.03 | The mean free path is over 10 times as wide as the hole: a Knudsen number over 10. |
+| `energy_per_escaper` | `escaping_gas` | Throw molecules as above, with a velocity in three directions, and average the energy of motion of those that reach the hole. | 0.03 | The mean free path is over 10 times as wide as the hole: a Knudsen number over 10. |
+| `lopsidedness_in_time` | `gas_out_of_balance` | Let 20000 molecules meet at random, two at a time, and say how lopsided they still are. | 0.05 | The time is over a tenth and at most half of the time that `rate` stands for. |
+| `mean_field_speed_change` | `crowd_correlations` | Follow every member of a crowd that starts independent, in 8 steps, and average one speed. | 0.03 | The step is under a sixtieth of the time to cross the spread at the highest speed, its square under a fiftieth of mass / (others * stiffness * spread^2), the square of the time in which the pull swings a particle across the spread, and 25 times the largest change of the pull in the step is below the average pull (which must not nearly cancel). |
+| `bohm_gross_frequency` | `charged_crowds` | Raw: the frequency of a wave in a plasma of electrons at rest on average, from the linear Vlasov equation (`langmuir_wave`), where the time unit is the plasma frequency. | 0.01 | The wave is long: its wavenumber times the Debye length is at most 1/5. |
+| `mott_thermopower` | `heat_to_voltage` | The heat that each electron carries, averaged as the current is carried, over all energies. | 0.0008 | The filling level is above 50 k T, so electrons are packed, and `scattering` is 1 or 3/2. |
+| `generator_efficiency` | `heat_to_voltage` | The best share of heat that a thermocouple generator turns into current, over all loads. | 2e-05 | The figure of merit is above 0 and at most 10, and the hot side is above the colder side, which is above 0 K. |
+| `hollomon_neck_strain` | `bent_metals` | Follow a bar that hardens as K strain^n, and find the strain of its largest load. | 1e-07 | The strength is above zero, and the exponent from 1/100 to 2. |
+| `hollomon_tensile_strength` | `bent_metals` | The largest load of that bar, as stress on the first area. | 1e-12 | The strength is above zero, and the exponent from 1/100 to 2. |
+| `swift_neck_strain` | `bent_metals` | Follow a bar that hardens as K (e0 + strain)^n, and find the strain of its largest load. | 1e-07 | The strength is above zero, the offset is not, and n is from 1/100 above it to 2. |
 
 The raw physics is a model too, and starts from the laws of a deeper program. Hard balls obey
 Newton, and the wave in a well obeys Schrodinger. Most laws on the [map](world.md) have no raw physics behind
@@ -295,3 +317,36 @@ library tries every law here both inside its range and outside it.
 | `a_rate_carries_to_another_temperature` | `closing_rings` | The rates, the barrier and the temperatures are above zero, and the new temperature is within a fifth of the known one. |
 | `share_follows_count_times_reactivity` | `radical_chains` | The share is at least 10%, and the temperature is above zero and within 20 K of the one the reactivities were set at. |
 | `product_ratio` | `competing_products` | The temperature is above zero. |
+| `d_alembert` | `guided_motion` | The shift is not zero, and no constraint changes along it. |
+| `green` | `shoaling_waves` | The same range as for `shoaled_height`: the end height is only what is being checked. |
+| `kutta_joukowski` | `ideal_flow` | The flow is below three tenths of the speed of sound, so air can be taken as not squeezed. |
+| `d_alembert` | `ideal_flow` | The fluid has no friction (viscosity 0) and the flow is below 0.3 of the speed of sound. |
+| `helmholtz_tube` | `ideal_flow` | Friction has spread the vorticity by under a tenth of the radius of the tube: 400 nu t < r^2. |
+| `darcy` | `seeping_flow` | The Reynolds number of the grains is below 1, which is where flow between them is smooth. |
+| `kozeny_carman` | `seeping_flow` | The pores are open: the share of the volume that is empty is above 0 and below 1. |
+| `faxen_force` | `uneven_flow` | The ball creeps: the Reynolds number of its speed against the fluid is below 0.1. |
+| `faxen_torque` | `uneven_flow` | The ball turns slowly against the fluid: the Reynolds number of its rim is below 0.1. |
+| `lamm_equation` | `settling` | The place is above zero: the equation divides by the radius. |
+| `svedberg_equation` | `settling` | The spread and temperature are above zero, and the particle is not as dense as the liquid. |
+| `normal_shock` | `leaning_shocks` | The gas ahead is supersonic (Mach number above 1), and the gas has a ratio above 1. |
+| `theta_beta_mach` | `leaning_shocks` | The gas ratio and the Mach number are above 1, and the shock is steeper than sound. |
+| `detachment_criterion` | `leaning_shocks` | The gas ratio and the Mach number are above 1, and the shock is steeper than sound. |
+| `regular_reflection` | `leaning_shocks` | The first shock leans steeper than sound, and so does the second to the gas behind it. |
+| `von_neumann_criterion` | `leaning_shocks` | The shock is steeper than sound, and a regular reflection is possible (detachment). |
+| `leidenfrost_gap` | `hovering_drops` | The plate is above the Leidenfrost point, and the puddle is between 1 and 3.95 capillary lengths wide, with a gap under a tenth of its thickness, as for `film_gap`, and the steam is that at the mean of the plate and the boiling point. |
+| `leidenfrost_lifetime` | `hovering_drops` | The puddle floats at both radii, as for `film_gap`, the last radius is the smaller, and the steam is that at the mean of the plate and the boiling point. |
+| `hertz_knudsen` | `escaping_gas` | The mean free path is over 10 times as wide as the hole: a Knudsen number over 10. |
+| `graham` | `escaping_gas` | Each gas has a mean free path over 10 times the hole's width (Knudsen number over 10). |
+| `prandtl_two_thirds` | `gas_out_of_balance` | The gas is thin, and its heat capacity per molecule is 5/2 k, to within 1/50. |
+| `mean_field_closure` | `crowd_correlations` | Every other particle is distributed as a product with the particles in `who`, so each distribution of `who` with one more is the product of the two. |
+| `vlasov_equation` | `charged_crowds` | At least ten electrons in the Debye sphere, and a duration of at most a tenth of the Debye number over the plasma frequency (a measure of the time between collisions). |
+| `seebeck` | `heat_to_voltage` | The cold junction is at 0 C or more, the hot one is hotter, up to 1372 C, and at most 200 K apart. |
+| `mott` | `heat_to_voltage` | The filling level is above 50 k T, and `scattering` is 1 or 3/2. |
+| `true_stress` | `bent_metals` | The bar has not necked yet: its engineering strain is from 0 to that at the highest load. |
+| `hollomon` | `bent_metals` | The strength, exponent, and strain are above zero, and the strain is at most n. |
+| `ludwik` | `bent_metals` | The constants and strain are above zero, and the curve rises as fast as it is high. |
+| `swift` | `bent_metals` | The strength, exponent, and strain are above zero, and offset plus strain is from 0 to n. |
+| `voce` | `bent_metals` | The strain and rate are above zero and the curve rises at least as fast as it is high. |
+| `considere` | `bent_metals` | The true stress is above zero. |
+| `zener_hollomon` | `bent_metals` | The temperature is at least half the melting point, and all the numbers are above zero. |
+| `basquin` | `bent_metals` | The life is from 4000 to 10 million reversals (2000 to 5 million cycles). |

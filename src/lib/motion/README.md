@@ -5,6 +5,7 @@ Classical motion for things much slower than light, plus relativistic energy and
 | Program | What it claims |
 | --- | --- |
 | [`chaos`](chaos.chem.py) | Period doubling in the logistic map has the published Feigenbaum ratio, every cycle at r = 4 has exponent log 2, and tiny differences grow exponentially in a wide double pendulum but not in a gentle one. |
+| [`guided_motion`](guided_motion.chem.py) | D'Alembert's principle: along any shift the constraints allow, force minus mass times acceleration does no work, so the Atwood machine (also with a turning pulley), the block on a movable wedge and the pendulum are solved without their constraint forces, for any masses where it is algebra; friction and a moved wire break it. |
 | [`interacting_bodies`](interacting_bodies.chem.py) | Bodies that push and pull on each other, followed step by step; momentum is kept and the way back leads to the start. |
 | [`least_action`](least_action.chem.py) | Motion from one rule: paths of least action give Newton, inverse-square gravity, and conserved quantities. |
 | [`mechanics`](mechanics.chem.py) | Motion, force, and gravity at low speed: Newton's second and third laws, momentum, and energy of motion. |
@@ -12,6 +13,7 @@ Classical motion for things much slower than light, plus relativistic energy and
 | [`orbits`](orbits.chem.py) | Orbits of a light body around a heavy one: Kepler's third law and equal areas. |
 | [`oscillations`](oscillations.chem.py) | Springs and pendulums without friction: the small-pendulum period and where it stops holding. |
 | [`relativity`](relativity.chem.py) | Energy and momentum at any speed, without gravity: how they fit together, and where Newton falls short. |
+| [`shoaling_waves`](shoaling_waves.chem.py) | A long wave that climbs a slow slope or enters a narrowing channel grows as depth^(-1/4) and width^(-1/2) (Green's law), held against the stepped linear shallow water equations, and fails at a sudden step, where part of the wave is sent back. |
 | [`turning_bodies`](turning_bodies.chem.py) | A body's moment of inertia is its pieces added up, and it fixes torque, rolling, the precession of a fast top, the fictitious forces of a turning frame, and the turn of the Earth's flattening, axis, and Foucault pendulums. |
 | [`waves`](waves.chem.py) | Waves go at a speed the medium fixes: strings, sound in gases and liquids, the Doppler shift and Mach cone, and water waves in shallow and deep limits. |
 
