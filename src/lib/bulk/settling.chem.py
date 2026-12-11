@@ -164,7 +164,9 @@ def svedberg_mass(s, D, v, rho, T):
         raise ChemError("a particle as dense as the liquid does not sink: v times the density is 1")
     mass = s * _R * T / (D * (1 - v * rho))
     if not mass > 0 * mass:
-        raise ChemError("s must be above zero for a particle that sinks (v rho under 1), below for one that floats")
+        raise ChemError(
+            "s must be above zero for a particle that sinks (v rho under 1), below for one that floats"
+        )
     return mass
 
 
