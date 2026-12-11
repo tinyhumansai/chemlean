@@ -361,7 +361,7 @@ def sodium_and_potassium_have_the_sign_of_free_electrons_and_a_few_times_the_siz
     measured numbers are Wikipedia's table against platinum, made absolute with -5 uV/K for
     platinum, and have a bound of 3.4 uV/K. A paper on first-principles thermopower gives about
     -6 uV/K for sodium (Xu and Verstraete, arXiv:1311.6805). So the formula is right in sign and
-    to a factor of 2 to 4 in size. That is all that is claimed. It is no 10% law.
+    to a factor of 1 to 6 in size. That is all that is claimed. It is no 10% law.
     """
     nothing = quantity("0 uV/K")
     for metal, measured_s in _ALKALI.items():
