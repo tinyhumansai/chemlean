@@ -95,6 +95,118 @@ def samples(u: list[Fraction], v: list[Fraction], ts: list[Fraction], workers: i
         return list(pool.map(_sample, jobs))
 
 
+# --- What the theorem asks of K: its spread, its miss, and its twist. ---
+
+
+def _up(x: Fraction) -> Fraction:
+    return Fraction(math.ceil(x * 2**200), 2**200)
+
+
+def _exp_up(x: Fraction) -> Fraction:
+    from chemlean import digits, exp, quantity
+
+    with digits(60):
+        return _up(exp(x * quantity("1")).most)
+
+
+def _pi_bounds() -> tuple[Fraction, Fraction]:
+    from chemlean import digits, pi, quantity
+
+    with digits(60):
+        return _bounds(pi * quantity("1"))
+
+
+def spread(
+    u: list[Fraction], v: list[Fraction], width: Fraction, rates: bool = False
+) -> tuple[Fraction, Fraction]:
+    """How far K(t) is from (t, 1) for |Im t| <= width, in the angle and in J; or so for its rates.
+
+    As `_spread` of `for_ever_fence_named`: wave i grows by at most e^(4 pi i width) there.
+    """
+    pi_high = _pi_bounds()[1]
+    waves = Fraction(0)
+    sizes = Fraction(0) if rates else abs(v[0] - 1)
+    for i in range(1, max(len(u), len(v) - 1) + 1):
+        more = _exp_up(4 * pi_high * i * width) * (4 * pi_high * i if rates else 1)
+        if i <= len(u):
+            waves += abs(u[i - 1]) * more
+        if i < len(v):
+            sizes += abs(v[i]) * more
+    return _up(waves), _up(sizes)
+
+
+def _quantity(middle: Fraction, radius: Fraction) -> object:
+    from chemlean.units import Quantity
+
+    return Quantity.bounded(middle, (0,) * 7, radius)
+
+
+def errors_at(sample: dict[str, str]) -> tuple[object, object]:
+    """E in the angle (turns) and in J at one sample, as quantities with bounds.
+
+    q = a' conj(a) with a' = x' - i Y' and a = x - i Y; z = Im q / Re q, and the angle is
+    atan(z) / (2 pi), within |z|^3 / (6 pi) of z / (2 pi).
+    """
+    from chemlean import digits, pi
+
+    px, py = (_quantity(Fraction(sample[k]), Fraction(sample[k + "e"])) for k in ("px", "py"))
+    kx, ky = (_quantity(Fraction(sample[k]), Fraction(sample[k + "e"])) for k in ("kx", "ky"))
+    with digits(60):
+        real = px * kx + py * ky
+        imag = px * ky - py * kx
+        if not real.least > 0:  # type: ignore[attr-defined]
+            raise ValueError("the sample is too far from the curve")
+        z = imag / real
+        big = abs(z).most  # type: ignore[attr-defined]
+        angle = z / (2 * pi)
+        angle = _quantity(
+            (angle.least + angle.most) / 2,  # type: ignore[attr-defined]
+            (angle.most - angle.least) / 2 + big**3 / 18,  # type: ignore[attr-defined]
+        )
+        size = (px * px + py * py - kx * kx - ky * ky) / (2 * fence.UNIT)
+    return angle, size
+
+
+def sampled_bound(values: list[object], strip: Fraction, wide: Fraction, most: Fraction) -> Fraction:
+    """A bound on |E| for |Im t| <= strip, from E at t_j = j / (2 n), j < n, n odd.
+
+    E has period 1/2, so E = sum_k c_k e^(4 pi i k t). The discrete transform of the samples gives
+    each c_k with |k| <= m = (n - 1) / 2, plus c_(k + l n) for l != 0; |c_k| <= most r^|k| with
+    r = e^(-4 pi wide), where `most` bounds |E| for |Im t| <= wide (Cauchy). Then as `_beyond` of
+    `for_ever_fence_named`, with x = e^(4 pi strip):
+
+        |E| <= sum_|k|<=m |transform_k| x^|k| + 4 most r^(n-m) x^m / ((1 - r^n)(1 - r/x))
+               + 2 most (r x)^(m + 1) / (1 - r x).
+    """
+    from chemlean import cos, digits, pi, quantity, sin
+
+    one = quantity("1")
+    n = len(values)
+    m = (n - 1) // 2
+    pi_low, pi_high = _pi_bounds()
+    r = _exp_up(-4 * pi_low * wide)
+    x = _exp_up(4 * pi_high * strip)
+    total = Fraction(0)
+    with digits(60):
+        waves = [(cos(2 * pi * Fraction(l, n) * one), sin(2 * pi * Fraction(l, n) * one)) for l in range(n)]
+        mids = [((q.least + q.most) / 2, (q.most - q.least) / 2) for q in values]  # type: ignore[attr-defined]
+        rounding = [(_bounds(c), _bounds(s_)) for c, s_ in waves]
+        for k in range(-m, m + 1):
+            re = im = Fraction(0)
+            err = Fraction(0)
+            for j, (value, rad) in enumerate(mids):
+                (cl, ch), (sl, sh) = rounding[(k * j) % n]
+                c_mid, s_mid = (cl + ch) / 2, (sl + sh) / 2
+                re += value * c_mid
+                im -= value * s_mid
+                err += rad * 2 + abs(value) * ((ch - cl) + (sh - sl)) / 2
+            size = Fraction(math.isqrt(math.ceil((re * re + im * im) * 2**400)) + 1, 2**200)
+            total += (size + err) / n * x ** abs(k)
+    mixed = 4 * most * r ** (n - m) * x**m / ((1 - r**n) * (1 - r / x))
+    unseen = 2 * most * (r * x) ** (m + 1) / (1 - r * x)
+    return _up(total + mixed + unseen)
+
+
 # --- The search: floats for the rates, the integrator for the misses. ---
 
 
