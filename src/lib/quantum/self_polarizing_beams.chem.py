@@ -305,7 +305,9 @@ def lep_would_take_about_six_hours():
         abs(here / (exact("5.8") * _HOUR) - 1) < exact("0.06")
         and abs(blondel / quantity("360 min") - 1) < exact("0.07")
         and ring_average(polarization_limit, here, energy, radius, ring)
-        and not ring_average(polarization_limit, build_up_time(energy, radius), *_ring[1:], ring)
+        and not ring_average(
+            polarization_limit, build_up_time(energy, radius), energy, radius, ring
+        )
     )
 
 
@@ -385,7 +387,7 @@ def electrons_go_against_the_field_and_positrons_along_it():
 
 @theorem
 def a_spin_flips_far_less_often_than_the_beam_loses_energy():
-    """Flips per second over the fraction of energy lost per second is (15 sqrt 3 / 16) hbar gamma^2 / (m c rho).
+    """Flips over fractional energy loss, per second, is (15 sqrt 3 / 16) hbar gamma^2 / (m c rho).
 
     The energy loss is from `radiating_charges`, which knows nothing of spin.
     """
@@ -417,8 +419,9 @@ def a_ring_polarizes_what_a_laboratory_magnet_cannot():
         _moments.electron_g, _moments.bohr_magneton, quantity("1 T"), quantity("300 K")
     )
     day = quantity("1 day")
-    small, large = polarization_after(5 * _GEV, quantity("30 m"), day), polarization_after(
-        *_flat, 100 * day
+    small, large = (
+        polarization_after(5 * _GEV, quantity("30 m"), day),
+        polarization_after(*_flat, 100 * day),
     )
     return (
         heat < exact("0.003")
