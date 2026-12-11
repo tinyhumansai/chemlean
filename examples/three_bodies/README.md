@@ -85,6 +85,9 @@ the energy each time. Nobody knows how to show that for every trip. None of the 
 [`what_could_be_kept.chem.py`](what_could_be_kept.chem.py) tries the statements that one would hope are kept from one
 turn to the next, on exact runs of [`what_could_be_kept_map.py`](what_could_be_kept_map.py), and refutes most of
 them on named starts. [Note 8](notes/8-what-a-kept-quantity-would-be.md) says what is left.
+[`kam_for_the_195.chem.py`](kam_for_the_195.chem.py) measures, with [`kam_map.py`](kam_map.py), how near each
+start is to the two nested Kepler motions that KAM theorems start from, and [note 9](notes/9-kam-for-the-195.md)
+says why KAM gives none of them a finite proof.
 
 **What a proof would have to show.** [`the_end_state.chem.py`](the_end_state.chem.py) writes the question as a
 formula, STAY and NOHIT, and builds the tree down to it. A proof is an induction over the turns of the far body,
