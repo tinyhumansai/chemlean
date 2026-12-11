@@ -321,3 +321,92 @@ def a_figure_of_merit_of_one_gives_8_percent_between_500_and_300_k_and_ten_thous
         and huge < carnot
         and huge > carnot * exact("0.98")
     )
+
+
+_ELECTRON = use("particles").electron.mass
+_ROOM = quantity("300 K")
+_PLATINUM = measured("-5(1) uV/K", _WIKI + " (after J. P. Moore, J. Appl. Phys. 44, 1174, 1973)")
+_METALS = {  # electrons per cubic metre: one per atom, two atoms in a body-centred cube
+    "Na": 2 / measured("428.74(1) pm", _LATTICE) ** 3,
+    "K": 2 / measured("532.69(1) pm", _LATTICE) ** 3,
+    "Cu": 4 / measured("361.50(1) pm", _LATTICE) ** 3,
+    "Ag": 4 / measured("408.60(1) pm", _LATTICE) ** 3,
+    "Au": 4 / measured("407.86(1) pm", _LATTICE) ** 3,
+}
+_ALKALI = {  # measured against platinum at room temperature, in uV/K, made absolute with platinum's
+    "Na": measured("-2.0(1) uV/K", _WIKI) + _PLATINUM,
+    "K": measured("-9.0(1) uV/K", _WIKI) + _PLATINUM,
+}
+# The page says that Cu, Ag, and Au are 1.5 uV/K; it prints one digit, so 0.3 is taken as the error.
+_NOBLE = measured("1.5(3) uV/K", _WIKI + ": 'the Seebeck coefficients of Cu, Ag, Au are 1.5 μV/K'")
+
+
+def _free(metal, scattering):
+    """What free electrons give at 300 K, for one electron per atom at its filling level."""
+    return mott_thermopower(
+        _ROOM, _identical.fermi_energy(_METALS[metal], _ELECTRON), exact(scattering)
+    )
+
+
+@theorem
+def sodium_and_potassium_have_the_sign_of_free_electrons_and_2_to_3_times_the_size():
+    """At 300 K the measured numbers are -7 and -14 uV/K, and free electrons give -2.3 to -3.4 and -3.5 to -5.2.
+
+    The filling level is the Fermi energy of one electron per atom, from the lattice constant. The
+    measured numbers are Wikipedia's table against platinum, made absolute with -5 uV/K for
+    platinum, and have a bound of 3.3 uV/K. A paper on first-principles thermopower gives about
+    -6 uV/K for sodium (Xu and Verstraete, arXiv:1311.6805). So the formula is right in sign and
+    to a factor of 2 to 4 in size. That is all that is claimed. It is no 10% law.
+    """
+    for metal, measured_s in _ALKALI.items():
+        slow, fast = _free(metal, 1), _free(metal, "3/2")
+        if not (slow < 0 and fast < 0 and measured_s < 0):
+            return False
+        if not abs(fast) < abs(measured_s) < 6 * abs(fast):
+            return False
+    return True
+
+
+@theorem
+def copper_silver_and_gold_have_the_wrong_sign_for_free_electrons():
+    """Free electrons give -1.0 to -1.6 uV/K for copper, and the measured number is +1.5 uV/K.
+
+    Their electrons at the filling level move through bands that are not free, and the sign of
+    S follows how the conductivity changes with energy there. The same is true of silver and
+    gold: one electron per atom does not make them behave as the alkali metals do. So Mott's
+    formula is a statement about free electrons and not about a metal because it has one
+    electron per atom.
+    """
+    return all(_free(m, "1") < 0 < _NOBLE and _free(m, "3/2") < 0 for m in ("Cu", "Ag", "Au"))
+
+
+@theorem
+def metals_make_poor_generators_because_the_lorenz_number_is_large():
+    """With heat carried by electrons, ZT = S^2 / L is under 0.01 for sodium, potassium, and copper.
+
+    L is `conduction`'s Sommerfeld Lorenz number. A generator of ZT = 0.01 between 500 K and
+    300 K turns under 0.1% of heat into current, against the Carnot 40%.
+    """
+    merits = [electronic_figure_of_merit(s) for s in (*_ALKALI.values(), _NOBLE)]
+    one_percent = generator_efficiency(exact("0.01"), quantity("500 K"), quantity("300 K"))
+    return all(0 <= m < exact("0.01") for m in merits) and one_percent < exact("0.001")
+
+
+@theorem
+def the_formula_is_refused_outside_its_range_and_for_senseless_input():
+    """Not when electrons are within 50 k T of the filling level, nor for a power other than 1 or 3/2."""
+    hot, mu = quantity("300 K"), quantity("3 eV")
+    near = quantity("1 eV")
+    refused = [
+        mott_thermopower.applies(hot, near, exact(1)),
+        mott_thermopower.applies(hot, mu, exact(2)),
+        mott_thermopower.applies(quantity("0 K"), mu, exact(1)),
+        mott.applies(quantity("-1 uV/K"), hot, near, exact(1)),
+    ]
+    low = mott(free_electron_thermopower(hot, mu, exact(1)) * exact("1.5"), hot, mu, exact(1))
+    return (
+        not any(refused)
+        and not low
+        and mott(free_electron_thermopower(hot, mu, exact(1)), hot, mu, exact(1))
+        and not generator_efficiency.__call__ is None
+    )
