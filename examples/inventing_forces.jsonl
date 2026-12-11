@@ -1,6 +1,6 @@
 {"question": "invented_forces", "claim": "rhythms <= 1", "fate": "rejected", "case": "a neighbour of one_twist"}
 {"question": "invented_forces", "claim": "rhythms <= 2", "fate": "rejected", "case": "three_rhythms"}
-{"question": "invented_forces", "claim": "rhythms <= 3", "fate": "rejected", "case": "the force with four"}
+{"question": "invented_forces", "claim": "rhythms <= 3", "fate": "rejected", "case": "a force with three shown here, and a fourth in a paper"}
 {"question": "invented_forces", "claim": "rhythms <= 4", "fate": "holds"}
 {"question": "invented_forces", "claim": "rhythms <= parts", "fate": "holds"}
 {"question": "invented_forces", "claim": "rhythms <= 1 + parts", "fate": "holds"}

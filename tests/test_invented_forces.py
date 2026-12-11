@@ -63,14 +63,14 @@ def test_a_centre_is_two_numbers(centre: object) -> None:
 @pytest.mark.parametrize("count", ["a", 0, -1, 2, 10.0, True, None])
 def test_a_fence_has_a_whole_number_of_edges(count: object) -> None:
     forces = use("invented_forces")
-    with pytest.raises(ChemError, match="edges of a fence .* whole number of at least 3"):
+    with pytest.raises(ChemError, match=r"edges of a fence .* whole number of at least 3"):
         forces.fence(forces.force({"1": -4}), (0, 2), 1, count)
 
 
 @pytest.mark.parametrize("steps", [0, -1, 1.5, "3", True])
 def test_a_path_is_followed_in_a_whole_number_of_steps(steps: object) -> None:
     forces = use("invented_forces")
-    with pytest.raises(ChemError, match="steps of a path .* whole number of at least 1"):
+    with pytest.raises(ChemError, match=r"steps of a path .* whole number of at least 1"):
         forces.follow(forces.three_beats, 3, 1, 1, steps)
 
 
@@ -254,7 +254,7 @@ def test_a_force_followed_backwards_has_as_many_rhythms() -> None:
     forces = use("invented_forces")
     flip = {"u": -1, "w": -1}
     backwards = _turned(forces, forces.one_twist, flip, flip)
-    for x in (1, 2, 3, 4, 5, 6, 8, 10):
+    for x in [Fraction(k, 20) for k in range(6, 20)]:
         try:
             print(x, forces.crossing(backwards, (2, -1), forces.fence(backwards, (2, -1), x, 200)))
         except ChemError as e:
