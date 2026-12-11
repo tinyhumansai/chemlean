@@ -99,9 +99,10 @@ for ever and never gets to 0.
 
 - `throughout` holds what is true at every moment until then. **It is assumed, and not shown.** Often `lasts`
   shows it, in a theorem of its own.
-- **What has no rate is taken as fixed,** here and in `lasts`. The speed has one above, `push`, which is a number
-  that nobody knows. Without it the theorem would be about speeds that never change. `--evidence` names all that
-  is taken as fixed, so look there for what is not.
+- **Some of what has no rate is taken as fixed,** here and in `lasts`: an unknown in a formula that is followed over
+  time (`counts_down`, `always`, `never_falls`) or in `by`, one that something is given about, and one that is
+  `above` a number. `--evidence` names each of those. If one is not fixed, give it a rate, as the speed has above.
+  A rate that nobody knows is an unknown too, such as `push`. Any other may be another number at each moment.
 - There are two other ways out: the motion ends first, as at a collision, or something in `throughout` stops
   being true first. With a goal that no motion can meet, such as a gap below zero, one of these has to come.
 - It does not say that the goal stays true after that.
