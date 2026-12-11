@@ -251,9 +251,13 @@ the number is, and is not listed, but for a number that is new at each step.
 - **The search is not trusted.** A proof is a list of products of known facts and squares that add up to the
   claim. Another piece of code multiplies it out and compares, so a search that errs loses proofs and makes no
   false ones.
-- **This is trusted:** the arithmetic of formulas, the rules for roots and for change, and the rules of `lasts`,
-  `happens`, `joined`, and `repeats`. They are in `src/chemlean/prover.py` and `joins.py`, with the reason for each
-  beside it. No one has checked them with another prover.
+- **A second program can check each proof.** `chemlean --proofs FILE` writes them down with every step, and
+  [a small checker](certificates.md) that shares no code with the prover goes through them. Then you have to trust that
+  one file, and the arithmetic that brings a formula to its simplest form. CI does this for the library and the
+  examples.
+- **Without that, this is trusted:** the arithmetic of formulas, the rules for roots and for change, and the rules of
+  `lasts`, `happens`, `joined`, and `repeats`. They are in `src/chemlean/prover.py` and `joins.py`, with the reason for
+  each beside it.
 - **We tried to fool it.** Of random claims with random things given, it showed 409. None failed on the cases
   tried. Of random motions, `lasts` showed 239, and none failed in 5,917 runs that followed them in small steps.
   Of random sums and steps, `repeats` showed over 1,000, and none failed in about 200,000 exact steps. Versions
@@ -266,7 +270,8 @@ the number is, and is not listed, but for a number that is new at each step.
 - **We tried to fool `joined` too.** Random theorems about motions that can be followed exactly were put together at
   random. It accepted 11,721 of these, 6,031 of them with a goal, and none failed in about 132,000 runs. Four versions
   that we broke on purpose were caught: one that does not ask for what is true at the start, one that keeps it after a
-  goal, one that takes it for true at every moment, and one that does not compare the rates.
+  goal, one that takes it for true at every moment, and one that does not compare the rates. Still, a review then found
+  a false one: it forgot what an unknown is `above`, if that was only in what is given. The second checker refuses it.
 - **What can never be true is refused.** From `x > 1` and `x < 0` anything follows. So one case has to meet all
   that is given. If none is found, name one: `given(..., example=[x == 2, y == 1])`.
 
