@@ -28,7 +28,7 @@ masses, d, G are fixed above 0, and the energy E and the spin (angular momentum)
 (`a_falling_number_with_a_floor_has_an_infimum`), and one for E = 0:
 
 1. E < 0: the nearest distance is at most `G (m1 m2 + m1 m3 + m2 m3) / |E|`. With a size above
-   twice that, exactly one pair is near and which one cannot change.
+   twice that, exactly one pair is near. Above 20 times that, which one it is cannot change.
 2. The far body: `-3 G M / (2 R^2) <= R'' <= -G M / (2 R^2)` beyond an explicit size. It turns back,
    or goes out for ever, with `R'^2 / 2 - G M / R + C / (2 R^2)` never rising, so R' has a limit.
 3. The split into kinds is plain logic, and each branch is joined from those.
