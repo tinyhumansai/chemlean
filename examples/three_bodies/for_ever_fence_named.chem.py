@@ -77,8 +77,11 @@ def a_clock_that_ends_at_the_nearest():
 def the_rest_of_the_pull():
     """y'' by the clock a, less what it is in the middle, where W = W0 and q = 8.
 
-    With u = a', and W = W0 + w, it is y (1 + 7 / W0) (u - 1) / u + y ((8 - q) / W - 7 w / (W0 W)) / u
-    up to its sign. `_tube` bounds the two parts one by one.
+    With u = a' and W = W0 + w, this is up to its sign
+
+        y (1 + 7 / W0) (u - 1) / u + y ((8 - q) / W - 7 w / (W0 W)) / u.
+
+    `_tube` bounds the two parts one by one.
     """
     y, q, w = unknown("y"), unknown("q"), unknown("w")
     w0, u = unknown("W0", above=0), unknown("u", above=0)
@@ -191,7 +194,7 @@ def _tube(size):
       time, as the rates at the bounds times the step do not reach them.
     - A linear map with determinant 1 has an inverse with the same four numbers.
 
-    The same argument, with no complex numbers, says that z > 0 and that a' is from 2/3 to 3/2 for a
+    The same argument, with no complex numbers, says that z > 0 and that a' is from 2/3 to 4/3 for a
     real start. So it does come back to W' = 0, and stays in these bounds on the way.
 
     Gives that distance, then `off` at the end, and a bound on |y| on the way.
@@ -491,7 +494,7 @@ def _follow(state):
     After a turn of the angle they are nearly nearest. W'' is below -1/2 for all angles close to
     that, so W' is 0 once there, at an angle within 2 |W'| of any that is tried. The clock of
     `a_clock_that_ends_at_the_nearest` is at a whole turn then. For by `_tube` it has gone between
-    2/3 and 3/2 of one, and where it is at half a turn W'' is above 0.
+    2/3 and 4/3 of one, and where it is at half a turn W'' is above 0.
     """
     ahead = (2 * pi).least * _WHOLE // 1
     while ahead:
