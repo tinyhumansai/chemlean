@@ -42,7 +42,7 @@ def a_size_bounds_the_pull_from_below():
     apart, bound, size = unknown("r", above=0), unknown("B", above=0), unknown("I")
     with given(size * (m1 + m2) >= m1 * m2 * apart**2, size <= bound**2):
         stored = (g * m1 * m2 / apart) ** 2
-        least = (g * m1 * m2) ** 2 * m1 * m2 / ((m1 + m2) * bound**2)
+        least = (g * m1 * m2) ** 2 * m1 * m2 / (m1 * bound**2)
         near = m1 * m2 * apart**2 <= (m1 + m2) * bound**2
         return show(stored >= least, using=[near])
 
@@ -168,7 +168,7 @@ def with_energy_below_zero_some_gap_is_small():
 def two_squares_are_at_least_half_the_square_of_their_sum():
     a, b, least = unknown("1/r"), unknown("1/s"), unknown("q", above=0)
     with given(a + b >= least):
-        return show(a**2 + b**2 >= least**2, using=[a - b, (a + b) ** 2 >= least**2])
+        return show(a**2 + b**2 >= least**2 / 2, using=[a - b, (a + b) ** 2 >= least**2])
 
 
 @theorem
