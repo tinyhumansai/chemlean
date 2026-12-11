@@ -194,17 +194,17 @@ def test_says_what_was_shown_from_what_was_checked() -> None:
 @pytest.mark.parametrize(
     ("body", "shown"),
     [
-        ("return a * b / (a + b) < a", "so: -a * b * (1 / (a + b)) + a > 0"),
-        ("return not x**2 < 0", "so: x**2 >= 0"),
+        ("return a * b / (a + b) < a", ["given: a > 0 and b > 0", "so: a**2 * (1 / (a + b)) > 0"]),
+        ("return not x**2 < 0", ["so: x**2 >= 0"]),
     ],
 )
-def test_a_claim_without_show_is_written_down_too(body: str, shown: str) -> None:
+def test_a_claim_without_show_is_written_down_too(body: str, shown: list[str]) -> None:
     data = written(f"""
         @theorem
         def it():
             {body}
         """)
-    assert words(certificates.check(data)) == [shown]
+    assert words(certificates.check(data)) == shown
 
 
 def test_what_is_so_at_once_is_not_said_to_take_time() -> None:
