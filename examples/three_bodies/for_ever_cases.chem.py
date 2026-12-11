@@ -1,25 +1,44 @@
-"""Every start, split into kinds, until each kind is settled or its open question is small.
+"""Every start, as a tree of questions with the answer yes or no.
 
-A part of `for_ever.chem.py`. A start has an energy E, seen from the common centre, and a spin.
-Every start is of one of these kinds, as E is above, at, or below zero, and so on down:
+A part of `for_ever.chem.py`. A start has an energy E, seen from the common centre, and a spin. As
+each question has two answers, the tree leaves no start out. That needs no proof.
 
-| Kind | What becomes of it | Status |
-| --- | --- | --- |
-| 1. E > 0 | they part, or collide | settled |
-| 2. E = 0 | they do not stay together, or collide | settled here |
-| 3. E < 0, all on one line for ever | a collision | settled here |
-| 4. E < 0, and one leaves with speed to spare | thrown out | found in the end, or a collision |
-| 5. E < 0, a mirror, some spin, and too little energy to part | stay together | settled |
-| 6. E < 0, and they stay together in another way | stay together | open, but for a few |
-| 7. E < 0, and one leaves with no speed to spare | thrown out | open |
-| 8. E < 0, and one swings out farther for ever | neither | open |
+```text
+1. Is E above 0?                              yes: they part, or collide         settled
+   no
+2. Is E exactly 0?                            yes: no size holds them, or        settled here
+   no: E is below 0                                they collide
+3. Do all places and speeds lie on one line?  yes: two collide                   settled here
+   no
+4. Do two equal ones mirror each other, with  yes: they stay together            settled
+   spin, and too little energy to part?
+   no
+5. Do two of them ever collide?               yes: the motion ends there         OPEN to find out
+   no
+6. Does one ever leave with speed to spare?   yes: thrown out                    settled
+   no
+7. Is there a size that they never get past?  yes: they stay together            OPEN, but for a few
+   no
+8. Does one get farther than any size, and    yes: it leaves with no speed       OPEN
+   stay away for good?                             to spare
+   no: one swings out farther and farther, and comes back each time              OPEN
+```
 
-Kinds 1, 2, 3, and 5 can be told from the start itself. The others are told by what happens, so a
-start of kind 6, 7, or 8 looks like one of kind 4 that is not finished yet.
+**Three kinds of questions.** What matters is which answers a calculation can give.
 
-**Splitting space into boxes is not enough.** A box of starts can be settled if all of it has the
-same fate. Near a start of kind 7 there are others of kind 4 however small the box is, and as far as
-is known the same holds for most of kind 6. So the split has to be by kind, with a proof for each.
+- *Both.* Questions 1 to 4 are about the start alone. For an exact one they are always answered.
+- *Only yes.* If the answer to question 6 is yes, following the motion shows it some day. If it is
+  no, nothing ever shows up, and the run goes on for ever. "Undecided" is the same as "no yes so
+  far".
+- *Neither, as it stands.* Question 7 asks for a size S. "Do they get past S?" is again an only-yes
+  question, for each S. So neither a yes nor a no to question 7 shows up by following the motion.
+  Question 8 is like that too. A collision is a single point, and bounds only show that two bodies
+  come near it.
+
+So to ask more yes-or-no questions helps where one of them *proves a no*: "never thrown out". That
+takes something that holds for ever, such as question 4. More questions of that sort can be put
+between 4 and 5, and each takes a part out of what is open. Boxes of starts alone do not do it: near
+a start with a yes to question 8 there are starts with a yes to question 6, however small the box.
 """
 
 from chemlean import *
@@ -28,7 +47,7 @@ _after = use("for_ever_after")
 _raw = use("interacting_bodies")
 
 
-# --- Kind 2: an energy of exactly 0. ---
+# --- Question 2: an energy of exactly 0. ---
 
 
 @theorem
@@ -104,16 +123,16 @@ def with_no_energy_they_do_not_stay_together():
     )
 
 
-# --- The rest of the kinds. ---
+# --- Question 1. ---
 
 
 @theorem
 def with_energy_to_spare_they_part():
-    """Kind 1."""
+    """Question 1, with yes for an answer."""
     return _after.flies_apart_is_right()
 
 
-# --- Kind 3: all on one line, with E < 0. Their order stays until a collision. ---
+# --- Question 3: all on one line, with E < 0. Their order stays until a collision. ---
 
 _g = unknown("G", "m^3 kg^-1 s^-2", above=0)
 _m1, _m2, _m3 = (unknown(f"m{i}", "kg", above=0) for i in (1, 2, 3))
@@ -206,7 +225,7 @@ def that_bound_goes_below_zero():
 
 @theorem
 def on_a_line_with_energy_below_zero_they_collide():
-    """Kind 3. If nothing ever collided, D would stay above 0 and bend in by at least a fixed k.
+    """Question 3, yes. If nothing ever collided, D would stay above 0 and bend in by at least a fixed k.
 
     k = G m2 q^2 / 2, from the first three theorems. The other two say that D then goes below 0. So
     two of the three meet after a finite time, whatever else they do. Places and speeds that all
