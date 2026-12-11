@@ -1,0 +1,300 @@
+"""Particles in a spinning cell: they sink outward, spread out, and at last settle in a slope (Lamm, 1929).
+
+In an ultracentrifuge, dissolved particles feel two things at once: the spin carries them outward
+at a speed s w^2 r, and diffusion spreads them back. The equation of Lamm says how the amount
+per volume changes. It has two famous limits. Fast sinking with little spreading gives a sharp
+boundary that moves as r exp(s w^2 t). No change at all gives a slope of amount with radius, and
+a ratio s / D that tells the mass (Svedberg, 1926).
+"""
+
+from chemlean import *
+
+_constants = use("constants")
+_R, _k = _constants.gas_constant, _constants.boltzmann
+_N_A = _constants.avogadro
+_calculus = use("calculus")
+_diffusion = use("diffusion")
+_fluids = use("fluids")
+_statistical = use("statistical_mechanics")
+_viscous = use("viscous_flow")
+
+_ARAGON = (
+    "S. Aragon and D. K. Hahn, Biophys. J. 91 (2006) 1591, Table 2 (specific volume, hydration), "
+    "Table 3 (diffusion at 20 C), https://europepmc.org/api/getPdf?pmcid=PMC1544285"
+)
+_ERICKSON = (
+    "H. P. Erickson, Biol. Proced. Online 11 (2009) 32, Table 4, "
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC3055910/"
+)
+_UBC = (
+    "UBC CHEM 305 notes on sedimentation: hemoglobin s20,w = 4.31 S, "
+    "https://groups.chem.ubc.ca/straus/C305_Sedimentation.pdf"
+)
+
+
+def _inside(s, D, omega, a, b, count):
+    """The cells are wide enough that sinking over one is under the spread over one."""
+    return s * omega**2 * b * (b - a) / count < D
+
+
+def _drift(s, omega):
+    """The rate s w^2 at which a particle sinks, per unit of its radius."""
+    return s * omega**2
+
+
+# ---------------------------------------------------------------------------
+# The equation of Lamm, and two exact solutions of it.
+
+
+def _away_from_the_axis(density, s, D, omega, place, time):
+    """The place is above zero: the equation divides by the radius."""
+    return place > 0 * place and D > 0 * D
+
+
+@law(when=_away_from_the_axis)
+def lamm_equation(density, s, D, omega, place, time):
+    """The amount per volume obeys c_t = (1/r) d/dr [ r (D c_r - s w^2 r c) ].
+
+    `density` takes a radius and a time. Both the spreading and the sinking are there, and the
+    amount in a ring between two radii changes only by what crosses its two edges.
+    """
+    x, t = _calculus.variables(place, time, order=2)
+    found = density(x, t)
+    change = _calculus.derivative(found, 1).value
+    down = _calculus.derivative(found, 0).value
+    curve = _calculus.derivative(found, 0, 0).value
+    flux_part = D * (curve + down / place) - _drift(s, omega) * (2 * found.value + place * down)
+    return agrees(change, flux_part)
+
+
+def spreading_cloud(s, D, omega, start):
+    """A cloud that sinks and spreads, an exact solution of Lamm's equation.
+
+    In the frame that moves out with the spin, the radius is y = r exp(-s w^2 t) and the amount
+    obeys flat diffusion with the time (1 - exp(-2 s w^2 t)) / (2 s w^2). A Gaussian of
+    variance 2 D `start` at time 0 stays a Gaussian there, and so
+    c = exp(-2 s w^2 t) exp(-y^2 / (4 D (tau + start))) / (tau + start).
+    """
+    sigma = _drift(s, omega)
+
+    def density(r, t):
+        shrink = _calculus.exponential(-2 * sigma * t)
+        tau = (1 - shrink) / (2 * sigma) + start
+        return shrink * _calculus.exponential(-(r**2) * shrink / (4 * D * tau)) / tau
+
+    return density
+
+
+# ---------------------------------------------------------------------------
+# The two limits: Svedberg's mass, and the slope that nothing changes.
+
+
+def _buoyant(mass, s, D, v, rho, T):
+    """The diffusion and the temperature are above zero, and the particle is not as dense as the liquid."""
+    return D > 0 * D and T > 0 * T and not v * rho == 1
+
+
+@law(when=_buoyant)
+def svedberg_equation(mass, s, D, v, rho, T):
+    """The molar mass is s R T / (D (1 - v rho)), with `v` the volume per mass of the particle.
+
+    It follows from the force balance of sinking and spreading, so it holds at every spin, for
+    particles that do not feel each other (a dilute solution). `s` and `D` must be measured in
+    the same liquid at the same temperature.
+    """
+    return agrees(mass, s * _R * T / (D * (1 - v * rho)))
+
+
+def equilibrium_ratio(mass, v, rho, omega, T, inner, outer):
+    """How many times more crowded the particles are at `outer` than at `inner`, once nothing changes."""
+    return exp(mass * (1 - v * rho) * omega**2 * (outer**2 - inner**2) / (2 * _R * T))
+
+
+@law
+def sedimentation_equilibrium(ratio, mass, v, rho, omega, T, inner, outer):
+    """At rest the amount per volume rises as exp(M (1 - v rho) w^2 r^2 / (2 R T))."""
+    return agrees(ratio, equilibrium_ratio(mass, v, rho, omega, T, inner, outer))
+
+
+# ---------------------------------------------------------------------------
+# Raw physics: cells that keep every particle, stepped in time.
+
+_CELLS = 160
+_SLOPE_CELLS = 40
+_SHIFT = 40  # the rates in the cells are whole numbers over 2^40
+_TOTAL = 1 << 60  # particles, as a whole number
+
+
+def _exact_only(*numbers):
+    if any(number.error != 0 for number in numbers):
+        raise ChemError("the cells work with exact numbers; give the case without error bounds")
+
+
+def _stepped(first, count, sigma, steps, start):
+    """Cells of width 1 from radius `first`, filled by `start(index, volume)`, after `steps` steps.
+
+    Between two cells the particles that cross in one step of 1/4 are
+    r (c_left - c_right + sigma r (c_left + c_right) / 2), where r is the radius of the wall and
+    c is the amount over the volume of a cell, (r_out^2 - r_in^2) / 2. The sinking is shared
+    evenly between the two sides. The amount that crosses is rounded down to a whole number, and
+    the same whole number is taken from one cell and given to the next. So no particle is
+    made or lost, whatever the rounding. The outer wall and the inner wall let nothing through.
+    """
+    walls = [first + i for i in range(count + 1)]
+    volume = [(walls[i + 1] ** 2 - walls[i] ** 2) / 2 for i in range(count)]
+    into, out = [0] * count, [0] * count
+    for i in range(1, count):
+        r = walls[i]
+        into[i] = int(exact("1/4") * r * (1 + sigma * r / 2) / volume[i - 1] * (1 << _SHIFT))
+        out[i] = int(exact("1/4") * r * (1 - sigma * r / 2) / volume[i] * (1 << _SHIFT))
+    amount = [start(i, volume[i]) for i in range(count)]
+    for _ in range(steps):
+        cross = [0] + [
+            (into[i] * amount[i - 1] - out[i] * amount[i]) >> _SHIFT for i in range(1, count)
+        ]
+        cross.append(0)
+        for i in range(count):
+            amount[i] += cross[i] - cross[i + 1]
+    return walls, volume, amount
+
+
+def _evenly(total, first, count):
+    """Start with the same amount per volume everywhere, `total` particles in all."""
+    last = first + count
+    return lambda i, volume: int(total * volume / ((last**2 - first**2) / 2))
+
+
+def _boundary_by_cells(s, D, omega, meniscus, bottom, time):
+    """Fill a cell evenly, spin it, and find where the amount per volume is half of its plateau.
+
+    The cell holds 160 equal slices of the distance from `meniscus` to `bottom`. Each slice
+    passes particles to the next by sinking and by spreading, in steps of a quarter of the time
+    that spreading takes to cross a slice, and keeps every one of them (the whole number of
+    particles is the same at the end). The plateau is the largest amount per volume short of a
+    layer at the bottom where particles pile up. The boundary is where the amount per volume
+    first reaches half of it, read linearly between the centres of two slices. Nothing in it
+    knows that the boundary moves as exp(s w^2 t). Approximate: the boundary is off from the
+    exact radius by up to 0.6% for 160 slices (0.3% with 320).
+    """
+    _exact_only(s, D, omega, meniscus, bottom, time)
+    width = (bottom - meniscus) / _CELLS
+    sigma = (_drift(s, omega) * width**2 / D).value
+    first = (meniscus / width).value
+    steps = int((time * D / width**2).value * 4)
+    walls, volume, amount = _stepped(first, _CELLS, sigma, steps, _evenly(_TOTAL, first, _CELLS))
+    assert sum(amount) == _TOTAL
+    density = [exact(amount[i]) / 1 / volume[i] for i in range(_CELLS)]
+    pile = int(6 / (sigma * walls[-1])) + 1
+    plateau = max(density[: _CELLS - pile])
+    for i in range(1, _CELLS):
+        if density[i] >= plateau / 2:
+            share = (plateau / 2 - density[i - 1]) / (density[i] - density[i - 1])
+            return width * (walls[i - 1] + exact("1/2") + share)
+    raise ChemError("no boundary was found: spin for longer, or start with a lower bottom")
+
+
+def _front_is_clear(s, D, omega, meniscus, bottom, time):
+    """The cell is 1 s w^2 b wide, the sinking is up, and the boundary and 5 spreads past it, and the pile at the bottom, are inside the cell.
+
+    The spread is sqrt(2 D t), and the pile at the bottom is 6 D / (s w^2 bottom) thick.
+    """
+    if not (s > 0 * s and D > 0 * D and time > 0 * time and bottom > meniscus > 0 * meniscus):
+        return False
+    front = meniscus * exp(_drift(s, omega) * time)
+    spread = sqrt(2 * D * time)
+    pile = 6 * D / (_drift(s, omega) * bottom)
+    return _inside(s, D, omega, meniscus, bottom, _CELLS) and front + 5 * spread + pile < bottom
+
+
+@reduction(
+    of=_boundary_by_cells,
+    tried=[
+        (
+            quantity("4 pS"),
+            quantity("0.2e-10 m^2/s"),
+            quantity("6000 s^-1"),
+            quantity("6 cm"),
+            quantity("7 cm"),
+            quantity("1000 s"),
+        ),
+        (
+            quantity("20 pS"),
+            quantity("1e-10 m^2/s"),
+            quantity("3000 s^-1"),
+            quantity("6 cm"),
+            quantity("7 cm"),
+            quantity("2000 s"),
+        ),
+    ],
+    within=exact("0.01"),
+    when=_front_is_clear,
+)
+def moving_boundary(s, D, omega, meniscus, bottom, time):
+    """The boundary of the sinking particles is at the meniscus times exp(s w^2 t).
+
+    `D` and `bottom` do not change the answer. They only say when it holds: spreading must be
+    small, and the boundary must stay clear of the bottom.
+    """
+    return meniscus * exp(_drift(s, omega) * time)
+
+
+def _slope_by_cells(s, D, omega, inner, outer):
+    """Fill 40 cells evenly and let them settle, to find how much more crowded the last one is.
+
+    The cells are as wide as 1/39 of the distance from `inner` to `outer`, which are the middles
+    of the first and last cell. They are stepped (a quarter of the time that spreading takes to
+    cross a cell each) for 12,800 steps, which is over twelve times the time that diffusion needs to
+    flatten a gap that wide. Every particle stays in the cells. The answer is the amount per volume
+    of the last cell over the first. Approximate: for a change of 3 in the exponent the cells are
+    0.3% off the exact answer; the rest of the gap is from the last digit of the settling.
+    """
+    _exact_only(s, D, omega, inner, outer)
+    width = (outer - inner) / (_SLOPE_CELLS - 1)
+    sigma = (_drift(s, omega) * width**2 / D).value
+    first = (inner / width).value - exact("1/2")
+    steps = 8 * _SLOPE_CELLS**2
+    walls, volume, amount = _stepped(
+        first, _SLOPE_CELLS, sigma, steps, _evenly(_TOTAL, first, _SLOPE_CELLS)
+    )
+    assert sum(amount) == _TOTAL
+    return (exact(amount[-1]) / volume[-1]) / (exact(amount[0]) / volume[0])
+
+
+def _slope_is_mild(s, D, omega, inner, outer):
+    """The distances are in order, the spread is above zero, and the slope changes by less than e^3 in either direction."""
+    if not (D > 0 * D and outer > inner > 0 * inner):
+        return False
+    return abs(_drift(s, omega) * (outer**2 - inner**2) / (2 * D)) < 3
+
+
+@reduction(
+    of=_slope_by_cells,
+    tried=[
+        (
+            quantity("4 pS"),
+            quantity("1e-10 m^2/s"),
+            quantity("2000 s^-1"),
+            quantity("6 cm"),
+            quantity("7 cm"),
+        ),
+        (
+            quantity("4 pS"),
+            quantity("1e-10 m^2/s"),
+            quantity("4000 s^-1"),
+            quantity("6 cm"),
+            quantity("6.6 cm"),
+        ),
+        (
+            quantity("-4 pS"),
+            quantity("1e-10 m^2/s"),
+            quantity("3000 s^-1"),
+            quantity("6 cm"),
+            quantity("7 cm"),
+        ),
+    ],
+    within=exact("0.01"),
+    when=_slope_is_mild,
+)
+def slope_at_rest(s, D, omega, inner, outer):
+    """Once nothing changes, the amount per volume rises as exp(s w^2 r^2 / (2 D))."""
+    return exp(_drift(s, omega) * (outer**2 - inner**2) / (2 * D))
