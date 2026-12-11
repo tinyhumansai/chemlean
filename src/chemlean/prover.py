@@ -1354,6 +1354,77 @@ def lasts(
     return True
 
 
+def happens(
+    goal: object,
+    rates: object,
+    counts_down: object,
+    by: object,
+    throughout: Sequence[object] = (),
+    using: Sequence[object] = (),
+    example: Sequence[object] = (),
+) -> bool:
+    """Show that something comes true in the end, as `lasts` shows that something stays true.
+
+    `rates` says how the unknowns change. `counts_down` is a formula, and `by` a rate that does not
+    change with time. If the motion goes on for a time of `counts_down / by`, as it is at the start,
+    then `goal` is true at some moment up to then. This shows, for every state in which `goal` is
+    not true:
+
+    1. `counts_down` is at least zero.
+    2. It falls at a rate of at least `by`, which is above zero.
+
+    **Why that is enough.** Say that `goal` is not true up to a time t. By 2, `counts_down` has
+    fallen by at least `by` times t, and by 1 it has not fallen below zero. So t is at most what it
+    was at the start, over `by`. Falling alone would not do: x' = -x falls and never reaches 0.
+
+    `throughout` holds what is true at every moment until then. It is assumed, and not shown. It can
+    be what `lasts` showed, or a fact of nature. The evidence of the theorem lists it.
+
+    It says nothing of a motion that ends first, as at a collision. So with a goal that no motion
+    can meet, it says that the motion ends. Nor does it say that the goal stays true: that is for
+    `lasts`. What is given about an unknown that changes is not used, nor what such an unknown is
+    `above`, as both may be true only at the start. `using` holds claims that help, and `example`
+    names one state in which all of `throughout` is true and `goal` is not.
+    """
+    if not isinstance(goal, Claim):
+        raise ChemError(f"the goal is one claim about unknown numbers, such as x <= 0, not {goal}")
+    changing = _rates(rates)
+    count, rate = _formula(counts_down), _formula(by)
+    if count is None or rate is None:
+        raise ChemError("`counts_down` and `by` take formulas or exact numbers")
+    if _mentions(rate, changing):
+        raise ChemError(f"'{rate}' changes with time, and `by` has to be a fixed rate")
+    nature, helpers = _as_claims(throughout, "throughout"), _as_claims(using, "using")
+    assume([f"at every moment until then: '{claim}'" for claim in nature], sys._getframe(1).f_code)
+    before, was_moving = _now.given[:], _now.moving
+    _now.given[:] = [claim for claim in before if not _mentions(claim.of, changing)]
+    _now.moving = was_moving | changing.keys()
+    try:
+        waiting = [*nature, goal.opposite()]
+        for _ in waiting:  # One may divide by what another says is not zero.
+            _use_if_defined(waiting)
+        for claim in waiting:
+            if not _is_defined(claim.of):
+                raise ChemError(f"'{claim}' may divide by zero, so say in `throughout` why not")
+        if not _has_a_case(_as_claims(example, "example")):
+            raise ChemError(
+                "no state was found that meets all claims of `throughout` before the goal is met. "
+                "If there is one, name it with example=[x == 2, ...]"
+            )
+        if not _is_defined(rate) or not _holds_with(Claim(rate, ">"), helpers):
+            raise ChemError(f"cannot show that '{rate}' is above zero, and `by` has to be")
+        falls = count.change(changing) if _is_defined(count) else None
+        if falls is None or not _is_defined(falls):
+            raise ChemError(f"'{count}' or its change may have no value before the goal is met")
+        if not _holds_with(Claim(count, ">="), helpers):
+            raise ChemError(f"'{count}' may be below zero before the goal is met, so it has no end")
+        if not _holds_with(Claim(-falls - rate, ">="), helpers):
+            raise ChemError(f"'{count}' may fall more slowly than '{rate}': its change is {falls}")
+    finally:
+        _now.given[:], _now.moving = before, was_moving
+    return True
+
+
 def _use_if_defined(claims: Sequence[Claim]) -> None:
     """Take as given those that have a value in every case that is open now."""
     for claim in claims:
