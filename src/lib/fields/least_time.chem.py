@@ -181,13 +181,13 @@ def _add_every_path(wavelength, up, down, over):
 
 
 def _waves_are_small(wavelength, up, down, over):
-    """The mirror's two ends add under 4%, its zone of agreeing waves is small, and light is 15 wavelengths up.
+    """The ends of the mirror add under 4%, the zone of agreeing waves is small, and light is far.
 
     Each end leaves a wave of size 1 / (k s), where k = 2 pi / wavelength and s is how steeply the
     length of the way changes there. Both are added, and set against the size of the stationary
     part, sqrt(wavelength / L''). That size is also the width of the zone of waves that agree, and
     4 of them must fit between the stationary point and the nearer end. Light must also be 15
-    wavelengths from the mirror and along it.
+    wavelengths from the mirror, and along it.
     """
     if not isinstance(wavelength, Quantity) or wavelength <= 0 * _m:
         return False
@@ -199,6 +199,8 @@ def _waves_are_small(wavelength, up, down, over):
     ends = 0 * _m
     for x in (-_REACH * wavelength, over + _REACH * wavelength):
         slope = x / sqrt(x**2 + up**2) - (over - x) / sqrt((over - x) ** 2 + down**2)
+        if abs(slope) < exact("1/1000000"):
+            return False
         ends = ends + wavelength / (2 * pi * abs(slope))
     zone = sqrt(wavelength / bend)
     nearer = min(point, over - point) + _REACH * wavelength
