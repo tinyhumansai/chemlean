@@ -742,7 +742,7 @@ def test_refuses_what_an_earlier_induction_keeps_at_another_state() -> None:
     data = written(BOUNCES, theorem="most")
     for step in kept_steps(data):
         step[3] = "next"
-    assert why(data) == "most: a proof shows something else"
+    assert why(data) == "most: the parts do not add up to the goal"
     for step in kept_steps(data):
         step[3] = "later"
     assert why(data) == "most: a step is at the start, now, or next"

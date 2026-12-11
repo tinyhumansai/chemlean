@@ -581,7 +581,8 @@ def test_a_step_that_does_not_keep_the_invariant_is_refused() -> None:
     ("body", "message"),
     [
         (
-            "return repeats([(h, h / 2), (way, way + 2 * h)], dropped, keeps=[h >= 0], using=[floor])",
+            "return repeats([(h, h / 2), (way, way + 2 * h)], dropped, keeps=[h >= 0], "
+            "using=[floor])",
             "theorem 'floor' does not fit these steps: h does not start or change here as it does",
         ),
         (
