@@ -589,8 +589,9 @@ def test_a_step_that_does_not_keep_the_invariant_is_refused() -> None:
             "theorem 'floor' does not fit these steps: way changes there, and not here",
         ),
         (
-            "return repeats([*bounce, (r, r)], [*dropped, (r, 0)], keeps=[h >= 0], using=[floor])",
-            "theorem 'floor' does not fit these steps: r is fixed there, and changes here",
+            "return repeats([(h, r * h)], [(h, top)], keeps=[h >= 0], new=[r], each=[r >= 0], "
+            "using=[shrinks])",
+            "theorem 'shrinks' does not fit these steps: r is fixed there, and changes here",
         ),
         (
             "return repeats(bounce, dropped, keeps=[h >= 0], using=[floor.where([(r, r / 2)])])",
@@ -598,7 +599,7 @@ def test_a_step_that_does_not_keep_the_invariant_is_refused() -> None:
         ),
         (
             "return repeats(bounce, dropped, keeps=[h >= 0], using=[floor])",
-            "cannot show '- 1 + r < 0' here, and the induction that is used needs it",
+            "cannot show 'r >= 0' here, and the induction that is used needs it; it fails for",
         ),
         (
             "with given(top > 0):\n    return show(h >= 0, using=[floor])",
@@ -612,37 +613,47 @@ def test_an_earlier_invariant_has_to_fit(body: str, message: str) -> None:
 
 
 def test_an_earlier_invariant_has_to_be_plain() -> None:
-    [problem] = invariant_problems("""
-        return repeats(bounce, dropped, keeps=[h >= 0], using=[rooted])
+    program = """
+        @theorem
+        def rooted():
+            with given(r >= 0, r < 1):
+                return repeats(bounce, dropped, keeps=[h >= 0, sqrt(top**2 + h**2) >= h])
 
-    @theorem
-    def rooted():
-        with given(r >= 0, r < 1):
-            return repeats(bounce, start=dropped, keeps=[h >= 0, sqrt(top / top) == 1])
-    """)
+        @theorem
+        def it():
+            with given(r >= 0, r < 1):
+                return repeats(bounce, dropped, keeps=[h >= 0], using=[rooted])
+    """
+    result = check(dedent(INVARIANTS) + dedent(program))
+    [problem] = [problem.message for problem in result.problems]
     assert "has a root or divides by an unknown, which is not yet allowed" in problem
 
 
 def test_what_an_earlier_invariant_takes_at_each_step_is_shown_here() -> None:
-    """Its `each` is shown from what is known before the step, here c >= 0 from c >= h."""
+    """Its `each` is shown from what is known before the step: c >= 0, from c >= h and h >= 0."""
     program = """
         @theorem
         def climbs():
             return repeats([(way, way + c)], [(way, 0)], keeps=[way >= 0], new=[c], each=[c >= 0])
 
         @theorem
-        def it():
-            return repeats([(way, way + c), (h, h)], [(way, 0), (h, 0)], keeps=[h >= 0, 2 * way >= 0],
-                           new=[c], each=[c >= h], using=[climbs])
+        def careful():
+            return repeats(
+                [(way, way + c), (h, h)], [(way, 0), (h, 0)], keeps=[h >= 0, 2 * way >= 0],
+                new=[c], each=[c >= h], using=[climbs],
+            )
 
         @theorem
         def careless():
-            return repeats([(way, way + c), (h, h)], [(way, 0), (h, 0)], keeps=[h >= 0, 2 * way >= 0],
-                           new=[c], using=[climbs])
+            return repeats(
+                [(way, way + c), (h, h)], [(way, 0), (h, 0)], keeps=[h >= 0, 2 * way >= 0],
+                new=[c], using=[climbs],
+            )
     """
     result = check(dedent(INVARIANTS) + dedent(program))
     [problem] = [problem.message for problem in result.problems]
-    assert "careless" in problem or "cannot show 'c >= 0' here" in problem
+    assert "cannot show 'c >= 0' here, and the induction that is used needs it" in problem
+    assert "careful" not in problem
 
 
 def test_steps_that_are_not_complete_are_refused() -> None:
