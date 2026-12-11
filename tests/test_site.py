@@ -116,3 +116,19 @@ def test_the_front_page_repeats_what_the_checker_says() -> None:
     assert answers.read_text(encoding="utf-8") == run_path(str(scenes))["text"](), (
         "run `uv run python site/scripts/scenes.py`"
     )
+
+
+def test_every_link_to_the_site_leads_where_it_is_built_for() -> None:
+    """A rename of the repository once moved the site, but not where its pages look for files."""
+    root = Path(__file__).parent.parent
+    home = json.loads((root / "site/package.json").read_text(encoding="utf-8")).get("homepage")
+    assert home, "site/package.json must say in 'homepage' where the site is"
+    for name in ("README.md", "pyproject.toml", "site/src/pages/agents.tsx"):
+        text = (root / name).read_text(encoding="utf-8")
+        links = re.findall(r"https://tinyhumansai\.github\.io/[\w-]*/?", text)
+        assert links, f"{name} no longer links to the site"
+        assert set(links) == {home}, name
+    for name in ("site/vite.config.ts", "site/scripts/prerender.mjs"):
+        text = (root / name).read_text(encoding="utf-8")
+        assert "homepage" in text, f"{name} must read the address from site/package.json"
+        assert "github.io" not in text, name
