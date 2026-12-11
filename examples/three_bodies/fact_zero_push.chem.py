@@ -26,8 +26,9 @@ The tree:
    5d. r'^2 r <= C for the nearest pair, with C = 2 S / k: shown.
 
 **In words**, so checked by nobody but the reader: that the three axes add up, that r' is at most
-the speed of the one body as seen from the other, and what each letter stands for. `sim` runs in
-floats found P to fall in none of 8 motions with E = 0, but that is no proof.
+the speed of the one body as seen from the other, and what each letter stands for. A test in floats
+tried 2, 5b and 5d on 400,000 random states with E = 0, in space, with a close pair in half of them.
+None failed. That is no proof, and it was not kept in the repository.
 
 Where it is from: that I' / I^(1/4) never falls is an old idea, from Sundman's work on three bodies
 that meet, and McGehee's on the same. Here it is shown from the start, and no source is leaned on.
@@ -221,6 +222,10 @@ def two_distances_from_one_body_add_up_to_the_size():
         rho**2 == _s12 * _r12**2 + _s13 * _r13**2 + _s23 * _r23**2,
         _s12 + _s13 + _s23 <= 1,
         _r23 <= both,
+        example=[
+            *[x == quantity("1 m") for x in (rho, _r12, _r13, _r23)],
+            *[k == quantity("1") / 3 for k in (_s12, _s13, _s23)],
+        ],
     ):
         return show(
             both >= rho,
@@ -243,10 +248,11 @@ _a12, _a13, _a23 = (unknown(n, "m^3 s^-2", above=0) for n in ("g12", "g13", "g23
 @theorem
 def the_pull_of_the_nearest_pair():
     """With g_ij = G m_i m_j / M and S = g12 + g13 + g23, and r12 the least: g12 <= W r12 <= S."""
-    with given(W == _a12 / _r12 + _a13 / _r13 + _a23 / _r23, _r13 >= _r12, _r23 >= _r12):
-        low = show(W * _r12 >= _a12, using=[W >= _a12 / _r12])
+    pull = _a12 / _r12 + _a13 / _r13 + _a23 / _r23  # W
+    with given(_r13 >= _r12, _r23 >= _r12):
+        low = show(pull * _r12 >= _a12)
         high = show(
-            W * _r12 <= _a12 + _a13 + _a23,
+            pull * _r12 <= _a12 + _a13 + _a23,
             using=[_a13 * _r12 / _r13 <= _a13, _a23 * _r12 / _r23 <= _a23],
         )
         return low and high

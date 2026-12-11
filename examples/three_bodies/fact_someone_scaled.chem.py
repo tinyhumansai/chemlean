@@ -1,7 +1,7 @@
 """The scaled energy of three bodies with E > 0 never rises, and what that gives in numbers.
 
-A part of the tree of `fact_someone_leaves.chem.py`, for its one `sorry`. All of this is shown
-for every case, and uses no limit.
+A part of the tree of `fact_someone_leaves.chem.py`. All of this is shown for every case, and uses
+no limit. `fact_steady_pairs.chem.py` rests on 1 and 2: P is at most P0, a fixed number, for ever.
 
 Let x_i be the places in the frame of the centre of mass, I = sum of m_i |x_i|^2 / 2, J = I',
 T = E + U the kinetic energy, and u_i = v_i - x_i / t how fast body i moves in the scaled places
@@ -16,8 +16,8 @@ x_i / t. Then (x_i / t)' = u_i / t, so u says how fast the shape of the three ch
 4. `a_distance_that_is_far_for_ever_has_a_speed_in_the_end`: a distance r with r'' >= - K / t^2 and
    r >= s t for ever has r' >= s / 2 from some time on. In numbers, and no limit.
 
-What this does not give: a bound pair keeps S above 0 (its inside speeds), so S -> 0 is false and
-`x / t` converges only for the centre of the pair. See `fact_someone_leaves.chem.py`.
+What this does not give by itself: a bound pair keeps S above 0 (its inside speeds), so S -> 0 is
+false. `fact_steady_pairs.chem.py` shows what is true of a near pair, and that it stays near.
 """
 
 from chemlean import *

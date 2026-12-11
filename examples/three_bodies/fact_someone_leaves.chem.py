@@ -5,61 +5,34 @@ the setting here two things are fixed. The masses, G, and d are above 0. And no 
 is below d, at any time from 0 on, as a hit ends the motion. That makes every pull at most
 G m / d^2, and every speed at most V, with V^2 = 2 (E + U_max) / m_least, by `speeds_are_bounded`.
 
-**What is shown, and what is not.** The size, the speeds, the pulls of far bodies, and the
-test that a bound pair has to pass are shown below, for every case. What is not shown is one
-fact of the textbook, `each_place_is_a_speed_times_time`. Everything after it is a short
-argument that is joined by reading, which `a_test_says_yes_some_day` lists step by step.
+**What is shown, and what is not.** No `sorry` is left here. What was the one of this file, that
+each place is a speed times the time in the end, is shown in `fact_steady_pairs.chem.py` and
+`fact_steady_speeds.chem.py`. Everything after it is a short argument that is joined by reading,
+which `a_test_says_yes_some_day` lists step by step.
 
-**Why not more.** The brief was to show that the pair that is close cannot change over and
-over. This is what was found. It cannot be shown here, and d does not help.
+**How the chain of flybys is shut out.** It looked as if a body could leave the pair, fly free,
+come near the third, and go on so for ever, at times that grow. It cannot. P = E t^2 - t I' + I
+never rises, so it is at most its first value P0, for ever. And the kinetic energy of the places
+x / t is S = U + P / t^2. While all three are far, U is at most a number over t, and so S is too,
+and x / t hardly moves. A flight from one body to another at a speed of its own needs S of order 1.
+An earlier version of this file said that P is at most c t^2 and no more. That missed that P <= P0.
+The distance d is not needed for this, only that no two hit. It is used for the speeds and for the
+energy of the pair, below.
 
-1. Take s small and the phases "all distances above s t / 4" (far) and "one distance below
-   s t" (close). The widest distance is at least a t, so for s below a / 3 at most one
-   distance is below s t, and the other two are above (a - s) t, by `the_two_far_ones_are_far`.
-   A far body pulls at most K / t^2, so its speed moves by at most K / t0 after t0, by
-   `a_pull_of_at_most_K_over_t_squared_moves_the_speed_by_at_most_K_over_t`.
-2. A change of the close pair means a body goes from the near of one to the near of
-   another. At a time between, all three are far (continuity, at most one is near). So every
-   change goes through a far phase.
-3. In a far phase all speeds are almost fixed, and so r / t cannot fall by more than K / t1
-   after it did not fall at t1, by `a_ratio_that_does_not_fall_does_not_fall_much`. So a pair that
-   leaves the close phase upward does not come back by sinking slowly. All three pairs can be
-   followed this way, and the close phase of a pair ends for good, or it never ends.
-4. What is left is a body that leaves the pair, flies free, and comes near the third, with
-   a flyby, again and again. Each flyby needs the straight line of the two to pass within
-   about d of each other, at a time t_k that grows. The speed of the flyby sets the angle of
-   the line after it, so a chain of such flybys is a chain of aims that gets finer as t_k
-   grows. **Nothing here, and nothing about d, shuts it out.** A flyby at distance d or more
-   is allowed. What shuts it out is Marchal and Saari (1976), through the sum of the
-   energy of the pair and the time. So the direct argument was not found, and the theorem
-   of the textbook stays as the one `sorry`, in its smallest form that gives the rest.
-
-**The tree of `each_place_is_a_speed_times_time`** (round 2). Each leaf is marked shown, textbook,
-in words, or open.
+**The tree.** Each leaf is marked shown, textbook, in words, or open. No leaf is open.
 
     A test says yes some day
-    |- the pattern of near and far settles (smaller than x_i / t settles; no limit in it)
-    |   `the_pattern_of_near_and_far_settles`: textbook (Chazy 1922; Marchal and Saari 1976), the
-    |   `sorry` that is left. It is a consequence of `each_place_is_a_speed_times_time`.
-    |   |- speeds are bounded, so R / t is bounded (no superhyperbolic motion): shown
-    |   |- P = E t^2 - t I' + I never rises, P' = - t U: shown, `fact_someone_scaled`
-    |   |- S = U + P / t^2, so S <= U + P0 / t^2 from t0 on: shown, `fact_someone_scaled`
-    |   `- no chain of flybys, the nearest pair changing at times that grow: textbook, not read;
-    |      open for a direct proof, and P and S do not give it
+    |- each x_i / t tends to a limit: `each_place_is_a_speed_times_time`
+    |   |- P <= P0, and S <= U + P0 / t^2 from t0 on: shown, `fact_someone_scaled`
+    |   |- a pair that is near once and late stays near for ever: shown, `fact_steady_pairs`
+    |   |- so one pair is near for ever, or all three are far: the choice is in words
+    |   `- then x / t and the speeds of what is far settle: shown, `fact_steady_speeds`
     |- (F) all three far for ever: r' >= s / 2 in the end, so `all_part`: shown in numbers
     |   (`a_distance_that_is_far_for_ever_has_a_speed_in_the_end`,
     |   `three_far_for_ever_give_all_part`)
     `- (C) one pair near for ever: as steps 2, 2a, 2b, 2c of `a_test_says_yes_some_day`. Shown:
-        the energy of the pair settles, `r (-H) <= g`, the leaver's test. In words, and with a
-        limit: H tends to a number, and the sign of it; at H = 0 that r / t tends to 0.
-
-**What the scaled energy gives, and does not.** P never rises. It is the Lagrange-Jacobi law in
-the scaled places x / t. In the final motion P / t^2 would tend to the sum of the energies of the
-bound pairs, so S - U = P / t^2 has no sign of its rate, and S does not tend to 0 for a bound pair.
-So P gives S <= U + P0 / t^2, and no limit. A rough count, not shown, says that a flyby of two
-bodies at speed w costs P only about t log t, while P <= c t^2 is all that the bound on the
-speeds gives. So a chain of flybys is not shut out by P. The textbook does it, by the part of
-Marchal and Saari (1976) that was not read here.
+        the energy H of the pair settles at a number, `r (-H) <= g`, the leaver's test. In words:
+        the sign of that number, and that at 0 the pair has no speed to spare.
 
 **Joined by hand,** by reading, and all in `a_test_says_yes_some_day`:
 
@@ -67,18 +40,18 @@ Marchal and Saari (1976) that was not read here.
   the rate 1, and K / t is the same as the 1 / t of a pull that falls like t^-2;
 - the vector facts: the speeds and places are taken one coordinate at a time, with
   |a_k| at most the size of the pull, and the sums of the three coordinates for the lengths;
-- the limits, which the prover does not have: a speed with a change of at most K / t0 after
-  t0 is a Cauchy sequence, so it has a limit, and `x / t` tends to that limit;
-- round 2: that `the_pattern_of_near_and_far_settles` follows from
-  `each_place_is_a_speed_times_time`
-  (the A_i with equal values are the near pair), and that case (F) gives `all_part`: the vector
-  fact r'' >= - K / t^2 for each pair, in `three_far_for_ever_give_all_part`;
+- the choices and the limits that `fact_steady_pairs` and `fact_steady_speeds` list, and that the
+  limits of sums and products are those of the parts;
+- that case (F) gives `all_part`: the vector fact r'' >= - K / t^2 for each pair, in
+  `three_far_for_ever_give_all_part`;
 - that the code of the three tests computes the formulas that are named for them.
 """
 
 from chemlean import *
 
 _scaled = use("fact_someone_scaled")
+_pairs = use("fact_steady_pairs")
+_steady = use("fact_steady_speeds")
 
 # --- 1. The size of the three grows like t^2, and so does the widest distance. ---
 
@@ -317,6 +290,51 @@ def the_energy_of_the_pair_settles():
         )
 
 
+_h_end, _margin = unknown("H1", "kg m^2 s^-2"), unknown("e", "kg m^2 s^-2", above=0)
+_h_low = unknown("h", "kg m^2 s^-2")
+_h_motion = [(_t, quantity("1")), (_h, _hr)]
+_h_bounds = [_hr + _c / _t**2 >= 0, _c / _t**2 - _hr >= 0]
+
+
+@theorem
+def the_energy_of_the_pair_has_a_floor():
+    """H - C / t never falls, so it is at least what it was at the start, h."""
+    return lasts(
+        _h_motion,
+        always=[_t > 0],
+        never_falls=[_h - _c / _t >= _h_low],
+        throughout=_h_bounds,
+    )
+
+
+@theorem
+def what_never_rises_of_the_energy_settles():
+    """H + C / t never rises and is above that floor."""
+    return settles(
+        _h + _c / _t,
+        _h_motion,
+        at=_h_end,
+        within=_margin,
+        never_below=_h_low,
+        throughout=[_t > 0, _h - _c / _t >= _h_low, *_h_bounds],
+    )
+
+
+@theorem
+def the_energy_of_the_pair_settles_at_one_number():
+    """There is one H1 with H >= H1 - C / t always, and H < H1 + e from some moment on, each e.
+
+    C / t tends to 0, so H tends to H1. `the_energy_of_the_pair_settles` says why |H'| <= C / t^2.
+    """
+    return joined(
+        [the_energy_of_the_pair_has_a_floor, what_never_rises_of_the_energy_settles],
+        _h_motion,
+        start=[_t > 0, _h - _c / _t >= _h_low],
+        throughout=_h_bounds,
+        always=[_h >= _h_end - _c / _t, _h < _h_end + _margin],
+    )
+
+
 _q, _qp, _qpp = unknown("r^2", "m^2"), unknown("(r^2)'", "m^2/s"), unknown("(r^2)''", "m^2 s^-2")
 _lift = unknown("c", "m^2 s^-2", above=0)
 _q0, _qp0 = unknown("r^2 at the start", "m^2"), unknown("(r^2)' at the start", "m^2/s")
@@ -373,48 +391,41 @@ def a_bound_pair_passes_the_test_of_leaves_sooner():
         )
 
 
-# --- 5. The one fact of the textbook, and the join. ---
+# --- 5. Each place is a speed times the time, and the join. ---
 
 
 @theorem
 def each_place_is_a_speed_times_time():
-    """E > 0, no hit, and no distance below d: each place x_i(t) is A_i t + o(t) as t grows.
+    """E > 0 and no hit: each place x_i(t) is A_i t + o(t) as t grows.
 
-    That is, x_i / t tends to a limit A_i in the frame of the centre of mass. It is the part of
-    Marchal and Saari (1976) that is used here, and of Chazy (1922) for three bodies. The source is
-    the one in `above_zero_energy_someone_leaves`, which says A_i t + O(t^(2/3)). Not read again
-    here. d does not make it easier, as step 4 of the top of this file says.
+    That is, x_i / t tends to a limit A_i in the frame of the centre of mass. It is shown in
+    `fact_steady_speeds`, with the joins by reading that are listed there. It is what Marchal and
+    Saari (1976) state, as later papers quote them, for any number of bodies if R / t is bounded.
+    What is taken from here is that the widest distance is at least a t in the end, and from
+    `fact_someone_scaled` that P never rises and that S t^2 = U t^2 + P.
     """
-    return sorry(
-        "textbook: J. Chazy, Ann. Sci. Ecole Norm. Sup. 39 (1922) 29-130, and C. Marchal and"
-        " D. G. Saari, J. Differential Equations 20 (1976) 150-186: for three bodies with energy"
-        " above 0 and no collision, x_i(t) / t tends to a limit A_i as t grows (they give"
-        " A_i t + O(t^(2/3))). Open here: a proof that uses d > 0 to shut out a chain of flybys"
-        " at times that grow"
+    return (
+        the_widest_distance_grows_at_least_like_time()
+        and _scaled.the_scaled_energy_never_rises()
+        and _scaled.the_scaled_speeds_are_the_speeds_less_a_part()
+        and _scaled.the_scaled_kinetic_energy_is_P_over_t_squared_plus_the_pull()
+        and _steady.each_place_tends_to_a_speed_times_the_time()
     )
 
 
 @theorem
 def the_pattern_of_near_and_far_settles():
-    """E > 0 and no two within d: from some time on, the same of these holds at every time.
+    """E > 0 and no hit: from some time on, the same of these holds at every time.
 
-    With s above 0 and the widest distance at least a t, (F) all three r_ij are at least s t, or
-    (C) one fixed pair has r < s t and the other two are at least s t. This is `each_place_is_a_
-    speed_times_time` with no limit in it, and is weaker: if x = A t + o(t), take s below half of
-    every |A_i - A_j| that is not 0. The A_i are not all equal, as the widest distance is at least
-    a t. The pairs with equal A_i are the near ones, and for three bodies there is at most one.
-    What it shuts out is a chain of flybys, with the nearest pair changing at times that grow.
-    Not read in the source: that is what Marchal and Saari (1976) show, in the form x = A t +
-    O(t^(2/3)).
+    With some s above 0, (F) all three r_ij are at least s t, or (C) one fixed pair has r < s t and
+    the other two are at least s t. If a pair has q^3 < 1/2 at some z >= 4 D, it is (C), by
+    `a_pair_that_is_near_once_and_late_stays_near`. If none ever has, it is (F), with s / 2 for s,
+    by `never_near_by_half_is_far`. It needs no limit.
     """
-    return sorry(
-        "textbook, a consequence of Chazy (1922) and Marchal and Saari (1976, J. Differential"
-        " Equations 20, 150-186), cited and not read: for E > 0 and no two within d there are s > 0"
-        " and T such that for every t >= T either all three r_ij >= s t, or for one fixed pair"
-        " r < s t and the other two are >= s t. Open here: a proof that uses d > 0 to shut out a"
-        " body that flies between the other two for ever, with passes at times that grow. Only a"
-        " part is shown: `fact_someone_scaled` (P = E t^2 - t I' + I never rises, S <= U + P0 /"
-        " t^2, and r' >= s / 2 in the end for a distance far for ever)"
+    return (
+        _pairs.a_pair_that_is_near_once_and_late_stays_near()
+        and _pairs.near_by_half_at_a_late_time_is_enough()
+        and _pairs.never_near_by_half_is_far()
     )
 
 
@@ -439,9 +450,8 @@ def a_test_says_yes_some_day():
     """E > 0, all distances above d for all time: one of `all_part`, `leaves_sooner`,
     `leaves_a_loose_pair` says yes at some time.
 
-    Rests on one `sorry`, `each_place_is_a_speed_times_time`. The steps below are joined by reading,
-    and some of them take a limit (of a speed, and of the energy H), with the centre of mass at 0
-    and M the sum of the masses:
+    Rests on no `sorry`. The steps below are joined by reading, and some of them use a limit (of a
+    speed, and of the energy H), with the centre of mass at 0 and M the sum of the masses:
 
     0. The unknowns above are the quantities of the three bodies: the speeds are bounded by V,
        and I = sum of m_i |x_i|^2 / 2 is at least E t^2 / 2 from some time on, by the first two
@@ -460,7 +470,8 @@ def a_test_says_yes_some_day():
        r_12 = o(t), and r_13 and r_23 are at least alpha t / 2 from some time on. The leaver is
        3, as `loner` names the one with no other near. By the same speed theorem the speeds of 3
        and of the centre of the pair tend to limits, so R' tends to alpha = |A_3 - A_1| > 0.
-       The pair energy H tends to a limit H1, by `the_energy_of_the_pair_settles`. Then
+       The pair energy H tends to a limit H1, by
+       `the_energy_of_the_pair_settles_at_one_number`. Then
        E = n alpha^2 / 2 + H1, as the cross energy is at most G m3 M / (R - r), which tends to 0.
     2a. H1 > 0 is not possible: then r^2 grows like t^2, by
         `a_pair_with_energy_above_zero_is_not_small_next_to_time`, and r = o(t) is false.
@@ -483,6 +494,7 @@ def a_test_says_yes_some_day():
         and a_far_body_pulls_at_most_K_over_t_squared()
         and a_pull_of_at_most_K_over_t_squared_moves_the_speed_by_at_most_K_over_t()
         and the_energy_of_the_pair_settles()
+        and the_energy_of_the_pair_settles_at_one_number()
         and a_pair_with_energy_above_zero_is_not_small_next_to_time()
         and a_bound_pair_passes_the_test_of_leaves_sooner()
         and each_place_is_a_speed_times_time()

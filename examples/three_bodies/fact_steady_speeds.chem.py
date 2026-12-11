@@ -65,12 +65,10 @@ def a_far_body_pulls_a_coordinate_by_at_most_K_over_t_squared():
 @theorem
 def two_pulls_add_up():
     """Two far bodies pull by at most K1 / t^2 and K2 / t^2, so by at most (K1 + K2) / t^2."""
-    (a, b), (k, l) = (
-        [unknown(x, "m s^-2") for x in ("a1", "a2")],
-        [unknown(x, "m") for x in ("K1", "K2")],
-    )
-    with given(a * _t**2 <= k, b * _t**2 <= l):
-        return show((a + b) * _t**2 <= k + l)
+    a, b = (unknown(x, "m s^-2") for x in ("a1", "a2"))
+    one, two = (unknown(x, "m") for x in ("K1", "K2"))
+    with given(a * _t**2 <= one, b * _t**2 <= two):
+        return show((a + b) * _t**2 <= one + two)
 
 
 @theorem
