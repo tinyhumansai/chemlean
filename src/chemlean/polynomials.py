@@ -37,6 +37,14 @@ def over(a: Monomial, b: Monomial) -> Monomial | None:
     return tuple(sorted((name, power) for name, power in powers.items() if power))
 
 
+def take_out(a: Monomial, part: Monomial) -> Monomial:
+    """`a` divided by a part that it is known to have."""
+    rest = over(a, part)
+    if rest is None:
+        raise ArithmeticError(f"{part} is not a part of {a}")
+    return rest
+
+
 def add(a: Polynomial, b: Polynomial, scale: Fraction | int = 1) -> Polynomial:
     """`a + scale * b`."""
     total = dict(a)

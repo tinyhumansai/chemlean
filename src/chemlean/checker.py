@@ -16,7 +16,7 @@ from chemlean.errors import ChemError, TheoremError
 from chemlean.evidence import Evidence, Sorry, gather, left_out
 from chemlean.exactness import FUNCTIONS, without_floats
 from chemlean.language import Law, Main, Theorem
-from chemlean.prover import Claim
+from chemlean.prover import Claim, nothing_given, set_aside
 from chemlean.questions import Question
 from chemlean.records import Record, opened
 from chemlean.reductions import Reduction
@@ -117,7 +117,12 @@ def check(source: str, filename: str = "<chem>") -> Result:
 
     namespace = result.names = {"__name__": "__main__", "__file__": filename, **FUNCTIONS}
     # Others share what is found, so it must not depend on how many digits the first one wanted.
-    with Keeping(PRECISION), opened() as records, left_out() as result.left_out:
+    with (
+        Keeping(PRECISION),
+        opened() as records,
+        left_out() as result.left_out,
+        set_aside(),
+    ):
         for statement in tree.body:
             try:
                 if isinstance(statement, ast.Assert):
@@ -217,7 +222,7 @@ def _check_assertion(
     """Hold an `assert` to the same standard as a theorem: it must be `True`, not just truthy."""
     claim = " ".join((ast.get_source_segment(source, statement.test) or "").split())
     code = compile(ast.Expression(statement.test), filename, "eval")
-    with gather(f"assert {claim}", code) as evidence:
+    with gather(f"assert {claim}", code) as evidence, nothing_given():
         answer = eval(code, namespace)
         if isinstance(answer, Claim):
             answer = bool(answer)

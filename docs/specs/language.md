@@ -185,6 +185,7 @@ Functions that take a substance or mixture also take a formula or drawing, as in
 | `exact(text)` | an exact number; a whole number or fraction stays as it is |
 | `@theorem` | checks that a function returns `True`; call it inside another claim to use it there |
 | `sorry(why)` | stands in for a step of a proof that is [still missing](sorry.md) |
+| `unknown(name, unit)`, `given(x > y)`, `show(x > y)`, `change(x, rates)`, `lasts(rates, always)` | proofs [for every case](every-case.md) |
 | `assert x == y` | checks one line, without a name |
 | `quantity(text)` | an exact number with a unit, such as `quantity("8.314 J/mol/K")` |
 | `measured(text, source)` | a measured number, such as `measured("9.1093837139(28)e-31 kg", "CODATA 2022")` |
@@ -322,6 +323,7 @@ decay.chem.py: ok (2 laws, 12 theorems; resting 12 on measurements, 1 on agreeme
 - **On reductions:** a formula stood in for raw physics that it was compared with in a few cases.
 - **On steps in time:** it looked at a [world](#worlds) that had moved, whose error has no bound.
 - **On sorry:** a step of it, or of a theorem that it uses, is [still missing](sorry.md).
+- **On assumptions:** a proof [for every case](every-case.md) took something as given.
 
 A claim can rest on several. `chemlean --evidence FILE...` says which rest on what. It cannot know
 where a number came from if the program writes it with `exact` or `quantity`, or takes the

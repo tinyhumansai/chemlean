@@ -5,36 +5,16 @@ the electrons that the whole molecule shares. This program guesses laws about th
 every way to link up to 6 atoms, and on one graph with 14 that was chosen to be difficult. What
 became of each guess is in `searching_graphs.jsonl`, beside this file.
 
-Nothing that it finds is new, and it says so. It shows how to search without fooling yourself.
+Nothing that it finds is new, and it says so. It shows how to search without fooling yourself. The
+search that went on from here is `counting_levels`.
 """
-
-from itertools import combinations, permutations
 
 from chemlean import *
 
 _electrons = use("conjugation")
+_flat = use("flat_molecules")
 
 _LARGEST = 6
-
-
-def _one_way_to_write(count, links):
-    """The same for two graphs if they differ only in how their atoms are numbered."""
-    return min(
-        tuple(sorted(tuple(sorted((order[a], order[b]))) for a, b in links))
-        for order in permutations(range(count))
-    )
-
-
-def _grow(count, graphs):
-    """Every connected graph with one atom more: some atom can always be taken off again."""
-    found = set()
-    for links in graphs:
-        free = [a for a in range(count) if sum(a in link for link in links) < 3]
-        for n in (1, 2, 3):
-            for chosen in combinations(free, n):
-                grown = [*links, *((a, count) for a in chosen)]
-                found.add(_one_way_to_write(count + 1, grown))
-    return sorted(found)
 
 
 def _numbers(count, links):
@@ -55,10 +35,6 @@ def _numbers(count, links):
     }
 
 
-# Heawood's graph: a ring of 14 atoms, and every second one is also linked to the fifth after it.
-_heawood = [(i, (i + 1) % 14) for i in range(14)] + [(i, (i + 5) % 14) for i in range(0, 14, 2)]
-
-
 @question(
     # McClelland, https://doi.org/10.1063/1.1674889, proved this one in 1971.
     holds=["energy**2 <= 2 * atoms * links"],
@@ -67,13 +43,12 @@ _heawood = [(i, (i + 1) % 14) for i in range(14)] + [(i, (i + 5) % 14) for i in 
 )
 def shared_electrons():
     """How do the atoms and links of a flat molecule limit the energy of its shared electrons?"""
-    cases, graphs = {}, [()]
-    for count in range(1, _LARGEST):
-        graphs = _grow(count, graphs)
-        for links in graphs:
-            name = " ".join(f"{a}-{b}" for a, b in links)
-            cases[name] = _numbers(count + 1, links)
-    cases["Heawood's graph"] = _numbers(14, _heawood)
+    cases = {
+        " ".join(f"{a}-{b}" for a, b in links): _numbers(count, links)
+        for count, links in _flat.skeletons(_LARGEST)
+        if links
+    }
+    cases["Heawood's graph"] = _numbers(*_flat.heawood)
     return cases
 
 

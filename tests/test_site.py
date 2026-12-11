@@ -73,7 +73,8 @@ def test_says_everything_a_claim_rests_on(
     mark: str, check_program: Callable[[str], dict[str, Any]]
 ) -> None:
     """A mark that the website left out would make a claim look firmer than it is."""
-    relies = "sorry('later')" if mark == "sorry" else f"note({mark}=True)"
+    special = {"sorry": "sorry('later')", "assumed": "with given(unknown('x') > 0): pass"}
+    relies = special.get(mark, f"note({mark}=True)")
     found = check_program(
         "from chemlean.evidence import note\n"
         f"@theorem\ndef it_holds():\n    {relies}\n    return True\n"

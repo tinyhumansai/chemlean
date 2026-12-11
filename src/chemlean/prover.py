@@ -13,13 +13,17 @@ trust is the arithmetic of formulas here and in `polynomials.py`, the rule for r
 
 import itertools
 import random
+import sys
+import threading
 from collections.abc import Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from fractions import Fraction
+from inspect import CO_ASYNC_GENERATOR, CO_COROUTINE, CO_GENERATOR
 from math import isqrt
 
 from chemlean.errors import ChemError
+from chemlean.evidence import assume
 from chemlean.polynomials import (
     ONE,
     Monomial,
@@ -29,6 +33,7 @@ from chemlean.polynomials import (
     divided,
     over,
     solve_nonnegative,
+    take_out,
     times,
 )
 from chemlean.units import Dimension, OwnArithmetic, Quantity, as_quantity, parse_unit
@@ -56,7 +61,20 @@ class _Name:
 _names: list[_Name] = []
 _roots: dict[frozenset[tuple[Monomial, Fraction]], _Name] = {}
 _inverses: dict[frozenset[tuple[Monomial, Fraction]], _Name] = {}
-_given: list["Claim"] = []
+_new_names = threading.Lock()
+
+
+class _Now(threading.local):
+    """What a thread takes for true at the moment."""
+
+    def __init__(self) -> None:
+        """Start with nothing."""
+        self.given: list[Claim] = []
+        self.moving: frozenset[int] = frozenset()
+        """Names that change with time, so that a bound on their start says nothing of later."""
+
+
+_now = _Now()
 
 
 def _multiply(a: Polynomial, b: Polynomial) -> Polynomial:
@@ -297,8 +315,7 @@ class Unknown(OwnArithmetic):
         root = _roots.get(_key(top))
         if root is None:
             inside = tuple(power // 2 for power in _dimension(top))
-            root = _Name(len(_names), f"sqrt({_text(top)})", inside, square=top)
-            _names.append(root)
+            root = _named(f"sqrt({_text(top)})", inside, square=top)
             _roots[_key(top)] = root
         root.sure |= self.never_negative
         return Unknown({((root.number, 1),): Fraction(1)}, below, half, True)
@@ -359,6 +376,9 @@ class Unknown(OwnArithmetic):
 
     __hash__ = None  # type: ignore[assignment]
 
+    def __bool__(self) -> bool:
+        raise ChemError(f"{self} is a number and not a claim; compare it, as in x != 0")
+
     def __str__(self) -> str:
         below = "".join(
             f" / ({_text(key.base)}){f'^{power}' if power > 1 else ''}"
@@ -370,6 +390,20 @@ class Unknown(OwnArithmetic):
 
 
 # --- Small helpers for polynomials of names. ---
+
+
+def _named(
+    text: str,
+    dimension: Dimension,
+    above: Fraction | None = None,
+    square: Polynomial | None = None,
+    inverse: Polynomial | None = None,
+) -> _Name:
+    """A name with a number that no other has, whichever thread asks."""
+    with _new_names:
+        name = _Name(len(_names), text, dimension, above, square, inverse=inverse)
+        _names.append(name)
+        return name
 
 
 def _key(a: Polynomial) -> _Key:
@@ -389,8 +423,7 @@ def _slope(a: Polynomial, name: _Name) -> Polynomial:
     for monomial, number in a.items():
         power = dict(monomial).get(name.number, 0)
         if power:
-            rest = over(monomial, ((name.number, 1),))
-            assert rest is not None
+            rest = take_out(monomial, ((name.number, 1),))
             total = add(total, {rest: number * power})
     return total
 
@@ -444,8 +477,7 @@ def _factors(a: Polynomial) -> tuple[Fraction, list[tuple[Polynomial, int]]]:
     common = tuple((x, n) for x, n in shared.items() if n)
     rest = {}
     for monomial, number in a.items():
-        left = over(monomial, common)
-        assert left is not None
+        left = take_out(monomial, common)
         rest[left] = number
     size = abs(rest[min(rest)])
     rest = {monomial: number / size for monomial, number in rest.items()}
@@ -526,8 +558,7 @@ def _one_over(base: Polynomial) -> int:
     name = _inverses.get(_key(base))
     if name is None:
         unit = tuple(-d for d in _dimension(base))
-        name = _Name(len(_names), f"1/({_text(base)})", unit, inverse=base)
-        _names.append(name)
+        name = _named(f"1/({_text(base)})", unit, inverse=base)
         _inverses[_key(base)] = name
     return name.number
 
@@ -535,7 +566,7 @@ def _one_over(base: Polynomial) -> int:
 def _known(*about: Polynomial, split: bool = False) -> list[_Fact]:
     """All that is given, and what the names in it and in `about` say of themselves."""
     facts = []
-    for claim in _given:
+    for claim in _now.given:
         facts += claim.facts(split)
     for name in _all_names_in(*about, *(fact.of for fact in facts)):
         alone: Polynomial = {((name.number, 1),): Fraction(1)}
@@ -545,7 +576,7 @@ def _known(*about: Polynomial, split: bool = False) -> list[_Fact]:
             facts.append(_Fact(alone, True))
             same = add(_multiply(alone, name.inverse), constant(1), -1)
             facts += [_Fact(same, False), _Fact(add({}, same, -1), False)]
-        elif name.above is not None:
+        elif name.above is not None and name.number not in _now.moving:
             facts.append(_Fact(add(alone, constant(name.above), -1), True))
             if name.above > 0:
                 facts.append(_Fact(alone, True))
@@ -781,7 +812,7 @@ def _is_not_zero(a: Polynomial) -> bool:
         return False
     if _sign(a):
         return True
-    for claim in _given:
+    for claim in _now.given:
         top = _written_out(claim.of.top)
         same = claim.kind == "!=" and set(top) == set(a)
         if same and len({top[m] / a[m] for m in a}) == 1:
@@ -853,7 +884,7 @@ class Claim:
                 "it. If that was ruled out in a `with given(...):` block, ask for the proof inside "
                 "the block, as in `return show(...)`"
             )
-        if self.of.top and _a_case([*_given, self.opposite()], 20) is not None:
+        if self.of.top and _a_case([*_now.given, self.opposite()], 20) is not None:
             return False  # Before the squares of roots are written out, which can take long.
         top = _written_out(self.of.top)
         if self.kind == "!=":
@@ -862,7 +893,7 @@ class Claim:
             return not top or (_shown(top, False, hints) and _shown(add({}, top, -1), False, hints))
         strict = self.kind == ">"
         forms = [(top, False)]
-        if self.of.below or any(claim.of.below for claim in _given):
+        if self.of.below or any(claim.of.below for claim in _now.given):
             forms.insert(0, (self.parts(), True))
         return any(
             _shown(form, strict, hints, split, quick)
@@ -877,6 +908,11 @@ class Claim:
             return False
         raise _not_shown(self)
 
+    def __eq__(self, other: object) -> bool:
+        raise ChemError("claims are not compared with each other; ask for each claim by itself")
+
+    __hash__ = None  # type: ignore[assignment]
+
     def __str__(self) -> str:
         return f"{self.of} {self.kind} 0"
 
@@ -884,7 +920,7 @@ class Claim:
 
 
 def _not_shown(claim: Claim) -> ChemError:
-    case = _a_case([*_given, claim.opposite()])
+    case = _a_case([*_now.given, claim.opposite()])
     if case is not None:
         return ChemError(f"'{claim}' does not hold in every case: it fails for {_spoken(case)}")
     return ChemError(
@@ -956,10 +992,11 @@ def _a_case(claims: Sequence[Claim], tries: int = 400) -> _Case | None:
     for _ in range(tries):
         case = {}
         for name in names:
+            low = None if name.number in _now.moving else name.above
             size = chance.choice(_SIZES)
-            if name.above is None:
+            if low is None:
                 size *= chance.choice((1, -1, 0))
-            case[name.number] = size + (name.above or 0)
+            case[name.number] = size + (low or 0)
         if _is_met(claims, case):
             return case
     return None
@@ -968,7 +1005,7 @@ def _a_case(claims: Sequence[Claim], tries: int = 400) -> _Case | None:
 def _fails_somewhere(goal: Polynomial) -> bool:
     """Whether one of a few cases that meet what is given has the goal below zero."""
     below = Claim(Unknown(add({}, goal, -1), {}, _PLAIN), ">")
-    return _a_case([*_given, below], 20) is not None
+    return _a_case([*_now.given, below], 20) is not None
 
 
 def _spoken(case: _Case) -> str:
@@ -999,9 +1036,8 @@ def unknown(name: str, unit: str = "", above: object = None) -> Unknown:
         least = bound.value
     if not isinstance(name, str) or not name.strip():
         raise ChemError('give an unknown a name to print, as in unknown("x", "m")')
-    _names.append(_Name(len(_names), name, size.dimension, least))
-    top: Polynomial = {((len(_names) - 1, 1),): Fraction(1)}
-    return Unknown(top, {}, size.dimension, least is not None and least >= 0)
+    top: Polynomial = {((_named(name, size.dimension, above=least).number, 1),): Fraction(1)}
+    return Unknown(top, {}, size.dimension)
 
 
 def _as_claims(claims: Sequence[object], word: str) -> list[Claim]:
@@ -1011,37 +1047,88 @@ def _as_claims(claims: Sequence[object], word: str) -> list[Claim]:
     return [claim for claim in claims if isinstance(claim, Claim)]
 
 
-@contextmanager
-def given(*claims: object, example: Sequence[object] = ()) -> Iterator[None]:
+class given:
     """Assume something inside the `with` block, such as `with given(x > y):`.
 
     From what can never be true, anything follows. So at least one case has to meet all that is
     given. It is looked for, and `example=[x == 2, y == 1]` names one if none is found.
+
+    Write it in the theorem or `assert` itself, which then says that it rests on this.
     """
-    added = _as_claims(claims, "given")
-    for claim in added:
-        if not _is_defined(claim.of):
-            raise ChemError(
-                f"'{claim}' cannot be given, as it may divide by zero; give what rules that out in "
-                "a `with given(...):` block around this one"
-            )
-    before = len(_given)
-    _given.extend(added)
-    try:
-        if not _has_a_case(_as_claims(example, "example")):
-            everything = " and ".join(f"'{claim}'" for claim in _given)
+
+    def __init__(self, *claims: object, example: Sequence[object] = ()) -> None:
+        """Say what to assume. Nothing is assumed until the block begins."""
+        self._claims = _as_claims(claims, "given")
+        self._example = _as_claims(example, "example")
+
+    def __enter__(self) -> None:
+        caller = sys._getframe(1).f_code
+        if caller.co_flags & _STOPS:
+            # It can stop inside the block, and what is given would then hold for whoever goes on.
+            raise ChemError("`given` cannot be used in a generator or a coroutine")
+        for claim in self._claims:
+            if not _is_defined(claim.of):
+                raise ChemError(
+                    f"'{claim}' cannot be given, as it may divide by zero; give what rules that "
+                    "out in a `with given(...):` block around this one"
+                )
+        assume([f"given: '{claim}'" for claim in self._claims], caller)
+        before = len(_now.given)
+        _now.given.extend(self._claims)
+        if not _has_a_case(self._example):
+            everything = " and ".join(f"'{claim}'" for claim in _now.given)
+            del _now.given[before:]
             raise ChemError(
                 f"no case was found in which {everything}. If there is "
                 "one, name it with example=[x == 2, ...], with a number for each unknown"
             )
+
+    def __exit__(self, *failure: object) -> None:
+        first = len(_now.given) - len(self._claims)
+        last = _now.given[max(first, 0) :]
+        if first < 0 or any(a is not b for a, b in zip(last, self._claims, strict=True)):
+            _now.given.clear()
+            if failure[0] is not None:
+                return  # What went wrong inside says more.
+            raise ChemError(
+                "of several `with given(...):` blocks, the one opened last has to close first"
+            )
+        del _now.given[first:]
+
+
+_STOPS = CO_GENERATOR | CO_COROUTINE | CO_ASYNC_GENERATOR
+
+
+@contextmanager
+def nothing_given() -> Iterator[None]:
+    """Check a claim that has to say itself what it assumes."""
+    if _now.given:
+        _now.given.clear()
+        raise ChemError("a claim starts with nothing given, so write `given` inside it")
+    try:
+        yield
+        if _now.given:
+            raise ChemError("this claim left a `with given(...):` block open")
+    finally:
+        _now.given.clear()
+
+
+@contextmanager
+def set_aside() -> Iterator[None]:
+    """Run another program, for which nothing that is assumed here is given."""
+    given_here, moving = _now.given[:], _now.moving
+    _now.given[:], _now.moving = [], frozenset()
+    try:
         yield
     finally:
-        del _given[before:]
+        _now.given[:], _now.moving = given_here, moving
 
 
 def _has_a_case(example: list[Claim]) -> bool:
     if not example:
-        return _a_case(_given) is not None
+        return (
+            _a_case(_now.given, 5000) is not None
+        )  # Being refused for bad luck is worse than slow.
     case: _Case = {}
     for claim in example:
         names = _names_in(claim.of.top)
@@ -1052,14 +1139,14 @@ def _has_a_case(example: list[Claim]) -> bool:
             raise ChemError(f"an example names one number at a time, as in x == 2, not '{claim}'")
         case[names[0].number] = -claim.of.top.get(ONE, Fraction(0)) / claim.of.top[alone]
     for name in _all_names_in(
-        *(a for c in _given for a in (c.of.top, *(key.base for key in c.of.below)))
+        *(a for c in _now.given for a in (c.of.top, *(key.base for key in c.of.below)))
     ):
         if name.square is None and name.number not in case:
             raise ChemError(f"the example gives no number for {name.text}")
-    above = (_names[x].above for x in case)
+    above = (None if x in _now.moving else _names[x].above for x in case)
     if not all(low is None or value > low for low, value in zip(above, case.values(), strict=True)):
         return False
-    return _is_met(_given, case)
+    return _is_met(_now.given, case)
 
 
 def show(claim: object, using: Sequence[object] = ()) -> bool:
@@ -1073,7 +1160,7 @@ def show(claim: object, using: Sequence[object] = ()) -> bool:
         return claim
     if not isinstance(claim, Claim):
         raise ChemError(f"show takes a comparison of unknowns, such as x > 0, not {claim!r}")
-    helpers, before = [], len(_given)
+    helpers, before = [], len(_now.given)
     try:
         for hint in using:
             if isinstance(hint, Unknown):
@@ -1084,11 +1171,11 @@ def show(claim: object, using: Sequence[object] = ()) -> bool:
             for step in _as_claims([hint], "using"):
                 if not step.holds():
                     raise _not_shown(step)
-                _given.append(step)
+                _now.given.append(step)
         if not claim.holds(helpers):
             raise _not_shown(claim)
     finally:
-        del _given[before:]
+        del _now.given[before:]
     return True
 
 
@@ -1161,14 +1248,21 @@ def lasts(
     for, and `example` names one as it does for `given`.
 
     What is given and has an unknown that changes is not used, as it may be true only at the start.
+    Nor is what such an unknown is `above`. If nature keeps it there, say so in `throughout`.
+
+    The evidence of the theorem says what has to be true at the start, and what is assumed.
     """
     changing = _rates(rates)
     strict, weak = _as_claims(always, "always"), _as_claims(never_falls, "never_falls")
     if any(c.kind != ">" for c in strict) or any(c.kind != ">=" for c in weak):
         raise ChemError("`always` takes claims with > or <, and `never_falls` those with >= or <=")
     nature, helpers = _as_claims(throughout, "throughout"), _as_claims(using, "using")
-    before = _given[:]
-    _given[:] = [
+    starts = [f"at the start: '{claim}'" for claim in [*strict, *weak]]
+    starts += [f"at every moment: '{claim}'" for claim in nature]
+    assume(starts, sys._getframe(1).f_code)
+    was_moving = _now.moving
+    before = _now.given[:]
+    _now.given[:] = [
         claim
         for claim in before
         if not any(
@@ -1176,16 +1270,17 @@ def lasts(
             for name in _all_names_in(claim.of.top, *(key.base for key in claim.of.below))
         )
     ]
-    fixed = _given[:]
+    fixed = _now.given[:]
+    _now.moving = was_moving | changing.keys()
     try:
-        _given.extend([*nature, *strict, *weak])
+        _now.given.extend([*nature, *strict, *weak])
         if not _has_a_case(_as_claims(example, "example")):
             raise ChemError(
                 "no state was found that meets all claims of `always`, `never_falls`, and "
                 "`throughout`. If there is one, name it with example=[x == 2, ...]"
             )
-        _given[:] = fixed
-        _given.extend(strict)
+        _now.given[:] = fixed
+        _now.given.extend(strict)
         if not all(_is_defined(claim.of) for claim in strict):
             raise ChemError("a claim in `always` may divide by zero, so multiply it out")
         _use_if_defined(nature)
@@ -1195,39 +1290,42 @@ def lasts(
                 raise ChemError(
                     f"cannot show that '{claim}' does not fall: its change is {rate.of}"
                 )
-            _given.append(claim)
+            _now.given.append(claim)
             _use_if_defined(nature)
-        _given[:] = fixed + [Claim(claim.of, ">=") for claim in strict]
-        # At that one time, a formula may divide by what has just become zero.
-        for _ in range(len(weak) + len(nature) + 1):
-            _use_if_defined([*weak, *nature])
+        # At that one time, a formula may divide by what has just become zero. It says nothing then.
+        _now.given[:] = fixed
+        just_true = [Claim(claim.of, ">=") for claim in strict]
+        for _ in range(len(strict) + len(weak) + len(nature)):
+            _use_if_defined([*just_true, *weak, *nature])
+        if not all(_is_defined(claim.of) for claim in strict):
+            raise ChemError("a claim in `always` may come to divide by zero, so multiply it out")
         waiting = [*strict]
         while waiting:
             settled = [claim for claim in waiting if claim.holds(quickly=True)]
             settled = settled or [claim for claim in waiting if _holds_with(claim, helpers)]
             if not settled:
                 raise ChemError(f"cannot show that '{waiting[0]}' lasts")
-            _given.extend(settled)
+            _now.given.extend(settled)
             waiting = [claim for claim in waiting if not any(claim is one for one in settled)]
     finally:
-        _given[:] = before
+        _now.given[:], _now.moving = before, was_moving
     return True
 
 
 def _use_if_defined(claims: Sequence[Claim]) -> None:
     """Take as given those that have a value in every case that is open now."""
     for claim in claims:
-        if not any(claim is one for one in _given) and _is_defined(claim.of):
-            _given.append(claim)
+        if not any(claim is one for one in _now.given) and _is_defined(claim.of):
+            _now.given.append(claim)
 
 
 def _use_if_shown(claims: Sequence[Claim], quickly: bool = True) -> None:
     """Take as given those that follow from what is given now."""
     for claim in claims:
-        if any(claim is one for one in _given) or not _is_defined(claim.of):
+        if any(claim is one for one in _now.given) or not _is_defined(claim.of):
             continue
         if claim.holds(quickly=quickly):
-            _given.append(claim)
+            _now.given.append(claim)
 
 
 def _holds_with(claim: Claim, helpers: Sequence[Claim]) -> bool:

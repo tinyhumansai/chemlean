@@ -418,6 +418,8 @@ The guesses and their fates are in `hydrocarbons.jsonl`, which the program write
 judged again each time the file is read, so a false fate in it is found.
 [Records of a search](specs/records.md) has the details, and
 [an example](../examples/searching_graphs.chem.py) searches for laws about flat molecules.
+[A longer search](research/flat-molecules/README.md) of that kind ended with six laws.
+An AI wrote proofs of them, which no mathematician has checked. Five related claims are still open.
 
 ## Leave a step open
 
@@ -451,7 +453,25 @@ carbon.chem.py: not finished (2 theorems; resting 2 on sorry)
     waiting for it: theorem 'ten_carbons_hold_at_most_22'
 ```
 
- [Unfinished proofs](specs/sorry.md) has the rest.
+[Unfinished proofs](specs/sorry.md) has the rest.
+
+## Prove it for every case
+
+A number from `unknown` is one that nobody has chosen. A claim about it needs a proof, and not an example:
+
+```python
+from chemlean import *
+
+m, n = unknown("m", "kg", above=0), unknown("n", "kg", above=0)
+
+
+@theorem
+def two_masses_move_like_less_than_either():
+    """The reduced mass, which stands in for both when two bodies circle each other."""
+    return m * n / (m + n) < m
+```
+
+[Proofs for every case](specs/every-case.md) shows how to say that something lasts for ever.
 
 ## Where next
 

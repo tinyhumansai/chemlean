@@ -14,6 +14,7 @@ Lengths are in Bohr radii and energies in hartrees.
 """
 
 from functools import lru_cache as _remembered
+from itertools import compress as _compress
 from operator import itemgetter as _itemgetter
 
 from chemlean import *
@@ -109,7 +110,6 @@ _WIDE = {
 }
 
 
-@_remembered(maxsize=256)
 def brought(atom, place, rich=False, leaning=False, wide=False):
     """The orbitals that an atom brings: those of its filled and its outer shells, or more.
 
@@ -118,6 +118,11 @@ def brought(atom, place, rich=False, leaning=False, wide=False):
     atom that stays where it was brings the very same ones again. `gaussian_orbitals` then remembers
     what it worked out for them.
     """
+    return _brought(atom, place, rich, leaning, wide)
+
+
+@_remembered(maxsize=256)
+def _brought(atom, place, rich, leaning, wide, /):
     if wide:
         return _brought_wide(atom, place)
     if leaning and not rich:
@@ -371,14 +376,8 @@ class Molecule:
         # Electrons with equal spins keep apart. That takes off half of the push between their
         # cloud and itself, with the second place of one side and the first of the other swapped.
         if self.exchange:
-            spots = [_itemgetter(*row, 0) for row in table.pair]
-            swapped = []
-            for i in size:
-                rows = [table.pushes[table.pair[i][k]] for k in size]
-                swapped += [[x for row in rows for x in spots[j](row)[:-1]] for j in size]
-            for cloud in clouds:
-                apart = _variation.between(swapped, cloud, cloud, off) / 2
-                energy = energy - self.exchange * apart
+            for apart in self._swapped_pushes(clouds):
+                energy = energy - self.exchange * apart / 2
         self.energy = energy + table.repulsion()
         self.charges = []
         for atom, z in enumerate(self.protons):
@@ -392,6 +391,41 @@ class Molecule:
             - mean(table.places[k])
             for k in range(3)
         )
+
+    def _swapped_pushes(self, clouds):
+        """The push between each cloud and itself with two places swapped, with bounds.
+
+        This is `between` of `variation` for a table with the push of (i, k) on (j, m) in row (i, j)
+        and column (k, m). That is too large to write down. Row (j, i) has the same entries as row
+        (i, j) in another order, and a cloud is the same with i and j swapped, so half is enough.
+        """
+        table, size = self.integrals, range(self.integrals.count)
+        spots = [_itemgetter(*row) if len(row) > 1 else list for row in table.pair]
+        # What is multiplied by zero adds nothing, but still counts for the largest entry.
+        kept = []
+        for cloud in clouds:
+            rows = [cloud[k * len(size) :][: len(size)] for k in size]
+            kept.append([([bool(x) for x, _ in row], [x for x, _ in row if x]) for row in rows])
+        totals, largest = [0] * len(clouds), []
+        for i in size:
+            rows = [table.pushes[table.pair[i][k]] for k in size]
+            for j in range(i + 1):
+                parts = [spots[j](row) for row in rows]
+                largest.append(max(max(map(max, parts)), -min(map(min, parts))))
+                for number, cloud in enumerate(clouds):
+                    share = cloud[i * len(size) + j][0]
+                    if share:
+                        found = sum(
+                            sum(map(int.__mul__, _compress(part, some), amounts))
+                            for part, (some, amounts) in zip(parts, kept[number], strict=True)
+                            if amounts
+                        )
+                        totals[number] += found * share * (1 if i == j else 2)
+        found = []
+        for cloud, total in zip(clouds, totals, strict=True):
+            most = [largest[table.pair[i][j]] for i in size for j in size]
+            found.append(_variation.bounded(total, most, cloud, cloud, table.off))
+        return found
 
     def _paired(self, flat):
         """A table between functions, given row by row, as a list over pairs of them."""
