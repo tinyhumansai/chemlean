@@ -550,21 +550,12 @@ class Book:
             statement = {"rule": shown.rule, **_WRITE[shown.rule](self, table, shown)}
             for word in ("given", "always", "start", "throughout", "goal"):
                 statement[word] = [table.claim(claim) for claim in getattr(shown, word)]
-            statement["says"] = _in_words(shown)
             statement["atoms"] = table.data()
             self.statements.append(statement)
             self.tables.append(table)
             self._numbers[id(shown)] = len(self.statements) - 1
             self._keep.append(shown)
         return self._numbers[id(shown)]
-
-
-def _in_words(shown: Shown) -> dict[str, list[str]]:
-    """The claims as the prover prints them. They are for people, and the checker skips them."""
-    words = ("given", "start", "throughout", "goal", "always")
-    return {
-        word: [str(claim) for claim in found] for word in words if (found := getattr(shown, word))
-    }
 
 
 def _one_of(claims: Sequence[Claim]) -> Callable[[Claim], bool]:
