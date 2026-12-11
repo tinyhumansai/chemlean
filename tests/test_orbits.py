@@ -139,6 +139,17 @@ def test_a_not_equal_claim_at_the_middle_of_the_box_moves_the_start() -> None:
     assert result.ok, result.problems
 
 
+def test_a_name_with_a_number_does_not_collide_with_one_given_later() -> None:
+    """The unknowns are named x, x and x #2, and the proof must not give two of them one name."""
+    result = ran(
+        "reaches([(x, v), (v, -x), (y, w), (w, -y)], "
+        "start=[x == 1, v == 0, y == 1, w == 0], "
+        'goal=[x == 0, v < -exact("0.99")], within=2)',
+        more='y, w = unknown("x"), unknown("x #2")',
+    )
+    assert not certificates.check(written(result)).problems
+
+
 def test_units_are_kept() -> None:
     result = ran(
         'reaches([(h, w), (w, -g)], start=[h == quantity("20 m"), w == 0 * w], '
