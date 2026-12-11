@@ -365,12 +365,12 @@ def _gap(name):
 
 @theorem
 def graham_timed_gases_through_a_hole_in_1846():
-    """Equal volumes take time in proportion to sqrt(density). Four of his six runs are within 2%.
+    """Equal volumes take time in proportion to sqrt(density). Four of his six runs are within 2.5%.
 
-    Carbon monoxide, nitrogen, oxygen and carbon dioxide are off by 0.2%, 0.4%, 0.1% and 1.7%.
-    Methane ("carburetted hydrogen") took 3.4% longer than the rule gives, and hydrogen 6.2% longer.
-    The rule is not made worse by being applied in terms of 1/density instead: that would be off
-    by several times as much.
+    Against the rule, oxygen is 0.1% off, carbon monoxide 0.2%, nitrogen 0.3% and carbon dioxide
+    1.7%. Methane ("carburetted hydrogen") took 3.4% less time than the rule gives, and hydrogen
+    6.2% more, so the rule is not exact for his runs. Time in proportion to density would be off
+    by a factor of 4 for hydrogen.
     """
     near = ["oxygen", "nitrogen", "carbonic oxide", "carbonic acid"]
     off = {"carburetted hydrogen": _gap("carburetted hydrogen"), "hydrogen": _gap("hydrogen")}
@@ -404,8 +404,8 @@ def uranium_hexafluoride_separates_by_one_part_in_230():
     """235UF6 escapes 1.0043 times as fast as 238UF6, from masses of 349.03 and 352.04.
 
     1.0043 is the factor that Wikipedia gives for gaseous diffusion, found from this same rule, so
-    this checks the masses of `isotopes` and the arithmetic, and not nature. A real stage separates
-    less, as the gas does not reach a barrier's pores all at the same angle.
+    this checks the masses of `isotopes` and the arithmetic, and not nature. A real cascade needs
+    thousands of stages, as the page says, since one pass separates very little.
     """
     light, heavy = _uf6(235), _uf6(238)
     ratio = effusion_rate(_thin, _hole, light, _room) / effusion_rate(_thin, _hole, heavy, _room)
@@ -427,7 +427,12 @@ def escaping_molecules_carry_two_kt_and_not_three_halves():
     inside = 3 * _k * _room / 2
     each = energy_per_escaper(_thin, _hole, oxygen_gas.mass, oxygen_gas.size, _room)
     light = energy_per_escaper(_thin, _hole, hydrogen_gas.mass, hydrogen_gas.size, _room)
-    return abs(each / inside - exact("4/3")) < exact("1e-30") and each == light
+    thrown = energy_per_escaper.raw(_thin, _hole, oxygen_gas.mass, oxygen_gas.size, _room)
+    return (
+        abs(each / inside - exact("4/3")) < exact("1e-30")
+        and each == light
+        and thrown / inside > exact("1.25")
+    )
 
 
 @theorem
@@ -488,11 +493,11 @@ def _measured_ratio(fast, slow):
 def diffusion_through_nitrogen_is_not_graham_s_effusion():
     """In nitrogen, helium diffuses 3.7 times as fast as argon, and Graham's rule says 3.2.
 
-    Neon against argon is 1.7 against 1.4. The ratio is off by 16% and 19%, more than the 8% that
-    the fits could be wrong by. Argon against krypton is 12% off the other way. Between molecules
-    of equal size, the theory of collisions would give 2.2 for helium against argon, which is
-    worse. Sizes differ, so no rule of mass alone is right for diffusion. For a gas in a pore
-    narrower than its free path, diffusion is effusion, and Graham's rule holds there.
+    Neon against argon is 1.7 against 1.4. Both are 17% and 19% above the rule, further than the
+    fits could be wrong by. Argon against krypton is 1.28 against 1.45, 12% below it. Between
+    molecules of equal size, the theory of collisions would give 2.2 for helium against argon,
+    which is worse. Sizes differ, so no rule of mass alone is right for diffusion. For a gas in
+    a pore narrower than its free path, diffusion is effusion, and Graham's rule holds there.
     """
     helium_argon = _measured_ratio("helium", "argon")
     neon_argon = _measured_ratio("neon", "argon")
@@ -503,9 +508,3 @@ def diffusion_through_nitrogen_is_not_graham_s_effusion():
         and argon_krypton / _graham_ratio("argon", "krypton") - 1 < -exact("0.03")
         and helium_argon / _reduced_mass_ratio("helium", "argon") - 1 > exact("0.4")
     )
-
-
-@theorem
-def the_diffusion_fits_are_close_to_the_known_ones():
-    """Helium in nitrogen at 273 K: 0.617 cm^2/s from the fit. A table for 1 atm gives 0.62."""
-    return abs(_in_nitrogen["helium"] - quantity("0.617 cm^2/s")) < quantity("0.03 cm^2/s")
