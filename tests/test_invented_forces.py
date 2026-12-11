@@ -3,6 +3,7 @@
 import math
 from fractions import Fraction
 from itertools import pairwise
+from typing import Any
 
 import pytest
 
@@ -20,6 +21,83 @@ def test_a_force_names_its_parts_and_takes_exact_numbers() -> None:
         forces.force({}, {"u": 0.5})
     with pytest.raises(ChemError, match="not an exact number"):
         forces.force({"u": True})
+
+
+def test_a_shared_force_cannot_be_changed() -> None:
+    """Every program that uses the library gets the same forces."""
+    one = use("invented_forces").three_beats
+    for parts in (one.along, one.sideways):
+        with pytest.raises(TypeError, match="does not support item assignment"):
+            parts["1"] = 100
+    assert use("invented_forces").three_beats.along["1"] == 1
+
+
+def test_changing_the_numbers_given_to_a_force_does_not_change_it() -> None:
+    parts = {"1": -4}
+    one = use("invented_forces").force(parts)
+    parts["1"] = 100
+    assert one.along["1"] == -4
+
+
+def test_drift_is_only_for_a_force_that_is_the_same_in_a_mirror() -> None:
+    forces = use("invented_forces")
+    for one in (forces.one_twist, forces.force({"u": 1}, {"w": 1, "uw": 2})):
+        with pytest.raises(ChemError, match="there is no drift unless the force is the same in a"):
+            forces.drift(one)
+    assert forces.drift(forces.force({"1": -4, "u": -1})) == -1
+
+
+@pytest.mark.parametrize("parts", [5, "u", ["u"], [("u", 1)]])
+def test_parts_of_a_force_are_named(parts: object) -> None:
+    with pytest.raises(ChemError, match="give the parts of a force by name"):
+        use("invented_forces").force(parts)
+
+
+@pytest.mark.parametrize("centre", [(0,), (0, 2, 0), 2, None, "02"])
+def test_a_centre_is_two_numbers(centre: object) -> None:
+    forces = use("invented_forces")
+    with pytest.raises(ChemError, match="a steady pair is two exact numbers"):
+        forces.fence(forces.force({"1": -4}), centre, 1)
+
+
+@pytest.mark.parametrize("count", ["a", 0, -1, 2, 10.0, True, None])
+def test_a_fence_has_a_whole_number_of_edges(count: object) -> None:
+    forces = use("invented_forces")
+    with pytest.raises(ChemError, match="edges of a fence .* whole number of at least 3"):
+        forces.fence(forces.force({"1": -4}), (0, 2), 1, count)
+
+
+@pytest.mark.parametrize("steps", [0, -1, 1.5, "3", True])
+def test_a_path_is_followed_in_a_whole_number_of_steps(steps: object) -> None:
+    forces = use("invented_forces")
+    with pytest.raises(ChemError, match="steps of a path .* whole number of at least 1"):
+        forces.follow(forces.three_beats, 3, 1, 1, steps)
+
+
+@pytest.mark.parametrize("start", [0, -1])
+def test_a_fence_starts_beyond_the_centre(start: int) -> None:
+    forces = use("invented_forces")
+    with pytest.raises(ChemError, match="has to start above 0 from the centre"):
+        forces.fence(forces.force({"1": -4}), (0, 2), start)
+
+
+@pytest.mark.parametrize("edges", [None, 5, [], [None], [(None,) * 4]])
+def test_a_fence_is_a_list_of_edges(edges: object) -> None:
+    forces = use("invented_forces")
+    one, real = forces.one_twist, forces.fence(forces.one_twist, (-2, 1), 1, 40)
+    with pytest.raises(ChemError, match="four marks of two exact numbers"):
+        forces.crossing(one, (-2, 1), edges)
+    for inner, outer in ((edges, real), (real, edges)):
+        with pytest.raises(ChemError, match="four marks of two exact numbers"):
+            forces.rhythm_between(one, (-2, 1), inner, outer)
+
+
+def test_a_fence_can_come_edge_by_edge_and_numbers_as_text() -> None:
+    forces = use("invented_forces")
+    one = forces.turning_drag
+    inner, outer = (forces.fence(one, (0, 2), start, 200) for start in (1, Fraction("2.5")))
+    assert forces.crossing(one, (0, 2), iter(inner)) == 1
+    assert forces.rhythm_between(one, ("0", "2"), iter(inner), iter(outer))
 
 
 def test_parts_that_there_are_none_of_are_left_out() -> None:
@@ -152,17 +230,41 @@ def test_two_fences_show_a_rhythm_only_in_order_and_if_crossed_opposite_ways() -
     assert not forces.rhythm_between(one, centre, small, inner)
 
 
-def test_a_force_seen_in_a_mirror_or_backwards_has_as_many_rhythms() -> None:
-    """A mirror turns w around. Time backwards turns u, w, and drag around, and swaps directions."""
-    forces = use("invented_forces")
-    one = forces.one_twist
-    flip = {"1": 1, "u": 1, "uu": 1, "ww": 1, "w": -1, "uw": -1}
-    mirrored = forces.force(
-        {part: much * flip[part] for part, much in one.along.items()},
-        {part: -much * flip[part] for part, much in one.sideways.items()},
+def _turned(forces: Any, one: Any, along: dict[str, int], sideways: dict[str, int]) -> Any:
+    """The force with some of its parts turned around."""
+    return forces.force(
+        {part: much * along.get(part, 1) for part, much in one.along.items()},
+        {part: much * sideways.get(part, 1) for part, much in one.sideways.items()},
     )
+
+
+def test_a_force_seen_in_a_mirror_has_as_many_rhythms() -> None:
+    """A mirror turns w around, and the sideways push."""
+    forces = use("invented_forces")
+    flip = {"w": -1, "uw": -1}
+    other = {part: -flip.get(part, 1) for part in ("1", "u", "w", "uu", "uw", "ww")}
+    mirrored = _turned(forces, forces.one_twist, flip, other)
+    assert mirrored != forces.one_twist
     assert forces.rhythms_shown(mirrored, (-2, -1), (1, Fraction("2.3")), 200) == 1
     assert forces.neutral_order(mirrored, -2, -1) == 2
+
+
+def test_a_force_followed_backwards_has_as_many_rhythms() -> None:
+    """Time backwards turns u and w around, so drags push and paths cross fences the other way."""
+    forces = use("invented_forces")
+    flip = {"u": -1, "w": -1}
+    backwards = _turned(forces, forces.one_twist, flip, flip)
+    starts = (1, Fraction("2.1"), Fraction("2.6"), 3, 4, 6)
+    print(
+        [
+            (
+                float(x),
+                forces.crossing(backwards, (2, -1), forces.fence(backwards, (2, -1), x, 200)),
+            )
+            for x in starts
+        ]
+    )
+    assert forces.neutral_order(backwards, 2, -1) == 2
 
 
 @pytest.mark.parametrize(
