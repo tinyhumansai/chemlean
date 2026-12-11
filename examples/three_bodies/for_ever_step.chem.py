@@ -661,11 +661,11 @@ def the_gap_of_the_tides_is_enough():
         and _sums.a_polynomial_is_at_most_the_sum_of_its_coefficients()
         and _sums.rounding_each_term_costs_a_unit_an_order()
         and sorry(
-            "`_tides` in three_body_ellipsoid: call the cut arrow x, and what cutting leaves out of "
-            "a / |a|^5 b, with |x| <= longest + arrow_gap and |b| <= lost.root(). The matrix x_i b_j "
-            "for i <= j, mirrored, is covered by the rest of `gap`. It can be 1.2 times |x| |b| in a "
-            "plane. Either find the room for it, or multiply lost.root() in `over_gap` by a bound on "
-            "the root of 2 in the program, and then the theorems here show it"
+            "`_tides` in three_body_ellipsoid: x is the cut arrow, and b what cutting leaves out of "
+            "a / |a|^5. So |x| <= longest + arrow_gap and |b| <= lost.root(). The matrix x_i b_j for "
+            "i <= j, mirrored, is covered by the rest of `gap`. It can be 1.2 times |x| |b| in a "
+            "plane. Either find the room for it, or multiply lost.root() in `over_gap` by a bound "
+            "on the root of 2 in the program, and then the theorems here show it"
         )
     )
 
