@@ -591,8 +591,9 @@ def cold_aluminium_is_not_a_function_of_z():
 # Fatigue of sheet, from the NACA tests of Illg (TN 3866, 1956), as fitted by D'Antuono.
 _ARXIV = "D'Antuono, arXiv:1909.10741, tables 2 and 3 (fully reversed, plain sheet)"
 # The paper fitted S = A N^a between 2000 and 5 million cycles, with S in ksi. In terms of the
-# reversals 2N it is sigma_f (2N)^a, with sigma_f = A 2^-a. The tensile strengths are the averages
-# of 148 and 149 tests (table 2), measured by the NACA, and not used in the fit.
+# reversals 2N it is sigma_f (2N)^a, with sigma_f = A 2^-a. The tensile strength is the average of
+# 148 tests (table 2, standard deviation 0.9 ksi, so 0.1 ksi for the mean), measured by the NACA,
+# and not used in the fit. The paper also fits a normalised steel; it is left out here.
 _aluminium = (exact("308.34") * _ksi, exact("-0.191"), measured("72.1(1)", _ARXIV) * _ksi)
 
 
@@ -729,7 +730,12 @@ def basquin_fitted_to_short_lives_of_a_steel_predicts_its_long_lives():
         and exponent < 0
         and basquin.applies(strength, strength, exponent, points[-1][0])
         and all(miss < room for miss in late)
-        and not basquin(strength * _power(points[9][0], exponent) * exact("1.1"), strength, exponent, points[9][0])
+        and not basquin(
+            strength * _power(points[9][0], exponent) * exact("1.1"),
+            strength,
+            exponent,
+            points[9][0],
+        )
         and not basquin.applies(strength, strength, exponent, 2)
         and not basquin.applies(strength, strength, exponent, 10**8)
         and all(miss < room for miss in _misses(points[:8], exponent, strength))
