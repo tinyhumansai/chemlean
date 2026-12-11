@@ -650,7 +650,8 @@ def the_tests_sort_these_exact_starts():
     margin is 3 / 500, so v = 1/2 (e = 0.095) leaves, with a speed it keeps for ever. v = 1/10
     (e = -0.025) is below the band: the leaver does not pass D = 37500000 / 237491 m, about 158 m,
     in the next 10 s, on its way out. v = 1/4 (e = 0.00125) is in the band, which is 0.006 wide on
-    each side: nothing is decided. One that moves in, stands still, or is within 2 A, is out of range.
+    each side: nothing is decided. One that moves in, stands still, or is within 2 A is out of
+    range.
     """
     sort = lambda bodies: band(bodies, _g, 2, _five, _ten_s)  # noqa: E731
     leaves, leaving = sort(_visitor(exact("1/2"), 0))
