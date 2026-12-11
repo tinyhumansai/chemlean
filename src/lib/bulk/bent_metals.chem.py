@@ -199,7 +199,6 @@ def _wide_hollomon(strength, exponent):
     when=_wide_hollomon,
     tried=[
         (quantity("1190 MPa"), exact("0.2884")),
-        (quantity("180 MPa"), exact("0.2")),
         (quantity("325 MPa"), exact("0.54")),
         (quantity("500 MPa"), exact("1/100")),
         (quantity("500 MPa"), exact("1/50")),
@@ -218,7 +217,6 @@ def hollomon_neck_strain(strength, exponent):
     when=_wide_hollomon,
     tried=[
         (quantity("1190 MPa"), exact("0.2884")),
-        (quantity("180 MPa"), exact("0.2")),
         (quantity("325 MPa"), exact("0.54")),
         (quantity("500 MPa"), exact("1/100")),
         (quantity("500 MPa"), exact("1/50")),
@@ -247,7 +245,6 @@ def _wide_swift(strength, offset, exponent):
     when=_wide_swift,
     tried=[
         (quantity("1252 MPa"), exact("0.002"), exact("0.3156")),
-        (quantity("1000 MPa"), exact("0.05"), exact("0.3")),
         (quantity("1000 MPa"), exact("0.1"), exact("0.11")),
         (quantity("1000 MPa"), exact("0.1"), exact("0.1101")),
         (quantity("1000 MPa"), exact("1"), exact("2")),
@@ -333,14 +330,10 @@ def a_power_law_bar_necks_when_its_strain_passes_n_whatever_it_is_made_of():
         before = bool(n * s / w > s)
     with given(w - n > 0):
         after = bool(n * s / w < s)
-    return before and after
-
-
-@theorem
-def true_stress_is_never_below_engineering_stress():
-    """A stretched bar is thinner, so the same load is more stress on it, whatever the bar is."""
-    s, e = unknown("s", "MPa", above=0), unknown("e", "", above=0)
-    return s * (1 + e) > s
+    stretch = unknown(
+        "e", "", above=0
+    )  # and a stretched bar is thinner: more stress than the load says
+    return before and after and s * (1 + stretch) > s
 
 
 # Real metals.

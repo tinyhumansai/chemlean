@@ -150,7 +150,7 @@ def second_equation(change, step, rate):
 
 
 def pair_rate(ensemble, force, mass_, triples):
-    """How fast the average of `speed of 0 times speed of 1` changes. Without `triples`, pairs only."""
+    """How fast the average of the speed of 0 times the speed of 1 changes. Without `triples`: pairs only."""
     total = quantity("0 m^2 s^-3")
     for chance, ((x0, v0), (x1, v1)) in marginal(ensemble, (0, 1)):
         total += chance * (force(x0, x1) * v1 + v0 * force(x1, x0)) / mass_
@@ -275,8 +275,8 @@ def _labelled(weights):
 @theorem
 def the_speed_of_one_particle_changes_by_pairs_alone_when_all_four_are_followed():
     """Four particles, 19 members, followed whole for 50 ms: the average speed of the first one
-    changes by 0.164 m/s, which is the average of the pair pulls at the two ends of the step. Without
-    the pull of the last particle it does not. Every member also keeps its momentum."""
+    changes by 0.164 m/s, the average of the pair pulls at the two ends of the step. Without the
+    pull of the last particle it does not. Every member also keeps its momentum."""
     crowd_now = crowd((_C0, _C1), 4, 4)
     later = follow_crowd(crowd_now, _PULL, _KG, _TICK)
     change = mean_speed(later, 0) - mean_speed(crowd_now, 0)
@@ -322,8 +322,8 @@ def the_reduced_distributions_of_a_crowd_agree_with_each_other():
 
 @theorem
 def dropping_correlations_is_exact_for_independent_particles_and_not_for_a_crowd():
-    """If the particles start independent, pairs are products and the closure is exact. A crowd whose
-    places add up to a fixed total is not in the range of `mean_field_closure`."""
+    """If the particles start independent, pairs are products and the closure is exact. A crowd
+    whose places add up to a fixed total is not in the range of `mean_field_closure`."""
     independent = independent_crowd(_FIRST, _OTHERS, 3)
     fixed_total = crowd((_C0, _C1), 4, 4)
     return (
@@ -424,7 +424,7 @@ def the_mean_field_step_holds_inside_its_range_and_fails_outside():
 
 
 def _debye_electrons(density, temperature):
-    """`plasma.debye_number` as n L^3 = (eps k T / e^2) L: the density once, so bounds stay small."""
+    """`plasma.debye_number` as n L^3 = (eps k T / e^2) L: the density once, for small bounds."""
     heat = _constants.vacuum_permittivity * _constants.boltzmann * temperature
     charge_squared = _constants.elementary_charge**2
     return 4 * pi / 3 * heat / charge_squared * sqrt(heat / (density * charge_squared))

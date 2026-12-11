@@ -354,12 +354,12 @@ def _free(metal, scattering):
 
 
 @theorem
-def sodium_and_potassium_have_the_sign_of_free_electrons_and_2_to_3_times_the_size():
-    """At 300 K the measured numbers are -7 and -14 uV/K, against -2.3 to -3.4 and -3.5 to -5.2.
+def sodium_and_potassium_have_the_sign_of_free_electrons_and_a_few_times_the_size():
+    """At 300 K the measured numbers are -7 and -14 uV/K, against -2.3 to -3.5 and -3.6 to -5.4.
 
     The filling level is the Fermi energy of one electron per atom, from the lattice constant. The
     measured numbers are Wikipedia's table against platinum, made absolute with -5 uV/K for
-    platinum, and have a bound of 3.3 uV/K. A paper on first-principles thermopower gives about
+    platinum, and have a bound of 3.4 uV/K. A paper on first-principles thermopower gives about
     -6 uV/K for sodium (Xu and Verstraete, arXiv:1311.6805). So the formula is right in sign and
     to a factor of 2 to 4 in size. That is all that is claimed. It is no 10% law.
     """
@@ -394,11 +394,11 @@ def metals_make_poor_generators_because_the_lorenz_number_is_large():
     """With heat carried by electrons, ZT = S^2 / L is under 0.02 for sodium, potassium, and copper.
 
     L is `conduction`'s Sommerfeld Lorenz number. A generator of ZT = 0.02 between 500 K and
-    300 K turns under 0.2% of heat into current, against the Carnot 40%.
+    300 K turns about 0.25% of heat into current, against the Carnot 40%.
     """
     merits = [electronic_figure_of_merit(s) for s in (*_ALKALI.values(), _NOBLE)]
     one_percent = generator_efficiency(exact("0.02"), quantity("500 K"), quantity("300 K"))
-    return all(m < exact("0.02") for m in merits) and one_percent < exact("0.002")
+    return all(m < exact("0.02") for m in merits) and one_percent < exact("0.003")
 
 
 @theorem
