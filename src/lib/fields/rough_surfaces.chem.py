@@ -441,27 +441,34 @@ def dark_grains_polarize_more_and_the_product_stays_put():
     """Throw 40000 photons at grains that bounce 49/1250 off the top, with new dice each time.
 
     Dark grains (absorbing 3/4 per bounce) send back 0.13 of the light, polarized 0.30. Pale ones
-    (absorbing 1/4) send back 0.51, polarized 0.075. The products agree to 20%. Ground whose
-    first touch is 8 times stronger polarizes more at the same darkness, and the law refuses it.
+    (absorbing 1/4) send back 0.52, polarized 0.075. Their products agree to 10%, though the
+    law does not apply to albedos that far apart (it is held to a quarter), so the plain
+    difference is taken. Two pale grounds with albedos 0.52 and 0.46 are within the range of the
+    law, and it holds. Ground whose first touch is 8 times stronger polarizes more at the same
+    darkness, and the law refuses it.
     """
     first, leave = exact("49/1250"), exact("1/3")
-    dark = (
-        _albedo_by_dice(first, exact("3/4"), leave, 11),
-        _polarized_by_dice(first, exact("3/4"), leave, exact(1), 11),
-    )
-    pale = (
-        _albedo_by_dice(first, exact("1/4"), leave, 22),
-        _polarized_by_dice(first, exact("1/4"), leave, exact(1), 22),
-    )
-    stronger = (
-        _albedo_by_dice(8 * first, exact("3/4"), leave, 33),
-        _polarized_by_dice(8 * first, exact("3/4"), leave, exact(1), 33),
+
+    def ground(first, absorb, seed):
+        return (
+            _polarized_by_dice(first, absorb, leave, exact(1), seed),
+            _albedo_by_dice(first, absorb, leave, seed),
+        )
+
+    dark, pale = ground(first, exact("3/4"), 11), ground(first, exact("1/4"), 22)
+    paler = ground(first, exact("3/10"), 44)
+    stronger = ground(8 * first, exact("3/4"), 33)
+    far_apart = (
+        abs(dark[0] * dark[1] - pale[0] * pale[1]) <= (dark[0] * dark[1] + pale[0] * pale[1]) / 20
     )
     return (
-        dark[0] < pale[0] / 2
-        and dark[1] > 2 * pale[1]
-        and umov(dark[1], dark[0], pale[1], pale[0])
-        and not umov(dark[1], dark[0], stronger[1], stronger[0])
+        dark[1] < pale[1] / 2
+        and dark[0] > 2 * pale[0]
+        and far_apart
+        and not umov.applies(*dark, *pale)
+        and umov(*pale, *paler)
+        and not umov(*pale, *stronger[:1], pale[1])
+        and not umov(dark[0], dark[1], stronger[0], stronger[1] * exact("9/10"))
         and not umov.applies(exact("1/2"), exact(2), exact("1/2"), exact("1/2"))
     )
 
@@ -482,40 +489,66 @@ def polarization_is_the_first_touch_share_over_the_albedo_for_every_ground():
 
 
 def _measured_asteroids():
-    """(number, h, albedo) from Cellino 2015: Table 4 for h, Table 3 (S&T 2006) for the albedo.
+    """(h, albedo of the line, albedo of Shevchenko and Tedesco) for the 15 asteroids of the fit.
 
-    Number 4, Vesta, has the albedo 0.35(2) that Cellino et al. use from the Dawn size. Number 2,
-    Pallas, is the one that they call discrepant.
+    All from Cellino 2015: Table 2 for h, Table 3 for the other two, with the errors it gives (one
+    standard deviation each). Vesta (4) has the 0.35(2) that they take from the Dawn size.
     """
-    return {
-        1: (measured("0.2549(41)", _CELLINO), measured("0.094(6)", _CELLINO)),
-        2: (measured("0.2223(15)", _CELLINO), measured("0.145(9)", _CELLINO)),
-        3: (measured("0.1029(39)", _CELLINO), measured("0.187(6)", _CELLINO)),
-        4: (measured("0.0691(12)", _CELLINO), measured("0.35(2)", _CELLINO)),
-        8: (measured("0.1067(16)", _CELLINO), measured("0.197(12)", _CELLINO)),
-        51: (measured("0.2713(40)", _CELLINO), measured("0.097(6)", _CELLINO)),
-        85: (measured("0.2648(71)", _CELLINO), measured("0.054(3)", _CELLINO)),
-        324: (measured("0.2890(46)", _CELLINO), measured("0.051(3)", _CELLINO)),
-        704: (measured("0.3074(54)", _CELLINO), measured("0.057(2)", _CELLINO)),
+    rows = {
+        1: ("0.2549(41)", "0.076(6)", "0.094(6)"),
+        2: ("0.2223(15)", "0.088(7)", "0.145(9)"),
+        3: ("0.1029(39)", "0.207(21)", "0.187(6)"),
+        4: ("0.0691(12)", "0.322(33)", "0.350(20)"),
+        8: ("0.1067(16)", "0.199(18)", "0.197(12)"),
+        39: ("0.0745(93)", "0.297(51)", "0.246(15)"),
+        51: ("0.2713(40)", "0.071(5)", "0.097(6)"),
+        64: ("0.0434(43)", "0.540(85)", "0.474(47)"),
+        85: ("0.2648(71)", "0.072(6)", "0.054(3)"),
+        105: ("0.2872(32)", "0.066(5)", "0.047(5)"),
+        124: ("0.0745(41)", "0.297(34)", "0.240(36)"),
+        129: ("0.0953(77)", "0.226(29)", "0.183(18)"),
+        230: ("0.1045(47)", "0.204(21)", "0.192(19)"),
+        324: ("0.2890(46)", "0.066(5)", "0.051(3)"),
+        704: ("0.3074(54)", "0.061(4)", "0.057(2)"),
     }
+    return {n: tuple(measured(text, _CELLINO) for text in texts) for n, texts in rows.items()}
 
 
 @theorem
-def the_slope_albedo_line_holds_for_nine_measured_asteroids_with_pallas_at_its_edge():
-    """Nine asteroids, from 0.05 to 0.35 in albedo, lie within a half of the line of Cellino 2015.
+def the_line_gives_the_albedos_that_cellino_lists_for_the_slopes():
+    """For 15 asteroids, the line of C1 and C2 gives the albedo of the paper's own column pV(h).
 
-    Pallas is the one they call discrepant: for it the line alone, without the half, does not
-    agree. All nine are among the 15 that the line was fitted to, so this shows how well a line
-    fits them and is not an independent test. The line fails for a Vesta twice as bright, and it
-    is not used outside the slopes that it was fitted to.
+    This checks that the law is the one they published, with the constants carrying their errors.
+    It is not a test against nature: the column was made from this line. A line with a slope
+    of -1 or an offset 10 times too large does not agree.
     """
     rocks = _measured_asteroids()
-    pallas_h, pallas_albedo = rocks[2]
-    line = exp(_C2 * log(10) + _C1 * log(pallas_h))
+    return all(
+        agrees(line_albedo(h), line, within=exact(1)) for h, line, _ in rocks.values()
+    ) and not (
+        any(
+            agrees(exact(10) * line_albedo(h), line, within=exact(1))
+            for h, line, _ in rocks.values()
+        )
+    )
+
+
+@theorem
+def the_line_is_good_to_a_factor_of_1_65_for_the_asteroids_it_was_fitted_to():
+    """The 15 albedos of Shevchenko and Tedesco lie within 1.65 of the line, Pallas at the edge.
+
+    All 15 were fitted, so this describes how well the line fits them and is no independent test.
+    Cellino et al. list no other asteroid that has both a slope h and an albedo that does not come
+    from the line itself (the larger set of their second paper has albedos made from polarization).
+    The line fails for a Vesta twice as bright, and is not used outside the slopes fitted.
+    """
+    rocks = _measured_asteroids()
+    pallas_h, _, pallas_albedo = rocks[2]
+    vesta_h, _, vesta_albedo = rocks[4]
     return (
-        all(slope_albedo(albedo, h) for h, albedo in rocks.values())
-        and not agrees(line, pallas_albedo)
-        and not slope_albedo(rocks[4][1] * 2, rocks[4][0])
+        all(slope_albedo(albedo, h) for h, _, albedo in rocks.values())
+        and not agrees(line_albedo(pallas_h), pallas_albedo)
+        and not slope_albedo(vesta_albedo * 2, vesta_h)
         and not slope_albedo.applies(exact("0.3"), exact("0.01"))
         and not slope_albedo.applies(exact("0.3"), exact("0.9"))
     )
