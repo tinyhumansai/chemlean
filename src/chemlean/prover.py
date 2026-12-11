@@ -1434,6 +1434,13 @@ def repeats(
         for claim in [*kept, *true]:
             if not _is_defined(claim.of):
                 raise ChemError(f"'{claim}' may divide by zero, so say in `keeps` why it does not")
+        for number, value in after.items():
+            if not _is_defined(value):
+                raise ChemError(
+                    f"{_names[number].text} may have no value after a step, as {value} divides by "
+                    "what could be zero, or takes a root of what could be below it. Say in `keeps` "
+                    "why not"
+                )
         if not _has_a_case(_as_claims(example, "example")):
             raise ChemError(
                 "no step was found that meets all claims of `keeps` and `each`. If there is one, "
