@@ -2,8 +2,7 @@
 
 `for_ever_after` shows that a mirrored start with too little energy to part stays. Here are more:
 
-1. **Two crossings.** At a crossing the motion run backwards looks like the motion itself, once it is
-   turned. After two of them nothing new happens. `one_lively_swing_stays` and
+1. **Two crossings.** At a crossing the motion run backwards and turned is the motion itself. After two of them nothing new happens. `one_lively_swing_stays` and
    `some_motions_without_a_mirror_stay` find a start with two crossings in a small box of starts.
 2. **Four directions.** There the spin can be of a kind that no body can carry away.
 3. **A formula.** A row that turns like a wheel is a motion in fractions.
@@ -18,7 +17,6 @@ box", or "a closed curve". Such facts are `sorry`s that name the theorem and its
 docstring says in words, and that `_Box` works out what `two_motions_of_a_box_stay_this_near` shows.
 """
 
-from itertools import pairwise as _pairwise
 from itertools import product as _product
 
 from chemlean import *

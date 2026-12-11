@@ -92,9 +92,16 @@ def _t(label, f):
 
 
 @theorem
-def step_one():
-    with given(_a > 0, _b >= _a, _s >= _a, _far >= _b, _far >= _s):
-        return (
-            _t("u3", lambda: show(_stored(_a, _b, _s) <= _q * _p * _b * _s, using=[(_b - _a) * _s * _m1 * _m3, (_s - _a) * _b * _m2 * _m3]))
-            and _t("u2", lambda: show(_size_of(_a, _b, _s) * _all <= _p * _far**2, using=[(_far - _a) * (_far + _a), (_far - _b) * (_far + _b), (_far - _s) * (_far + _s)]))
-        )
+def step_two():
+    gp = _q * _p
+    with given(_a > 0, _b >= _a, _s >= _a, _far >= _b, _far >= _s, _kept * _all > 4 * gp**2 * _p):
+        top, size = _stored(_a, _b, _s), _size_of(_a, _b, _s)
+        with given(top**2 * size >= _kept * (_a * _b * _s) ** 2):
+            c1 = _t("c1", lambda: show(top <= gp * _b * _s, using=[(_b - _a) * _s * _m1 * _m3, (_s - _a) * _b * _m2 * _m3]))
+            c2 = _t("c2", lambda: show(size * _all <= _p * _far**2, using=[(_far - _a) * (_far + _a), (_far - _b) * (_far + _b), (_far - _s) * (_far + _s)]))
+            c3 = _t("c3", lambda: show(top**2 <= (gp * _b * _s) ** 2, using=[(gp*_b*_s - top) * (gp*_b*_s + top)]))
+            c4 = _t("c4", lambda: show(top**2 * size * _all <= (gp * _b * _s) ** 2 * _p * _far**2, using=[top**2 * (_p * _far**2 - size * _all), ((gp*_b*_s)**2 - top**2) * _p * _far**2]))
+            c5 = _t("c5", lambda: show(_kept * _all * _a**2 * (_b * _s) ** 2 <= gp**2 * _p * _far**2 * (_b * _s) ** 2))
+            c6 = _t("c6", lambda: show(_kept * _all * _a**2 <= gp**2 * _p * _far**2))
+            c7 = _t("c7", lambda: show(_far > 2 * _a))
+            return c1 and c2 and c3 and c4 and c5 and c6 and c7
