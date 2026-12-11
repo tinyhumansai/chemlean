@@ -571,7 +571,7 @@ def _motion(table: _Table, shown: Shown) -> tuple[dict[int, Polynomial], dict[st
         table.name(_names[number]): table.formula(rate)
         for number, rate in (shown.rates or {}).items()
     }
-    fixed = sorted(table.name(_names[number]) for number in shown.fixed)
+    fixed = sorted(table.name(_names[number]) for number in sorted(shown.fixed))
     return rates, {"rates": [[n, _data(rate)] for n, rate in rates.items()], "fixed": fixed}
 
 
@@ -642,7 +642,7 @@ def _write_repeats(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
         return [[table.name(_names[n]), _data(table.formula(one))] for n, one in values.items()]
 
     first, after = pairs(steps.first), pairs(steps.after)
-    new = [table.name(_names[number]) for number in steps.fresh]
+    new = [table.name(_names[number]) for number in sorted(steps.fresh)]
     for one in proofs:
         one["into"] += [None] * (len(table.atoms) - len(one["into"]))
     return {"first": first, "after": after, "new": new, "proofs": proofs}
