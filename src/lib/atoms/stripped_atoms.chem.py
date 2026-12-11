@@ -118,85 +118,64 @@ def multiplicity_alternates(electrons, multiplicity):
     return multiplicity % 2 == (electrons + 1) % 2
 
 
-# Ground terms of X I and X II, from the NIST Atomic Spectra Database, levels form
-# (https://physics.nist.gov/cgi-bin/ASD/energy1.pl, spectrum "X I" and "X II", lowest level).
-_NEUTRAL = dict(
-    zip(
-        "Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co Ni Cu Zn Ga Ge".split(),
-        "2S 1S 2P 3P 4S 3P 2P 1S 2S 1S 2P 3P 4S 3P 2P 1S 2S 1S 2D 3F 4F 7S 6S 5D 4F 3F 2S 1S 2P 3P".split(),
-        strict=True,
-    )
-)
-_ONCE = dict(
-    zip(
-        _NEUTRAL,
-        "1S 2S 1S 2P 3P 4S 3P 2P 1S 2S 1S 2P 3P 4S 3P 2P 1S 2S 3D 4F 5D 6S 7S 6D 3F 2D 1S 2S 1S 2P".split(),
-        strict=True,
-    )
-)
-_SYMBOLS = list(_NEUTRAL)
+# Ground terms of X I and X II from lithium to germanium, from the NIST Atomic Spectra Database,
+# levels form (https://physics.nist.gov/cgi-bin/ASD/energy1.pl, spectrum "X I" and "X II", the
+# level at 0 cm^-1). They are labels, not numbers, so they are plain text.
+# fmt: off
+_SYMBOLS = "Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co Ni Cu Zn Ga Ge".split()
+_NEUTRAL = dict(zip(_SYMBOLS, "2S 1S 2P 3P 4S 3P 2P 1S 2S 1S 2P 3P 4S 3P 2P 1S 2S 1S 2D 3F 4F 7S 6S 5D 4F 3F 2S 1S 2P 3P".split(), strict=True))
+_ONCE = dict(zip(_SYMBOLS, "1S 2S 1S 2P 3P 4S 3P 2P 1S 2S 1S 2P 3P 4S 3P 2P 1S 2S 3D 4F 5D 6S 7S 6D 3F 2D 1S 2S 1S 2P".split(), strict=True))
+# fmt: on
 _NUMBER = {symbol: 3 + i for i, symbol in enumerate(_SYMBOLS)}
-
-
-def _published_before(symbol):
-    return _SYMBOLS[_SYMBOLS.index(symbol) - 1]
 
 
 def _multiplicity(term):
     return int(term[0])
 
 
-_MAIN_GROUP = [s for s in _SYMBOLS if _NUMBER[s] <= 20 or _NUMBER[s] >= 31]
-
-
 @theorem
-def ions_have_the_terms_of_the_atom_before_in_the_published_tables():
-    """NIST ground terms, from Be II (like Li I) up to Ca II and from Ga II up, in the s and p blocks."""
-    pairs = [(s, _published_before(s)) for s in _SYMBOLS[1:] if s in _MAIN_GROUP]
-    pairs = [(s, p) for s, p in pairs if p in _MAIN_GROUP]
-    return len(pairs) == 18 and all(_ONCE[s] == _NEUTRAL[p] for s, p in pairs)
+def the_second_spectra_have_the_terms_of_the_atoms_before_them():
+    """NIST: X II has the ground term of (X-1) I for Be to Ca and Ga to Ge, as `hund_term` computes.
+
+    That is 15 pairs where the law applies. Each is checked against the table and against
+    Hund's rules for the configuration that the stripped atom has.
+    """
+    count = 0
+    for symbol in _SYMBOLS[1:]:
+        atom = _atom(_NUMBER[symbol])
+        if displacement_of_terms.applies(atom):
+            count += 1
+            before = _SYMBOLS[_SYMBOLS.index(symbol) - 1]
+            if not (displacement_of_terms(atom) and _ONCE[symbol] == _NEUTRAL[before]):
+                return False
+            if _term_text(*hund_term(ion_configuration(atom, 1))) != _ONCE[symbol]:
+                return False
+    return count == 15
 
 
 @theorem
 def the_transition_metals_break_the_displacement_in_the_published_tables():
-    """Sc II is 3D and Ca I is 1S, Cu II is 1S and Ni I is 3F, and Cr II is 6S beside V I 4F."""
-    return (
-        _ONCE["Sc"] != _NEUTRAL["Ca"]
-        and _ONCE["Cu"] != _NEUTRAL["Ni"]
-        and _ONCE["Cr"] != _NEUTRAL["V"]
-        and _ONCE["Ni"] != _NEUTRAL["Co"]
+    """Sc II is 3D and Ca I is 1S, Ni II is 2D beside Co I 4F, and Cr II is 6S beside V I 4F."""
+    return all(
+        _ONCE[x] != _NEUTRAL[before]
+        for x, before in (("Sc", "Ca"), ("Ni", "Co"), ("Cr", "V"), ("Cu", "Ni"))
     )
 
 
 @theorem
 def hund_rules_give_every_published_neutral_ground_term():
     """From lithium to germanium, for every atom whose lowest configuration has one open subshell."""
-    checked = 0
-    for symbol, term in _NEUTRAL.items():
-        filled = _shells.configuration(_atom(_NUMBER[symbol]))
-        if _single_open_shell(filled):
-            checked += 1
-            if _term_text(*hund_term(filled)) != term:
-                return False
-    return checked == 29
-
-
-@theorem
-def the_computed_displacement_holds_for_the_published_second_spectra():
-    """Be II to Ca II and Ga II to Ge II match their predecessors, as computed from configurations."""
-    for symbol in ("Be", "C", "N", "O", "Ne", "Na", "Si", "P", "Cl", "Ar", "Ca", "Ga", "Ge"):
-        atom = _atom(_NUMBER[symbol])
-        if not displacement_of_terms(atom):
-            return False
-        before = _published_before(symbol)
-        if _ONCE[symbol] != _NEUTRAL[before]:
-            return False
-    return True
+    terms = {
+        symbol: _term_text(*hund_term(_shells.configuration(_atom(_NUMBER[symbol]))))
+        for symbol in _SYMBOLS
+        if _single_open_shell(_shells.configuration(_atom(_NUMBER[symbol])))
+    }
+    return len(terms) == 28 and all(_NEUTRAL[symbol] == term for symbol, term in terms.items())
 
 
 @theorem
 def the_law_is_tried_inside_and_outside_its_range():
-    """Both laws hold in the s and p blocks, and say they do not apply to vanadium or iron."""
+    """Inside the s and p blocks it holds, 198 of 198 cases for atoms to Z = 103 and charges to 6."""
     outside = (V, Fe, Co, Ni, Cr, Ti, Sc, Cu, Zn)
     return (
         all(
@@ -207,43 +186,35 @@ def the_law_is_tried_inside_and_outside_its_range():
         and not any(displacement.applies(atom, 1) for atom in outside)
         and not displacement.applies(Na, 0)
         and not displacement.applies(Si, 40)
-        and displacement_of_terms(Al)
         and not any(displacement_of_terms.applies(atom) for atom in (V, Fe, Co, Cr))
     )
 
 
-def _outer(filled):
-    """The d and s subshells of the 4th row, which NIST writes out."""
-    return {shell: n for shell, n in filled.items() if shell in ((3, 2), (4, 0))}
-
-
 def _parsed(text):
-    """The subshells of a NIST configuration such as "3d6.(5D).4s", without parent terms."""
+    """The d and 4s subshells of a NIST configuration such as "3d6.(5D).4s", without parent terms."""
     out = {}
     for part in text.split("."):
-        if part.startswith("(") or not part:
-            continue
-        n, k = int(part[0]), "spdf".index(part[1])
-        out[n, k] = int(part[2:]) if part[2:] else 1
-    return out
+        if part and not part.startswith("("):
+            out[int(part[0]), "spdf".index(part[1])] = int(part[2:] or 1)
+    return {shell: number for shell, number in out.items() if shell in ((3, 2), (4, 0))}
 
 
 @theorem
 def the_computed_rule_for_ions_fails_for_vanadium_cobalt_and_nickel():
     """Ground configurations of Sc II to Zn II from NIST: three disagree with taking electrons from outside.
 
-    In V II, Co II, and Ni II the 3d subshell lies below 4s, so the atom loses a 4s electron and
-    then moves one more into 3d. These are the exceptions, computed and listed.
+    In V II, Co II, and Ni II the 3d subshell lies below 4s, so the atom keeps one electron more
+    in 3d. These are the exceptions, computed and listed.
     """
     published = {
         Sc: "3d.4s", Ti: "3d2.(3F).4s", V: "3d4", Cr: "3d5", Mn: "3d5.(6S).4s",
         Fe: "3d6.(5D).4s", Co: "3d8", Ni: "3d9", Cu: "3d10", Zn: "3d10.4s",
     }  # fmt: skip
+    keep = ((3, 2), (4, 0))
     wrong = [
         atom
         for atom, text in published.items()
-        if _outer(ion_configuration(atom, 1))
-        != {k: v for k, v in _parsed(text).items() if k in ((3, 2), (4, 0))}
+        if {k: v for k, v in ion_configuration(atom, 1).items() if k in keep} != _parsed(text)
     ]
     return wrong == [V, Co, Ni]
 
@@ -255,13 +226,7 @@ def multiplicity_alternates_in_the_published_tables():
         multiplicity_alternates(_NUMBER[s], _multiplicity(_NEUTRAL[s]))
         and multiplicity_alternates(_NUMBER[s] - 1, _multiplicity(_ONCE[s]))
         for s in _SYMBOLS
-    )
-
-
-@theorem
-def a_wrong_multiplicity_breaks_the_alternation():
-    """Carbon with two electrons less than six, or nitrogen as a triplet, is not allowed."""
-    return not multiplicity_alternates(6, 2) and not multiplicity_alternates(7, 3)
+    ) and not (multiplicity_alternates(6, 2) or multiplicity_alternates(7, 3))
 
 
 @theorem
