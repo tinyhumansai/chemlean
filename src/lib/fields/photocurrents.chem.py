@@ -144,8 +144,8 @@ _watt, _tenth = quantity("1 uW"), exact("1/10")
 def a_calibrated_silicon_detector_follows_the_photon_count():
     """From 514 nm to 633 nm the current per watt rises by 24%, and it is the photons that do it.
 
-    Reading the yield off 514 nm gives 0.976, and it predicts the current at 633 nm and at 672 nm
-    to 1%. A current in proportion to power alone would miss by 24%.
+    Reading the yield off 514 nm gives 0.976, and it predicts the current at 633 nm to 1%, and at 672 nm
+    to within that reading's own 1.24%. A current in proportion to power alone would miss by 24%.
     """
     eta = _yield_of(_at_514, quantity("514 nm"))
     power, there = quantity("1 mW"), quantity("632.8 nm")
@@ -154,7 +154,7 @@ def a_calibrated_silicon_detector_follows_the_photon_count():
     return (
         exact("0.97") < eta < exact("0.98")
         and abs(predicted / (_at_633 * power) - 1) < exact("0.01")
-        and abs(saturation_current(power, near, eta) / (_at_672 * power) - 1) < exact("0.01")
+        and agrees(saturation_current(power, near, eta), _at_672 * power)
         and abs(_at_633 / _at_514 - 1) > exact("0.2")
     )
 
