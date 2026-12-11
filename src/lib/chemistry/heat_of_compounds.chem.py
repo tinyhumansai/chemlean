@@ -131,8 +131,8 @@ def neumann_kopp(heat, parts, temperature, debye_temperature):
     and LiCl (0.3% to 8.3% off) but not for sulfides: MoS2, which is warm, is 23% off,
     and FeS2 25% (no Debye temperature found for it), because the table counts sulfur at 26 and
     solid sulfur holds 22.7. With the measured heats of the elements PbS is 0.2% off and MoS2
-    9.1%. Below half the Debye temperature stiff, light atoms hold much less than 3R, and the sum is too high: 16% for MgO and
-    31% for Al2O3 at room temperature.
+    9.1%. Below half the Debye temperature stiff, light atoms hold much less than 3R, and the
+    sum is too high: 16% for MgO and 31% for Al2O3 at room temperature.
     """
     if not _is(heat, _J) or not middle(heat) > 0 * middle(heat):
         raise ChemError(f"the heat of the compound must be above zero, in J/mol/K: it is {heat!r}")
@@ -278,7 +278,7 @@ def kopp_is_too_high_by_a_third_for_sapphire():
 
 @theorem
 def kopp_over_nineteen_solids_spreads_from_minus_one_to_plus_thirty_one_percent():
-    """By Kopp's table the sums run from 1% below to 31% above; ten are within 3.5%, seven over 10%."""
+    """By Kopp's table the sums run from 1% below to 31% above: ten within 3.5%, seven over 10%."""
     off = [_off(n) for n in _SOLIDS]
     return (
         all(x > exact("-0.02") for x in off)
