@@ -273,7 +273,7 @@ def swing(view):
     pair, far = _pair(view), _far(view)
     if pair[1] is None or far[1] is None:
         return None
-    a_p, e_p = pair[1]
+    a_p = pair[1][0]
     a_f, e_f = far[1]
     r_most = 4 * a_p[1]
     nearest = _mul(a_f, _sub(_num(1), e_f))[0] / 2
@@ -360,7 +360,7 @@ def _a_mirror_with_spin(start, steps=0):
     listed = ratio in _FENCED
     return (
         True,
-        f"bodies {i} and {j} mirror each other, M/2m = {ratio}, {'listed' if listed else 'not listed'}",
+        f"bodies {i} and {j} mirror each other, M/2m = {ratio}, listed: {listed}",
     )
 
 
@@ -379,7 +379,7 @@ def _far_is_far(start, steps=0):
     view = _view(start)
     if view is None:
         return None, "two pairs are equally close: no closest pair"
-    far = view.R2 > 16 * view.r2
+    far = 16 * view.r2 < view.R2
     return far, f"R^2 / r^2 is {'above' if far else 'at most'} 16 ({float(view.R2 / view.r2):.3g})"
 
 
@@ -431,7 +431,6 @@ _LEAVERS, _FENCE = "tree_who_can_leave.chem.py", "for_ever_fence.chem.py"
 
 def _leaf(name, meaning, box, theorem=None, file=None, open_because=None):
     """A leaf, with its box meaning and, if open, exactly what would settle it."""
-    got = leaf(name, meaning, theorem, file)
     return SimpleNamespace(
         title=name, meaning=meaning, theorem=theorem, file=file, box=box, open_because=open_because
     )
@@ -603,7 +602,7 @@ def _nodes():
         ),
     }
     for prefix, label, box in (
-        ("Y.", "only the far body can leave", "who can leave holds on the box; the leaf is open"),
+        ("Y.", "only the far body can leave", "who can leave, on the box"),
         ("N.", "any body may leave", "unsettled"),
     ):
         found |= _scales(prefix, label, box)
@@ -615,7 +614,7 @@ _ORDER = list(NODES)
 
 
 def walk(start, nodes=None):
-    """Send a start down the tree. The answer has `path`, rows of (id, text, word, note), and `leaf`.
+    """Send a start down the tree. The answer has `path` and `leaf`.
 
     A node of the scale questions has up to three entries: yes, no, and not found. The sixth
     and seventh entries of `_scales` rows are written (text, ask, next, leaf-if-no, leaf-if-none),
@@ -703,8 +702,8 @@ def the_far_energy_moves_at_most_this_fast():
 
     Write the far body's place about the pair's middle as R, and the pair's arrow as r, with
     mu = m1 m2 / (m1 + m2). The pull on the far body is minus the gradient of
-    -G m3 M12 / R + D, with D = -G m3 (m1 / |R + s1| + m2 / |R - s2| - M12 / |R|) and s1 = m2 r / M12,
-    s2 = m1 r / M12. So the far energy changes at rate -grad_R D . R'. As m1 s1 = m2 s2 (with
+    -G m3 M12 / R + D, with D = -G m3 (m1 / |R + s1| + m2 / |R - s2| - M12 / |R|),
+    s1 = m2 r / M12, and s2 = m1 r / M12. So the far energy changes at rate -grad_R D . R'. As m1 s1 = m2 s2 (with
     opposite sign) the terms of first order in s cancel in grad D, and the rest is at most
     (|s|^2 / 2) times the third derivative of 1 / |x|, which has size 6 / |x|^4. Adding the two
     terms gives 3 G m3 (m1 s1^2 + m2 s2^2) / (R - r)^4 = 3 G m3 mu r^2 / (R - r)^4, as m1 s1^2
@@ -816,7 +815,7 @@ def a_calm_orbit_ends_at_the_far_leaves():
 #             no: any body may leave, far energy within a swing
 #             not found: any body may leave, no window
 #
-#     calm orbit: only the far body can leave, far energy within a swing (box: who can leave holds on the box; the leaf is open)
+#     calm orbit: only the far body can leave, far energy within a swing (box: who can leave, on the box)
 #       0. yes: E is below 0
 #       S1. no: they span more than a line
 #       S2. no: no pair of equal masses mirrors in a plane
