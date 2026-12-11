@@ -90,6 +90,7 @@ def newtons_method_never_falls_below_the_root():
             keeps=[x > 0, x + 1 > s],
             new=[mean, cut],
             each=[mean >= s, cut >= 0, cut < 1],
+            example=[s == 2, start == 2, x == 2, mean == 2, cut == 0],
         )
 
 
@@ -102,8 +103,8 @@ def it_stops_at_the_root_rounded_down():
     """
     s, x, cut = unknown("s"), unknown("x"), unknown("cut")
     number = unknown("number")
-    with given(s > 1, x > 0, cut >= 0, (x + s**2 / x) / 2 - cut >= x):
-        low = show(x**2 <= s**2, using=[s**2 / x >= x])
+    with given(s > 1, x > 0, cut >= 0), given((x + s**2 / x) / 2 - cut >= x):
+        low = show(x**2 <= s**2, using=[s**2 / x >= x, s**2 / x * x >= x * x])
     with given(x > 0, s > 1, x + 1 > s, number >= 0, number <= s**2):
         return low and show(sqrt(number) <= x + 1, using=[sqrt(number) <= s])
 
@@ -155,14 +156,16 @@ def a_unit_in_each_direction_counts_as_said():
     """`unit`: if both arrows are off by up to 1, the square of the mass norm is at most this."""
     near = [_one <= 1, _one >= -1, _two <= 1, _two >= -1]
     with given(*near):
-        most = (_m1 * _m2 + _m1 * _m3 + 4 * _m2 * _m3) / (_m1 + _m2 + _m3)
         squares = [_one**2 <= 1, _two**2 <= 1, (_two - _one) ** 2 <= 4]
         parts = [
             _m1 * _m2 * _one**2 <= _m1 * _m2,
             _m1 * _m3 * _two**2 <= _m1 * _m3,
             _m2 * _m3 * (_two - _one) ** 2 <= 4 * _m2 * _m3,
         ]
-        return show(_norm(_one, _two) <= most, using=[*squares, *parts])
+        most = _m1 * _m2 + _m1 * _m3 + 4 * _m2 * _m3
+        # Both sides are times the mass of all.
+        norm = _norm(_one, _two) * (_m1 + _m2 + _m3)
+        return all(show(part, using=squares) for part in parts) and show(norm <= most, using=parts)
 
 
 @theorem
@@ -269,23 +272,18 @@ def a_coefficient_of_a_power_leaves_only_its_cut():
 
 @theorem
 def a_power_is_within_its_gap():
-    """The last line of `_power_gap`, with r for sqrt(S), and l for the root of `least`.
+    """The last line of `_power_gap`. `power` is S^(odd/2), and `low` is least^(odd/2).
 
-    Q = W r^odd is off from 1 by at most `off`, the start and the change. So W is off from r^-odd by
-    at most `off` / l^odd.
+    Q = W S^(odd/2) is off from 1 by at most `off`, the start and the change. So W is off from
+    S^(-odd/2) by at most `off` / least^(odd/2).
     """
-    r, least, off = unknown("r"), unknown("l", above=0), unknown("off", above=0)
+    power, low, off = unknown("power"), unknown("low", above=0), unknown("off", above=0)
     found = unknown("W")
-    with given(r >= least):
-        result = True
-        for odd in (3, 5):
-            with given(found * r**odd - 1 <= off, 1 - found * r**odd <= off):
-                power = [r**k >= least**k for k in range(2, odd + 1)]
-                smaller = [*power, off / r**odd <= off / least**odd]
-                up = show(found - 1 / r**odd <= off / r**odd)
-                down = show(1 / r**odd - found <= off / r**odd)
-                result = result and up and down and show(smaller[-1], using=power)
-        return result
+    with given(power >= low), given(found * power - 1 <= off, 1 - found * power <= off):
+        smaller = [off / power <= off / low]
+        return show(found - 1 / power <= off / low, using=smaller) and show(
+            1 / power - found <= off / low, using=smaller
+        )
 
 
 @theorem
@@ -474,6 +472,12 @@ def no_distance_is_ever_off_by_a_256th():
                 rest + place <= reach,
                 (rest + place) ** 2 <= reach**2,
                 pull * (rest + place) ** 2 <= pull * reach**2,
+            ],
+            example=[
+                *[place == 1, pace == 1, stiff == 1, pull == exact("1/1000"), reach == 10],
+                *[guess == 3, slope == 3, bend == 3, rest == 0, left == 0, wrong == 0],
+                *[rest_rate == 0, left_rate == 0, added == 1, pushed == 1],
+                *[room == 1, pace_room == 1],
             ],
         )
 
