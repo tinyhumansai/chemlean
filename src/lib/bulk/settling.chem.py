@@ -226,14 +226,13 @@ _BOUNDARIES = [
 ]
 
 
-@reduction(of=_distance_by_cells, tried=_BOUNDARIES, within=exact("0.03"), when=_front_is_clear)
+@reduction(of=_distance_by_cells, tried=_BOUNDARIES, within=exact("0.005"), when=_front_is_clear)
 def distance_sunk(s, D, omega, meniscus, bottom, time):
     """The boundary of the sinking particles has moved the meniscus times (exp(s w^2 t) - 1).
 
-    `D` and `bottom` do not change the answer. They only say when it holds. Approximate: to 3% of
-    the distance, which is the shift of the half-height from the path of the middle by the
-    spreading (cells of 160, 320, and 640 slices give 0.7%, 1.4%, and 1.9% for the first case
-    tried; more slices lower the error of the cells, and leave the shift of the spreading).
+    `D` and `bottom` do not change the answer. They only say when it holds. Approximate: the
+    cells agree with it to 0.2% of the distance (the half-height of the boundary is a hair
+    off the path of its middle, by about the spreading length D / (s w^2 r) over 100).
     """
     return meniscus * (exp(_drift(s, omega) * time) - 1)
 
@@ -285,3 +284,302 @@ _SLOPES = [
 def slope_at_rest(s, D, omega, inner, outer):
     """Once nothing changes, the amount per volume rises as exp(s w^2 r^2 / (2 D))."""
     return exp(_drift(s, omega) * (outer**2 - inner**2) / (2 * D))
+
+
+# ---------------------------------------------------------------------------
+# Measured: haemoglobin, and the sizes of two proteins.
+
+svedberg = quantity("1e-13 s")
+"""One svedberg, the unit of the sedimentation coefficient s."""
+
+_warm = quantity("293.15 K")  # 20 C, where s20,w and D20,w are quoted
+_rho = _fluids.water_density
+_eta = _fluids.water_viscosity
+
+_haemoglobin_s = measured(
+    "4.40(3)e-13 s",
+    f"{_ERICKSON}: 4.4 S; {_UBC}: 4.31 S. The bound of 0.09 holds both",
+)
+_haemoglobin_D = measured(
+    "6.78(4)e-11 m^2/s",
+    f"{_ARAGON}, Table 3: oxyhaemoglobin A 6.78e-7 cm^2/s (deoxy 6.68), water at 20 C",
+)
+_haemoglobin_v = measured("0.749(2) cm^3/g", f"{_ARAGON}, Table 2: experimental 0.749")
+_haemoglobin_M = measured("64.6(2) kg/mol", f"{_ARAGON}, Table 2: oxyhaemoglobin 64.6 kDa")
+_haemoglobin_h = measured("0.30(2) g/g", f"{_ARAGON}, Table 2: experimental hydration 0.30")
+_lysozyme_D = measured(
+    "10.9(2)e-11 m^2/s", f"{_ARAGON}, Table 3: lysozyme 10.6 and 11.2e-7 cm^2/s, at 20 C"
+)
+_lysozyme_v = measured("0.703(2) cm^3/g", f"{_ARAGON}, Table 2: experimental 0.703")
+_lysozyme_M = measured("14.3(1) kg/mol", f"{_ARAGON}, Table 2: lysozyme 14.3 kDa")
+_lysozyme_h = measured("0.34(2) g/g", f"{_ARAGON}, Table 2: experimental hydration 0.34")
+
+
+@theorem
+def measured_s_and_d_give_the_mass_of_haemoglobin():
+    """The mass from s and D, which were found in different experiments, is the mass from the structure.
+
+    The mass of 64.6 kg/mol is from the amino acids, and s and D are from the cell. It comes out
+    62.7 kg/mol, 3% under. `s` was quoted by Erickson without an error, so its bound of 2% is a guess
+    that covers the other value, 4.31 S.
+    """
+    return svedberg_equation(
+        _haemoglobin_M, _haemoglobin_s, _haemoglobin_D, _haemoglobin_v, _rho, _warm
+    )
+
+
+@theorem
+def a_wrong_mass_does_not_follow_from_s_and_d():
+    wrong = (_haemoglobin_s, _haemoglobin_D, _haemoglobin_v, _rho, _warm)
+    return not svedberg_equation(2 * _haemoglobin_M, *wrong) and not svedberg_equation(
+        _haemoglobin_M / 2, *wrong
+    )
+
+
+@theorem
+def svedberg_has_no_answer_for_a_particle_as_dense_as_the_liquid():
+    light = (quantity("1 cm^3/g"), quantity("1 g/cm^3"))
+    return not svedberg_equation.applies(
+        _haemoglobin_M, _haemoglobin_s, _haemoglobin_D, *light, _warm
+    ) and svedberg_equation.applies(
+        _haemoglobin_M, _haemoglobin_s, _haemoglobin_D, _haemoglobin_v, _rho, _warm
+    )
+
+
+@theorem
+def a_hydrated_ball_drags_least_so_proteins_are_slower_than_one():
+    """Both proteins are a little slower than a ball that holds their water, and not far off.
+
+    A ball has the least drag for its volume, so D can only be below that of a ball. The ball is
+    the volume of the protein plus its water (`v` + `h` over the density of water), with the drag
+    of Stokes from `diffusion`, and the spread from Einstein. `h` is a measurement, from other
+    work than D and v, and its bound is a guess from its two digits.
+    """
+
+    def ball(M, v, h):
+        volume = (v + h / _rho) * M / _N_A
+        radius = (3 * volume / (4 * pi)) ** (exact(1) / 3)
+        return _diffusion.spread_rate(_warm, _diffusion.friction(_eta, radius))
+
+    haemoglobin = ball(_haemoglobin_M, _haemoglobin_v, _haemoglobin_h)
+    lysozyme = ball(_lysozyme_M, _lysozyme_v, _lysozyme_h)
+    return (
+        _haemoglobin_D < haemoglobin
+        and _lysozyme_D < lysozyme
+        and 3 * _haemoglobin_D > 2 * haemoglobin
+        and 3 * _lysozyme_D > 2 * lysozyme
+    )
+
+
+# ---------------------------------------------------------------------------
+# The equation of Lamm.
+
+_sink = quantity("4e-13 s"), quantity("6e-11 m^2/s"), quantity("1000 s^-1")
+_cloud_start = quantity("5000 s")
+_spots = [
+    (quantity(r), quantity(t)) for r in ("6 cm", "6.5 cm") for t in ("0 s", "1000 s", "5000 s")
+]
+
+
+@theorem
+def a_spreading_cloud_solves_lamms_equation():
+    """The exact solution c = exp(-2 s w^2 t) exp(-y^2 / (4 D (tau + t0))) / (tau + t0) obeys it."""
+    s, D, omega = _sink
+    cloud = spreading_cloud(s, D, omega, _cloud_start)
+    return all(lamm_equation(cloud, s, D, omega, r, t) for r, t in _spots)
+
+
+@theorem
+def lamms_equation_refuses_a_cloud_with_the_wrong_drift():
+    s, D, omega = _sink
+    wrong = spreading_cloud(2 * s, D, omega, _cloud_start)
+    still = spreading_cloud(s, D, 0 * omega, _cloud_start)
+    return not any(lamm_equation(wrong, s, D, omega, r, t) for r, t in _spots) and not any(
+        lamm_equation(still, s, D, omega, r, t) for r, t in _spots
+    )
+
+
+@theorem
+def lamms_equation_has_no_meaning_on_the_axis():
+    s, D, omega = _sink
+    cloud = spreading_cloud(s, D, omega, _cloud_start)
+    return not lamm_equation.applies(cloud, s, D, omega, quantity("0 cm"), quantity("0 s"))
+
+
+# ---------------------------------------------------------------------------
+# Where it settles.
+
+_slow = quantity("314 s^-1")  # about 3000 revolutions a minute
+_in, _out = quantity("6 cm"), quantity("7 cm")
+
+
+@theorem
+def at_rest_the_slope_is_boltzmanns_in_the_spinning_frame():
+    """A particle at `r` has the energy -(buoyant mass) w^2 r^2 / 2 there, and `statistical_mechanics` does the rest.
+
+    The buoyant mass is the mass less the liquid it pushes aside.
+    """
+    buoyant = _haemoglobin_M * (1 - _haemoglobin_v * _rho) / _N_A
+    gap = -buoyant * _slow**2 * (_out**2 - _in**2) / 2
+    ratio = equilibrium_ratio(_haemoglobin_M, _haemoglobin_v, _rho, _slow, _warm, _in, _out)
+    return (
+        sedimentation_equilibrium(
+            _statistical.boltzmann_ratio(gap, _warm),
+            _haemoglobin_M,
+            _haemoglobin_v,
+            _rho,
+            _slow,
+            _warm,
+            _in,
+            _out,
+        )
+        and ratio > 1
+    )
+
+
+@theorem
+def a_slope_with_the_wrong_sign_or_size_is_refused():
+    case = (_haemoglobin_M, _haemoglobin_v, _rho, _slow, _warm, _in, _out)
+    right = equilibrium_ratio(*case)
+    return (
+        not sedimentation_equilibrium(1 / right, *case)
+        and not sedimentation_equilibrium(right**2, *case)
+        and not sedimentation_equilibrium(1 + 0 * right, *case)
+    )
+
+
+@theorem
+def the_slope_from_the_mass_is_the_slope_from_s_and_d():
+    """Measured s and D, which never saw the mass, give the same slope as the mass does."""
+    from_mass = equilibrium_ratio(_haemoglobin_M, _haemoglobin_v, _rho, _slow, _warm, _in, _out)
+    from_cell = exp(_haemoglobin_s * _slow**2 * (_out**2 - _in**2) / (2 * _haemoglobin_D))
+    return agrees(from_mass, from_cell)
+
+
+@theorem
+def at_rest_nothing_crosses_a_ring():
+    """With the slope of the law, spreading back, D c', is as big as sinking, s w^2 r c, at each radius."""
+    s, D, omega = _haemoglobin_s, _haemoglobin_D, _slow
+
+    def amount(r):
+        return exp(s * omega**2 * (r**2 - _in**2) / (2 * D))
+
+    def balanced_at(r):
+        return agrees(D * _calculus.slope(amount, r), s * omega**2 * r * amount(r))
+
+    return all(balanced_at(r) for r in (_in, quantity("6.5 cm"), _out))
+
+
+# ---------------------------------------------------------------------------
+# Raw physics: the cells.
+
+
+@theorem
+def cells_keep_every_particle_whatever_the_rounding():
+    first = exact("37/3")
+    start = _evenly(first, 30)
+    walls, volume, amount = _stepped(first, 30, exact("1/200"), 500, start)
+    return sum(amount) == sum(start(i, volume[i]) for i in range(30)) and all(
+        a >= 0 for a in amount
+    )
+
+
+@theorem
+def cells_refuse_numbers_with_error_bounds():
+    try:
+        _distance_by_cells(*_BOUNDARIES[0][:5], measured("900(1) s", "a clock"))
+    except ChemError as problem:
+        return "exact" in str(problem)
+    return False
+
+
+# ---------------------------------------------------------------------------
+# The two reductions, inside their ranges and at their edges.
+
+
+def _bounded(s, D, omega, time):
+    return (
+        quantity(s),
+        quantity(D),
+        quantity(omega),
+        quantity("6 cm"),
+        quantity("7 cm"),
+        quantity(time),
+    )
+
+
+@theorem
+def the_boundary_sinks_as_exp_s_w_squared_t_to_the_edges_of_its_range():
+    """Six cases at the edge of each limit are within the gap: the narrowest cells, the longest spin, and a slow boundary."""
+    edge = [
+        _bounded("3 ps", "1.7e-10 m^2/s", "5000 s^-1", "900 s"),
+        _bounded("3 ps", "1.7e-10 m^2/s", "5000 s^-1", "600 s"),
+        _bounded("3 ps", "1.7e-10 m^2/s", "5000 s^-1", "1000 s"),
+        _bounded("3 ps", "2e-10 m^2/s", "5000 s^-1", "1050 s"),
+        _bounded("1 ps", "1.5e-10 m^2/s", "8000 s^-1", "1500 s"),
+        _bounded("1 ps", "1.5e-10 m^2/s", "8000 s^-1", "400 s"),
+    ]
+    return all(
+        distance_sunk.applies(*case) and distance_sunk.gap(*case) < exact("0.005") for case in edge
+    )
+
+
+@theorem
+def the_boundary_law_stops_when_the_boundary_reaches_the_bottom():
+    """After 1100 s the boundary and its spread would cross the bottom, and the pile at the bottom takes over."""
+    late = _bounded("3 ps", "2e-10 m^2/s", "5000 s^-1", "1300 s")
+    return (
+        not distance_sunk.applies(*late)
+        and exact(0) < late[3] * (exp(_drift(late[0], late[2]) * late[5]) - 1)
+        and late[3] * exp(_drift(late[0], late[2]) * late[5]) > exact("0.068") * quantity("1 m")
+    )
+
+
+@theorem
+def a_real_protein_in_a_fast_spin_has_too_little_spread_for_the_cells():
+    """At 60,000 revolutions a minute the 320 slices are wider than haemoglobin's spread: no claim is made."""
+    fast = 2 * pi * quantity("1000 s^-1")
+    return not distance_sunk.applies(
+        quantity("4.4e-13 s"), quantity("6.78e-11 m^2/s"), fast, _in, _out, quantity("1000 s")
+    )
+
+
+@theorem
+def the_slope_at_rest_holds_to_the_edges_of_its_range_in_both_directions():
+    """Cases with a change of e^2.9 up or down in the exponent, and the shortest cell, are within the gap."""
+    edge = [
+        (quantity("0.4 ps"), quantity("1e-10 m^2/s"), quantity("1050 s^-1"), _in, _out),
+        (quantity("-0.4 ps"), quantity("1e-10 m^2/s"), quantity("1050 s^-1"), _in, _out),
+        (
+            quantity("0.4 ps"),
+            quantity("1e-10 m^2/s"),
+            quantity("1500 s^-1"),
+            _in,
+            quantity("6.2 cm"),
+        ),
+        (quantity("0.4 ps"), quantity("1e-10 m^2/s"), quantity("30 s^-1"), _in, _out),
+        (
+            quantity("0.4 ps"),
+            quantity("1e-10 m^2/s"),
+            quantity("1000 s^-1"),
+            quantity("0.2 cm"),
+            _out,
+        ),
+        (
+            quantity("-0.4 ps"),
+            quantity("1e-10 m^2/s"),
+            quantity("400 s^-1"),
+            quantity("1 cm"),
+            _out,
+        ),
+    ]
+    return all(slope_at_rest.applies(*c) and slope_at_rest.gap(*c) < exact("0.005") for c in edge)
+
+
+@theorem
+def the_slope_at_rest_does_not_claim_a_change_beyond_e_cubed():
+    return not slope_at_rest.applies(
+        quantity("0.4 ps"), quantity("1e-10 m^2/s"), quantity("1200 s^-1"), _in, _out
+    ) and not slope_at_rest.applies(
+        quantity("0.4 ps"), quantity("1e-10 m^2/s"), quantity("1000 s^-1"), _out, _in
+    )
