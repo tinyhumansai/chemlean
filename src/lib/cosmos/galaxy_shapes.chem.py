@@ -471,7 +471,7 @@ def a_de_vaucouleurs_curve_through_both_ends_misses_m87_by_half_a_magnitude():
 
     Re and mu_e are solved to run through the table points at 19.971 and 878.348 arcseconds,
     written exactly because they define the curve. It is inside the bound there, and misses the
-    measured points at 105 and 223 arcseconds by half a magnitude each way. Kormendy et al. find
+    measured points at 105 and 223 arcseconds by 0.5 and 0.6 magnitudes. Kormendy et al. find
     n above 4 for giant ellipticals.
     """
     fit = _fixed_index_curve(exact(4), ("19.971", "19.143"), ("878.348", "26.100"))
@@ -511,7 +511,7 @@ def sersic_law_is_refused_outside_its_range_and_false_for_wrong_shapes():
 @theorem
 def three_points_of_m87_fix_a_curve_that_runs_through_the_other_47():
     """Three points of M 87 (the first, middle and last of the table) fix n, Re and mu_e, and the
-    other 47 points from 20 to 1800 arcseconds are no more than 0.3 mag from that curve.
+    other 47 points from 20 to 1800 arcseconds are no more than a third of a mag from that curve.
 
     This is a test the fit of the paper is not: these points did not make the curve. n is 14.5,
     Re 1090 arcseconds and mu_e 26.6 (the paper has 11.84, 703.91 and 25.71: the three numbers
@@ -519,8 +519,10 @@ def three_points_of_m87_fix_a_curve_that_runs_through_the_other_47():
     mag at most (the worst of the 47 is 0.12 at its middle). The law as it stands, with its bound
     of 0.099, holds at 44 of the 50 points, so the curve is no better than the points are said to
     be. The three fixed points are taken as exact, so their own 0.1 is not carried over, and the
-    limit of 0.3 is three times what the paper says of its profiles, with the bounds of the point
-    at their worst. A curve that is too wrong fails it: n = 4 through the ends misses by 0.5, and
+    limit of a third of a magnitude is about three times what the paper says of its profiles. I
+    set it after seeing the gaps, which are at their worst 0.31 with the bound of a point added,
+    so it says that three points hold the curve to about a third of a magnitude, and not to the
+    0.1 of the points. A curve that is too wrong fails it: n = 4 through the ends misses by 0.5, and
     three points of the inner half (to 190 arcseconds) miss 1778 arcseconds by 1.1 mag. The curve
     runs between its three points and goes wrong beyond them.
     """
@@ -545,12 +547,13 @@ def three_points_of_ngc_4478_fix_a_curve_with_the_index_of_its_paper():
 
     The first, middle and last of the 43 points from 2 to 106 arcseconds give n = 1.99, Re = 14.0
     arcseconds and mu_e = 19.97. The paper has n = 2.07 (+0.08 -0.07), Re = 13.43 (0.28) and
-    mu_e = 19.95 (0.05), and the three agree with them to three of the quoted errors: for n that
-    is 1.86 to 2.31. The other 40 points are no more than 0.3 mag from the curve (the worst
-    is 0.20 at its middle, at 49 arcseconds). The curve is not the one of the paper, so this
-    does not depend on the points it was made with. The profile of M 87 has a far steeper n, so
-    one smooth curve of three numbers runs through galaxies of both shapes, and n = 4 through
-    the ends misses by 1.0 mag. The bound of a point is assumed, 0.099 as for M 87.
+    mu_e = 19.95 (0.05), and the three are within three of its errors of them (0.24 for n). Here
+    the numbers are recovered, unlike M 87. The other 40 points are no more than a third of a
+    magnitude from the curve (the worst is 0.20 at its middle, at 49 arcseconds), as in the test
+    for M 87, with the same reading of the limit. The law with its bound of 0.099 holds at 32 of
+    the 43 points. It shows that a smooth curve of three numbers follows a galaxy with n near 2
+    as well as one with n near 12, and not that nature obeys it. n = 4 through the ends misses
+    by 1.0 mag at 14 arcseconds. The bound of a point is assumed, 0.099 as for M 87.
     """
     points = _m87_points(_N4478_TABLE)
     chosen = [points[0], points[21], points[42]]
