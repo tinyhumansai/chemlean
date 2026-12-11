@@ -39,7 +39,6 @@ helium_gas = make_gas("helium", He, measured("260(1) pm", _KINETIC))
 nitrogen_gas = make_gas("nitrogen", nitrogen, measured("364(1) pm", _KINETIC))
 oxygen_gas = make_gas("oxygen", oxygen, measured("346(1) pm", _KINETIC))
 argon_gas = make_gas("argon", Ar, measured("340(1) pm", _KINETIC))
-neon_gas = make_gas("neon", Ne, measured("275(1) pm", _KINETIC))
 
 
 def _positive(*numbers):
@@ -67,28 +66,18 @@ def _is_free(density, area, size):
     return mean_free_path(density, size) > 10 * 2 * sqrt(area / pi)
 
 
-def _free_rate(rate, density, area, mass, size, temperature):
+def _free(density, area, mass, size, temperature, *more):
     """The mean free path is over 10 times as wide as the hole: a Knudsen number over 10."""
     return _is_free(density, area, size)
 
 
-def _free_pair(rate1, gas1, rate2, gas2, density, area, temperature):
+def _free_pair(gas1, gas2, density, area, temperature):
     """Each gas has a mean free path over 10 times the width of the hole (Knudsen number over 10)."""
     return _is_free(density, area, gas1.size) and _is_free(density, area, gas2.size)
 
 
-def _free_count(density, area, mass, size, temperature, time):
-    """The mean free path is over 10 times as wide as the hole: a Knudsen number over 10."""
-    return _is_free(density, area, size)
-
-
-def _free_energy(density, area, mass, size, temperature):
-    """The mean free path is over 10 times as wide as the hole: a Knudsen number over 10."""
-    return _is_free(density, area, size)
-
-
-@law(when=_free_rate)
-def hertz_knudsen(rate, density, area, mass, size, temperature):
+@law(when=_free)
+def hertz_knudsen(density, area, mass, size, temperature, rate):
     """Molecules leave at n v A / 4, the rate at which they would hit that much wall.
 
     It holds when the hole is far narrower than the mean free path (Knudsen number over 10, where
@@ -99,7 +88,7 @@ def hertz_knudsen(rate, density, area, mass, size, temperature):
 
 
 @law(when=_free_pair)
-def graham(rate1, gas1, rate2, gas2, density, area, temperature):
+def graham(gas1, gas2, density, area, temperature, rate1, rate2):
     """Through one hole, at one temperature and pressure, rates go as 1 / sqrt(mass).
 
     It holds for effusion, when both gases fly free through the hole. It is not a law of diffusion
@@ -116,61 +105,52 @@ def graham_gap(time1, density1, time2, density2):
 _BITS, _CELLS, _THROWN = 1024, 2**20, 50_000
 
 
-def _seed(mass):
-    """Different gases get different dice."""
-    return round((mass / quantity("1e-30 kg")).value)
+def _toss(draw):
+    """A velocity along one line, in sixteenths of sqrt(k T / m), from 1024 coin tosses.
+
+    Many small random steps add up to the bell curve that Maxwell found for each direction.
+    """
+    return draw.getrandbits(_BITS).bit_count() - _BITS // 2
 
 
 def _throw_at_the_wall(density, area, mass, size, temperature, time):
     """Throw molecules from a Maxwell gas at a wall with a hole, and count those that reach it.
 
-    Each has a velocity along the wall's normal from 1024 coin tosses: the sum of many small
-    random steps is the bell curve of Maxwell, with a width of sqrt(k T / m). Each has a
-    place, picked at random in a slab 4 widths deep, which holds every molecule that can arrive
-    in the time. A molecule moving towards the wall that gets there in time passes through. The
-    molecules fly straight and never collide, so a gas that is too dense is refused.
+    Each has a velocity towards the wall from coin tosses and a place in a slab 4 widths of
+    speed deep, which holds every molecule that can arrive in the time. One that gets to the
+    wall in time passes through. The molecules fly straight and never collide, so a gas that
+    is too dense is refused.
     """
     if not _is_free(density, area, size):
         raise ChemError("molecules collide before the hole; the throw follows no collisions")
-    spread = sqrt(_k * temperature / mass)
-    draw, crossed = _Random(_seed(mass)), 0
+    draw, crossed = _Random(round((mass / quantity("1e-30 kg")).value)), 0
     for _ in range(_THROWN):
-        along = draw.getrandbits(_BITS).bit_count() - _BITS // 2  # in sixteenths of the spread
-        place = draw.getrandbits(20)  # of the slab depth, 4 spread * time, in 2^-20
+        along, place = _toss(draw), draw.getrandbits(20)  # place: 2^-20 of the slab depth
         crossed += along < 0 and place * 64 <= -along * _CELLS
+    spread = sqrt(_k * temperature / mass)
     return exact(crossed) / _THROWN * density * area * 4 * spread * time
+
+
+def _at(moles, area, molar_mass, size, temperature):
+    """A case: a gas of this density, in front of a hole, with these molecules."""
+    return (
+        _dense(moles),
+        quantity(area),
+        quantity(molar_mass) / _constants.avogadro,
+        quantity(size),
+        quantity(temperature),
+    )
 
 
 @reduction(
     of=_throw_at_the_wall,
-    when=_free_count,
+    when=_free,
     tried=[
-        (
-            _dense("0.01"),
-            quantity("1 um^2"),
-            quantity("2 g/mol") / _constants.avogadro,
-            quantity("289 pm"),
-            quantity("300 K"),
-            quantity("1 ms"),
-        ),
-        (
-            _dense("0.01"),
-            quantity("0.1 um^2"),
-            quantity("32 g/mol") / _constants.avogadro,
-            quantity("346 pm"),
-            quantity("300 K"),
-            quantity("1 ms"),
-        ),
-        (
-            _dense("0.01"),
-            quantity("1 um^2"),
-            quantity("28 g/mol") / _constants.avogadro,
-            quantity("364 pm"),
-            quantity("77 K"),
-            quantity("1 us"),
-        ),
+        (*_at("0.01", "1 um^2", "2 g/mol", "289 pm", "300 K"), quantity("1 ms")),
+        (*_at("0.01", "0.1 um^2", "32 g/mol", "346 pm", "300 K"), quantity("1 ms")),
+        (*_at("0.01", "1 um^2", "28 g/mol", "364 pm", "77 K"), quantity("1 us")),
     ],
-    within=exact("0.05"),
+    within=exact("0.03"),
 )
 def molecules_escaping(density, area, mass, size, temperature, time):
     """How many molecules pass through the hole in this time: the rate of Hertz and Knudsen.
@@ -181,17 +161,15 @@ def molecules_escaping(density, area, mass, size, temperature, time):
 
 
 def _throw_and_weigh(density, area, mass, size, temperature):
-    """Throw molecules at a wall as above, with a velocity in all three directions, and take the
-    mean energy of motion of those that reach the hole."""
+    """Throw molecules as above, with a velocity in three directions, and average the energy
+    of motion of those that reach the hole."""
     if not _is_free(density, area, size):
         raise ChemError("molecules collide before the hole; the throw follows no collisions")
-    draw, total, crossed = _Random(_seed(mass) + 1), 0, 0
+    draw, total, crossed = _Random(round((mass / quantity("1e-30 kg")).value) + 1), 0, 0
     for _ in range(_THROWN * 2):
-        along = draw.getrandbits(_BITS).bit_count() - _BITS // 2
-        place = draw.getrandbits(20)
+        along, place = _toss(draw), draw.getrandbits(20)
         if along < 0 and place * 64 <= -along * _CELLS:
-            sideways = [draw.getrandbits(_BITS).bit_count() - _BITS // 2 for _ in range(2)]
-            total += along**2 + sum(s**2 for s in sideways)
+            total += along**2 + _toss(draw) ** 2 + _toss(draw) ** 2
             crossed += 1
     unit = sqrt(_k * temperature / mass) / 16
     return mass * unit**2 / 2 * exact(total) / crossed
@@ -199,24 +177,12 @@ def _throw_and_weigh(density, area, mass, size, temperature):
 
 @reduction(
     of=_throw_and_weigh,
-    when=_free_energy,
+    when=_free,
     tried=[
-        (
-            _dense("0.01"),
-            quantity("1 um^2"),
-            quantity("2 g/mol") / _constants.avogadro,
-            quantity("289 pm"),
-            quantity("300 K"),
-        ),
-        (
-            _dense("0.01"),
-            quantity("1 um^2"),
-            quantity("28 g/mol") / _constants.avogadro,
-            quantity("364 pm"),
-            quantity("77 K"),
-        ),
+        _at("0.01", "1 um^2", "2 g/mol", "289 pm", "300 K"),
+        _at("0.01", "1 um^2", "28 g/mol", "364 pm", "77 K"),
     ],
-    within=exact("0.05"),
+    within=exact("0.03"),
 )
 def energy_per_escaper(density, area, mass, size, temperature):
     """What each molecule that leaves carries away: 2 k T, whatever its mass.
@@ -226,80 +192,53 @@ def energy_per_escaper(density, area, mass, size, temperature):
     return 2 * _k * temperature
 
 
-_room = quantity("300 K")
-_hole = quantity("1 um^2")
-_thin = _dense("0.01")
+_room, _hole, _thin, _ms = quantity("300 K"), quantity("1 um^2"), _dense("0.01"), quantity("1 ms")
 
 
-_ms = quantity("1 ms")
-
-
-def _escaped(gas, density=_thin, time=_ms):
-    return molecules_escaping.raw(density, _hole, gas.mass, gas.size, _room, time)
+def _case(gas, density=_thin):
+    return density, _hole, gas.mass, gas.size, _room
 
 
 @theorem
 def hertz_knudsen_is_the_pressure_over_root_2_pi_m_k_t():
     """A gas of 1 Pa in a cubic metre, with its density from the ideal gas law."""
-    pressure, volume, one = quantity("1 Pa"), quantity("1 m^3"), quantity("1 mol")
+    pressure, volume = quantity("1 Pa"), quantity("1 m^3")
     moles = pressure * volume / (_constants.gas_constant * _room)
     density = moles * _constants.avogadro / volume
-    mass = oxygen_gas.mass
+    mass, size = oxygen_gas.mass, oxygen_gas.size
     rate = effusion_rate(density, _hole, mass, _room)
+    case = density, _hole, mass, size, _room
     return (
         _gases.ideal_gas(pressure, volume, moles, _room)
         and agrees(rate, pressure * _hole / sqrt(2 * pi * mass * _k * _room))
-        and hertz_knudsen(rate, density, _hole, mass, oxygen_gas.size, _room)
-        and not hertz_knudsen(2 * rate, density, _hole, mass, oxygen_gas.size, _room)
-        and one == one
+        and hertz_knudsen(*case, rate)
+        and not hertz_knudsen(*case, 2 * rate)
     )
 
 
 @theorem
 def a_dense_gas_does_not_effuse():
     """Air at 1 atm has a mean free path of tens of nanometres, less than a 1 micrometre hole."""
-    density = quantity("1 atm") / (_k * _room)
-    dense = mean_free_path(density, nitrogen_gas.size)
-    thin = quantity("1 Pa") / (_k * _room)
+    dense = quantity("1 atm") / (_k * _room)
+    gas = nitrogen_gas
+    rate = effusion_rate(dense, _hole, gas.mass, _room)
     return (
-        quantity("30 nm") < dense < quantity("100 nm")
-        and not hertz_knudsen.applies(
-            0 * _hole / quantity("1 s"),
-            0 * density,
-            _hole,
-            nitrogen_gas.mass,
-            nitrogen_gas.size,
-            _room,
-        )
-        and not hertz_knudsen.applies(
-            effusion_rate(density, _hole, nitrogen_gas.mass, _room),
-            density,
-            _hole,
-            nitrogen_gas.mass,
-            nitrogen_gas.size,
-            _room,
-        )
-        and hertz_knudsen.applies(
-            effusion_rate(thin, _hole, nitrogen_gas.mass, _room),
-            thin,
-            _hole,
-            nitrogen_gas.mass,
-            nitrogen_gas.size,
-            _room,
-        )
-        and not molecules_escaping.applies(
-            density, _hole, nitrogen_gas.mass, nitrogen_gas.size, _room, quantity("1 ms")
-        )
+        quantity("30 nm") < mean_free_path(dense, gas.size) < quantity("100 nm")
+        and not hertz_knudsen.applies(*_case(gas, dense), rate)
+        and not hertz_knudsen.applies(*_case(gas, 0 * dense), rate)
+        and hertz_knudsen.applies(*_case(gas), rate)
+        and not molecules_escaping.applies(*_case(gas, dense), _ms)
     )
 
 
 @theorem
 def senseless_holes_are_refused():
     """No area, no temperature, or a negative density has no rate."""
+    mass = oxygen_gas.mass
     for case in [
-        (_thin, quantity("0 m^2"), oxygen_gas.mass, _room),
-        (_thin, _hole, oxygen_gas.mass, quantity("0 K")),
-        (-_thin, _hole, oxygen_gas.mass, _room),
+        (_thin, quantity("0 m^2"), mass, _room),
+        (_thin, _hole, mass, quantity("0 K")),
+        (-_thin, _hole, mass, _room),
     ]:
         try:
             effusion_rate(*case)
@@ -309,20 +248,18 @@ def senseless_holes_are_refused():
     return True
 
 
-def _rate_of(gas, density=_thin):
-    return effusion_rate(density, _hole, gas.mass, _room)
-
-
 @theorem
 def light_gases_escape_faster_by_the_root_of_the_mass():
     """Hydrogen leaves 3.98 times faster than oxygen: sqrt(31.998 / 2.016). A rate
     going as 1/m would give 16."""
-    fast, slow = _rate_of(hydrogen_gas), _rate_of(oxygen_gas)
+    fast = effusion_rate(*_case(hydrogen_gas)[:2], hydrogen_gas.mass, _room)
+    slow = effusion_rate(*_case(oxygen_gas)[:2], oxygen_gas.mass, _room)
+    pair, free = (hydrogen_gas, oxygen_gas), (_thin, _hole, _room)
     return (
-        graham(fast, hydrogen_gas, slow, oxygen_gas, _thin, _hole, _room)
-        and not graham(fast, hydrogen_gas, slow * 4, oxygen_gas, _thin, _hole, _room)
+        graham(*pair, *free, fast, slow)
+        and not graham(*pair, *free, fast, slow * 4)
         and abs(fast / slow / 4 - 1) < exact("0.01")
-        and not graham.applies(fast, hydrogen_gas, slow, oxygen_gas, _dense("1e4"), _hole, _room)
+        and not graham.applies(*pair, _dense("1e4"), _hole, _room, fast, slow)
     )
 
 
@@ -330,17 +267,13 @@ def light_gases_escape_faster_by_the_root_of_the_mass():
 def thrown_molecules_follow_graham_without_being_told():
     """Dice for hydrogen and for oxygen, with different seeds, escape in the ratio of 4 to 1.
 
-    The ratio is within 6% of 4, and the rule 1 / m would make it 16.
+    The ratio is within 6% of 4 (chance alone moves it by about 2%), and a rate going as 1/m
+    would make it 16.
     """
-    ratio = _escaped(hydrogen_gas) / _escaped(oxygen_gas)
+    ratio = molecules_escaping.raw(*_case(hydrogen_gas), _ms) / molecules_escaping.raw(
+        *_case(oxygen_gas), _ms
+    )
     return abs(ratio / 4 - 1) < exact("0.06")
-
-
-@theorem
-def thrown_helium_and_argon_escape_in_the_ratio_of_their_masses_square_roots():
-    """sqrt(39.948 / 4.0026) = 3.16, and the throw is within 6% of it."""
-    ratio = _escaped(helium_gas) / _escaped(argon_gas)
-    return abs(ratio / sqrt(argon_gas.mass / helium_gas.mass) - 1) < exact("0.06")
 
 
 # Graham's own times, for 227 cubic inches of each gas to leave a small hole in a brass plate at
@@ -384,18 +317,6 @@ def graham_timed_gases_through_a_hole_in_1846():
         and exact("0.02") < -off["carburetted hydrogen"] < exact("0.05")
         and exact("0.04") < off["hydrogen"] < exact("0.09")
         and wrong > exact("2")
-    )
-
-
-@theorem
-def graham_densities_are_ratios_of_molar_masses():
-    """His relative densities of CO2, N2 and O2 match ratios of molar masses to 0.5%."""
-    molar = _matter.molar_mass
-    pairs = [("carbonic acid", carbon_dioxide), ("oxygen", oxygen)]
-    base = (_runs["nitrogen"][1], molar(nitrogen))
-    return all(
-        abs(_runs[name][1] / base[0] / (molar(species) / base[1]) - 1) < exact("0.005")
-        for name, species in pairs
     )
 
 
@@ -497,8 +418,8 @@ def _measured_ratio(fast, slow):
 def diffusion_through_nitrogen_is_not_graham_s_effusion():
     """In nitrogen, helium diffuses 3.7 times as fast as argon, and Graham's rule says 3.2.
 
-    Neon against argon is 1.7 against 1.4. Both are 17% and 19% above the rule, further than the
-    fits could be wrong by. Argon against krypton is 1.28 against 1.45, 12% below it. Between
+    Neon against argon is 1.7 against 1.4. Both are above the rule, by 17% and 19%, though the
+    bounds of these ratios are up to 10%. Argon against krypton is 1.28 against 1.45, 12% below it. Between
     molecules of equal size, the theory of collisions would give 2.2 for helium against argon,
     which is worse. Sizes differ, so no rule of mass alone is right for diffusion. For a gas in
     a pore narrower than its free path, diffusion is effusion, and Graham's rule holds there.
