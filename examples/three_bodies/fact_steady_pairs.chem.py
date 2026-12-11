@@ -380,7 +380,12 @@ def _a_late_case():
 def late_enough_it_is_half_of_where_it_settles():
     """q^3 >= L - 2 D / z, and 2 D / z <= L / 2 for z >= Z = 4 D / L."""
     with given(
-        _last > 0, _q < 1, _q**3 + 2 * _d / _z >= _last, _z >= _mark, _mark * _last == 4 * _d
+        _last > 0,
+        _q < 1,
+        _q**3 + 2 * _d / _z >= _last,
+        _z >= _mark,
+        _mark * _last == 4 * _d,
+        example=_a_late_case(),
     ):
         less = show(2 * _d / _z <= _last / 2, using=[_z * _last >= 4 * _d])
         cube = show(_q**3 >= _last / 2, using=[2 * _d / _z <= _last / 2])
