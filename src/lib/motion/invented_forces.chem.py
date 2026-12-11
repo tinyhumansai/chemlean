@@ -288,15 +288,17 @@ def fence(one, centre, start, count=100):
         return rule
 
     def back(push, pace):
-        """The log of how much further out the path comes back, and when."""
+        """The log of how much further out the path comes back, and when. Some do not."""
         state, time, rule = first, exact(0), pushed(push)
         for _ in range(20 * count):
             after = _follow(rule, state, pace, 1)[1]
             if after[0] > u and (state[1] < w <= after[1] if upwards else state[1] > w >= after[1]):
                 break
             state, time = after, time + pace
+            if max(abs(x - m) for x, m in zip(state, centre, strict=True)) > 100 * exact(start):
+                return None
         else:
-            raise ChemError("the path from here does not come back around the centre")
+            return None
         low, high = exact(0), pace  # It comes back at some moment within this step.
         for _ in range(40):
             half = (low + high) / 2
@@ -305,14 +307,21 @@ def fence(one, centre, start, count=100):
         return middle(log((after[0] - u) / exact(start))).value, middle(time + low)
 
     pace = middle(2 * pi / _pace_around(one, u, w) / count).value
-    push, (gap, time) = exact(0), back(exact(0), pace)
-    before = (push - 1, None)
-    for _ in range(8):
+    push, found = exact(0), back(exact(0), pace)
+    if found is None:
+        raise ChemError("the path from here does not come back around the centre")
+    (gap, time), step = found, -found[0] / found[1]
+    for _ in range(30):
         if abs(gap) < exact("1e-12"):
             break
-        step = -gap / time if before[1] is None else gap * (push - before[0]) / (before[1] - gap)
+        found = back(middle(push + step), pace)
+        if found is None:
+            step = step / 2
+            continue
         before, push = (push, gap), middle(push + step)
-        gap, time = back(push, pace)
+        gap, time = found
+        if gap != before[1]:
+            step = gap * (push - before[0]) / (before[1] - gap)
     pace, rule = middle(time / count), pushed(push)
     states = [*_follow(rule, first, pace, count)[:count], first]
     third = pace / 3
