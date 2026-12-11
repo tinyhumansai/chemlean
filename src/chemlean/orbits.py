@@ -44,7 +44,7 @@ from chemlean.prover import (
     _unknowns_in,
 )
 from chemlean.units import Quantity
-from chemlean.witness import Book, Path, Step, atoms_to_follow
+from chemlean.witness import Book, Path, Stride, atoms_to_follow
 
 _Coefficient = dict[tuple[int, ...], int]
 """What stands before one power of time: a polynomial in the places within the box."""
@@ -67,9 +67,9 @@ def reaches(
     numbers, as in `x >= 1, x <= 2`, or at a formula in unknowns that do not change, as in
     `x == x0`. Those need two numbers as well, in a `with given(...):` block around this.
 
-    `goal` is one claim or several, which are all true at one moment. One of them can be an equality,
-    and then that is the moment at which it comes true. To say when, add a clock: `(t, 1)` to the
-    rates, `t == 0` to the start, and `t == 5` to the goal. `within` is how long to look.
+    `goal` is one claim or several, which are all true at one moment. One of them can be an
+    equality, and then that is the moment at which it comes true. To say when, add a clock:
+    `(t, 1)` to the rates, `t == 0` to the start, and `t == 5` to the goal. `within` is how long to look.
 
     This also shows that no such motion ends before the goal, as at a collision. It does not say
     that it is the first time that the goal is met, nor what comes after.
@@ -129,7 +129,7 @@ def arrival(
     found = []
     for one, (low, high) in zip(formulas, bounds, strict=True):
         found.append(Claim(one - Quantity(low, one.dimension), ">="))
-        found.append(Claim(Quantity(high, one.dimension) - one, ">="))
+        found.append(Claim(-(one - Quantity(high, one.dimension)), ">="))
     return found
 
 
@@ -289,7 +289,7 @@ def _follow(
             if last:
                 whole = last[-1].tubes()
                 if all(_is_met(kind, _value(of, whole, guess.most)) for kind, of in others):
-                    path.steps += last
+                    path.steps.extend(last)
                     return path, _bounds(guess, formulas, whole)
                 missed = " The equality came true, but not all of the rest was shown there."
         path.steps.append(step)
@@ -460,7 +460,7 @@ def _solve(guess: _Guess, kind: str, of: Tube) -> Tube:
 # --- One step. ---
 
 
-def _step(guess: _Guess, tubes: Sequence[Tube], long: Fraction) -> Step | None:
+def _step(guess: _Guess, tubes: Sequence[Tube], long: Fraction) -> Stride | None:
     """A step of at most some time, or nothing if none was found."""
     series = _series(guess, tubes, long)
     for _ in range(60):
@@ -534,7 +534,7 @@ def _is_short_enough(guess: _Guess, series: list[list[_Coefficient]]) -> bool:
 
 def _tried(
     guess: _Guess, tubes: Sequence[Tube], series: list[list[_Coefficient]], long: Fraction
-) -> Step | None:
+) -> Stride | None:
     """The step with these polynomials, if a width is found that no motion can leave.
 
     What the rate of each is off by depends on how wide all tubes are. So begin with no width, see
@@ -557,6 +557,7 @@ def _tried(
     ]
     exact = [Tube(tube.terms, 0, one) for tube in start]
     made: dict[tuple[int, ...], Tube] = {}
+    off: dict[tuple[int, ...], int]
     rates = [{m: n * long for m, n in change.items()} for change in guess.changes]
     gaps = [
         _value(rate, exact, guess.most, made).plus(tube.slope(), -1)
@@ -585,7 +586,7 @@ def _tried(
             not rate or need < more for rate, need, more in zip(rates, needed, grow, strict=True)
         )
         if fits:
-            return Step(long, start, grow)
+            return Stride(long, start, grow)
         grow = [
             max(more, need + need // 8 + 2) if rate else 0
             for rate, need, more in zip(rates, needed, grow, strict=True)
@@ -602,8 +603,8 @@ def _tried(
 
 
 def _crossing(
-    guess: _Guess, tubes: Sequence[Tube], step: Step, of: Polynomial
-) -> list[Step] | None:
+    guess: _Guess, tubes: Sequence[Tube], step: Stride, of: Polynomial
+) -> list[Stride] | None:
     """The same step cut short, and a small one in which a formula surely passes through zero."""
     value = _value(of, step.tubes(), guess.most)
     nothing = Tube({}, 0, guess.one)
@@ -645,7 +646,7 @@ def _down(coarse: int, side: int, on: Callable[[int, int], bool]) -> Iterator[in
     yield 0
 
 
-def _step_of(guess: _Guess, tubes: Sequence[Tube], long: Fraction) -> Step | None:
+def _step_of(guess: _Guess, tubes: Sequence[Tube], long: Fraction) -> Stride | None:
     """A step of just this time."""
     return _tried(guess, tubes, _series(guess, tubes, long), long)
 

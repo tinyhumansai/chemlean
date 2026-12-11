@@ -710,7 +710,7 @@ def _write_joined(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
 
 
 @dataclass(frozen=True)
-class Step:
+class Stride:
     """One step of time in which a motion is followed."""
 
     time: Fraction
@@ -735,7 +735,7 @@ class Path:
     """How many unknowns start anywhere between two numbers."""
     most: tuple[int, int]
     bits: int
-    steps: list[Step]
+    steps: list[Stride]
 
 
 def atoms_to_follow(
@@ -748,7 +748,7 @@ def atoms_to_follow(
         table.formula(claim.of)
     for formula in more:
         table.formula(formula)
-    changes = []
+    changes: list[Polynomial] = []
     while len(changes) < len(table.atoms):  # The change of a root needs one over it.
         changes.append(_rate_of(table, _alone(len(changes)), rates)[0])
     return table, changes

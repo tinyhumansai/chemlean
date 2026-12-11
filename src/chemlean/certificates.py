@@ -826,16 +826,24 @@ class Tube:
         return Tube(terms, 0, self.one)
 
 
-def _value(formula: Polynomial, tubes: Sequence[Tube], most: Sequence[int]) -> Tube:
-    """A formula, for what each atom can be."""
+def _value(
+    formula: Polynomial,
+    tubes: Sequence[Tube],
+    most: Sequence[int],
+    made: dict[tuple[int, ...], Tube] | None = None,
+) -> Tube:
+    """A formula, for what each atom can be. `made` keeps the products of these same tubes."""
+    made = {} if made is None else made
     one = tubes[0].one
     nothing = (0,) * len(next(iter(tubes[0].terms)))
     total = Tube({nothing: 0}, 0, one)
     for monomial, number in formula.items():
         part = Tube({nothing: one}, 0, one)
-        for atom, power in monomial:
-            for _ in range(power):
-                part = part.times(tubes[atom], most)
+        atoms = tuple(atom for atom, power in monomial for _ in range(power))
+        for n, atom in enumerate(atoms):
+            if atoms[: n + 1] not in made:
+                made[atoms[: n + 1]] = part.times(tubes[atom], most) if n else tubes[atom]
+            part = made[atoms[: n + 1]]
         # Times p / q: each term is rounded down, and so is off by less than 1.
         p, q = number.numerator, number.denominator
         terms = {powers: n * p // q for powers, n in part.terms.items()}
@@ -851,9 +859,10 @@ def _read_tubes(data: Json, one: int, many: int, atoms: int) -> list[Tube]:
             good = len(powers) == many + 1 and all(type(p) is int and p >= 0 for p in powers)
             _ask(good, "a power is not a whole number")
             _ask(tuple(powers) not in found or not any(powers), "a term is there twice")
-            found[tuple(powers)] = int(number)
-        _ask(int(off) >= 0, "a tube is narrower than nothing")
-        tubes.append(Tube(found, int(off), one))
+            _ask(type(number) is int, "a tube is inexact")
+            found[tuple(powers)] = number
+        _ask(type(off) is int and off >= 0, "a tube is narrower than nothing")
+        tubes.append(Tube(found, off, one))
     _ask(len(tubes) == atoms, "each atom needs a tube")
     return tubes
 
@@ -862,18 +871,21 @@ def _check_reaches(s: Statement, data: Json, before: Sequence[Statement]) -> Non
     """Follow every motion that starts in a box, in steps of time.
 
     Each atom, also a root or one over something, is a number that changes with time, at a rate
-    that is a polynomial in all of them. For each step there is a polynomial P for each, and a width.
+    that is a polynomial in all of them. Each step has a polynomial P for each, and a width.
 
     **Why a step is right.** Let d be how far an atom is from its P, at most `off` at the start of
     the step. For all numbers within `off + grow` of their polynomials, the rate of d is shown to be
     below `grow`, with time from 0 to 1. Take the last time until which each d was at most `off +
     grow * time`. If it is before 1, all are below `off + grow` there, and so for a little longer.
-    But then no d can have grown faster than allowed, so it was not the last time. And as all of them
-    stay in bounds, the motion does not end, and what a root is of or what is divided by is not 0.
+    But then no d can have grown faster than allowed, so it was not the last time. And as all stay
+    in bounds, the motion does not end, and what is divided by does not get to 0. Nor does a root
+    that changes, as `_change` asks for one over it, and that is one of the atoms too.
     """
     _ask(not s.always and not s.throughout and bool(s.goal) and bool(s.rates), "it needs a goal")
-    many, most, one = data["many"], data["most"], 2 ** data["bits"]
-    _ask(type(many) is int and many >= 0 and len(most) == 2, "the size of the tubes is not given")
+    many, most, bits = data["many"], data["most"], data["bits"]
+    whole = all(type(number) is int and 0 <= number <= 10_000 for number in (many, *most, bits))
+    _ask(whole and len(most) == 2, "the size of the tubes is not given")
+    one = 1 << bits
     n = len(s.atoms)
     unknowns = {atom for atom, what in enumerate(s.atoms) if what.kind == "unknown"}
     _ask(unknowns <= s.rates.keys() | s.fixed, "an unknown has no rate, and is not fixed")
@@ -891,13 +903,15 @@ def _check_reaches(s: Statement, data: Json, before: Sequence[Statement]) -> Non
             for old, new in zip(ready, starts, strict=True):
                 gap = old.plus(Tube(new.terms, 0, one), -1)
                 _ask(gap.size() + gap.off <= new.off, "a step does not begin where one ended")
-        lasting, grow = Fraction(step["time"]), [int(number) for number in step["grow"]]
-        _ask(lasting > 0 and len(grow) == n and min(grow) >= 0, "a step takes no time")
+        lasting, grow = Fraction(step["time"]), step["grow"]
+        _ask(lasting > 0 and len(grow) == n, "a step takes no time")
+        _ask(all(type(more) is int and more >= 0 for more in grow), "a tube may not get narrower")
         wide = [Tube(t.terms, t.off + more, one) for t, more in zip(tubes, grow, strict=True)]
+        made: dict[tuple[int, ...], Tube] = {}
         for change, tube, more in zip(changes, tubes, grow, strict=True):
             rate = _times(_number(lasting), change)
             if rate or any(powers[0] and number for powers, number in tube.terms.items()):
-                gap = _value(rate, wide, most).plus(tube.slope(), -1)
+                gap = _value(rate, wide, most, made).plus(tube.slope(), -1)
                 _ask(gap.size() + gap.off < more, "a motion may leave its tube")
         tubes = wide
         ready = [tube.at(1) for tube in wide]
