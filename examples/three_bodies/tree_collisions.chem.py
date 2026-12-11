@@ -80,9 +80,7 @@ def the_pull_is_at_least_that_of_the_pair():
 @theorem
 def the_energy_bounds_the_gap():
     """E + G m (m + 4 m3) / s >= 0 for any places and speeds with the mirror, in a plane."""
-    one, two, three = _flat_bodies()
     every = 2 * _m + _m3
-    d = sqrt(_gap**2 / 4 + _up**2)
     far = unknown("d", "m", above=0)
     with given(far**2 == _gap**2 / 4 + _up**2, 2 * far >= _gap):
         move = (
@@ -138,7 +136,9 @@ def that_bound_goes_below_zero():
 
 @theorem
 def a_small_enough_floor_is_given_by_a_formula():
-    """E f^2 + T f < c^2/m for f = (c^2/m) / (2 (T + w)), where w^2 = E (c^2/m), E >= 0, T > 0, c != 0.
+    """E f^2 + T f < c^2/m for f = (c^2/m) / (2 (T + w)), where w^2 = E (c^2/m).
+
+    Here E >= 0, T > 0, and c is not 0.
 
     So the floor `f` in `the_two_never_meet` can be written down, whatever the energy.
     """
@@ -225,7 +225,7 @@ def a_body_has_a_dot_and_a_cross_that_make_its_size():
 
 @theorem
 def the_dot_of_four_numbers_squared_is_at_most_the_product_of_their_squares():
-    """(p.q)^2 <= (p.p) (q.q), as the difference is the sum of the squares of p(i) q(j) - p(j) q(i)."""
+    """(p.q)^2 <= (p.p) (q.q): the difference is the sum of the squares of p(i) q(j) - p(j) q(i)."""
     p = [unknown(f"p{i}") for i in range(4)]
     q = [unknown(f"q{i}") for i in range(4)]
     turns = [p[i] * q[j] - p[j] * q[i] for i in range(4) for j in range(i + 1, 4)]
@@ -246,7 +246,9 @@ def a_number_whose_square_is_small_is_small():
 
 @theorem
 def the_spin_and_the_slide_are_at_most_the_size_times_the_motion():
-    """P^2 + |L|^2 <= I (2 T), with I = sum m |x|^2, 2 T = sum m |v|^2, P = sum m x.v, L = sum m x x v.
+    """P^2 + |L|^2 <= I (2 T).
+
+    Here I = sum m |x|^2, 2 T = sum m |v|^2, P = sum m x.v, and L = sum m x x v.
 
     Here n(i) = |x(i)| |v(i)|, and e(i, j) is p(i).p(j) for p = (x.v, x x v). The names join by
     hand: P^2 + |L|^2 is |sum m p|^2, which is the left side below; a_body_has_a_dot_and_a_cross
@@ -325,8 +327,8 @@ def the_fourth_root_of_the_size_bends_up_by_a_fixed_amount():
 def the_fourth_root_is_not_driven_to_zero():
     """K = 9 u^4 w^2 / 2 + 3 c / (2 u^2) falls or stays, as long as w <= 0, with c = L2 / 2.
 
-    K' = 3 w (6 u^6 w^2 + 3 u^7 b - c) / u^3. The bracket is at least 3/4 (L2 + 2 E u^4) - c, which is
-    not below 0 if 2 |E| u^4 <= L2 / 2. This is the `throughout` fact, and it is by hand that it
+    K' = 3 w (6 u^6 w^2 + 3 u^7 b - c) / u^3. The bracket is at least 3/4 (L2 + 2 E u^4) - c,
+    which is     not below 0 if 2 |E| u^4 <= L2 / 2. This is the `throughout` fact, and it is by hand that it
     is the theorem above. The start has K = K0, and `w <= 0` is shown, by hand, near a collision.
     """
     clock, u, w, b = unknown("t"), unknown("u", above=0), unknown("w"), unknown("b")
@@ -384,17 +386,19 @@ def with_spin_not_zero_the_three_never_meet_at_one_point():
 
 @theorem
 def the_third_on_the_axis_is_never_nearer_than_half_the_gap():
-    """d = sqrt(s^2 / 4 + H^2) >= s / 2, so the third meets one of the two only if s is 0 as well."""
+    """d = sqrt(s^2 / 4 + H^2) >= s / 2: the third meets one of the two only if s is 0 as well."""
     d = sqrt(_gap**2 / 4 + _up**2)
     return show(d >= _gap / 2, using=[d**2 >= (_gap / 2) ** 2, d >= 0])
 
 
 @theorem
 def a_mirror_without_spin_and_with_energy_below_zero_has_two_that_collide():
-    """Question 5.2, spin 0 and E < 0, yes. Two equal bodies, a third on the axis, no spin about it, and E < 0.
+    """Question 5.2, spin 0 and E < 0, yes.
+
+    Two equal bodies, a third on the axis, no spin about it, and E < 0.
 
     The motion stays in one plane, with the third on the axis and the two the same height: by
-    hand, from `the_mirror_stays`, `the_spin_stays`, and `a_start_has_one_motion` in `for_ever_after`.
+    hand, from `the_mirror_stays`, `the_spin_stays`, and `a_start_has_one_motion` (`for_ever_after`).
     With no spin, out x out' = 0, so the gap s = |out| is along a fixed line. Then, for as long as
     s > 0 (so the third is not on one of the two, by `the_third_on_the_axis...`):
 
@@ -404,7 +408,7 @@ def a_mirror_without_spin_and_with_energy_below_zero_has_two_that_collide():
     4. `a_gap_that_bends_in_reaches_zero` and `that_bound_goes_below_zero`: s would be below 0.
 
     So s reaches 0, and two bodies meet, or all three. Both are collisions, and the motion ends
-    there, at a time that is at most about 2 / k or 1 plus that, whichever is larger, after the start.
+    there, at a time that is at most max(1, 2 / k) + 1 after the start.
     The pair is bounded by s <= T / -E whatever the third does. If the third is far away that is
     crude, as the pull of the third is small, and the time is long if E is near 0. It does not
     stop a collision. The answer is found at the start, from exact numbers, and needs no run.
@@ -422,7 +426,9 @@ def a_mirror_without_spin_and_with_energy_below_zero_has_two_that_collide():
 
 @theorem
 def a_mirror_with_spin_never_has_a_collision_whatever_the_energy():
-    """Question 5.2, spin not 0, yes: nothing collides. Two equal bodies, a third on the axis, spin c about it, c not 0.
+    """Question 5.2, spin not 0, yes: nothing collides.
+
+    Two equal bodies, a third on the axis, and a spin c about it that is not 0.
 
     For E <= 0 and E above 0 alike, `the_two_never_meet` in `for_ever_after` says r > f for any
     f > 0 with E f^2 + T f < c^2 / m (E is "E or 0" there). It needs no sign of E. The first
@@ -438,7 +444,9 @@ def a_mirror_with_spin_never_has_a_collision_whatever_the_energy():
 
 @theorem
 def from_rest_at_the_corners_of_an_equilateral_triangle_all_three_meet():
-    """Question 5.1, yes. Three bodies of any masses, at rest, at the corners of an equilateral triangle.
+    """Question 5.1, yes.
+
+    Three bodies of any masses, at rest, at the corners of an equilateral triangle.
 
     Take x(i)(t) = c + L(t) (x(i)(0) - c), with c the centre of mass, L(0) = 1, and L'(0) = 0.
     `an_equilateral_triangle_is_pulled_straight_at_its_centre` is the pull at L = 1. A pull is
@@ -451,8 +459,8 @@ def from_rest_at_the_corners_of_an_equilateral_triangle_all_three_meet():
        and L <= 1 holds as long as that does, as t^2 is not below 0.
     2. `that_bound_goes_below_zero`: it is below 0 at any t above 1 with kappa t / 2 > 1.
 
-    So L reaches 0 before then, and all three meet at c. The spin is 0 here too, as `with_spin_not_zero`
-    says that it has to be. The exact time is (pi / 2) sqrt(D^3 / (2 G M)), not shown.
+    So L reaches 0 before then, and all three meet at c. The spin is 0 here too, as
+    `with_spin_not_zero_the_three_never_meet_at_one_point` says that it has to be. The exact time is (pi / 2) sqrt(D^3 / (2 G M)), not shown.
     """
     return (
         an_equilateral_triangle_is_pulled_straight_at_its_centre()
@@ -527,9 +535,10 @@ def a_pair_far_from_the_third_keeps_its_spin_for_a_while():
     spin per unit of reduced mass), and f the pull of the third on the one less on the other. Then:
 
     - `the_pull_of_the_pair_does_not_turn_its_spin`: l' = q x f. Only the third turns it.
-    - `the_spin_of_a_pair_is_at_most...`, with (q, f) for (q, q'): |q x f| <= r |f|. If |f| <= tau r,
-      which `two_pulls_differ_by_at_most_this` in `for_ever_after` gives while the third is at least
-      D from both, with tau = 2 G m3 L / D^3 for its L, then |l'| <= tau r^2 <= tau R^2 = kappa if r <= R.
+    - `the_spin_of_a_pair_is_at_most...`, with (q, f) for (q, q'): |q x f| <= r |f|.
+      If |f| <= tau r, which `two_pulls_differ_by_at_most_this` in `for_ever_after` gives while the third is at least
+      D from both, with tau = 2 G m3 L / D^3 for its L, then |l'| <= tau r^2 <= kappa = tau R^2
+      if r <= R.
     - `a_spin_that_loses_at_most_kappa...`: l >= l0 - kappa t.
     - `a_pair_whose_spin_has_lost_at_most_half...`: so up to t = l0 / (2 kappa), r >= l0 / (2 V)
       if the pair never goes faster than V. The two do not meet before then.
