@@ -316,3 +316,146 @@ def basquin(amplitude, strength, exponent, reversals):
     above it, steels have a fatigue limit and aluminium alloys bend.
     """
     return exponent < 0 and agrees(amplitude, strength * _power(reversals, exponent))
+
+
+# What the laws say for every metal.
+
+
+@theorem
+def a_power_law_bar_necks_when_its_strain_passes_n_whatever_it_is_made_of():
+    """For K x^n the rise is n times the stress over x, so it beats the stress exactly while x < n."""
+    n, s, x, e0 = (unknown(name, "", above=0) for name in ("n", "s", "x", "e0"))
+    with given(n > x + e0):
+        before = n * s / (x + e0) > s
+    with given(x + e0 > n):
+        after = n * s / (x + e0) < s
+    return before and after
+
+
+@theorem
+def true_stress_is_never_below_engineering_stress():
+    """A stretched bar is thinner, so the same load is more stress on it, whatever the bar is."""
+    s, e = unknown("s", "MPa", above=0), unknown("e", "", above=0)
+    return s * (1 + e) > s and s * (1 + e) > s * exp(0 * e)
+
+
+# Real metals.
+#
+# AISI 321 stainless steel (X6CrNiTi18-10), one tensile test machine, one temperature and strain rate.
+_METALURGIJA = "Cumin et al., Metalurgija 62 (2023) 391-393, tables 1 to 4"
+_MDPI = "Maric et al., J. Mar. Sci. Eng. 10 (2022) 452, section 3.2"
+# The fitted curves are the constants of the paper, in MPa. The paper prints the Swift curve with
+# a plus between C and (0.002 + strain)^n: that is a misprint, as 1252 plus a power would
+# not fit, and the table calls C the factor. The same tests gave all four curves.
+_hollomon_fit = lambda strain: quantity("1190.08 MPa") * _power(strain, exact("0.288422"))
+_ludwik_fit = lambda strain: (
+    quantity("273.792 MPa") + quantity("1544.37 MPa") * _power(strain, exact("0.705549"))
+)
+_swift_fit = lambda strain: (
+    quantity("1252.19 MPa") * _power(exact("0.002") + strain, exact("0.315633"))
+)
+_voce_fit = lambda strain: (
+    quantity("285 MPa")
+    + quantity("85.059 MPa") * strain
+    + quantity("824.86 MPa") * (1 - exp(-exact("4.33129") * strain))
+)
+_fits = [_hollomon_fit, _swift_fit, _voce_fit, _ludwik_fit]
+
+# Measured on two specimens cut at right angles to each other. The paper prints three decimals and
+# no uncertainty, so only the last printed digit is bounded here, which is far less than a
+# testing machine's real error. The theorems below leave room for that.
+_rolling_strength = measured("675.6(1)", _MDPI) * _MPa
+_across_strength = measured("626.1(1)", _MDPI) * _MPa
+_least_elongation = measured("41.94(1)", _MDPI) / 100  # total at fracture: the rolling specimen
+
+
+def _prediction(fit):
+    """The strain, the tensile strength, and the stretch (as engineering strain) that a fitted curve predicts."""
+    strain = peak_load(fit)
+    return strain, engineering_stress(fit(strain), strain), exp(strain) - 1
+
+
+@theorem
+def three_fits_put_the_tensile_strength_of_the_steel_among_its_two_measured_values():
+    """Hollomon, Swift, and Voce predict 623, 636, and 676 MPa. The specimens gave 626 and 676 MPa.
+
+    They are fits to the same kind of test and not independent of it, but the highest load was
+    not fitted. The paper does not say which specimen was fitted, so the band is the two values
+    with 2% room on each side, which is less than the 8% by which the two specimens differ.
+    """
+    low, high = _across_strength * exact("0.98"), _rolling_strength * exact("1.02")
+    return all(low < _prediction(fit)[1] < high for fit in _fits[:3])
+
+
+@theorem
+def the_ludwik_curve_of_the_steel_predicts_a_neck_that_the_bar_did_not_show():
+    """It puts the largest load at a strain of 0.56, and the bar at 74% stretch, past fracture at 42%.
+
+    The curve fits the data it was drawn through, up to a strain where the bar had not
+    necked, and it keeps rising after the load has peaked. A fit is for the range it was
+    drawn through, and the others reach the neck before fracture.
+    """
+    stretches = [_prediction(fit)[2] for fit in _fits]
+    return all(s < _least_elongation for s in stretches[:3]) and stretches[3] > _least_elongation
+
+
+@theorem
+def a_curve_that_overshoots_the_measured_strength_is_refused():
+    """Ludwik's curve predicts 742 MPa, which is more than 9% above the stronger specimen."""
+    return _prediction(_ludwik_fit)[1] > _rolling_strength * exact("1.09")
+
+
+@theorem
+def the_fitted_hollomon_exponent_is_the_strain_at_the_neck():
+    """The search for the highest load finds n = 0.2884 for the steel, which is the exponent."""
+    strain = peak_load(_hollomon_fit)
+    return abs(strain - exact("0.288422")) < exact("1e-6") and hollomon_neck_strain(
+        quantity("1190.08 MPa"), exact("0.288422")
+    ) == exact("0.288422")
+
+
+@theorem
+def considere_holds_at_the_neck_and_fails_before_it():
+    """Hollomon's rise K n x^(n-1) is the stress K x^n at x = n, and it is not at 90% of n."""
+    k, n = quantity("1190.08 MPa"), exact("0.288422")
+
+    def rise(x):
+        return k * n * _power(x, n - 1)
+
+    at = n
+    before = n * exact("0.9")
+    return (
+        considere(hollomon_fit_stress(at), rise(at))
+        and not considere(hollomon_fit_stress(before), rise(before))
+        and hollomon(hollomon_fit_stress(at), k, n, at)
+        and not hollomon.applies(hollomon_fit_stress(2 * n), k, n, 2 * n)
+    )
+
+
+def hollomon_fit_stress(strain):
+    """The stress of the fitted Hollomon curve of the steel at a true strain."""
+    return _hollomon_fit(strain)
+
+
+@theorem
+def the_other_curves_hold_inside_their_range_and_not_outside():
+    """Swift, Ludwik, and Voce each give their own stress at a strain before the neck, and not after."""
+    ludwik_fit = (quantity("273.792 MPa"), quantity("1544.37 MPa"), exact("0.705549"))
+    swift_fit = (quantity("1252.19 MPa"), exact("0.002"), exact("0.315633"))
+    voce_fit = (
+        quantity("285 MPa"),
+        quantity("85.059 MPa"),
+        quantity("824.86 MPa"),
+        exact("4.33129"),
+    )
+    early, late = exact("0.2"), exact("0.5")
+    return (
+        swift(_swift_fit(early), *swift_fit, early)
+        and not swift(_swift_fit(early) * exact("1.01"), *swift_fit, early)
+        and not swift.applies(_swift_fit(late), *swift_fit, late)
+        and ludwik(_ludwik_fit(early), *ludwik_fit, early)
+        and not ludwik.applies(_ludwik_fit(late + late), *ludwik_fit, late + late)
+        and voce(_voce_fit(early), *voce_fit, early)
+        and not voce(_voce_fit(early) * exact("0.99"), *voce_fit, early)
+        and not voce.applies(_voce_fit(late * 4), *voce_fit, late * 4)
+    )
