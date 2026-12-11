@@ -210,7 +210,7 @@ def _front_is_clear(s, D, omega, meniscus, bottom, time):
     of=_boundary_by_cells,
     tried=[
         (
-            quantity("4 pS"),
+            quantity("4 ps"),
             quantity("0.2e-10 m^2/s"),
             quantity("6000 s^-1"),
             quantity("6 cm"),
@@ -218,7 +218,7 @@ def _front_is_clear(s, D, omega, meniscus, bottom, time):
             quantity("1000 s"),
         ),
         (
-            quantity("20 pS"),
+            quantity("20 ps"),
             quantity("1e-10 m^2/s"),
             quantity("3000 s^-1"),
             quantity("6 cm"),
@@ -271,21 +271,21 @@ def _slope_is_mild(s, D, omega, inner, outer):
     of=_slope_by_cells,
     tried=[
         (
-            quantity("4 pS"),
+            quantity("4 ps"),
             quantity("1e-10 m^2/s"),
             quantity("2000 s^-1"),
             quantity("6 cm"),
             quantity("7 cm"),
         ),
         (
-            quantity("4 pS"),
+            quantity("4 ps"),
             quantity("1e-10 m^2/s"),
             quantity("4000 s^-1"),
             quantity("6 cm"),
             quantity("6.6 cm"),
         ),
         (
-            quantity("-4 pS"),
+            quantity("-4 ps"),
             quantity("1e-10 m^2/s"),
             quantity("3000 s^-1"),
             quantity("6 cm"),
