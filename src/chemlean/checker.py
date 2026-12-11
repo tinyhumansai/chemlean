@@ -11,8 +11,9 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
+from chemlean.balls import PRECISION, Keeping
 from chemlean.errors import ChemError, TheoremError
-from chemlean.evidence import Evidence, gather
+from chemlean.evidence import Evidence, Sorry, gather, left_out
 from chemlean.exactness import FUNCTIONS, without_floats
 from chemlean.language import Law, Main, Theorem
 from chemlean.questions import Question
@@ -41,6 +42,8 @@ class Result:
     questions: list[Question] = field(default_factory=list)
     records: list[Record] = field(default_factory=list)
     assertions: list[Evidence] = field(default_factory=list)
+    left_out: list[Sorry] = field(default_factory=list)
+    """Every step that this program left out, with `sorry`."""
     problems: list[Problem] = field(default_factory=list)
     main: Main | None = None
     """Where the program starts. Checking does not call it; `run` does."""
@@ -56,6 +59,12 @@ class Result:
     def evidence(self) -> list[Evidence]:
         """What each assertion and theorem that passed rests on."""
         return [*self.assertions, *(theorem.evidence for theorem in self.theorems)]
+
+    @property
+    def unproved(self) -> list[Sorry]:
+        """Every step missing here, or in a theorem from elsewhere that a claim here uses."""
+        relied = (gap for evidence in self.evidence for gap in evidence.sorry)
+        return sorted({*self.left_out, *relied}, key=lambda gap: (gap.file, gap.line, gap.why))
 
     @property
     def ok(self) -> bool:
@@ -106,7 +115,8 @@ def check(source: str, filename: str = "<chem>") -> Result:
         return result
 
     namespace = result.names = {"__name__": "__main__", "__file__": filename, **FUNCTIONS}
-    with opened() as records:
+    # Others share what is found, so it must not depend on how many digits the first one wanted.
+    with Keeping(PRECISION), opened() as records, left_out() as result.left_out:
         for statement in tree.body:
             try:
                 if isinstance(statement, ast.Assert):
@@ -145,17 +155,18 @@ def check(source: str, filename: str = "<chem>") -> Result:
 def run(result: Result) -> list[Problem]:
     """Start a checked program from its `@main`, if it has one, and return what went wrong.
 
-    The result only learns which records were opened. It has no new problems, so other programs can
-    still use this one if its `@main` fails.
+    The result only learns which records were opened, and which steps were left out. It has no new
+    problems, so other programs can still use this one if its `@main` fails.
     """
     if result.main is None or not result.ok:
         return []
-    with opened() as records:
+    with opened() as records, left_out() as gaps:
         try:
             result.main.start()
         except Exception as error:
             return [_problem(error, result.names["__file__"])]
     result.records += records
+    result.left_out += gaps
     return _wrong(records)
 
 
@@ -204,8 +215,9 @@ def _check_assertion(
 ) -> Evidence:
     """Hold an `assert` to the same standard as a theorem: it must be `True`, not just truthy."""
     claim = " ".join((ast.get_source_segment(source, statement.test) or "").split())
-    with gather(f"assert {claim}") as evidence:
-        answer = eval(compile(ast.Expression(statement.test), filename, "eval"), namespace)
+    code = compile(ast.Expression(statement.test), filename, "eval")
+    with gather(f"assert {claim}", code) as evidence:
+        answer = eval(code, namespace)
     if not isinstance(answer, bool):
         raise TheoremError(f"'assert {claim}' must be True or False, not {answer!r}")
     if not answer:

@@ -8,8 +8,10 @@ export type Outcome = {
     kind: "assert" | "law" | "question" | "reduction" | "theorem"
     name: string
     about: string
-    rests: ("measured" | "agreement" | "reduction" | "steps")[]
+    rests: ("measured" | "agreement" | "reduction" | "steps" | "sorry")[]
   }[]
+  /** Steps of proofs that are still missing. Not each belongs to a claim in the list. `file` is empty for this program. */
+  unproved: { line: number; claim: string; why: string; file: string }[]
   output: string
 }
 

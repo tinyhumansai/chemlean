@@ -7,7 +7,9 @@
 - stoichiometric simulation
 - theorems and assertions checked by exact computation
 - quantities with checked units, and programs that build on other programs
-- measured numbers, roots, exponentials, and waves, with guaranteed error bounds
+- measured numbers, roots, exponentials, and waves, with guaranteed error bounds, to 48 digits or up
+  to 3000
+- proofs with steps still missing, and a list of what is left to show
 - `src/lib/`: the physical world from particles to the cosmos, as laid out in the
   [map of the world](docs/specs/world.md)
 - equations checked by solving them: Schrodinger, Dirac, Maxwell, Navier-Stokes, and Einstein, with

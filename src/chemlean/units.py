@@ -574,6 +574,26 @@ def measured(text: str, source: str) -> Quantity:
     return Quantity(Fraction(number), _NONE, error, measured=True) * scale
 
 
+_FEWEST, _MOST = 48, 3000
+"""How many digits can be asked for. The bounds in `functions.py` were argued up to the most."""
+
+
+def digits(n: int) -> balls.Keeping:
+    """Keep `n` significant digits of every inexact number worked out in a `with` block.
+
+    Otherwise 48 are kept. Rounding is always part of a bound, so more digits do not make a result
+    more right. They make its bound tighter, if rounding is what widens it. Without `with` it does
+    nothing:
+
+        with digits(100):
+            assert sqrt(2) ** 2 < 2 + 10**-80
+    """
+    if type(n) is not int or not _FEWEST <= n <= _MOST:
+        raise ChemError(f"ask for a whole number of digits from {_FEWEST} to {_MOST}, not {n!r}")
+    # One digit is worth 3.32193 bits, and this is never less.
+    return balls.Keeping(n * 3322 // 1000 + 1)
+
+
 def middle(x: int | Fraction | Quantity) -> Fraction | Quantity:
     """The middle of a number's bound, to 24 digits. This is where the error is left behind.
 
