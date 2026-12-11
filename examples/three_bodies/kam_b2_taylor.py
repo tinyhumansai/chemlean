@@ -464,8 +464,8 @@ def absorb(state: list[Model]) -> list[Model]:
     A rest that is only a size has to grow by the sizes of all the rates, which over a turn is a
     factor of about 10^9 here; one that keeps its direction grows only as the motion stretches it.
 
-    The state is p(xi) + Q(xi) eta + r with |r_k| <= e_k. At first Q is 0: then eta_k = r_k / e_k
-    and Q = diag(e). Later, with M near the inverse of Q(0) (found with floats, used exactly), let
+    The state is p(xi) + Q(xi) eta + r with |r_k| <= e_k. At first Q is 0: then eta_k = r_k / d_k
+    and Q = diag(d), with d_k at least e_k and at least a sixteenth of the largest e. Later, with M near the inverse of Q(0) (found with floats, used exactly), let
     eta' = eta + M r, so that |eta'_i| <= 1 + sigma_i with sigma_i = sum_k |M_ik| e_k. The state is
     p + Q eta' + (I - Q M) r. Then eta' / (1 + sigma_i) is a new eta, and column i of Q grows by
     1 + sigma_i. The rest is now (I - Q(xi) M) r, bounded term by term over the polydisc. For a real
@@ -475,10 +475,12 @@ def absorb(state: list[Model]) -> list[Model]:
     cols = [s.place[(0, 0, k)] for k in range(1, 5)]
     q0 = [[m.c[cols[i]] for i in range(4)] for m in state]
     if not any(any(row) for row in q0):
+        # A column may be wider than its rest needs; one that is next to 0 would make M huge.
+        floor = max(m.e for m in state) // 16 + 1
         out = []
         for k, m in enumerate(state):
             c = list(m.c)
-            c[cols[k]] = max(m.e, 1)
+            c[cols[k]] = max(m.e, floor)
             out.append(Model(s, tuple(c), 0))
         return out
     inverse_float = _float_inverse([[x / ONE for x in row] for row in q0])
@@ -508,11 +510,15 @@ def absorb(state: list[Model]) -> list[Model]:
 
 
 def _float_inverse(a: list[list[float]]) -> list[list[float]]:
-    """The inverse of a 4 by 4 matrix by Gauss, in floats: a guess, used only as exact numbers."""
+    """The inverse of a 4 by 4 matrix by Gauss, in floats: a guess, used only as exact numbers.
+
+    Its columns can differ in size by 10^30, so they are made of size 1 first, and the rows of the
+    inverse are scaled back after.
+    """
     n = len(a)
-    scale = [max(abs(x) for x in row) or 1.0 for row in a]
-    m = [[x / sc for x in row] + [1.0 / sc if i == j else 0.0 for j in range(n)]
-         for i, (row, sc) in enumerate(zip(a, scale))]
+    scale = [max(abs(a[i][j]) for i in range(n)) or 1.0 for j in range(n)]
+    m = [[a[i][j] / scale[j] for j in range(n)] + [1.0 if i == j else 0.0 for j in range(n)]
+         for i in range(n)]
     for i in range(n):
         pivot = max(range(i, n), key=lambda r: abs(m[r][i]))
         m[i], m[pivot] = m[pivot], m[i]
@@ -524,7 +530,7 @@ def _float_inverse(a: list[list[float]]) -> list[list[float]]:
             if r != i:
                 g = m[r][i]
                 m[r] = [x - g * y for x, y in zip(m[r], m[i])]
-    return [row[n:] for row in m]
+    return [[x / scale[i] for x in m[i][n:]] for i in range(n)]
 
 
 @dataclass
