@@ -291,6 +291,8 @@ class _Writer:
             fact = self.proof(claim.shown_by)
         elif isinstance(claim.shown_by, Use):
             fact = self.use(claim.shown_by, self._before(claim, given))
+        elif isinstance(claim.shown_by, Kept):
+            fact = self.kept(claim, claim.shown_by, given)
         else:
             fact = self._taken(claim, self._before(claim, given))
         self.claims[id(claim)] = fact
@@ -474,6 +476,24 @@ class _Writer:
         ]
         into = self.into(table, needed, use.by, given)
         return self.add("use", number, use.which, into, needs, self.bounds(table, use.bounds))
+
+    def kept(self, claim: Claim, kept: Kept, given: Sequence[Claim]) -> int:
+        """What an earlier induction over the same steps keeps, at the start, now, or next."""
+        # The checker takes what they need only from before the first fact that one keeps.
+        for one in given:
+            if isinstance(one.shown_by, Kept):
+                for need in one.shown_by.needs:
+                    self.proof(need)
+        number = self.book.number(kept.shown)
+        table = self.book.tables[number]
+        names = [
+            self.table.name(made_of) if table.atoms[atom].kind == "unknown" else None
+            for atom, made_of in enumerate(table.made_of)
+        ]
+        self.let_exist(_atoms_in(self.table.formula(claim.of)), self._before(claim, given))
+        needs = [self.proof(one) for one in kept.needs]
+        half = len(kept.shown.given)
+        return self.add("kept", number, kept.which, kept.at, names, needs[:half], needs[half:])
 
     def bounds(self, table: _Table, shown: Mapping[int, Proof]) -> list[list[int]]:
         """That each unknown with a bound there is above it here, where it has one."""
