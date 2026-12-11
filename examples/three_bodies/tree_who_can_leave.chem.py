@@ -105,7 +105,7 @@ def the_closest_pair_stays_closest():
             example=[
                 _strength == quantity("1 m^3 kg^-1 s^-2"),
                 *[m == quantity("1 kg") for m in _masses],
-                _a == quantity("1/4 m"), _b == quantity("4 m"), _s == quantity("4 m"),
+                _a == quantity("0.25 m"), _b == quantity("4 m"), _s == quantity("4 m"),
                 _kept == quantity("100 kg^3 m^6 s^-4"),
                 _room == quantity("1 kg^3 m^6 s^-4"),
             ],
