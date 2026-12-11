@@ -3,8 +3,8 @@
 `proof_leaving.chem.py` has the same claim from Lean. This one needs nothing but Python. Nobody has
 chosen the numbers below, so what is shown holds for all that meet the conditions.
 
-It starts from three things, in `throughout`, which are **assumed here**. Lean shows the first two
-from Newton's law, in `lean/Leaving.lean`:
+It starts from three things, in `throughout`, which are **assumed here**. The first two are shown
+from the gravity of the library in `proof_of_the_facts.chem.py`, and by Lean in `lean/Leaving.lean`:
 
 1. Each of the pair is at least R - r from the leaver, so gravity slows the leaver by at most
    GM / (R - r)^2, with GM for all three masses.
@@ -12,6 +12,10 @@ from Newton's law, in `lean/Leaving.lean`:
    binds the pair, G m1 m2 / r, is at least n v^2 / 2 - G m3 (m1 + m2) / (R - r) - E.
 3. The pair never meets, so r stays above zero. Nobody can show this, as two bodies may collide.
    After that, Newton's law says nothing about them.
+
+The first two are shown for R > r. That is so for as long as they are needed here: until the first
+time that a claim in `always` would fail, and at that time, r <= A and R is at least R at the start,
+which is above A. Nothing but a reader checks this step, or that the names of both programs match.
 
 It also takes for granted that the motion goes on, with distances that change without a jump.
 """
