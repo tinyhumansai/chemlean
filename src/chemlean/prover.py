@@ -33,6 +33,7 @@ from chemlean.polynomials import (
     divided,
     over,
     solve_nonnegative,
+    take_out,
     times,
 )
 from chemlean.units import Dimension, OwnArithmetic, Quantity, as_quantity, parse_unit
@@ -422,7 +423,7 @@ def _slope(a: Polynomial, name: _Name) -> Polynomial:
     for monomial, number in a.items():
         power = dict(monomial).get(name.number, 0)
         if power:
-            rest = over(monomial, ((name.number, 1),))
+            rest = take_out(monomial, ((name.number, 1),))
             total = add(total, {rest: number * power})
     return total
 
@@ -476,7 +477,7 @@ def _factors(a: Polynomial) -> tuple[Fraction, list[tuple[Polynomial, int]]]:
     common = tuple((x, n) for x, n in shared.items() if n)
     rest = {}
     for monomial, number in a.items():
-        left = over(monomial, common)
+        left = take_out(monomial, common)
         rest[left] = number
     size = abs(rest[min(rest)])
     rest = {monomial: number / size for monomial, number in rest.items()}

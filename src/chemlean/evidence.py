@@ -70,6 +70,8 @@ class _Claim:
     body: CodeType | None
 
 
+_T = TypeVar("_T")
+
 _open: list[_Claim] = []
 _left_out: list[list[Sorry]] = []
 
@@ -206,5 +208,5 @@ def _inside(code: CodeType, body: CodeType) -> bool:
     )
 
 
-def _add[T](some: list[T], to: list[T]) -> None:
+def _add(some: list[_T], to: list[_T]) -> None:
     to += [one for one in some if one not in to]
