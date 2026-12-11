@@ -209,13 +209,14 @@ def _state(bodies, masses, total_energy):
 
 
 def _rates(state, least, span, total_energy, all_masses):
-    """Bounds on how far E of the pair and s^2 can move during a step of length `span`.
+    """Bounds on what can change during a step of length `span` that ends at `state`.
 
     `least` is, for each pair of `PAIRS`, a length that its distance is never below in the step.
+    It gives how far E of the pair and s^2 can move, and the most that r and R can be in the step.
     """
     i, j = state["pair"]
     k = state["far"]
-    _, _, mk = state["masses"]
+    mi, mj, mk = state["masses"]
     n = state["n"]
     stored = sum(
         (
@@ -226,12 +227,19 @@ def _rates(state, least, span, total_energy, all_masses):
     )
     moving = total_energy + stored  # T = E + U, and U is at most this in the step.
     pace = (2 * moving / n).root()
+    # T is also at least what the far body has about the middle of the pair.
+    away = (2 * moving * (mi + mj + mk) / (mk * (mi + mj))).root()
     near = least[PAIRS.index((min(i, k), max(i, k)))], least[PAIRS.index((min(j, k), max(j, k)))]
     tide = mk * (Fraction(1) / Fraction(near[0]) ** 2 + Fraction(1) / Fraction(near[1]) ** 2)
     wide = state["r"] + pace * span
     energy_rate = n * pace * tide
     spin_rate = 2 * (n * wide * pace) * (n * wide * tide)
-    return (energy_rate * span).hi, (spin_rate * span).hi
+    return {
+        "energy": (energy_rate * span).hi,
+        "spin": (spin_rate * span).hi,
+        "r": wide.hi,
+        "R": (state["R"] + away * span).hi,
+    }
 
 
 def follow(rows, until, near="1/1000", bits=160, seconds=None):
@@ -281,10 +289,13 @@ def _turns(settled, ell, start, masses, total, until, small, bits, stop):
             if window is not None and window["pair"] != state["pair"]:
                 window = None
             if state["lean"].lo > 0:
-                window = {"pair": state["pair"], "from": state, "at": now, "moves": [0, 0]}
+                window = {"pair": state["pair"], "from": state, "at": now, "energy": 0, "spin": 0}
+                window["r"], window["R"] = state["r"].hi, state["R"].hi
             elif window is not None:
-                window["moves"][0] += move[0]
-                window["moves"][1] += move[1]
+                window["energy"] += move["energy"]
+                window["spin"] += move["spin"]
+                window["r"] = max(window["r"], move["r"])
+                window["R"] = max(window["R"], move["R"])
                 if state["lean"].hi < 0:
                     found.append(_row(window, state, now, total))
                     window = None
@@ -294,7 +305,7 @@ def _turns(settled, ell, start, masses, total, until, small, bits, stop):
 def _row(window, end, now, total):
     """One turn: what holds at every turn between the two ends of the window."""
     first = window["from"]
-    de, ds = window["moves"]
+    de, ds = window["energy"], window["spin"]
     w = -total
     pair_energy = first["pair energy"].widen(de).meet(end["pair energy"].widen(de))
     spin2 = first["spin2"].widen(ds).meet(end["spin2"].widen(ds))
@@ -307,8 +318,8 @@ def _row(window, end, now, total):
         "before": now,
         "pair": f"{first['pair'][0]}{first['pair'][1]}",
         "far": first["far"],
-        "R": first["R"].hull(end["R"]),
-        "r": first["r"].hull(end["r"]),
+        "R": _Iv(max(first["R"].lo, end["R"].lo), window["R"]),
+        "r": _Iv(min(first["r"].lo, end["r"].lo), window["r"]),
         "u": u,
         "v": v,
     }
