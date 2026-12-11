@@ -1,12 +1,10 @@
 # 7. For which starts can a finite calculation show that NO body EVER leaves?
 
-**For a few kinds of start, yes. For a start taken at random from the full problem, nobody knows,
-and a general method would answer a question that Herman called the oldest open one.** Three
-facts carry the note. First, a finite NO needs a *trap*: a closed surface in phase space that the
-motion cannot cross, or an inequality that rules out a region. Second, the traps that are
-known come from Hill stability (keeps two bodies), from energy and spin (the compact cases),
-and from KAM circles in systems with two degrees of freedom (a two-dimensional return map).
-Third, no source that I found shows a trap for the full three-body problem that keeps all three.
+**For a few kinds of start, yes. For a random start of the full problem, nobody knows.** A finite NO
+needs a *trap*: a closed surface the motion cannot cross, or an inequality that rules out a region.
+The known traps are Hill stability (keeps two bodies), energy and spin (compact cases), and KAM
+circles in systems with two degrees of freedom. I found no trap that keeps all three bodies of
+the full problem; one on an open set would answer Herman's "oldest open question" (1.3).
 
 How to read it. Tags: **proved**, **conjectured**, **numerical**, **textbook** (standard, not
 re-read), **mine** (my own step). "Read" means I read the abstract or text at the link; "not read"
@@ -159,10 +157,9 @@ energy E with e < E < 0 (everything is **mine**, a plan and not a result):
    bounded residual, a Diophantine rotation number (a rational bound, as an integer test), and a
    proved lower bound on the twist. For the energy and the masses chosen, this needs the enclosure of
    P and of its derivative along the curve, with the sizes of the analytic strip.
-4. The disc inside g is then mapped into itself by P for ever, so each start in the
-   solid region swept out by that disc never leaves, and never has the third body above any bound
-   that the disc fixes. That is a NO for ever on an open set of the level. It is not a NO for all starts of the level: every
-   start outside the swept region needs its own wall, and in the chaotic sea there may be none.
+4. The disc inside g is mapped into itself by P for ever, so each start in the region swept out by
+   that disc never leaves. That is a NO for ever on an open set of the level, not on all of it:
+   every other start needs its own wall, and in the chaotic sea there may be none.
 
 Cost: not done for this problem, to my knowledge (Celletti-Chierchia: 12000 lines, one case).
 So: **possible in principle in the window, proved for no parameters, and only for invariant
