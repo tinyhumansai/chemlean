@@ -634,5 +634,7 @@ def the_spacing_formula_is_tried_on_both_sides_of_its_range_and_near_its_edges()
         all(plane_spacing_formula.gap(system, cell, face) < exact("0.000000001") for face in edge)
         and not plane_spacing_formula.applies(system, cell, (2, 0, 0))
         and not plane_spacing_formula.applies(system, cell, (7, 0, 1))
-        and plane_spacing(system, cell, (2, 0, 0)) * 2 == plane_spacing(system, cell, (1, 0, 0))
+        and agrees(
+            plane_spacing(system, cell, (2, 0, 0)) * 2, plane_spacing(system, cell, (1, 0, 0))
+        )
     )
