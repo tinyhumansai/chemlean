@@ -266,7 +266,7 @@ _spare = unknown("K at least", "kg m^2 s^-2", above=0)
 
 @theorem
 def the_bounds_give_what_the_last_theorem_starts_from():
-    """What `leaves_sooner` computes on bounds gives, for the truth, what `the_sooner_tests_last` needs.
+    """What `leaves_sooner` computes on bounds gives what `the_sooner_tests_last` needs, for the truth.
 
     The code has `low` for R', `near` for R - A, and w with w^2 = low^2 - 2 G M / near, which is its
     `kept` at the worst ends. It asks that K = n w^2 / 2 - E is at least `spare` above 0, and that
@@ -279,7 +279,7 @@ def the_bounds_give_what_the_last_theorem_starts_from():
     rounding. Here w^2 is `kept` to the digit; the program has the ends of a root.
     """
     low, near, spare = _low, _near, _spare
-    with given(_room >= near):
+    with given(_room >= near):  # noqa: SIM117 (the next one divides by `near`)
         with given(
             _speed >= low,
             _least**2 == low**2 - 2 * _pull / near,
@@ -324,8 +324,8 @@ def a_yes_of_leaves_sooner_lasts():
     **Assumed**, and listed by `--evidence`: at the start, what the code checks of the bounds, and
     r < A < R. At every moment, e > 0 and the three facts of `for_ever_after` (`_triangle`, `_slowing`,
     `_binding`) and r > 0. These are the facts that `the_sooner_tests_last` takes. That they hold
-    for three bodies is shown in `for_ever_after`, with the same formulas: that is joined by hand,
-    as the unknowns there are not reachable from here.
+    for three bodies is shown in `for_ever_after`, with the same formulas. That is joined by
+    hand, as the unknowns there are not reachable from here.
     """
     # The facts divide by r and e, so they are written down where those are not 0.
     with given(_within > 0, _gap > 0, example=_case):
