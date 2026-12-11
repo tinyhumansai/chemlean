@@ -402,7 +402,7 @@ def magnitudes_per_area_follow_the_light_and_add_like_logarithms():
 
     Brightness in magnitudes is a logarithm, so a second equal source takes 0.7526 off (2.5 log10 2)
     and not half. For n = 4 at 3 Re, the magnitude from `profile_magnitude` and the light from
-    `profile_light` agree through `brightness_ratio`. A magnitude per area does not depend on the
+    `profile_light` agree through `brightness_ratio`: the edge has that many times the light of the outer point. A magnitude per area does not depend on the
     distance, so no distance enters.
     """
     ratio = brightness_ratio(exact("20.5"), exact("20.5") - exact("2.5") * log(2) / log(10))
@@ -411,7 +411,7 @@ def magnitudes_per_area_follow_the_light_and_add_like_logarithms():
     return (
         agrees(brightness_ratio(exact(20), exact(15)), 100)
         and agrees(ratio, 2)
-        and agrees(brightness_ratio(faint, exact("22")), bright)
+        and agrees(brightness_ratio(faint, exact("22")) * bright, 1)
         and faint > exact("22")
         and abs(exact("2.5") * log(2) / log(10) - exact("0.7526")) < exact("1e-4")
     )
