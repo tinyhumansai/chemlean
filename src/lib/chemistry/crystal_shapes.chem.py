@@ -377,3 +377,362 @@ def only_turns_of_one_two_three_four_or_six_fit_a_lattice():
     return fits == [1, 2, 3, 4, 6] and _orders_of_whole_matrices() == {1, 2, 3, 4, 6}
 
 
+@theorem
+def small_indices_reach_few_angles_and_the_measured_ones_are_among_them():
+    """With indices of at most 1, only 3 of 90 angles are reached, and the quartz angle is one.
+
+    Take faces r of quartz as the reference and the 90 angles 0.5, 1.5, ..., 89.5 degrees. Each is
+    met by a face with indices of 0 or 1 only if it lies within the error of one of the
+    angles that the 13 such faces give. Only 3 of the 90 do, so that the measured 85 deg 46' is a
+    hit that chance gives 3 times in 90. The faces with indices to 4 are no test: they reach
+    far more (see `faces_at`). Haüy's law is the claim of small indices. The calcite cleavage is
+    (1 0 4) in the X-ray cell of 17 angstrom, but its c is 4 times that of the cell that Haüy
+    took from the faces, and in that cell it is (1 0 1): the same planes, with indices of 1.
+    """
+    system, cell = _quartz
+    reference = _QUARTZ_R[0]
+    reached = [
+        minutes
+        for minutes in range(30, 5400, 60)
+        if faces_at(system, cell, reference, _angle(minutes, "a grid of angles, not measured"), 1)
+    ]
+    met = faces_at(system, cell, reference, _quartz_r_r, 1)
+    small_c = (cell[0], cell[1] / 1)
+    calcite_system, (a, c) = _calcite
+    short = (a, c / 4)
+    return (
+        len(reached) == 3
+        and met == [(-1, 1, 1)]
+        and hauy(calcite_system, short, (1, 0, 1), (-1, 1, 1), _calcite_cleavage)
+        and not hauy(calcite_system, short, (1, 0, 1), (-1, 1, 2), _calcite_cleavage)
+        and small_c[0] == cell[0]
+    )
+
+
+# Radii are Shannon's effective radii for six neighbours, in picometres, from
+# https://en.wikipedia.org/wiki/Ionic_radius (Fe and Mn with high spin). Cells are from the
+# Handbook of Mineralogy sheet of each mineral, in angstrom, by space group, with the last digit
+# as the error: https://www.handbookofmineralogy.org/pdfs/<mineral>.pdf
+_RADII = {
+    "Mg": 72, "Zn": 74, "Fe": 78, "Mn": 83, "Ca": 100, "Sr": 118, "Pb": 119, "Ba": 135,
+    "Na": 102, "K": 138, "Rb": 152, "Cs": 167,
+}  # fmt: skip
+
+
+def _edges(system, *texts):
+    """Edges in angstrom as measured numbers, with the last digit as their error."""
+    return system, tuple(measured(f"{t}e-10 m", _HB) for t in texts)
+
+
+def _hex(a, c):
+    return _edges("hexagonal", a + "(1)", c + "(1)")
+
+
+def _box(a, b, c):
+    return _edges("orthorhombic", a + "(1)", b + "(1)", c + "(1)")
+
+
+def _cube(a):
+    return _edges("orthorhombic", a + "(1)", a + "(1)", a + "(1)")
+
+
+salts = {
+    "MgCO3": ("Mg", "CO3", {"R3c": _hex("4.6632", "15.015")}),
+    "ZnCO3": ("Zn", "CO3", {"R3c": _hex("4.6526", "15.0257")}),
+    "FeCO3": ("Fe", "CO3", {"R3c": _hex("4.6916", "15.3796")}),
+    "MnCO3": ("Mn", "CO3", {"R3c": _hex("4.777", "15.67")}),
+    "CaCO3": (
+        "Ca",
+        "CO3",
+        {"R3c": _hex("4.9896", "17.061"), "Pmcn": _box("4.9611", "7.9672", "5.7407")},
+    ),
+    "SrCO3": ("Sr", "CO3", {"Pmcn": _box("5.1059", "8.4207", "6.0319")}),
+    "PbCO3": ("Pb", "CO3", {"Pmcn": _box("5.179", "8.492", "6.141")}),
+    "BaCO3": ("Ba", "CO3", {"Pmcn": _box("5.314", "8.904", "6.430")}),
+    "NaNO3": ("Na", "NO3", {"R3c": _hex("5.070", "16.829")}),
+    "KNO3": ("K", "NO3", {"Pmcn": _box("5.414", "9.164", "6.431")}),
+    "BaSO4": ("Ba", "SO4", {"Pnma": _box("8.884", "5.457", "7.157")}),
+    "SrSO4": ("Sr", "SO4", {"Pnma": _box("8.359", "5.352", "6.866")}),
+    "PbSO4": ("Pb", "SO4", {"Pnma": _box("8.482", "5.398", "6.959")}),
+    "CaSO4": ("Ca", "SO4", {"Amma": _box("6.993", "6.995", "6.245")}),
+    # Halides: halite and sylvite from the Handbook; RbCl and CsCl from Ahtee 1969, as read from
+    # the Crystallography Open Database entries 9009736 and 9009743.
+    "NaCl": ("Na", "Cl", {"Fm3m": _cube("5.6404")}),
+    "KCl": ("K", "Cl", {"Fm3m": _cube("6.2931")}),
+    "RbCl": ("Rb", "Cl", {"Fm3m": _cube("6.5790")}),
+    "CsCl": ("Cs", "Cl", {"Pm3m": _cube("4.1150")}),
+}
+
+
+def _like_in_size(first, second):
+    """Both salts are listed, have one anion, and their cations' radii differ by 15% or less.
+
+    The larger radius is at most 115/100 of the smaller. The 15% is Goldschmidt's rule for
+    replacement of one ion by another: free below about 15%, limited from 15% to 30%, rare above
+    30% (https://classes.colgate.edu/rapril/geol201/summaries/atsub.html). It was fixed before
+    the pairs were tried. Whether it is taken of the smaller or the larger radius is the
+    program's reading, as that page does not say.
+    """
+    if first not in salts or second not in salts or first == second:
+        return False
+    (c1, x1, _), (c2, x2, _) = salts[first], salts[second]
+    big, small = max(_RADII[c1], _RADII[c2]), min(_RADII[c1], _RADII[c2])
+    return x1 == x2 and big * 100 <= small * 115
+
+
+def edge_shares(first, second):
+    """How far apart the cell edges of two salts are, in each form they share.
+
+    The result is a dictionary from the name of a form to the shares of its edges, each a share
+    of the smaller edge, in the order of the cell. It is empty if no form is shared.
+    """
+    for name in (first, second):
+        if name not in salts:
+            raise ChemError(f"{name} is not a listed salt: use one of {', '.join(salts)}")
+    forms1, forms2 = salts[first][2], salts[second][2]
+    return {
+        form: [
+            abs(e1 - e2) / min(e1, e2)
+            for e1, e2 in zip(forms1[form][1], forms2[form][1], strict=True)
+        ]
+        for form in forms1
+        if form in forms2
+    }
+
+
+def _sharing(pairs):
+    """How many of the pairs of listed salts share a form."""
+    return sum(1 for a, b in pairs if edge_shares(a, b))
+
+
+def _all_like(pairs):
+    """Every pair is of two listed salts of one anion, whose cations' radii differ by 15% or less.
+
+    There must be at least one pair.
+    """
+    try:
+        return (
+            isinstance(pairs, tuple)
+            and len(pairs) > 0
+            and all(isinstance(p, tuple) and len(p) == 2 and _like_in_size(*p) for p in pairs)
+        )
+    except TypeError:
+        return False
+
+
+@law(when=_all_like)
+def mitscherlich(pairs):
+    """Of pairs of salts of one anion and like ions, more than half share a crystal form.
+
+    A pair is two listed salts with cations whose radii differ by 15% or less (Goldschmidt's
+    limit for free replacement). Sharing a form is having a space group in common, so the same
+    system. A salt of two forms, such as calcium carbonate, needs only one in common
+    (isodimorphism). This is a tendency about a set of pairs, and not a rule for each: it is
+    false for rubidium and caesium chloride, which the theorems count. "More than half" is what
+    a tendency means, and not a number fitted to the data. Mixing in one crystal is not
+    claimed here, but see `vegard`.
+    """
+    return 2 * _sharing(pairs) > len(pairs)
+
+
+def _like_mixed_crystal(share, first, second, mixed):
+    """The share is from 0 to 1, both salts are of one form, and their edges differ by under 10%.
+
+    Each of first and second is (form, edge) for a cubic salt. The 10% is the size of the
+    mismatch beyond which this program has no case: the cases tried are 4.5% and 7.1% apart.
+    """
+    try:
+        (f1, e1), (f2, e2) = first, second
+        return (
+            0 < share < 1
+            and f1 == f2
+            and _lengths((e1, e2, mixed))
+            and abs(e1 - e2) < min(e1, e2) / 10
+        )
+    except (TypeError, ValueError):
+        return False
+
+
+@law(when=_like_mixed_crystal)
+def vegard(share, first, second, mixed):
+    """The edge of a mixed crystal is the average of the edges of its salts, by their shares.
+
+    `share` is the fraction of the second salt. Approximate: the edge is within a half of one
+    percent of the average. The half percent is a choice made after the two cases below were
+    seen, and not a measured limit of the law. The departure measured here is 0.12% and 0.25%,
+    both above the line, and the guess with the shares swapped is off by 0.6% to 1.5%.
+    """
+    average = (1 - share) * first[1] + share * second[1]
+    return abs(mixed - average) < average / 200
+
+
+def _lattice(text):
+    return (
+        "Fm3m",
+        measured(f"{text}(1)e-10 m", "Ahtee 1969, via the Crystallography Open Database"),
+    )
+
+
+@theorem
+def a_mixed_crystal_of_potassium_bromide_and_iodide_is_near_the_average_of_its_salts():
+    """K(Br 0.4, I 0.6) has an edge of 6.8717 angstrom, 0.12% over the mean of 6.5847 and 7.0491.
+
+    Ahtee measured all three at one temperature (COD entries 9009734, 9009735, 9009742),
+    with the last digit as the error. The rubidium crystal Rb(Br 0.4, Cl 0.6), 6.7149 between
+    RbCl at 6.5790 and RbBr at 6.8768, is 0.25% above. Swapping the shares is false for both.
+    """
+    kbr, ki, mixed = (
+        _lattice("6.5847"),
+        _lattice("7.0491"),
+        measured("6.8717(1)e-10 m", "Ahtee 1969"),
+    )
+    rbcl, rbbr = _lattice("6.5790"), _lattice("6.8768")
+    rb_mixed = measured("6.7149(1)e-10 m", "Ahtee 1969")
+    average = exact("0.4") * kbr[1] + exact("0.6") * ki[1]
+    return (
+        vegard(exact("0.6"), kbr, ki, mixed)
+        and vegard(exact("0.4"), rbcl, rbbr, rb_mixed)
+        and exact("0.0005") * average < mixed - average < exact("0.002") * average
+        and not vegard(exact("0.4"), kbr, ki, mixed)
+        and not vegard(exact("0.6"), rbcl, rbbr, rb_mixed)
+        and not vegard.applies(exact("0.4"), ("Fm3m", mixed), ("Pm3m", mixed), mixed)
+        and not vegard.applies(exact(1), kbr, ki, mixed)
+    )
+
+
+def _pairs(inside):
+    names = list(salts)
+    return tuple(
+        (a, b)
+        for i, a in enumerate(names)
+        for b in names[i + 1 :]
+        if salts[a][1] == salts[b][1] and _like_in_size(a, b) == inside
+    )
+
+
+@theorem
+def salts_of_like_ions_share_a_form_far_more_often_than_salts_of_unlike_ions():
+    """Of 13 pairs of like ions 12 share a form; of 28 pairs of one anion and unlike ions, 10 do.
+
+    The pairs are all those in `salts` with one anion. The law holds for the first set and
+    is false for the second, which is outside its range. Size is not the whole story: of
+    the unlike pairs, the sodium and potassium chlorides and the calcium carbonates share a form.
+    The listed salts were gathered before the 15% was applied to them, and the sulfates were
+    added after it was fixed, so the cutoff did not choose them.
+    """
+    like, unlike = _pairs(True), _pairs(False)
+    return (
+        len(like) == 13
+        and _sharing(like) == 12
+        and mitscherlich(like)
+        and len(unlike) == 28
+        and _sharing(unlike) == 10
+        and not mitscherlich.applies(unlike)
+        and 2 * _sharing(unlike) < len(unlike)
+        and not mitscherlich.applies(())
+        and not mitscherlich.applies("MgCO3")
+        and not mitscherlich.applies((("MgCO3", "NaCl"),))
+    )
+
+
+@theorem
+def rubidium_chloride_and_caesium_chloride_are_a_known_exception_inside_the_range():
+    """Rb+ and Cs+ are 9.9% apart in radius, yet RbCl is rock salt and CsCl is not.
+
+    So the law, which is about a set of pairs, is false for this pair alone. It is the one
+    pair of the 13 that fails. (At an ordinary pressure; the program has no case at others.)
+    The listed salts of potassium and rubidium share a form.
+    """
+    return (
+        mitscherlich.applies((("RbCl", "CsCl"),))
+        and not mitscherlich((("RbCl", "CsCl"),))
+        and not edge_shares("RbCl", "CsCl")
+        and mitscherlich((("KCl", "RbCl"),))
+        and [p for p in _pairs(True) if not edge_shares(*p)] == [("RbCl", "CsCl")]
+    )
+
+
+@theorem
+def calcium_carbonate_has_two_forms_and_each_is_shared_with_unlike_and_like_salts():
+    """Calcite (R3c) is the form of the Fe, Mg, Mn, and Zn carbonates; aragonite (Pmcn) is that
+    of the Sr, Pb, and Ba carbonates, and of calcium carbonate too.
+
+    Mitscherlich's isodimorphism. Calcium is 18% from strontium in radius, in the band of
+    limited replacement beyond 15%: outside the range, yet it shares aragonite with it.
+    Magnesium and barium carbonate are 88% apart, and share none.
+    """
+    calcite_like = ("MgCO3", "ZnCO3", "FeCO3", "MnCO3")
+    aragonite_like = ("SrCO3", "PbCO3", "BaCO3")
+    near = tuple((a, b) for a in calcite_like for b in calcite_like if a < b)
+    near = tuple(p for p in near if _like_in_size(*p))
+    far = tuple((a, b) for a in aragonite_like for b in aragonite_like if a < b)
+    return (
+        len(near) == 5
+        and mitscherlich(near)
+        and _sharing(near) == 5
+        and _sharing(far) == 3
+        and mitscherlich(far)
+        and set(salts["CaCO3"][2]) == {"R3c", "Pmcn"}
+        and not _like_in_size("CaCO3", "SrCO3")
+        and bool(edge_shares("CaCO3", "SrCO3"))
+        and not edge_shares("MgCO3", "BaCO3")
+        and not mitscherlich.applies((("MgCO3", "BaCO3"),))
+    )
+
+
+@theorem
+def two_alums_have_one_form_and_cells_within_a_percent():
+    """Potassium alum and ammonium alum (tschermigite) are cubic Pa3, with cells 0.6% apart.
+
+    Potassium alum, KAl(SO4)2.12H2O: a = 12.1640(5) angstrom at 296 K (Acta Crystallographica
+    B56, 204, 2000; Crystallography Open Database entry 2102035). Ammonium alum: a = 12.242(1)
+    (Handbook of Mineralogy, tschermigite; no temperature is given there). The potassium alum
+    cell at 173 K is 12.1350(5) (entry 2102034), so a cell moves 0.24% over that range, which
+    is under half of the gap between the two alums. This is Mitscherlich's own case, but it
+    is two alums and not a count, so it is not a test of the tendency.
+    """
+    k296 = measured("12.1640(5)e-10 m", "Acta Cryst. B56, 204 (2000), COD 2102035")
+    k173 = measured("12.1350(5)e-10 m", "Acta Cryst. B56, 204 (2000), COD 2102034")
+    nh4 = measured("12.242(1)e-10 m", _HB + ": tschermigite")
+    gap = (nh4 - k296) / k296
+    return (
+        exact("0.005") < gap < exact("0.007")
+        and (k296 - k173) / k296 < exact("0.0025")
+        and (k296 - k173) < (nh4 - k296)
+    )
+
+
+@theorem
+def potassium_phosphate_and_arsenate_have_the_same_form_to_three_percent():
+    """KH2PO4 and KH2AsO4, Mitscherlich's own pair, are both tetragonal I-42d, with cells 3% apart.
+
+    Edges of KH2PO4 are 7.44 and 6.97 angstrom (Wikipedia, 0.744 and 0.697 nm, three digits)
+    and of KH2AsO4 7.5973 and 7.0966 (Ichikawa 2001, COD 1526422). The temperatures are not
+    given and are taken as equal.
+    """
+    pa = [measured("7.44(1)e-10 m", "Wikipedia: KDP"), measured("6.97(1)e-10 m", "Wikipedia: KDP")]
+    ar = [
+        measured("7.5973(1)e-10 m", "Ichikawa 2001, COD 1526422"),
+        measured("7.0966(1)e-10 m", "COD 1526422"),
+    ]
+    return all(abs(x - y) / x < exact("0.03") for x, y in zip(pa, ar, strict=True))
+
+
+@theorem
+def the_spacing_formula_is_tried_on_both_sides_of_its_range_and_near_its_edges():
+    """Indices with a common factor, or above 6, are outside the range; the edges hold.
+
+    Planes of (6 5 1), (6 6 5), (1 -6 5), (-6 1 6), (5 6 6), and (4 5 6), at the edge of the box
+    of 6, are as close to the points as the cases tried, and the gap is below 1e-9 in each.
+    Planes of (2 0 0) are half as far apart as (1 0 0), and the points give the same.
+    """
+    system, cell = "hexagonal", (quantity("491.35 pm"), quantity("540.5 pm"))
+    edge = [(6, 5, 1), (6, 6, 5), (1, -6, 5), (-6, 1, 6), (5, 6, 6), (4, 5, 6)]
+    return (
+        all(plane_spacing_formula.gap(system, cell, face) < exact("0.000000001") for face in edge)
+        and not plane_spacing_formula.applies(system, cell, (2, 0, 0))
+        and not plane_spacing_formula.applies(system, cell, (7, 0, 1))
+        and agrees(
+            plane_spacing(system, cell, (2, 0, 0)) * 2, plane_spacing(system, cell, (1, 0, 0))
+        )
+    )
