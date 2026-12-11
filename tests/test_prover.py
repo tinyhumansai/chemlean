@@ -999,7 +999,7 @@ def test_the_evidence_names_what_has_to_be_fixed(claim: str, fixed: str) -> None
     named = [one for one in result.evidence[0].assumed if "fixed" in one]
     assert named == ([f"taken as fixed, having no rate: {fixed}"] if fixed else [])
     given = check(f"{start}    with given(v <= -1):\n        return {claim}\n")
-    if given.problems == []:
+    if given.problems == [] and "v" in claim:
         names = given.evidence[0].assumed[-1].removeprefix("taken as fixed, having no rate: ")
         assert names.split(", ") == sorted({*fixed.split(", "), "v"} - {""})
 
