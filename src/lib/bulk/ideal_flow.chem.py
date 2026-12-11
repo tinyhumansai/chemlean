@@ -46,12 +46,17 @@ def _length(z):
 
 
 def pressure_force(shape, density, speed, circulation, incidence):
+    """The drag and the lift on a body per length, as the sum over 256 panels (see `panel_force`)."""
+    return panel_force(shape, density, speed, circulation, incidence, _PANELS)
+
+
+def panel_force(shape, density, speed, circulation, incidence, panels):
     """Add up the pressure over the surface of a body in a steady flow, per length of the body.
 
     Gives the part of the force along the flow (the drag) and across it (the lift), with the lift
     positive when the circulation runs clockwise. The flow comes at `incidence` radians, a plain
     number, to the length of the body. Its speed along the surface is worked out from a complex
-    velocity potential, then Bernoulli gives the pressure on each of 96 panels, and the force is the
+    velocity potential, then Bernoulli gives the pressure on each of `panels` panels, and the force is the
     sum of pressure times panel. A pressure that is the same everywhere adds up to nothing on a
     closed body, so it is left out: the pressures are those above the far-away one.
     """
@@ -60,12 +65,12 @@ def pressure_force(shape, density, speed, circulation, incidence):
     flow_in, flow_out = phase(incidence), phase(-incidence)
     swirl = amplitude(0, circulation / (speed * a) / (2 * pi))
     edges = []
-    for k in range(_PANELS + 1):
-        z = middle_ + phase(2 * pi * k / _PANELS)
+    for k in range(panels + 1):
+        z = middle_ + phase(2 * pi * k / panels)
         edges.append(z + c * c / z)
     along = across = exact(0)
-    for k in range(_PANELS):
-        turn = phase(2 * pi * (2 * k + 1) / (2 * _PANELS))
+    for k in range(panels):
+        turn = phase(2 * pi * (2 * k + 1) / (2 * panels))
         z = middle_ + turn
         velocity = flow_out - flow_in / (turn * turn) + swirl / turn
         v = _length(velocity) / _length(1 - c * c / (z * z))
