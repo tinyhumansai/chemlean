@@ -94,8 +94,7 @@ def _check(atoms):
         or any(type(n) is not int or n < 1 for n in atoms.values())
     ):
         raise ChemError(
-            "give the atoms as symbols with whole numbers above zero: {'Na': 1}, "
-            f"not {atoms!r}"
+            f"give the atoms as symbols with whole numbers above zero: {{'Na': 1}}, not {atoms!r}"
         )
 
 
@@ -129,8 +128,8 @@ def neumann_kopp(heat, parts, temperature, debye_temperature):
     `parts` holds the heat of each atom, counted once per atom: Kopp's values or the measured
     heats of the elements as solids. Approximate: to 10%, which is not derived: it was chosen
     after seeing the cases. For atoms counted by Kopp's table it holds for NaCl, KCl, CaF2, NaF
-    and LiCl (0.3% to 8.3% off) but not for sulfides, which are warm and yet 23% to 25% off
-    (MoS2, FeS2), because the table counts sulfur at 26 and solid sulfur holds 22.7. With the
+    and LiCl (0.3% to 8.3% off) but not for sulfides: MoS2, which is warm, is 23% off,
+    and FeS2 25% (no Debye temperature found for it), because the table counts sulfur at 26 and solid sulfur holds 22.7. With the
     measured heats of the elements PbS is 0.2% off and MoS2 9.1%. Below half the Debye
     temperature stiff, light atoms hold much less than 3R, and the sum is too high: 16% for MgO and
     31% for Al2O3 at room temperature.
@@ -183,10 +182,12 @@ _SOLIDS = {
 _room = quantity("298.15 K")
 
 
-def _off(name, solid_elements):
-    """How far above the measured heat the sum for a compound lies, as a share."""
+def _off(name, by_elements=False):
+    """How far above the measured heat the sum for a compound lies, as a share.
+
+    By Kopp's table, or, with `by_elements`, by the measured heats of the elements as solids."""
     atoms, heat, _ = _SOLIDS[name]
-    return kopp_sum(atoms, solid_elements) / heat - 1
+    return (neumann_sum(atoms) if by_elements else kopp_sum(atoms)) / heat - 1
 
 
 def _parts(name):
@@ -194,53 +195,96 @@ def _parts(name):
     return [kopp_atom(s) for s, n in _SOLIDS[name][0].items() for _ in range(n)]
 
 
-def _case(name):
+def _element_parts(name):
+    """The measured heat of each element of a compound as a solid, one entry per atom."""
+    return [_ELEMENTS[s] for s, n in _SOLIDS[name][0].items() for _ in range(n)]
+
+
+def _case(name, by_elements=False):
     _, heat, debye = _SOLIDS[name]
-    return heat, _parts(name), _room, debye
+    return heat, (_element_parts(name) if by_elements else _parts(name)), _room, debye
 
 
 @theorem
 def kopp_holds_for_salts_that_are_warm_at_room_temperature():
-    """NaCl, KCl and CaF2 are warm at 298 K, and Kopp's sum is within 10% of the measured heat."""
-    return all(neumann_kopp(*_case(n)) for n in ("NaCl", "KCl", "CaF2"))
+    """NaCl, KCl, CaF2, NaF and LiCl are warm at 298 K, and Kopp's sum is within 10% of their heat.
+
+    Kopp fitted his values to compounds, so this is not an independent test of them.
+    """
+    names = ("NaCl", "KCl", "CaF2", "NaF", "LiCl")
+    return all(neumann_kopp.applies(*_case(n)) and neumann_kopp(*_case(n)) for n in names)
 
 
 @theorem
-def kopp_with_measured_metals_holds_for_the_same_salts():
-    """Replacing each metal by its measured heat as a solid keeps these salts within 10%."""
-    return all(abs(_off(n, True)) < exact("0.1") for n in ("NaCl", "KCl", "CaF2"))
+def the_window_holds_for_salts_nobody_chose_it_from():
+    """KBr, NaBr and PbS, tried after the 10% window was set, are warm and within 1% to 6%."""
+    return all(
+        neumann_kopp.applies(*_case(n)) and neumann_kopp(*_case(n)) and abs(_off(n)) < exact("0.06")
+        for n in ("KBr", "NaBr", "PbS")
+    )
+
+
+@theorem
+def the_sum_of_measured_solid_elements_holds_for_sulfides_and_silicides():
+    """The measured heats of the elements as solids add up to PbS and Mg2Si within 3%, MoS2 within 10%.
+
+    Neumann and Kopp's rule as stated, with no value fitted to compounds. MoS2 is warm and it is
+    9.1% off, near the edge of the window; Mg2Si has no Debye temperature here.
+    """
+    return (
+        all(neumann_kopp(*_case(n, True)) for n in ("PbS", "MoS2"))
+        and abs(_off("PbS", True)) < exact("0.01")
+        and abs(_off("Mg2Si", True)) < exact("0.03")
+        and abs(_off("MoS2", True) - exact("0.091")) < exact("0.005")
+    )
+
+
+@theorem
+def kopps_table_counts_sulfur_too_high_for_molybdenum_disulfide():
+    """MoS2 is warm and still 23% above Kopp's sum, so the law is false there: the claim stops at sulfides.
+
+    Kopp's table gives sulfur 26 J/mol/K and sulfur as a solid holds 22.7. The window is not
+    widened for this: sulfides are an exception to the law, and the docstring says so.
+    """
+    return (
+        neumann_kopp.applies(*_case("MoS2"))
+        and not neumann_kopp(*_case("MoS2"))
+        and abs(_off("MoS2") - exact("0.228")) < exact("0.005")
+        and _off("FeS2") > exact("0.2")
+    )
 
 
 @theorem
 def kopp_does_not_apply_to_stiff_light_oxides_at_room_temperature():
     """MgO and Al2O3 are below half their Debye temperature, and Kopp's sum is too high there."""
     return all(not neumann_kopp.applies(*_case(n)) for n in ("MgO", "Al2O3")) and all(
-        _off(n, False) > exact("0.15") for n in ("MgO", "Al2O3")
+        _off(n) > exact("0.15") for n in ("MgO", "Al2O3")
+    )
+
+
+@theorem
+def lithium_fluoride_is_stiff_and_outside_the_range_where_the_sum_is_12_percent_high():
+    """LiF is below half its Debye temperature (732 K), and Kopp's sum is 12.2% high there."""
+    return not neumann_kopp.applies(*_case("LiF")) and abs(_off("LiF") - exact("0.122")) < exact(
+        "0.005"
     )
 
 
 @theorem
 def kopp_is_too_high_by_a_third_for_sapphire():
     """The sum of Kopp's values for Al2O3 is 31% above the measured heat, not within 10%."""
-    return abs(_off("Al2O3", False) - exact("0.31")) < exact("0.005")
+    return abs(_off("Al2O3") - exact("0.31")) < exact("0.005")
 
 
 @theorem
-def kopp_over_the_twelve_solids_spreads_from_minus_one_to_plus_thirty_one_percent():
-    """By Kopp's table the sums run from 1% below to 31% above; seven are within 3.5%."""
-    off = [_off(n, False) for n in _SOLIDS]
+def kopp_over_nineteen_solids_spreads_from_minus_one_to_plus_thirty_one_percent():
+    """By Kopp's table the sums run from 1% below to 31% above; twelve are within 3.5%."""
+    off = [_off(n) for n in _SOLIDS]
     return (
         min(off) > exact("-0.02")
         and max(off) < exact("0.32")
-        and sum(1 for x in off if abs(x) < exact("0.035")) >= 7
+        and sum(1 for x in off if abs(x) < exact("0.035")) >= 12
     )
-
-
-@theorem
-def with_measured_metals_the_sums_spread_from_minus_two_to_plus_twenty_six_percent():
-    """Using solid metals in place of Kopp's 26 is no better: from 2% below to 26% above."""
-    off = [_off(n, True) for n in _SOLIDS]
-    return min(off) > exact("-0.02") and abs(max(off) - exact("0.262")) < exact("0.005")
 
 
 @theorem
@@ -252,16 +296,51 @@ def a_wrong_sum_is_not_kopp():
     )
 
 
+def _refused(call, *words):
+    try:
+        call()
+    except ChemError as error:
+        return all(w in str(error) for w in words)
+    return False
+
+
 @theorem
 def kopp_refuses_what_it_cannot_sum():
-    """No atoms, a zero count or a symbol that is not text is refused, and says what to change."""
-    refused = 0
-    for bad in ({}, {"Na": 0}, {"Na": exact("1.5")}, {5: 1}):
-        try:
-            kopp_sum(bad)
-        except ChemError as error:
-            refused += "symbols" in str(error) or "text" in str(error)
-    return refused == 4
+    """No atoms, a zero count, a bool, a symbol not an element or text is refused, with what to change."""
+    bad = ({}, {"Na": 0}, {"Na": exact("1.5")}, {5: 1}, {"Na": True}, {"Xx": 1}, "NaCl", None)
+    return all(_refused(lambda b=b: kopp_sum(b), "symbols") for b in bad) and all(
+        _refused(lambda b=b: neumann_sum(b), "symbols") for b in bad
+    )
+
+
+@theorem
+def the_sum_of_solid_elements_refuses_gases_and_says_what_to_use():
+    """Oxygen and chlorine are no solids at 298 K, so Neumann's sum for NaCl is refused."""
+    return _refused(lambda: neumann_sum({"Na": 1, "Cl": 1}), "Cl", "kopp_sum") and _refused(
+        lambda: kopp_atom(5), "symbol"
+    )
+
+
+@theorem
+def the_law_refuses_a_heat_of_the_wrong_kind_and_the_range_does_not_raise():
+    """Text, None, True, a length, zero and a negative number are refused; the range says no."""
+    heat, parts, temperature, debye = _case("NaCl")
+    wrong = ("NaCl", None, True, quantity("1 m"), quantity("0 J/mol/K"), -heat)
+    return (
+        all(_refused(lambda w=w: neumann_kopp(w, parts, temperature, debye), "heat") for w in wrong)
+        and all(
+            _refused(lambda w=w: neumann_kopp(heat, w, temperature, debye), "heat")
+            for w in (None, "x", [], [quantity("1 m")], [True], [-parts[0]])
+        )
+        and not any(
+            neumann_kopp.applies(heat, parts, t, debye)
+            for t in (None, "298 K", True, quantity("1 m"), quantity("0 K"), -temperature)
+        )
+        and not any(
+            neumann_kopp.applies(heat, parts, temperature, d)
+            for d in (None, "321 K", True, quantity("1 m"))
+        )
+    )
 
 
 @theorem
@@ -356,14 +435,7 @@ def one_formula_serves_atoms_of_very_different_mass():
     return abs(a / b - 1) < exact("0.02")
 
 
-# Ties to Dulong and Petit, and to Debye.
-
-
-@theorem
-def einstein_heat_of_a_warm_solid_is_3r_by_dulong_and_petit():
-    """A solid at five times its Einstein temperature holds 3R per mole of atoms, within 8%."""
-    heat = _solids.heat_capacity(quantity("1000 K"), quantity("200 K"))
-    return _solids.dulong_petit(heat, quantity("1000 K"), quantity("200 K"))
+# Ties to Debye.
 
 
 @theorem

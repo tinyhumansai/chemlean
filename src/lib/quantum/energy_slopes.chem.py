@@ -169,7 +169,7 @@ def _three_dh(x):
     when=_apart,
     tried=[
         (_two_h, _two_dh, exact("3/4"), 0),
-        (_three_h, _three_dh, exact("1/2"), 2),
+        (_three_h, _three_dh, exact("1/2"), 0),
         (_three_h, _three_dh, exact("-1/3"), 1),
     ],
     within=exact("1e-5"),
@@ -486,7 +486,7 @@ def the_slope_from_a_state_matches_the_raw_levels_where_they_are_apart():
     A gap of 0.2 puts the case outside the range, where the raw levels bend too fast for a
     thousandth step: the two then differ by more than the 1e-5 that holds inside the range.
     """
-    inside = [(_two_h, _two_dh, _X, 0), (_three_h, _three_dh, exact("1/2"), 1)]
+    inside = [(_two_h, _two_dh, _X, 0), (_three_h, _three_dh, exact("-1/3"), 2)]
     outside = (_close_h, _two_dh, exact("1/10"), 0)
     return (
         all(level_slope.applies(*c) and abs(level_slope.gap(*c)) < exact("1e-5") for c in inside)
