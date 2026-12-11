@@ -1,11 +1,10 @@
 """Why a crowd cannot be followed one particle at a time: the BBGKY hierarchy.
 
-N particles on a line pull on each other in pairs. Follow the whole crowd, and you can ask how one
-particle's average speed changes. The answer needs how likely any two are to be found together, and
-that changes by something that needs three, and so on (Bogoliubov, Born, Green, Kirkwood and Yvon).
-Dropping the pair correlations closes the chain, and is wrong by about one over N: the step that
-leads to the Vlasov (mean-field) equation. A crowd here is a list of members, each a full state of all
-the particles with a chance (an ensemble), followed with the `interacting_bodies` program.
+N particles on a line pull on each other in pairs. How fast the average speed of one changes needs
+the distribution of pairs, how fast that changes needs triples, and so on (Bogoliubov, Born, Green,
+Kirkwood and Yvon). Dropping the pair correlations closes the chain, and is wrong by about 1 / N:
+the step that leads to the Vlasov (mean-field) equation. A crowd here is a list of members, each a
+full state of all the particles with a chance, and is followed with `interacting_bodies`.
 """
 
 from itertools import product as _product
@@ -24,8 +23,7 @@ _M, _V = quantity("1 m"), quantity("1 m/s")
 def stiffening_spring(stiffness):
     """The pull on a particle at `here` from one at `there`: stiffness times the distance cubed.
 
-    It points to the other particle. A cube, because a straight spring has a pull that is linear in
-    the places, and the average of a linear pull needs no pair distribution at all.
+    A cube, because a linear pull averages to the pull of the average places, which needs no pairs.
     """
     if not stiffness > 0 * stiffness:
         raise ChemError(f"a spring needs a stiffness above zero, not {stiffness}")
@@ -33,12 +31,11 @@ def stiffening_spring(stiffness):
 
 
 def crowd(chances, particles, total):
-    """The ensemble of particles whose places add up to `total`, otherwise independent.
+    """Particles whose places (whole metres) add up to `total`, but are otherwise independent.
 
-    `chances` is a pair of dictionaries from a place (in metres, a whole number) to its chance: one for
-    the first particle and one for all the others. Each particle starts at the speed `place - 1`
-    metres per second. A member is `(chance, ((place, speed), ...))`. Fixing the total (as a fixed
-    centre of mass does) is what makes the particles depend on each other, by about 1 / N.
+    `chances` holds two dictionaries from a place to its chance: for particle 0, and for the others.
+    A particle at place `p` starts at `p - 1` metres per second. A member is `(chance, states)`,
+    with a place and a speed for each particle. A fixed total makes them depend on each other.
     """
     if particles < 2:
         raise ChemError("a crowd needs two particles or more")
@@ -58,9 +55,9 @@ def crowd(chances, particles, total):
 
 
 def independent_crowd(first, others, particles):
-    """Particle 0 takes one of the states `first`, and every other one of `others`, independently.
+    """Particle 0 takes one of the states `first` (a place and a speed), the others `others`.
 
-    A state is a place and a speed. The particles must differ, or the pulls on one cancel on average.
+    They must differ, or the pulls on particle 0 cancel on average.
     """
     kinds = [first] + [others] * (particles - 1)
     count = len(first) * len(others) ** (particles - 1)
@@ -68,15 +65,12 @@ def independent_crowd(first, others, particles):
 
 
 def marginal(ensemble, who):
-    """The distribution of the particles in `who` alone: a list of `(chance, their states)`.
-
-    This is a reduced distribution: the rest of the crowd is summed over.
-    """
+    """The reduced distribution of the particles in `who`: a list of `(chance, their states)`."""
     return [(chance, tuple(states[i] for i in who)) for chance, states in ensemble]
 
 
 def distribution(ensemble, who):
-    """The same, as a dictionary from their states, in plain numbers, to chances that are added up."""
+    """The same as a dictionary of chances, with exact numbers as keys so that equal states add."""
     chances = {}
     for chance, states in marginal(ensemble, who):
         key = tuple((x.to("m"), v.to("m/s")) for x, v in states)
@@ -87,7 +81,7 @@ def distribution(ensemble, who):
 def pull_from_pairs(ensemble, force, mass_, skipping=()):
     """How fast the average speed of particle 0 changes, from the pair distributions alone.
 
-    `skipping` lists particles whose pull is left out, to see how much each one gives.
+    `skipping` lists particles whose pull is left out.
     """
     total = quantity("0 m s^-2")
     for j in range(1, len(ensemble[0][1])):
@@ -99,10 +93,7 @@ def pull_from_pairs(ensemble, force, mass_, skipping=()):
 
 
 def pull_with_correlations_dropped(ensemble, force, mass_):
-    """The same, with each pair distribution replaced by the product of two single ones.
-
-    The ensemble must be exact, so that equal states can be added up.
-    """
+    """The same, with each pair distribution replaced by the product of two single ones (exact)."""
     total = quantity("0 m s^-2")
     first = distribution(ensemble, (0,))
     for j in range(1, len(ensemble[0][1])):
@@ -123,7 +114,7 @@ def mean_product_of_speeds(ensemble, first, second):
 
 
 def follow_crowd(ensemble, force, mass_, step):
-    """Every member after one step of `step`, followed by `interacting_bodies` with this pair force."""
+    """Every member after one step, followed by `interacting_bodies` with this pair force."""
 
     def push(one, other):
         return [force(one.place[0], other.place[0])]
@@ -140,11 +131,9 @@ def follow_crowd(ensemble, force, mass_, step):
 def first_equation(speed_change, step, pull_before, pull_after):
     """The average speed of a particle changes by the pull on it, which needs only pairs.
 
-    Each side is a number from a crowd: `speed_change` is the change of the average speed over one
-    leapfrog step, which follows all N particles, and the pulls come from the pair distributions at
-    the start and at the end. A leapfrog step changes a speed by half the step times the sum of the
-    accelerations at both ends, so this is exact up to the 48 digits that are kept: it is held to 1e-30
-    m/s, which a pull that left out one particle's share misses by far.
+    `speed_change` is the change over one leapfrog step that follows all N particles, and the pulls
+    come from the pair distributions at both ends. A leapfrog step changes a speed by half the step
+    times the two accelerations, so this is exact up to the 48 digits kept, and held to 1e-30 m/s.
     """
     return abs(speed_change - step * (pull_before + pull_after) / 2) < quantity("1e-30 m/s")
 
@@ -153,19 +142,15 @@ def first_equation(speed_change, step, pull_before, pull_after):
 def second_equation(change, step, rate):
     """The average of the product of two speeds changes at a rate that needs three particles.
 
-    `change` is the change over one step, and `rate` comes from the triples: the pull on the first
-    particle from a third one times the second one's speed, and the other way round. Approximate: a
-    change over a step is a first-order quotient, so it is held to a hundredth of the rate. The step
-    of 0.1 ms used below is 0.2% off the rate there, and a rate without the third particle is 24% off.
+    `change` is over one step, and `rate` comes from pairs and triples. Approximate: a change over
+    a step is a first-order quotient, held to a hundredth of the rate. At 0.1 ms it is 0.2% off
+    the rate below, and a rate without the third particle is 24% off.
     """
     return abs(change / step - rate) < abs(rate) / 100
 
 
 def pair_rate(ensemble, force, mass_, triples):
-    """How fast the average of `speed of 0 times speed of 1` changes, from the pairs and triples.
-
-    With `triples` false, the third particles are left out, which is all that pairs can say.
-    """
+    """How fast the average of `speed of 0 times speed of 1` changes. Without `triples`, pairs only."""
     total = quantity("0 m^2 s^-3")
     for chance, ((x0, v0), (x1, v1)) in marginal(ensemble, (0, 1)):
         total += chance * (force(x0, x1) * v1 + v0 * force(x1, x0)) / mass_
@@ -195,8 +180,8 @@ def _uncorrelated(ensemble, force, mass_):
 def mean_field_closure(ensemble, force, mass_):
     """With no correlation between pairs, the pull on a particle needs only single distributions.
 
-    This closes the hierarchy at its first level. It is the idea of Vlasov: each particle feels
-    the average of the others. Outside its range, see `pull_with_correlations_dropped`.
+    This closes the hierarchy at its first level: each particle feels the average of the others
+    (Vlasov). Outside its range the closure is wrong: see `pull_with_correlations_dropped`.
     """
     return pull_from_pairs(ensemble, force, mass_) == pull_with_correlations_dropped(
         ensemble, force, mass_
