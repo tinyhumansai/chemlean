@@ -293,7 +293,8 @@ def _by_path(name, doc, build, call, means, shown, extras=None, left=(), refused
                     if one.above != 0:
                         raise ChemError(f"{one.text} has to be above {one.above}, not 0")
                     show(by[number] > 0)
-                for one in wanted:
+                # A control is refused at the first claim that fails, so the last come first.
+                for one in wanted[::-1] if refused else wanted:
                     show(_put_into(one, by))
                 for one in extras(case, answer, by) if extras else ():
                     show(one)
@@ -454,7 +455,8 @@ def energy_is_the_energy_seen_from_the_centre():
     bodies, strength = case.bodies, case.strength
     every = sum((b.mass for b in bodies), 0 * bodies[0].mass)
     centre = [
-        sum((b.mass * b.velocity[w] for b in bodies), 0 * bodies[0].velocity[0]) / every
+        sum((b.mass * b.velocity[w] for b in bodies), 0 * bodies[0].mass * bodies[0].velocity[0])
+        / every
         for w in range(3)
     ]
     moving = sum(
