@@ -410,7 +410,7 @@ def a_real_machine_runs_slow_by_what_its_pulley_turns_and_its_bearing_drags():
     same data, and this program does not hold it. The ideal formula is no better than this on a
     real pulley, and a doubling or the lighter mass left out fail by far more.
     """
-    inertia = measured("1.8e-6 kg m^2", _PULLEY)
+    inertia = measured("1.8(1)e-6 kg m^2", _PULLEY)
     radius = measured("0.15225(8) m", _PULLEY) / (2 * pi)
     pulley = inertia / radius**2
 
