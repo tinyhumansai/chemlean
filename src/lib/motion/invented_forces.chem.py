@@ -15,8 +15,10 @@ living or driven things seem to. An AI wrote the proofs that a theorem here does
 mathematician has checked them. They are in `docs/research/invented-forces`, with what was known.
 """
 
+from collections.abc import Iterable, Mapping
 from itertools import chain, pairwise
 from math import comb, lcm
+from types import MappingProxyType
 
 from chemlean import *
 from chemlean.units import middle
@@ -34,23 +36,28 @@ def force(along=None, sideways=None):
     Each names how much there is of `1`, `u`, `w`, `uu`, `uw`, and `ww`, in seconds. For a distance
     r, the push along `{"1": -3, "u": 2}` changes their relative speed by (-3 + 2 u) r each second:
     a spring that pulls, and a push that grows as they part. Sideways is to the left, seen from one
-    body to the other, so that a pair that turns anticlockwise has w above zero.
+    body to the other, so that a pair that turns anticlockwise has w above zero. Nobody can change
+    a force later, as every program that uses this one shares the forces here.
     """
 
     def listed(parts):
+        if not isinstance(parts, Mapping):
+            raise ChemError(
+                f'give the parts of a force by name, as {{"u": 1}}, and not as {parts!r}'
+            )
         for part in parts:
             if part not in _PARTS:
                 raise ChemError(f"{part!r} is not one of the parts {', '.join(_PARTS)}")
         numbers = {
             part: much if isinstance(much, Unknown) else exact(much) for part, much in parts.items()
         }
-        return {
-            part: much
-            for part, much in numbers.items()
-            if isinstance(much, Unknown) or much  # what is there none of is left out
+        there = {  # what is there none of is left out
+            part: much for part, much in numbers.items() if isinstance(much, Unknown) or much
         }
+        return MappingProxyType(there)
 
-    return thing("force", along=listed(along or {}), sideways=listed(sideways or {}))
+    along, sideways = ({} if parts is None else parts for parts in (along, sideways))
+    return thing("force", along=listed(along), sideways=listed(sideways))
 
 
 def _sum(parts, u, w):
@@ -142,7 +149,15 @@ def a_beat_grows_as_the_sideways_push_says(one, average):
 
 
 def drift(one):
-    """What carries all paths the same way under a force that is the same in a mirror."""
+    """What carries all paths the same way under a force that is the same in a mirror.
+
+    It has the range of `a_mirror_leaves_no_rhythm`, and refuses other forces.
+    """
+    if not _as_in_a_mirror(one):
+        raise ChemError(
+            "there is no drift unless the force is the same in a mirror, and its sideways push has "
+            "not exactly 2 of `uw`"
+        )
     along, sideways = _with_free_motion(one)
     return along["u"] - 2 * along["uu"] * sideways["w"] / sideways["uw"]
 
@@ -160,6 +175,8 @@ def a_mirror_leaves_no_rhythm(one, rhythms):
 
 def _steady(one, centre):
     """The exact u and w of a pair that keeps them for ever. Others are refused."""
+    if not isinstance(centre, tuple | list) or len(centre) != 2:
+        raise ChemError(f"a steady pair is two exact numbers, u and w, and not {centre!r}")
     u, w = centre = tuple(exact(x) for x in centre)
     if changes(one, u, w) != (0, 0):
         raise ChemError(f"u = {u} and w = {w} do not stay as they are")
@@ -244,8 +261,14 @@ def neutral_order(one, u, w):
     return next((order for order, term in enumerate(terms, start=1) if term[1] != 0), None)
 
 
+def _whole(number, what, least):
+    if type(number) is not int or number < least:
+        raise ChemError(f"the {what} have to be a whole number of at least {least}, not {number!r}")
+
+
 def follow(one, u, w, time, steps):
     """The values of (u, w, ln r, angle) on the way, from a pair with distance 1 and angle 0."""
+    _whole(steps, "steps of a path", 1)
 
     def rule(state):
         u, w, _, _ = state
@@ -263,6 +286,9 @@ def fence(one, centre, start, count=100):
     edges is a curve with four marks (Bezier): its ends, and two that say how it leaves and arrives.
     """
     u, w = centre = _steady(one, centre)
+    _whole(count, "edges of a fence", 3)
+    if exact(start) <= 0:
+        raise ChemError(f"a fence has to start above 0 from the centre, and not at {start}")
     first = (u + exact(start), w)
     upwards = changes(one, *first)[1] > 0
 
@@ -353,6 +379,23 @@ def _combined(weighted):
     return [sum(much * one[k] for much, one in raised) for k in range(most)]
 
 
+def _edges(edges):
+    """The edges of a fence as a list of exact numbers. They may come one by one."""
+
+    def listed(things, many=None):
+        if not isinstance(things, Iterable) or isinstance(things, str):
+            things = ()
+        things = list(things)
+        if not things or len(things) != (many or len(things)):
+            raise ChemError("a fence is a list of edges, each with four marks of two exact numbers")
+        return things
+
+    return [
+        tuple(tuple(exact(x) for x in listed(mark, 2)) for mark in listed(edge, 4))
+        for edge in listed(edges)
+    ]
+
+
 def crossing(one, centre, edges):
     """Which way all paths cross a fence: 1 for outwards, -1 for inwards, and 0 if not shown.
 
@@ -360,10 +403,7 @@ def crossing(one, centre, edges):
     of each edge: the fence goes on around the centre, paths go around the same way, and they cross.
     An edge that could turn by a quarter or more is not shown, so that rounds can be counted.
     """
-    centre = _steady(one, centre)
-    if any(len(edge) != 4 or any(len(mark) != 2 for mark in edge) for edge in edges):
-        raise ChemError("each edge of a fence is four marks of two exact numbers")
-    edges = [tuple(tuple(exact(x) for x in mark) for mark in edge) for edge in edges]
+    centre, edges = _steady(one, centre), _edges(edges)
     if any(edge[3] != after[0] for edge, after in zip(edges, edges[1:] + edges[:1], strict=True)):
         raise ChemError("each edge of a fence has to start where the last one ends")
     grains = lcm(*(x.denominator for mark in (centre, *chain(*edges)) for x in mark))
@@ -405,7 +445,11 @@ def rhythm_between(one, centre, inner, outer):
     the centre, how fast paths go around is a + b r at the distance r, where b changes its sign in
     the opposite direction. So paths go the same way around on both fences, and in between. Then one
     of them comes back (Poincare and Bendixson).
+
+    To tell which fence is further out, each has to start straight to the right of the centre, with
+    the same w and a larger u, as those of `fence` do. For others the answer is no.
     """
+    centre, inner, outer = _steady(one, centre), _edges(inner), _edges(outer)
     ways = crossing(one, centre, inner), crossing(one, centre, outer)
     near, far = inner[0][0], outer[0][0]
     return (
@@ -552,11 +596,15 @@ def after_three_beats_the_pair_is_back():
 
 @theorem
 def other_paths_are_drawn_to_it():
-    """After one beat, a small step off the circle is down to e^(-4 pi / 3), or 1.5% of it."""
-    start = exact("3.001")
-    *_, (u, w, _, _) = follow(three_beats, start, 1, 2 * pi / 3, 1600)
+    """After one beat, a small step off the circle is down to e^(-4 pi / 3), or 1.5% of it.
+
+    This is to one part in a thousand. Most of what is left comes from the size of the first step,
+    as the rule is exact only for the smallest ones.
+    """
+    start = exact("3.0001")
+    *_, (u, w, _, _) = follow(three_beats, start, 1, 2 * pi / 3, 2400)
     left = _off_the_circle(u, w) / _off_the_circle(start, 1)
-    return abs(left / exp(-4 * pi / 3) - 1) < exact("0.01")
+    return abs(left / exp(-4 * pi / 3) - 1) < exact("0.001")
 
 
 # --- Rhythms, and what they need ----------------------------------------------------------------
@@ -599,7 +647,10 @@ def one_twist_is_enough_for_three_rhythms():
 
 @theorem
 def a_spring_has_no_rhythm():
-    """Every path comes back, so none crosses a fence, and drag makes sure that none does."""
+    """The law covers a spring. Its drift is 0, and no fence is shown to be crossed.
+
+    With drag the drift is -1, so that no path comes back.
+    """
     spring, dragged = force({"1": -4}), force({"1": -4, "u": -1})
     closed = fence(spring, (0, 2), 1)
     return (

@@ -254,16 +254,12 @@ def test_a_force_followed_backwards_has_as_many_rhythms() -> None:
     forces = use("invented_forces")
     flip = {"u": -1, "w": -1}
     backwards = _turned(forces, forces.one_twist, flip, flip)
-    starts = (1, Fraction("2.1"), Fraction("2.6"), 3, 4, 6)
-    print(
-        [
-            (
-                float(x),
-                forces.crossing(backwards, (2, -1), forces.fence(backwards, (2, -1), x, 200)),
-            )
-            for x in starts
-        ]
-    )
+    for x in (1, 2, 3, 4, 5, 6, 8, 10):
+        try:
+            print(x, forces.crossing(backwards, (2, -1), forces.fence(backwards, (2, -1), x, 200)))
+        except ChemError as e:
+            print(x, e)
+    assert 0
     assert forces.neutral_order(backwards, 2, -1) == 2
 
 
