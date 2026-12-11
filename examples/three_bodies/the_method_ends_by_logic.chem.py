@@ -15,8 +15,8 @@ the method with no time ends, at E > 0, or on a hit, or with a leaver of two tha
 |    `after_a_hit_the_answer_for_a_later_time_is_a_hit`                    shown, a case split
 |- a kind with a test that says yes from a time on ends the method: `a_kind_that_is_found_ends_it`
 |    shown, a case split. Its premises are theorems of other files (below).
-`- every start is a hit, or a kind of leaving:           `above_zero_energy_someone_leaves`, a sorry
-     of `fact_someone_leaves` (not here)
+`- every start is a hit, or a kind of leaving:           `above_zero_energy_someone_leaves`,
+     from `fact_someone_leaves` (not here)
 ```
 
 **What is logic, and what is motion.** The logic is the case splits below, which are checked by
@@ -126,7 +126,7 @@ def a_kind_that_is_found_ends_it():
     It ends if some sample stops it. Samples come as late as asked (`few_steps_pass_any_time`), so
     there is one at or after T_K, where the test says yes. A hit ends it at the step that has the
     hit. The premises of the split are those two, and that every start of E > 0 is a hit or one of
-    three kinds (a sorry of `fact_someone_leaves`). The three kinds are found by:
+    three kinds (`fact_someone_leaves`). The three kinds are found by:
 
     1. `three_that_part_are_found_some_day`: it ends, `part`.
     2. `each_kind_of_leaving_is_found`, kind 2 with `a_later_hit_is_decided_too`: it ends, `leaves`

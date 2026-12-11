@@ -47,16 +47,15 @@ need not be alike, and nothing has to be lined up.
 | Any energy, and one leaves two that are bound, with speed to spare | Yes. |
 | Energy of 0 or below, and none of these | Only if `stay` finds it. **Whether any method can is open.** |
 
-That theorem is **not finished**. Four steps are not shown, and each is a `sorry`:
+That theorem is **not finished**. Three steps are not shown, and each is a `sorry`:
 
 | Step | What it is |
 | --- | --- |
 | A series of paths that settles has a path as its limit | Textbook, about limits. |
-| Above zero energy, each body tends to a steady speed | Textbook (Chazy 1922; Marchal and Saari 1976). |
-| At zero energy, if no one leaves with speed to spare, all three part | Textbook, from the same. |
+| At zero energy, if no one leaves with speed to spare, all three part | Textbook (Marchal and Saari 1976). |
 | Energy of 0 or below: do they stay together for ever? | **Open.** Nobody knows. |
 
-We have not read the originals of the two about energy, only papers that quote them. Besides these four, many theorems
+We have not read that original, only papers that quote it. Besides these three, many theorems
 are joined by reading, as "What to trust" below says. Each file lists its own joins. To list the steps:
 
 ```sh
@@ -66,6 +65,9 @@ uv run chemlean --sorries examples/three_bodies/general_theorem.chem.py
 The `fact_*` files show as much of the textbook facts as the prover can say. Its word `settles` says that
 a number comes nearer and nearer to some value, and [`fact_what_is_left.chem.py`](fact_what_is_left.chem.py) uses it for
 the speed of a body that flies off. It has no word yet for a whole series of paths that does so.
+[`fact_steady_pairs.chem.py`](fact_steady_pairs.chem.py) shows that, with energy above zero, no body goes back and forth
+between the other two for ever. One number never rises, and after some time it leaves no room for such a flight. So
+[each body tends to a steady speed](fact_steady_speeds.chem.py).
 [`fact_the_pair_returns.chem.py`](fact_the_pair_returns.chem.py) needs no limit. It shows that once one body has left, it is
 always found out whether the other two ever hit. [`fact_stay_is_true.chem.py`](fact_stay_is_true.chem.py) shows that
 `stay` is right, for both kinds of start that get it.

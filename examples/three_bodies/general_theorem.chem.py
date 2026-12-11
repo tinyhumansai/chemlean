@@ -29,10 +29,10 @@ where this theorem stops.
     uv run chemlean --sorries examples/three_bodies/general_theorem.chem.py
 
 lists every step that is not shown, each with a `sorry` of its own, also in the programs that this
-one builds on. There are four, of two kinds, and each `sorry` says which:
+one builds on. There are three, of two kinds, and each `sorry` says which:
 
-- **textbook**: a known theorem that the prover has no words for (limits, Chazy, Picard and
-  Lindelof, Marchal and Saari).
+- **textbook**: a known theorem. One is a limit of paths, which the prover has no words for (Picard
+  and Lindelof), and one is about energy 0 (Marchal and Saari).
 - **open**: nobody is known to know it. `what_is_left_is_open`.
 
 **What the list does not show** is what was joined by reading: that the facts which one theorem
@@ -138,8 +138,8 @@ def above_zero_energy_someone_leaves():
     I'' = 2 T - U and E = T - U.
 
     The facts of the three kinds are what `fact_someone_leaves` shows, in the form that is used
-    here: one of the three tests says yes at some time. The one textbook fact that it rests on
-    is `each_place_is_a_speed_times_time`, with a `sorry` of its own.
+    here: one of the three tests says yes at some time. It rests on no `sorry`. That no body goes
+    back and forth between the others for ever is in `fact_steady_pairs`.
     """
     moving, pull, energy = (unknown(x, "kg m^2 s^-2") for x in ("T", "U", "E"))
     with given(moving >= 0, pull >= 0, energy > 0, energy == moving - pull):
