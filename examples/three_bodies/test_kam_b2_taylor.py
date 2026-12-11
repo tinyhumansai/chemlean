@@ -116,3 +116,13 @@ def test_the_discs_cover_the_region_with_room() -> None:
     radius = fence.needed_radius(20)
     assert Fraction(74, 1000) < radius < Fraction(76, 1000)
     assert fence.needed_radius(40) < radius
+
+
+def test_refuses_a_return_that_is_not_the_next_nearest_moment() -> None:
+    setting = tm.Setting(fence.ENERGY, fence.SCALE, 24, Fraction(1, 5))
+    centre = (Fraction(1779, 10000), Fraction(0))
+    first = tm.return_time(centre, setting)
+    state, steps = tm.integrate(tm.start(centre, Fraction(0), setting, 0), 2 * first, setting)
+    _, window = tm._event(state, setting)
+    with pytest.raises(ValueError, match="nearest moment may come sooner"):
+        tm._next_check(steps, window, 2 * first)
