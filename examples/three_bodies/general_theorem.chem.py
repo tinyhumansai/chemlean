@@ -28,13 +28,15 @@ where this theorem stops.
     uv run chemlean --sorries examples/three_bodies/general_theorem.chem.py
 
 lists every step that is not shown, each with a `sorry` of its own, also in the programs that this
-one builds on. They are of three kinds, and each `sorry` says which:
+one builds on. There are five, of two kinds, and each `sorry` says which:
 
 - **textbook**: a known theorem that the prover has no words for (limits, Chazy, Picard and
   Lindelof, Marchal and Saari).
-- **open**: nobody is known to know it. `what_is_left_is_open`, and some of `fact_*`.
-- **in words**: an argument that was read and not checked, and is not a textbook fact. Each
-  theorem here that has such a step says so, in a `sorry` that starts with "in words".
+- **open**: nobody is known to know it. `what_is_left_is_open`.
+
+**What the list does not show** is what was joined by reading: that the facts which one theorem
+takes are those which another shows, and that the code computes the formulas. Each docstring says
+where, under "joined by reading" or "joined by hand".
 
 The theorems of other files that these rest on are called, so that what they rest on shows too.
 How the theorems of `for_ever_parting` join to each other is checked by `joined` where its top

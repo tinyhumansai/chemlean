@@ -312,8 +312,8 @@ def _walk(run, horizon, close, near, count, sample):
     """Take steps until a hit, an answer, or `horizon`, or for ever if that is `None`.
 
     `_advance` takes each step and reports a hit. After every 4th step, and at `horizon`,
-    `sample(run)` is asked, and what it returns ends the walk if it is not `None`. It cannot change
-    a step, a moment of asking, or what is called a hit. It gives `(run, hit, answer)`, where one
+    `sample(run)` is asked, and what it returns ends the walk if it is not `None`. It may ask for
+    more bits, by `_Lost`, as a step may. It cannot change a step, a moment of asking, or what is called a hit. It gives `(run, hit, answer)`, where one
     of the last two is `None`. If both are, the walk got to `horizon`.
 
     `what_happens_to` of `any_start.chem.py` walks with this too. So what `settled_by_proof` says

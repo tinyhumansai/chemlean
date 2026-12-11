@@ -10,7 +10,7 @@ loner names the leaver, from a named time                       (this file)
 |- bounds wider than the truth by eps: `a_test_that_holds_with_room_is_said_by_bounds_...`  shown
 |- each test then asks only strict inequalities with room: in `for_ever_parting`
 |    (`three_that_part_are_found_some_day`, `a_leaver_of_a_loose_pair_is_found_some_day`) shown;
-|    for kind 2 in `for_ever_escapes.every_clean_escape_is_found`  (a sorry of its own, not here)
+|    for kind 2 in `for_ever_escapes.a_clean_escape_is_found_by_the_faster_solver`  shown
 `- that `loner` of the code is this formula: in words, joined by reading (below)
 ```
 
