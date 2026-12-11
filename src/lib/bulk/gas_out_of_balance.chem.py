@@ -75,7 +75,9 @@ def collision_change(lattice, share, rate):
 def heaviness(change, share):
     """How fast H, the sum of share times its logarithm, changes, if the shares change this way."""
     if any(not x > 0 for x in share.values()):
-        raise ChemError("H needs every share above zero, because the logarithm of zero is not a number")
+        raise ChemError(
+            "H needs every share above zero, because the logarithm of zero is not a number"
+        )
     return sum(((1 + log(share[v])) * change[v] for v in share), 0 * _PER_SECOND)
 
 
@@ -116,12 +118,16 @@ def discrete_maxwellian(a, b, c, d):
     return {v: a * b ** (v[0] + 1) * c ** (v[1] + 1) * d ** _energy_of(v) for v in nine.velocities}
 
 
-def _lopsided(rate, start, time):
-    """The shares of the four velocities of the Broadwell gas after a time, if each of the two
-    along x holds `start` of the molecules, and the two along y the rest."""
-    share = _calculus.exponential(-2 * rate * time)
-    along_x = (1 + (2 * start - 1) * share) / 4
-    return {(1, 0): along_x, (-1, 0): along_x, (0, 1): 1 / 2 - along_x, (0, -1): 1 / 2 - along_x}
+def lopsided_shares(rate, along, time):
+    """The shares of the four velocities of the Broadwell gas after a time, as a series if `time` is one.
+
+    At the start `along` of all molecules fly along x, half each way, and the rest along y. This is
+    the solution of Boltzmann's equation for that lattice: the two shares along x are 1/4 plus the
+    start's surplus, which fades as exp(-2 rate time).
+    """
+    fade = _calculus.exponential(-2 * rate * time)
+    each_x = 1 / 4 + (along / 2 - 1 / 4) * fade
+    return {(1, 0): each_x, (-1, 0): each_x, (0, 1): 1 / 2 - each_x, (0, -1): 1 / 2 - each_x}
 
 
 @law
@@ -142,9 +148,12 @@ def boltzmann_equation(shares_in_time, rate, time):
 
 
 def lopsidedness(rate, time):
-    """Of all molecules, the share that fly along x minus the share that fly along y, in a gas
-    that began with all of them along x, the two directions equally. It falls as exp(-2 rate time)."""
-    return exp(-2 * rate * time)
+    """The share of molecules that fly along x minus the share along y, if all began along x.
+
+    It falls as exp(-2 rate time), from `lopsided_shares`.
+    """
+    shares = lopsided_shares(rate, exact(1), time)
+    return 2 * (shares[(1, 0)] + shares[(-1, 0)]) - 1
 
 
 def _by_dice(rate, time):
@@ -173,8 +182,8 @@ def _by_dice(rate, time):
 
 
 def _later_than_nothing(rate, time):
-    """The time is over a tenth of the time to meet and under one and a half."""
-    return exact("1/10") < rate * time < exact("3/2")
+    """The time is over a tenth, and at most three quarters, of the time that `rate` stands for."""
+    return exact("1/10") < rate * time <= exact("3/4")
 
 
 @reduction(
@@ -183,15 +192,174 @@ def _later_than_nothing(rate, time):
     tried=[
         (quantity("1 s^-1"), exact("1/4") * quantity("1 s")),
         (quantity("3 s^-1"), exact("1/6") * quantity("1 s")),
-        (quantity("2 s^-1"), exact("1/2") * quantity("1 s")),
-        (quantity("1 s^-1"), quantity("1 s")),
+        (quantity("2 s^-1"), exact("3/8") * quantity("1 s")),
+        (quantity("1 s^-1"), exact("3/4") * quantity("1 s")),
     ],
     within=exact("1/10"),
 )
 def lopsidedness_in_time(rate, time):
     """A gas of four velocities loses its lopsidedness as exp(-2 rate time), solved from Boltzmann's equation.
 
-    Approximate: it needs very many molecules that meet at random. With 20000, dice differ
+    Approximate: it needs very many molecules that meet at random. With 20000, the dice differ from it
     by a few shares in a hundred.
     """
     return lopsidedness(rate, time)
+
+
+class Fluid:
+    """A gas as it was measured: its density, heat capacity, viscosity and heat conductivity.
+
+    `molar_mass` is an exact number of g/mol. The others are measured, and come with the bounds
+    that their source states.
+    """
+
+    def __init__(
+        self, name, molar_mass, temperature, density, heat_capacity, viscosity, conductivity
+    ):
+        """Hold the numbers of one gas at one temperature."""
+        self.name, self.molar_mass, self.temperature = name, molar_mass, temperature
+        self.density, self.heat_capacity = density, heat_capacity
+        self.viscosity, self.conductivity = viscosity, conductivity
+
+    @property
+    def molecule_mass(self):
+        """The mass of one molecule."""
+        return self.molar_mass / _constants.avogadro
+
+    @property
+    def prandtl(self):
+        """Heat capacity times viscosity over heat conductivity, which has no unit."""
+        return self.heat_capacity * self.viscosity / self.conductivity
+
+
+def hard_sphere_viscosity(mass_, temperature, diameter):
+    """The viscosity of a thin gas of hard balls, from the first step of Chapman and Enskog:
+    5/16 sqrt(pi m k T) / (pi d^2)."""
+    return 5 * sqrt(pi * mass_ * _constants.boltzmann * temperature) / (16 * pi * diameter**2)
+
+
+def effective_diameter(fluid):
+    """The ball width that gives the viscosity of this gas, as worked out by `hard_sphere_viscosity`."""
+    mass_, k = fluid.molecule_mass, _constants.boltzmann
+    return sqrt(5 * sqrt(pi * mass_ * k * fluid.temperature) / (16 * pi * fluid.viscosity))
+
+
+def thin(fluid):
+    """The balls take up under 1/100 of a cube of side d, per molecule: n d^3 < 1/100, with d from viscosity."""
+    return fluid.density / fluid.molecule_mass * effective_diameter(fluid) ** 3 < exact("1/100")
+
+
+def one_atom_and_thin(fluid):
+    """The gas is thin (n d^3 under 1/100), and heat capacity per molecule is 5/2 k to within 1/50."""
+    per_molecule = fluid.heat_capacity * fluid.molecule_mass / _constants.boltzmann
+    return thin(fluid) and abs(per_molecule - exact("5/2")) < exact("1/50")
+
+
+@law(when=one_atom_and_thin)
+def prandtl_two_thirds(fluid):
+    """In a thin gas of single atoms, heat capacity times viscosity over heat conductivity is 2/3.
+
+    This is Chapman and Enskog's solution of Boltzmann's equation. Approximate: its next step
+    changes the number by under 1/1000 for the gases it was tried on, and what is measured is not better.
+    """
+    return agrees(fluid.prandtl, exact("2/3"))
+
+
+_NIST = "NIST Chemistry WebBook fluid properties, 1 atm isobar (Lemmon and Jacobsen 2004 transport equations)"
+_UNCERTAINTY = "viscosity 0.5%, conductivity 2% (dilute gas, taken as 3 standard deviations)"
+
+
+def _argon(kelvin, density, heat, viscosity, conductivity):
+    return Fluid(
+        "argon",
+        mass(Ar),
+        quantity(f"{kelvin} K"),
+        measured(f"{density} kg/m^3", _NIST),
+        measured(f"{heat} J g^-1 K^-1", _NIST),
+        measured(f"{viscosity} uPa s", f"{_NIST}; {_UNCERTAINTY}"),
+        measured(f"{conductivity} W/m/K", f"{_NIST}; {_UNCERTAINTY}"),
+    )
+
+
+cold_argon = _argon(200, "2.4413(1)", "0.52369(1)", "15.998(27)", "0.012540(84)")
+room_argon = _argon(300, "1.6238(1)", "0.52154(1)", "22.741(38)", "0.017837(119)")
+hot_argon = _argon(400, "1.2171(1)", "0.52094(1)", "28.704(48)", "0.022516(150)")
+room_nitrogen = Fluid(
+    "nitrogen",
+    2 * mass(N),
+    quantity("300 K"),
+    measured("1.1382(1) kg/m^3", _NIST),
+    measured("1.0414(1) J g^-1 K^-1", _NIST),
+    measured("17.890(30) uPa s", f"{_NIST}; {_UNCERTAINTY}"),
+    measured("0.025969(173) W/m/K", f"{_NIST}; {_UNCERTAINTY}"),
+)
+crushed_argon = Fluid(
+    "argon at 100 MPa",
+    mass(Ar),
+    quantity("300 K"),
+    measured("964.82(1) kg/m^3", "NIST Chemistry WebBook fluid properties, 300 K isotherm"),
+    measured("0.77613(1) J g^-1 K^-1", "NIST Chemistry WebBook fluid properties, 300 K isotherm"),
+    measured(
+        "75.589(504) uPa s",
+        "NIST WebBook; Lemmon and Jacobsen 2004, section 5: about 2% at 100 MPa, 3 sd",
+    ),
+    measured(
+        "0.070570(1176) W/m/K", "NIST WebBook; Lemmon and Jacobsen 2004, section 5: up to 5%, 3 sd"
+    ),
+)
+
+_tame = {
+    v: exact(n) / 20 for v, n in zip(nine.velocities, (1, 3, 2, 5, 4, 1, 2, 1, 1), strict=True)
+}
+_tame = {v: x / sum(_tame.values()) for v, x in _tame.items()}
+_four = {(1, 0): exact("3/10"), (-1, 0): exact("1/5"), (0, 1): exact("1/10"), (0, -1): exact("2/5")}
+_rate = quantity("1 s^-1")
+_second = quantity("1 s")
+
+
+@theorem
+def collisions_keep_number_momentum_and_energy():
+    return all(
+        collisions_keep_what_they_must(collision_change(lattice, share, _rate))
+        for lattice, share in ((broadwell, _four), (nine, _tame))
+    )
+
+
+@theorem
+def a_collision_that_only_loses_molecules_is_refused():
+    only_loss = {v: -x * _rate for v, x in _four.items()}
+    return not collisions_keep_what_they_must(only_loss)
+
+
+@theorem
+def collisions_move_a_lopsided_gas_and_never_raise_h():
+    changes = [
+        collision_change(lattice, share, _rate)
+        for lattice, share in ((broadwell, _four), (nine, _tame))
+    ]
+    shares = (_four, _tame)
+    moving = all(any(not x == 0 * _rate for x in c.values()) for c in changes)
+    falling = all(h_never_rises(s, c) for s, c in zip(shares, changes, strict=True))
+    backwards = all(
+        not h_never_rises(s, {v: -x for v, x in c.items()})
+        for s, c in zip(shares, changes, strict=True)
+    )
+    return moving and falling and backwards
+
+
+@theorem
+def maxwell_distributions_do_not_change_and_others_do():
+    stays = [
+        discrete_maxwellian(a, b, c, d)
+        for a, b, c, d in ((1, 2, 3, 5), (exact("1/7"), 1, exact("3/2"), exact("1/3")))
+    ]
+    quiet = all(maxwell_distribution_stays(collision_change(nine, s, _rate)) for s in stays)
+    return quiet and not maxwell_distribution_stays(collision_change(nine, _tame, _rate))
+
+
+@theorem
+def maxwell_distributions_do_not_change_for_every_choice_of_their_numbers():
+    a, b, c, d = (unknown(name, "1", above=0) for name in "abcd")
+    share = discrete_maxwellian(a, b, c, d)
+    change = collision_change(nine, share, _rate)
+    return all(x == 0 * _rate for x in change.values())

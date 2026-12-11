@@ -83,7 +83,7 @@ def distribution(ensemble, who):
 
 def pull_from_pairs(ensemble, force, mass_):
     """How fast the average speed of particle 0 changes, from the pair distributions alone."""
-    total = 0 * force(0 * _M, _M) / mass_
+    total = quantity("0 m s^-2")
     for j in range(1, len(ensemble[0][1])):
         for chance, ((here, _), (there, _)) in marginal(ensemble, (0, j)):
             total += chance * force(here, there) / mass_
@@ -92,7 +92,7 @@ def pull_from_pairs(ensemble, force, mass_):
 
 def pull_with_correlations_dropped(ensemble, force, mass_):
     """The same, with each pair distribution replaced by the product of two single ones."""
-    total = 0 * force(0 * _M, _M) / mass_
+    total = quantity("0 m s^-2")
     first = marginal(ensemble, (0,))
     for j in range(1, len(ensemble[0][1])):
         for c_here, ((here, _),) in first:
@@ -155,8 +155,7 @@ def pair_rate(ensemble, force, mass_, triples):
 
     With `triples` false, the third particles are left out, which is all that pairs can say.
     """
-    total = 0 * _V * _V * _V / _M / _M / _M * _M * _M  # a rate in m^2 s^-3 of the right kind
-    total = 0 * _V * _V / mass_ * force(0 * _M, _M) / _V / _V
+    total = quantity("0 m^2 s^-3")
     for chance, ((x0, v0), (x1, v1)) in marginal(ensemble, (0, 1)):
         total += chance * (force(x0, x1) * v1 + v0 * force(x1, x0)) / mass_
     if triples:
@@ -190,4 +189,66 @@ def mean_field_closure(ensemble, force, mass_):
     """
     return pull_from_pairs(ensemble, force, mass_) == pull_with_correlations_dropped(
         ensemble, force, mass_
+    )
+
+
+def _mean_field_pull(states, particles, stiffness, mass_):
+    """The pull on one of `particles` that all start in one of `states`, from single places alone."""
+    force = stiffening_spring(stiffness)
+    each = sum(force(here, there) for here, _ in states for there, _ in states)
+    return (particles - 1) * each / len(states) ** 2 / mass_
+
+
+def _short_and_loose(states, particles, stiffness, mass_, step):
+    """The step is under a tenth of the time to cross the spread at the highest speed, and under
+    a tenth of the time in which the pull swings a particle across it."""
+    places = [x for x, _ in states]
+    spread = max(places) - min(places)
+    fastest = max(abs(v) for _, v in states)
+    return (
+        particles >= 2
+        and spread > 0 * spread
+        and stiffness > 0 * stiffness
+        and 10 * step * fastest < spread
+        and 100 * step**2 * (particles - 1) * stiffness * spread**2 < mass_
+    )
+
+
+def _let_the_crowd_move(states, particles, stiffness, mass_, step):
+    """Follow every member of a crowd that starts independent, in 10 steps, and average one speed."""
+    start = independent_crowd(states, particles)
+    force = stiffening_spring(stiffness)
+    later = start
+    for _ in range(10):
+        later = follow_crowd(later, force, mass_, step / 10)
+    return mean_speed(later, 0) - mean_speed(start, 0)
+
+
+@reduction(
+    of=_let_the_crowd_move,
+    tried=[],
+    within=exact("0.05"),
+    when=_short_and_loose,
+)
+def mean_field_speed_change(states, particles, stiffness, mass_, step):
+    """The average speed of a particle in a crowd that starts independent changes by the pull of
+    the single-particle distribution (Vlasov's closure), times the time."""
+    return step * _mean_field_pull(states, particles, stiffness, mass_)
+
+
+_C0 = {0: exact("1/2"), 1: exact("1/4"), 2: exact("1/4")}
+_C1 = {0: exact("1/3"), 1: exact("1/3"), 2: exact("1/3")}
+_K, _KG = quantity("1 N/m^3"), quantity("1 kg")
+_PULL = stiffening_spring(_K)
+_TICK = quantity("50 ms")
+
+
+@theorem
+def probe():
+    e = crowd((_C0, _C1), 4, 4)
+    after = follow_crowd(e, _PULL, _KG, _TICK)
+    d = mean_speed(after, 0) - mean_speed(e, 0)
+    print(d, pull_from_pairs(e, _PULL, _KG), pull_from_pairs(after, _PULL, _KG))
+    return first_equation(
+        d, _TICK, pull_from_pairs(e, _PULL, _KG), pull_from_pairs(after, _PULL, _KG)
     )
