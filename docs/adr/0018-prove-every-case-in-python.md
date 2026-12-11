@@ -22,7 +22,8 @@ that nothing can be the first to fail.
   function adds them up again, as for `solve` and `graphs.match`.
 - There is one rule for motion, `lasts`. (Since [ADR 20](0020-prove-that-something-happens.md) there are two,
   [ADR 23](0023-join-motion-with-events.md) added events to `lasts`, and
-  [ADR 24](0024-prove-what-never-runs-out.md) a second way for it to show that an amount stays above zero.)
+  [ADR 24](0024-prove-what-never-runs-out.md) a second way for it to show that an amount stays above zero.
+  [ADR 25](0025-prove-that-something-settles.md) is a third rule.)
 
 ## Consequences
 
@@ -30,7 +31,7 @@ that nothing can be the first to fail.
 - **This trusts more than Lean does.** Its kernel is small and many people have attacked it. Ours has rules for
   roots, change, and motion, that only tests and a reader have checked.
 - It can do far less than Lean: no limits, no proof that a motion exists, and no induction. ([ADR 19](0019-prove-any-number-of-steps.md)
-  later added induction over steps.)
+  later added induction over steps, and [ADR 25](0025-prove-that-something-settles.md) the limit of what goes one way.)
 
 ## What we decided against
 

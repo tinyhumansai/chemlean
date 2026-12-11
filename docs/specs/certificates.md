@@ -78,6 +78,7 @@ number.
 | `numbers` | each claim, from what is given |
 | `lasts` | that each claim with `>=` does not fall, and that each with `>` is not lost when it is only just true. Each claim of `always` after those of `start` follows from them at each moment. For each of its `events`, that each claim of `start` is true of what the event makes of a state in which they are, with its `when` |
 | `happens` | that the count is not below zero, and falls at a fixed rate above zero, until the goal is met |
+| `settles` | that the formula is never beyond its `bound`, and that it never turns back, with `falls` for which way it goes. The `margin` has to be above 0, and it and the limit may be in nothing that is assumed |
 | `repeats` | each claim for what the unknowns start at, and for what one step makes of them |
 | `joined` | that each theorem speaks of this motion, and that what it needs is true at that moment |
 
@@ -88,6 +89,12 @@ has to give each atom of `g` a value, from what is true where they are only just
 [what never runs out](every-case.md#what-never-runs-out). Without `value`, `x' = -1` would pass with the share
 `-1 / x`, and `x` reaches 0. The proofs of claims with `>` come in the order in which they were shown, and each may
 take those before it for true at that moment, but not those after it, so that no two lean on each other.
+
+**Limits.** `limits` has a pair for each unknown that stands for where something settles: the atom, and the formula that
+settles there. Only `settles` and `joined` may have it. In `joined`, each has to come from a statement before it, for
+the same formula. Such an unknown has no bound, and is not in the rates. Until the link that shows that it is there, no
+proof may use what is taken for true of it. So `w is where v settles`, as the checker prints it, is part of what is said:
+the theorem is not about any other `w`.
 
 The reason why each is enough is in [proofs for every case](every-case.md).
 
@@ -119,8 +126,8 @@ authors.
   that the rate of an energy is 0 is written as `0 == 0`, and all of its work was in the arithmetic. Say it
   with `lasts` instead, and the checker works out the rate itself.
 - Units are not in the file. The prover has checked them.
-- It covers comparisons with an unknown in them, `show`, `lasts`, `happens`, `repeats`, and `joined`, where they are
-  used in a theorem. What a theorem does with them in Python is not in the file. Nor are comparisons of numbers, measurements, and
+- It covers comparisons with an unknown in them, `show`, `lasts`, `happens`, `settles`, `repeats`, and `joined`,
+  where they are used in a theorem. What a theorem does with them in Python is not in the file. Nor are comparisons of numbers, measurements, and
   claims in an `assert`.
 - If what is given can never be true, anything follows. The prover looks for a case, and the checker does not.
 - Nor does it look for a state in which an event can happen, or from which a flight can follow it. An event

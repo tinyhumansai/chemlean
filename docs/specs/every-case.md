@@ -27,6 +27,7 @@ bodies keep their energy, whatever they weigh and wherever they are.
 | `lasts(rates, always=[...], never_falls=[...])` | what is true at the start is true at every later time |
 | `event(steps, when=[...])` | a sudden change, such as a bounce, for `lasts` to take in `events=[...]` |
 | `happens(goal, rates, counts_down=..., by=...)` | the goal comes true in the end, if the motion goes on |
+| `settles(formula, rates, at=w, within=e, never_below=...)` | what never rises and has a floor comes as near as you like to one number `w` |
 | `joined([a, b], rates, start=[...], always=[...])` | theorems about one motion, put together, with each join checked |
 | `theorem.where([(x, 2 * y)])` | a theorem with formulas in for its unknowns, for `joined` and for `using` |
 | `repeats(steps, start=[...], keeps=[...])` | what is true at the start, and is kept by each step, is true after any number of steps |
@@ -221,6 +222,48 @@ for ever and never gets to 0.
   being true first. With a goal that no motion can meet, such as a gap below zero, one of these has to come.
 - It does not say that the goal stays true after that.
 
+## What it settles at
+
+Some things come nearer and nearer to a number and never get there. `settles` is for a formula that only falls, and
+has a floor. A puck slides on ice that slows it down by as much as it likes:
+
+```python
+from chemlean import *
+
+speed, slowing = unknown("v", "m/s"), unknown("a", "m s^-2")
+last, margin = unknown("w", "m/s"), unknown("e", "m/s", above=0)
+
+
+@theorem
+def the_speed_settles():
+    return settles(
+        speed,
+        [(speed, slowing)],
+        at=last,
+        within=margin,
+        never_below=0,
+        throughout=[speed >= 0, slowing <= 0],
+    )
+```
+
+It shows that `speed` never rises, and that it is never below 0. So there is one number `w`, at least 0, and for each
+margin `e` there is a moment from which on `w <= v < w + e`. That is because the speeds of the puck have a floor, so they
+have a greatest one, `w`. As `w + e` is no floor, the speed is below it at some moment, and then for good. For what
+only rises, give `never_above`, and all of it is the other way round.
+
+`joined` can then use `w` like any number that is fixed. With `given(w > 0)`, a theorem with `happens` and `by=w` shows
+that the puck passes every mark. [`sliding_puck.chem.py`](../../examples/sliding_puck.chem.py) has that proof.
+
+- **`w` is one number, and not any number.** So it is an unknown of its own, without a bound, and neither it nor
+  the margin may be in the formula, the rates, or what is assumed. In `joined` it cannot stand for where something
+  else settles: `theorem.where([(w, w2)])` gives it another name, and only an unknown can be put in for it.
+- In `joined`, something can be assumed of `w`. That counts only after the theorem that shows that there is a `w`.
+- The moment depends on the margin, and **nothing says when it is**, or which number `w` is.
+- It need not get to `w`. And `w` can be the floor, even if the formula is always above that: `1 / (1 + t)` is above 0
+  and settles at 0. So `w > 0` does not follow from `v > 0`.
+- The motion may end. Then `w` is what the formula comes near to at the end.
+- `throughout` is **assumed, and not shown**, as in `happens`. `--evidence` says what settles at `w`.
+
 ## Joining theorems
 
 `a() and b()` says that both theorems are true. It does not say that the second is about what the first has shown:
@@ -354,7 +397,7 @@ said to hold at every moment or step or just before an event, and what is taken 
     taken as fixed, having no rate: G M, c, start, w
 ```
 
-So that nothing goes missing, `given`, `lasts`, `happens`, `joined`, and `repeats` have to be in the theorem or `assert`
+So that nothing goes missing, `given`, `lasts`, `happens`, `settles`, `joined`, and `repeats` have to be in the theorem or `assert`
 itself, and not in a helper outside it. An `event` assumes nothing until `lasts` takes it, so it can be made anywhere.
 `given` cannot be in a generator either. What a number is `above` is part of what
 the number is, and is not listed, but for a number that is new at each step.
@@ -369,7 +412,7 @@ the number is, and is not listed, but for a number that is new at each step.
   one file, and the arithmetic that brings a formula to its simplest form. CI does this for the library and the
   examples. The checker knows events and `so` as well, and what lasts as it changes in proportion to itself.
 - **Without that, this is trusted:** the arithmetic of formulas, the rules for roots and for change, and the rules of
-  `lasts` with its events, `happens`, `joined`, and `repeats`. They are in `src/chemlean/prover.py` and `joins.py`,
+  `lasts` with its events, `happens`, `settles`, `joined`, and `repeats`. They are in `src/chemlean/prover.py` and `joins.py`,
   with the reason for each beside it.
 - **We tried to fool it.** Of random claims with random things given, it showed 409. None failed on the cases
   tried. Of random motions, `lasts` showed 239, and none failed in 5,917 runs that followed them in small steps.
@@ -398,8 +441,9 @@ the number is, and is not listed, but for a number that is new at each step.
 ## Limits
 
 - It knows sums, products, quotients, whole powers, roots, and sizes. It has no waves, exponentials, or
-  logarithms of an unknown, and no limits. `happens` says that a value is reached, and not that one is only
-  come near to.
+  logarithms of an unknown. Its only limits are those of `settles`, of what goes one way. It cannot show that a
+  swing which dies down settles, nor which number something settles at, nor that a row of paths has a path as its
+  limit. [ADR 25](../adr/0025-prove-that-something-settles.md) says what each of these would take.
 - `lasts` takes for granted that the motion goes on, and that what moves does so without a jump, but for the
   events that it is given. It does not find what a collision does: that has to be given as an event.
 - Nothing shows that an event happens, or when, and `happens` knows no events. So that a ball does come down
