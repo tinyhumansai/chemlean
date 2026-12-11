@@ -36,11 +36,11 @@ for x* and for no start of the 195. Nothing is said of the starts next to x*: J 
 inside, as Liouville asks (`no_wall_is_crossed_one_way_only`). **Leaf B stays open** for every
 exact start without a symmetry.
 
-**How.** A start is four free numbers, each within `_EPS` of its middle. Each number of the motion
+**How.** A start is four free numbers, each within 2^-48 of its middle. Each number of the motion
 is kept as a *form* c + a . s + [-e, e]: a middle, a slope for each free number s in [-1, 1], and
 a bound on the rest. `_follow` takes forms through the motion with Taylor series in time
 (`_series`), and bounds what the series leaves out on a box that the motion cannot leave
-(`_holding_box`). `_closed` then writes "back at the start, turned" as four equations G(s) = 0. It
+(`_holding_box`). `closed` then writes "back at the start, turned" as four equations G(s) = 0. It
 has G within c + A s + [-E, E], and asks that |A^-1 c| + |A^-1| E <= 1 in each row. Then s - A^-1
 G(s) maps the cube into itself, and a fixed point of it is a zero of G (Brouwer).
 
@@ -188,8 +188,30 @@ def energy_and_spin_tell_the_third_body():
 
 
 @theorem
+def seen_by_pairs():
+    """With the centre at rest and at 0: M times the spin is the sum over pairs of m_i m_j (gap x
+    its rate), and 2 M times the energy of motion is the sum of m_i m_j |rate of the gap|^2.
+    `_judged` reads the signs of spin and energy off these."""
+    whole = sum(_m)
+    centre = [sum(_m[i] * q[i] for i in range(3)) for q in (_px, _py, _vx, _vy)]
+    spin = sum(
+        _m[i]
+        * _m[j]
+        * ((_px[j] - _px[i]) * (_vy[j] - _vy[i]) - (_py[j] - _py[i]) * (_vx[j] - _vx[i]))
+        for i, j in _PAIRS
+    )
+    moving = sum(
+        _m[i] * _m[j] * ((_vx[j] - _vx[i]) ** 2 + (_vy[j] - _vy[i]) ** 2) for i, j in _PAIRS
+    )
+    twice = sum(_m[i] * (_vx[i] ** 2 + _vy[i] ** 2) for i in range(3))
+    return show(whole * _spin() == spin + centre[0] * centre[3] - centre[1] * centre[2]) and show(
+        whole * twice == moving + centre[2] ** 2 + centre[3] ** 2
+    )
+
+
+@theorem
 def a_cube_that_is_mapped_into_itself_has_a_fixed_point():
-    """Textbook (Brouwer, 1911). Used once, in `_closed`."""
+    """Textbook (Brouwer, 1911). Used once, in `closed`."""
     return sorry(
         "textbook: a map of the cube [-1, 1]^4 into itself that changes evenly (is continuous)"
         " has a point that it leaves in place (Brouwer's fixed point theorem)"
@@ -199,7 +221,7 @@ def a_cube_that_is_mapped_into_itself_has_a_fixed_point():
 @theorem
 def a_motion_follows_its_start():
     """Textbook, for laws that are polynomials, as `_law` is. Used by `_holding_box`, `_step`,
-    `_shifted`, and `_closed`."""
+    `_shifted`, and `closed`."""
     return sorry(
         "textbook, for x' = f(x) with f a polynomial: (1) through each start goes one motion,"
         " and where it is at a time changes evenly with the start; (2) if X + t f(B) lies in the"
@@ -587,7 +609,7 @@ def _along(masses, state):
 
 
 def _return(start, state):
-    """The state at the return, as forms, and the box round it. Step 1 of `_closed`."""
+    """The state at the return, as forms, and the box round it. Step 1 of `closed`."""
     masses, lean = start.masses, start.lean
     d = (0, (0,) * len(state[0][1]), 0)
     rate = _leaning_rate(masses, [_ball(x) for x in state], lean)[0]
@@ -619,7 +641,7 @@ def _leg(start, stop, /):
 
     A leg that ends at a stop asks that r, r', d, d' there are those of the next box: 8 forms,
     less the 8 free numbers of that box, which `_system` takes off. The last leg asks for the
-    four equations of the return, less the swing, a, and b of the start.
+    four numbers of the return, which are to be 1, the swing, and a and b of the start.
     """
     masses = start.masses
     first = _forms_of(start, stop)
@@ -631,8 +653,8 @@ def _leg(start, stop, /):
         return [*r, *rv, *d, *dv], boxes, _along(masses, first), None
     there, box = _return(start, state)
     r, rv, gap, _ = _gaps(there)
-    equations = [_sub(_dot(r, r), _whole(1, len(r[0][1]))), _cross(r, rv), _dot(r, gap)]
-    return [*equations, _cross(r, gap)], [*boxes, box], _along(masses, first), _along(masses, there)
+    equations = [_dot(r, r), _cross(r, rv), _dot(r, gap), _cross(r, gap)]
+    return equations, [*boxes, box], _along(masses, first), _along(masses, there)
 
 
 def _offsets(start):
@@ -693,7 +715,9 @@ def _rough_inverse(rows, shift):
         for i in range(n):
             factor = grid[i][col]
             if i != col and factor:
-                grid[i] = [x - ((factor * y) >> _SPARE) for x, y in zip(grid[i], grid[col], strict=True)]
+                grid[i] = [
+                    x - ((factor * y) >> _SPARE) for x, y in zip(grid[i], grid[col], strict=True)
+                ]
     return [row[n:] for row in grid]
 
 
@@ -722,7 +746,7 @@ def _room(middles, slopes, rests, shift):
 
 @dataclass(frozen=True)
 class Closed:
-    """What `_closed` found for one round. Lengths squared are in units of 2**-_BITS."""
+    """What `closed` found for one round. Lengths squared are in units of 2**-_BITS."""
 
     room: Fraction  # Of `_room`. A closed motion is sure if it is at most 1.
     same_side: bool  # p . u has one sign at the start, at each stop, and at the return.
@@ -869,7 +893,7 @@ def _root(square):
 @theorem
 def a_motion_near_the_triangle_comes_back_turned():
     """Masses 100, 2, 1. Some start in the box `TRIANGLE` is back at itself, turned, after a time
-    of at most 46144 / 65536. This is steps 1 to 4 of `_closed`."""
+    of at most 46144 / 65536. This is steps 1 to 4 of `closed`."""
     return (
         a_cube_that_is_mapped_into_itself_has_a_fixed_point()
         and a_motion_follows_its_start()
@@ -877,7 +901,7 @@ def a_motion_near_the_triangle_comes_back_turned():
         and energy_spin_and_push_stay()
         and energy_and_spin_tell_the_third_body()
         and a_turn_takes_a_motion_to_a_motion()
-        and _comes_back(_closed("triangle"))
+        and comes_back(closed(TRIANGLE))
     )
 
 
@@ -886,11 +910,11 @@ def near_the_triangle_they_stay_and_never_hit():
     """STAY and NOHIT for that start: E < 0, and for all t the three distances are between 0.82
     and 1.17 times the first gap. They are so on every box of one round, and every round is the
     first one, turned."""
-    got = _closed("triangle")
+    got = closed(TRIANGLE)
     return (
         a_motion_near_the_triangle_comes_back_turned()
         and got.energy_below_0
-        and _stays_between(got, TRIANGLE)
+        and stays_between(got, TRIANGLE)
     )
 
 
@@ -900,12 +924,13 @@ def near_the_triangle_there_is_no_symmetry():
     keeps its sense on every box of the round. So the motion is not its own mirror image, not its
     own run backwards, and not both at once (see the top of this file). It is not Lagrange's
     motion either: at the start r13 is surely not r12."""
-    got = _closed("triangle")
+    got = closed(TRIANGLE)
     return (
         a_motion_near_the_triangle_comes_back_turned()
         and len(set(TRIANGLE.masses)) == 3
         and got.spin != 0
         and got.sense != 0
+        and got.no_mirror
         and got.sides_differ
     )
 
@@ -921,7 +946,7 @@ def three_alike_come_back_turned():
         and energy_spin_and_push_stay()
         and energy_and_spin_tell_the_third_body()
         and a_turn_takes_a_motion_to_a_motion()
-        and _comes_back(_closed("alike"))
+        and comes_back(closed(ALIKE))
     )
 
 
@@ -929,8 +954,8 @@ def three_alike_come_back_turned():
 def three_alike_stay_and_never_hit():
     """STAY and NOHIT for that start: E < 0, and for all t the three distances are between 0.69
     and 2.9 times the first gap."""
-    got = _closed("alike")
-    return three_alike_come_back_turned() and got.energy_below_0 and _stays_between(got, ALIKE)
+    got = closed(ALIKE)
+    return three_alike_come_back_turned() and got.energy_below_0 and stays_between(got, ALIKE)
 
 
 @theorem
@@ -941,7 +966,7 @@ def three_alike_have_no_symmetry_that_the_motion_keeps():
     This does not rule out the mirror image run backwards. The boxes do not say whether the three
     come into one line. The float search says that they do, with all three distances at rest
     then, and that is such a symmetry, at two moments of each round."""
-    got = _closed("alike")
+    got = closed(ALIKE)
     return three_alike_come_back_turned() and len(set(ALIKE.masses)) == 3 and got.spin != 0
 
 
@@ -956,7 +981,7 @@ def the_three_leaves_are_closed_for_one_closed_motion():
     then follows from `at_a_turn_the_pair_keeps_back` of `what_staying_rests_on`, and is not
     shown again here. A holds for the start x* of that motion.
 
-    x* is not a start in fractions: four of its numbers are known to within `_EPS` only."""
+    x* is not a start in fractions: four of its numbers are known to within 2^-48 only."""
     return (
         near_the_triangle_they_stay_and_never_hit()
         and near_the_triangle_there_is_no_symmetry()
@@ -990,21 +1015,5 @@ def leaf_b_for_an_exact_start_without_symmetry():
 @main
 def show_the_closed_motions():
     """For each motion: the box of starts, the time of a round, and the distances for all t."""
-    for name, start in _STARTS.items():
-        got = _closed(name)
-        a, b, c, d = (float(Fraction(x, 10**18)) for x in start.middle)
-        print(f"{start.name}: masses {', '.join(str(m) for m in start.masses)}")
-        print(
-            f"  a start within {float(Fraction(_EPS, 1 << _BITS)):.1e} of r = (1, 0),"
-            f" r' = ({float(start.lean):.3f}, {float(start.swing):.3f}),"
-        )
-        print(f"    d = ({a:.15f}, {b:.15f}), d' = ({c:.15f}, {d:.15f})")
-        most = float(Fraction(start.ticks, 1 << start.grain) + Fraction(1, 1 << start.last))
-        print(
-            f"  comes back turned within {most:.6f} ({got.steps} steps);"
-            f" room used: {float(got.room):.4f} of 1"
-        )
-        print(
-            f"  distances for all t: {_root(got.least2):.4f} to {_root(got.most2):.4f};"
-            f" never in one line: {'yes' if got.sense else 'not sure'}"
-        )
+    for start in (TRIANGLE, ALIKE):
+        print("\n".join(shown(start, closed(start))))
