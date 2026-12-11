@@ -409,7 +409,7 @@ def the_mean_field_step_holds_inside_its_range_and_fails_outside():
     145% off."""
     gaps = []
     for particles in (2, 3, 4):
-        for mass_ in (quantity("1 kg"), quantity("3 kg")):
+        for mass_ in (quantity("0.2 kg"), quantity("1 kg")):
             args = (_FIRST, _OTHERS, particles, _K, mass_)
             edge = _edge(*args)
             if mean_field_speed_change.applies(*args, 2 * edge):
