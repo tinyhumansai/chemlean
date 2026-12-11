@@ -207,7 +207,7 @@ def _short_and_loose(first, others, particles, stiffness, mass_, step):
         and spread > 0 * spread
         and stiffness > 0 * stiffness
         and 60 * step * fastest < spread
-        and 100 * step**2 * (particles - 1) * stiffness * spread**2 < mass_
+        and 10 * step**2 * (particles - 1) * stiffness * spread**2 < mass_
     )
 
 
