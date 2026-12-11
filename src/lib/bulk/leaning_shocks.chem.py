@@ -773,3 +773,36 @@ def a_stem_can_grow_only_from_a_steep_enough_shock():
         and not von_neumann_criterion.applies(air, exact(2), exact("1/2"))
         and kind_of_reflection(air, _MACH, beyond) == "Mach"
     )
+
+
+@theorem
+def the_normal_shock_law_accepts_the_jumps_and_refuses_others():
+    """At Mach 2 and 3 the jumps are accepted. A doubled density jump, a gas that stays fast, and a flow slower than sound are not.
+
+    The Mach number behind is the square root of 1/3 at Mach 2 (a ratio of 7/5), so it is bounded
+    and not exact, and the law compares within that bound.
+    """
+    mach = exact(2)
+    p, d, after = pressure_jump(air, mach), density_jump(air, mach), mach_behind(air, mach)
+    return (
+        normal_shock(air, mach, p, d, after)
+        and normal_shock(air, exact(3), exact("29/3"), exact("27/7"), mach_behind(air, exact(3)))
+        and not normal_shock(air, mach, p, 2 * d, after)
+        and not normal_shock(air, mach, p, d, exact(2))
+        and not normal_shock.applies(air, exact("1/2"), p, d, after)
+        and not normal_shock.applies(air, exact(1), p, d, after)
+    )
+
+
+@theorem
+def the_formulas_for_a_turn_are_tried_inside_and_outside_their_ranges():
+    """The largest turn is held against the search only for Mach numbers up to 100, and not below 1."""
+    return (
+        largest_turn_by_formula.applies(air, exact(100))
+        and not largest_turn_by_formula.applies(air, exact(101))
+        and not largest_turn_by_formula.applies(air, exact("1/2"))
+        and oblique_turn.applies(air, exact(2), exact("3/4"))
+        and not oblique_turn.applies(air, exact(2), exact("1/2"))
+        and "above 1" in _refused(largest_turn, air, exact(1))
+        and "above 1" in _refused(largest_turn, exact("1/2"), exact(2))
+    )
