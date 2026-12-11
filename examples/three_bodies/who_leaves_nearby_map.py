@@ -312,7 +312,8 @@ def main():
             names = ["number", "delta", "k", "guess", "answer", "who", "sure at (s)", "steps"]
             table.writerow([*names, "bits", "seconds"])
             table.writerows(sorted(rows, key=lambda r: (r[0], Fraction(r[1]), r[2])))
-        write_witnesses(rows, given.table)
+        if not given.itself:
+            write_witnesses(rows, given.table)
 
 
 if __name__ == "__main__":
