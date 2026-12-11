@@ -325,10 +325,11 @@ def at_a_turn_the_pair_keeps_back():
     **the three stay within a size if and only if the far body turns on each trip beyond S1, and
     there is one e > 0 with the energy of the pair that it left above E + e at each of the turns.**
     This is for every start with E < 0 and no two within d. If Hill holds a pair, the far body is
-    the same one on each trip. If not, it may change from trip to trip. If they stay, take
-    e = B / (4 S), with the least B of the three bodies. The other way: at each turn it is within B / e of one of the pair, by the theorem before, and R is
-    largest at a turn. The pair has the energy -G m1 m2 / (2 a), so this says that the pair's
-    width a stays above G m1 m2 / (2 W) by a fixed amount, at each turn.
+    the same one on each trip. If not, it may change from trip to trip. If they stay, take e = B /
+    (4 S), with the least B of the three bodies. The other way: at each turn it is within B / e of
+    one of the pair, by the theorem before, and R is largest at a turn. The pair has the energy -G
+    m1 m2 / (2 a), so this says that the pair's width a stays above G m1 m2 / (2 W) by a fixed
+    amount, at each turn.
     """
     away, most = unknown("R", "m", above=0), unknown("S", "m", above=0)
     both = _one + _two
