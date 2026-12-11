@@ -95,9 +95,12 @@ class _Table:
             if name.square is not None:
                 atom = self._new(Atom("root", of=self.polynomial(name.square)), name)
             else:
+                # The first free name: the display name itself, or one with a number no other has.
                 taken = {one.name for one in self.atoms}
-                again = sum(text.split(" #")[0] == name.text for text in taken)
-                text = f"{name.text} #{again + 1}" if again else name.text
+                text, again = name.text, 1
+                while text in taken:
+                    again += 1
+                    text = f"{name.text} #{again}"
                 atom = self._new(Atom("unknown", text, name.above), name)
             self._names[name.number] = atom
         return self._names[name.number]
