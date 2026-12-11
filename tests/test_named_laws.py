@@ -51,6 +51,44 @@ def test_a_lone_whirl_in_still_fluid_stays_where_it_is() -> None:
     assert all(tuple(state) == here for state in states)
 
 
+def test_molecules_four_times_as_heavy_leave_through_a_hole_half_as_fast() -> None:
+    gas = use("escaping_gas")
+    density, hole = quantity("1e20 m^-3"), quantity("1 um^2")
+    light, heavy = (
+        gas.effusion_rate(density, hole, quantity(f"{m} u"), quantity("300 K")) for m in (4, 16)
+    )
+    assert agrees(light, 2 * heavy)
+
+
+def test_a_balanced_mix_of_velocities_is_left_alone_by_collisions_and_another_is_not() -> None:
+    gas, rate = use("gas_out_of_balance"), quantity("1 s^-1")
+    shares = gas.discrete_maxwellian(exact("1/7"), exact("3/2"), exact("2/3"), exact("1/4"))
+    assert all(
+        change == 0 * rate for change in gas.collision_change(gas.nine, shares, rate).values()
+    )
+    shares[(1, 0)] *= 2
+    moved = gas.collision_change(gas.nine, shares, rate)
+    assert any(change != 0 * rate for change in moved.values())
+    assert sum(moved.values()) == 0 * rate  # no molecule is lost
+
+
+def test_sheets_of_charge_spread_evenly_do_not_push_each_other() -> None:
+    plasma = use("charged_crowds")
+    assert plasma.sheet_pushes([exact(n) / 6 for n in (1, 3, 5)]) == [0, 0, 0]
+    assert sum(plasma.sheet_pushes([exact("0.1"), exact("0.2"), exact("0.9")])) == 0
+
+
+def test_a_steady_coefficient_gives_a_voltage_in_proportion_to_the_span() -> None:
+    metals, s = use("heat_to_voltage"), quantity("40e-6 V/K")
+    voltage = metals.pair_voltage(s, s, s, quantity("300 K"), quantity("350 K"))
+    assert voltage == s * quantity("50 K")
+
+
+def test_a_bar_whose_stress_grows_with_its_strain_necks_when_stretched_e_times() -> None:
+    metals = use("bent_metals")
+    assert abs(metals.peak_load(lambda strain: strain) - 1) < exact("1e-5")
+
+
 REFUSED: list[tuple[str, Callable[[Any], object], str]] = [
     ("guided_motion", lambda p: p.atwood_acceleration(-1, 2, G), "first mass must be a quantity"),
     ("guided_motion", lambda p: p.wedge_accelerations(0, 3, 1, 0, 10), "mass must be above zero"),
@@ -71,6 +109,17 @@ REFUSED: list[tuple[str, Callable[[Any], object], str]] = [
     ("leaning_shocks", lambda p: p.pressure_jump(1, 2), "heat capacities must be above 1"),
     ("leaning_shocks", lambda p: p.density_jump(exact("7/5"), exact("1/2")), "Mach"),
     ("hovering_drops", lambda p: p.puddle_thickness(None), "give a liquid"),
+    ("escaping_gas", lambda p: p.mean_free_path(None, quantity("1 nm")), "density must be a"),
+    ("gas_out_of_balance", lambda p: p.discrete_maxwellian(1, 0, 1, 1), "above zero, not 0"),
+    ("gas_out_of_balance", lambda p: p.collide_row([], 1), "give a row as a tuple of places"),
+    ("crowd_correlations", lambda p: p.stiffening_spring(True), "a stiffness above zero"),
+    ("crowd_correlations", lambda p: p.crowd({}, 4, "4"), "total of the places must be a whole"),
+    ("charged_crowds", lambda p: p.sheet_pushes([exact("3/2")]), "must be in the box"),
+    ("charged_crowds", lambda p: p.sheet_energy([0], None), "speeds must be a list of numbers"),
+    ("charged_crowds", lambda p: p.langmuir_wave(1), "above 1/2"),
+    ("heat_to_voltage", lambda p: p.peltier_coefficient(1, quantity("300 K")), "a quantity in V/K"),
+    ("bent_metals", lambda p: p.true_strain(-1), "a bar cannot shrink to nothing"),
+    ("bent_metals", lambda p: p.peak_load(3), "give the curve as a function"),
 ]
 
 

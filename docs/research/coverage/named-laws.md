@@ -100,6 +100,15 @@ Covered does not mean held as firmly as the rest. Some stand in a narrower form 
   algebra and by sums over the ball, and no measurement of it was found.
 - **Lamm equation:** Svedberg's mass was measured on two proteins. The moving boundary is held only
   against cells that count every particle.
+- **Boltzmann equation:** for gases with four, five, or nine velocities. Of a real gas, only argon's
+  ratio of viscosity to heat flow was compared, from tables that may lean on the same theory.
+- **BBGKY hierarchy:** exact for averages of powers of the places and speeds of one and two
+  particles, in small made-up crowds. Nothing measured.
+- **Vlasov equation:** the waves and how they die are held against sheets of charge and a published
+  calculation, and not against a measured plasma.
+- **Graham's law:** his own runs of 1846 were jets, outside the range. Inside it the law is held
+  against molecules drawn at random.
+- **Metals:** the curves are fits. Their range is the test that each constant came from.
 
 ## In part
 
