@@ -566,7 +566,7 @@ def the_slope_at_rest_holds_to_the_edges_of_its_range_in_both_directions():
         (
             quantity("0.4 ps"),
             quantity("1e-10 m^2/s"),
-            quantity("1000 s^-1"),
+            quantity("550 s^-1"),
             quantity("0.2 cm"),
             _out,
         ),
