@@ -332,7 +332,6 @@ def a_mirage_ray_followed_layer_by_layer_is_found_by_the_search():
     sine = exact("1.000262") / n[0]
     xs = follow(n, [_m, _m / 2, _m], sine)
     heights = [_m, _m / 2, _m, 2 * _m]  # The top is 2 m, and each boundary after it lower.
-    xs = [x * _m for x in xs]
     stops = lambda places: [
         (_m * 0, 2 * _m),
         *zip(places, heights[:3], strict=True),
