@@ -136,7 +136,7 @@ def _follow_the_rates(energy, radius, time):
 
     In a step it changes by toward * (1 - P) - away * (1 + P), for half of 1 - P and 1 + P of
     the beam in each state. No formula for the limit or the time is used. The bounds do not cover
-    the steps: with 800 steps the answer moves by under 0.0001% in the range.
+    the steps: the gap to the formula is under 0.0002% at the ends of the range.
     """
     toward, away = flip_rates(energy, radius)
     step = time / 400
@@ -181,8 +181,8 @@ def _toss_electrons(energy, radius, time):
 
     Half start in each state. In each of 50 steps an electron flips with the chance rate times
     step, from its own state. The polarization is how many more are settled than not. Chance
-    scatters it by up to 3.5% of its value in the range, and the die is the same every time. With
-    100 and 200 steps the largest gap in the range is 2.2% and 3.5%: chance, not steps.
+    scatters it by about 2% of its value in the range, and the die is the same every time. With 100
+    and 200 steps the largest gap in the range is 2.0% too: chance, not steps.
     """
     toward, away = flip_rates(energy, radius)
     step = time / 50

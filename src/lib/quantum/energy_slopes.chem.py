@@ -1,4 +1,4 @@
-"""How a level moves when a setting of the Hamiltonian is turned: the theorem of Hellmann and Feynman.
+"""How a level moves when a setting of H is turned: the theorem of Hellmann and Feynman.
 
 If a level is an exact state of H(x), its slope is the average of the slope of H in that state:
 dE/dx = <dH/dx>. How the state itself changes is not needed, which is why the force on a nucleus,
@@ -393,7 +393,7 @@ def nucleus_slopes(distance):
         "moving": lambda e: _even_energy(d + e, d + e),
         "frozen": lambda e: _even_energy(d, d + e),
         "lopsided": lambda e: _even_energy(d, d + e, exact("1/2")),
-        "basis": lambda e: _even_energy(d + e, d) - 1 / d,
+        "basis": lambda e: _even_energy(d + e, d),
         "fixed": lambda e: _levels_of_two(d, d + e)[0],
     }
     found = {
