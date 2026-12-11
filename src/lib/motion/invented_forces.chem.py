@@ -27,21 +27,225 @@ _TWISTED = {"along": ("w", "uw"), "sideways": ("1", "u", "uu", "ww")}
 def force(along=None, sideways=None):
     """A push with a part along the line between the bodies, and one sideways to it.
 
-    Each names how much there is of `1`, `u`, `w`, `uu`, `uw`, and `ww`. For a distance r, the push
-    along `{"1": -3, "u": 2}` changes the relative speed by (-3 + 2 u) r per second: a spring that
-    pulls, and a push that grows as they part.
+    Each names how much there is of `1`, `u`, `w`, `uu`, `uw`, and `ww`, in seconds. For a distance
+    r, the push along `{"1": -3, "u": 2}` changes their relative speed by (-3 + 2 u) r each second:
+    a spring that pulls, and a push that grows as they part. Sideways is to the left, seen from one
+    body to the other, so that a pair that turns anticlockwise has w above zero.
     """
-    parts = {}
-    for name, given_parts in (("along", along or {}), ("sideways", sideways or {})):
-        for part, much in given_parts.items():
+
+    def listed(parts):
+        for part in parts:
             if part not in _PARTS:
                 raise ChemError(f"{part!r} is not one of the parts {', '.join(_PARTS)}")
-            if isinstance(much, bool) or not isinstance(much * _second / _second - much, object):
-                raise ChemError(f"how much there is of {part!r} is a number, and not {much!r}")
-        parts[name] = {part: given_parts[part] for part in _PARTS if given_parts.get(part, 0) != 0}
-    return thing("force", **parts)
+        numbers = {
+            part: much if isinstance(much, Unknown) else exact(much) for part, much in parts.items()
+        }
+        return {
+            part: much
+            for part, much in numbers.items()
+            if isinstance(much, Unknown) or much  # what is there none of is left out
+        }
+
+    return thing("force", along=listed(along or {}), sideways=listed(sideways or {}))
 
 
 def _sum(parts, u, w):
     sizes = {"1": 1, "u": u, "w": w, "uu": u * u, "uw": u * w, "ww": w * w}
-    return sum((much * sizes[part] for part, much in parts.items()), start=0 * u)
+    return sum((much * sizes[part] for part, much in parts.items()), start=exact(0))
+
+
+def pushes(one):
+    """This force as a push between two bodies in a plane, for `pushes` of `moving_bodies`.
+
+    Each body gets the same push, in opposite directions. Heavy pairs are pushed harder, so that
+    their masses do not change how they move around each other.
+    """
+
+    def push(body, other):
+        u, w = growth_and_turning(body, other)
+        u, w = u * _second, w * _second
+        along, sideways = (_sum(parts, u, w) / _second**2 for parts in (one.along, one.sideways))
+        x, y = _away(body, other)
+        shared = body.mass * other.mass / (body.mass + other.mass)
+        # What the other body feels is the push on their difference. This one feels the opposite.
+        return [-shared * (along * x - sideways * y), -shared * (along * y + sideways * x)]
+
+    return push
+
+
+def _away(body, other):
+    if len(body.place) != 2 or len(other.place) != 2:
+        raise ChemError("give places in a plane, with two numbers each")
+    return [b - a for a, b in zip(body.place, other.place, strict=True)]
+
+
+def growth_and_turning(body, other):
+    """How fast the distance between two bodies grows, as a share of itself, and their turning."""
+    x, y = _away(body, other)
+    p, q = (b - a for a, b in zip(body.velocity, other.velocity, strict=True))
+    square = x * x + y * y
+    return (x * p + y * q) / square, (x * q - y * p) / square
+
+
+def changes(one, u, w):
+    """How fast `u` and `w` change under a force. With no push that is w^2 - u^2 and -2 u w."""
+    return _sum(one.along, u, w) + w * w - u * u, _sum(one.sideways, u, w) - 2 * u * w
+
+
+def twists(one):
+    """The parts of a force that would change if it were seen in a mirror.
+
+    A mirror turns left into right, and so w into -w and a sideways push around.
+    """
+    return [
+        f"{name} {part}"
+        for name, parts in (("along", one.along), ("sideways", one.sideways))
+        for part in parts
+        if part in _TWISTED[name]
+    ]
+
+
+def _with_free_motion(one):
+    """What changes u and w altogether, as the parts of two sums."""
+    along, sideways = (
+        {part: parts.get(part, exact(0)) for part in _PARTS} for parts in (one.along, one.sideways)
+    )
+    along |= {"uu": along["uu"] - 1, "ww": along["ww"] + 1}
+    return along, sideways | {"uw": sideways["uw"] - 2}
+
+
+def _turning_only_if_turned(one):
+    """The sideways push has only parts with `w` and `uw`, and not exactly 2 of `uw`."""
+    return set(one.sideways) <= {"w", "uw"} and one.sideways.get("uw", 0) != 2
+
+
+def _as_in_a_mirror(one):
+    """The force is the same in a mirror, and its sideways push has not exactly 2 of `uw`."""
+    return not twists(one) and _turning_only_if_turned(one)
+
+
+@law(when=_turning_only_if_turned)
+def a_beat_grows_as_the_sideways_push_says(one, average):
+    """The average of `u` over a beat follows from the sideways push alone, whatever the beat does.
+
+    The turning w changes by w (b + c u), so ln w changes by b + c u. It is back after a beat, so
+    b + c u is zero on average, and u is -b / c. Without a sideways push the pair keeps its spin, b
+    is zero, and every beat leaves the distance as it was. This compares to a millionth, as beats
+    are followed in steps.
+    """
+    _, sideways = _with_free_motion(one)
+    return abs(average + sideways["w"] / sideways["uw"]) < exact("0.000001")
+
+
+def drift(one):
+    """What carries all paths the same way under a force that is the same in a mirror."""
+    along, sideways = _with_free_motion(one)
+    return along["u"] - 2 * along["uu"] * sideways["w"] / sideways["uw"]
+
+
+@law(when=_as_in_a_mirror)
+def a_mirror_leaves_no_rhythm(one, rhythms):
+    """A force that is the same in a mirror has no rhythm: a beat always has others beside it.
+
+    If its `drift` is not zero, no path ever comes back, other than a pair that keeps u and w for
+    ever. If it is zero, all paths around a centre do. This follows from a rule of Dulac and the
+    theorem `a_mirror_leaves_one_drift`.
+    """
+    return rhythms == 0
+
+
+def neutral_order(one, u, w):
+    """How many rhythms can be freed from a steady pair by small changes to the force: 0 to 3.
+
+    A pair that keeps `u` and `w` can draw paths near it in, or push them off. In between it does
+    neither at first, and higher and higher terms decide. Bautin found in 1952 that the third term
+    is the last for rules like these, and that as many rhythms can be freed as there are terms that
+    vanish. If all do, every path near it comes back, and the answer is `None`.
+    """
+    u, w = exact(u), exact(w)
+    along, sideways = _with_free_motion(one)
+    if changes(one, u, w) != (0, 0):
+        raise ChemError(f"u = {u} and w = {w} do not stay as they are")
+
+    def slopes(parts):
+        return (
+            parts["u"] + 2 * parts["uu"] * u + parts["uw"] * w,
+            parts["w"] + parts["uw"] * u + 2 * parts["ww"] * w,
+        )
+
+    (a, b), (c, d) = slopes(along), slopes(sideways)
+    if (a - d) ** 2 + 4 * b * c >= 0:
+        raise ChemError(f"paths near u = {u} and w = {w} do not go round it")
+    if a + d != 0:
+        return 0
+    square = a * d - b * c  # of the pace at which paths go round
+
+    # A pair (p, q) stands for p + q i n, where n is the pace.
+    def times(one, other):
+        return one[0] * other[0] - one[1] * other[1] * square, one[0] * other[1] + one[1] * other[0]
+
+    def product(*numbers):
+        result = (exact(1), exact(0))
+        for number in numbers:
+            result = times(result, number)
+        return result
+
+    def add(one, other, much=1):
+        return one[0] + much * other[0], one[1] + much * other[1]
+
+    def conjugate(one):
+        return one[0], -one[1]
+
+    # z = c du + (i n - a) dw turns at the pace n. These are du and dw for z and its mirror image.
+    in_u = (exact(1) / (2 * c), -a / (2 * c * square))
+    in_w = (exact(0), -exact(1) / (2 * square))
+    ways_u, ways_w = (in_u, conjugate(in_u)), (in_w, conjugate(in_w))
+
+    def bent(i, j):
+        def part(parts):
+            crossed = add(times(ways_u[i], ways_w[j]), times(ways_w[i], ways_u[j]))
+            total = add((0, 0), times(ways_u[i], ways_u[j]), parts["uu"])
+            total = add(total, crossed, parts["uw"] / 2)
+            return add(total, times(ways_w[i], ways_w[j]), parts["ww"])
+
+        return add(times((c, exact(0)), part(along)), times((-a, exact(1)), part(sideways)))
+
+    first, middle, last = bent(0, 0), add((0, 0), bent(0, 1), 2), bent(1, 1)
+    image = conjugate(middle)
+    length = times(middle, image)[0] - times(last, conjugate(last))[0]
+    shared = add(image, first, 2)
+    terms = (
+        product(first, middle),
+        product(shared, add(first, image, -2), image, last),
+        product((length, exact(0)), shared, image, image, last),
+    )
+    return next((order for order, term in enumerate(terms, start=1) if term[1] != 0), None)
+
+
+# --- Forces that the search found ---------------------------------------------------------------
+
+three_beats = force({"1": 1, "w": -5, "uu": 2, "uw": -2}, {"1": -3, "u": 1, "uu": 2, "uw": 2})
+"""In its rhythm, u and w go round a circle, and the pair is back where it was after three beats."""
+
+one_twist = force({"1": 3, "u": 4, "uu": 4, "ww": -3}, {"uu": -2})
+"""One part tells left from right, and yet the pair with u = -1 and w = 1 can free two rhythms."""
+
+two_rhythms = force(
+    {"1": exact("2.29"), "u": exact("4.18"), "uu": exact("4.29"), "ww": exact("-3.96")},
+    {"w": exact("0.9"), "uu": exact("-1.53"), "uw": exact("0.74")},
+)
+"""A neighbour of `one_twist` with both rhythms in view, one inside the other."""
+
+turning_drag = force({"u": exact("-0.5"), "w": -2, "uw": exact("0.5")})
+"""A push along the line only. Its drag becomes a push once the pair turns by over 1 per second."""
+
+
+def follow(one, u, w, time, steps):
+    """The values of (u, w, ln r, angle) on the way, from a pair with distance 1 and angle 0."""
+
+    def rule(state):
+        u, w, _, _ = state
+        return (*changes(one, u, w), u, w)
+
+    start = (exact(u), exact(w), exact(0), exact(0))
+    return _follow(rule, start, time / steps, steps)
