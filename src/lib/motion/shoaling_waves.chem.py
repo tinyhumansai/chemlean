@@ -159,24 +159,8 @@ def _gentle(height, period, depth1, depth2, width1, width2, length):
     of=_let_the_wave_climb,
     when=_gentle,
     tried=[
-        (
-            quantity("1 m"),
-            quantity("1200 s"),
-            quantity("200 m"),
-            quantity("50 m"),
-            quantity("10 km"),
-            quantity("10 km"),
-            quantity("90 km"),
-        ),
-        (
-            quantity("0.5 m"),
-            quantity("900 s"),
-            quantity("25 m"),
-            quantity("100 m"),
-            quantity("1 km"),
-            quantity("4 km"),
-            quantity("60 km"),
-        ),
+        _case("1 m", "1200 s", "200 m", "50 m", "10 km", "10 km", "90 km"),
+        _case("0.5 m", "900 s", "25 m", "100 m", "1 km", "4 km", "60 km"),
     ],
     within=exact("0.01"),
 )
@@ -224,11 +208,7 @@ def step_height(height, depth1, depth2):
     1.6). The rest is sent back, with (c1 - c2) / (c1 + c2) of the height. There is no slope to
     change the wave slowly, so Green's law does not hold.
     """
-    for name, size in (
-        ("height", height),
-        ("depth at the start", depth1),
-        ("depth at the end", depth2),
-    ):
+    for name, size in (("height", height), ("start depth", depth1), ("end depth", depth2)):
         if not size > 0 * size:
             raise ChemError(f"the {name} must be above zero: it is {size}")
     return height * 2 / (1 + sqrt(depth2 / depth1))
@@ -248,17 +228,14 @@ _alpha_height = measured("1.065(67)", _HAYASHI + ", 26 pairs")
 _alpha_amplitude = measured("1.170(64)", _HAYASHI + ", 53 pairs")
 
 
+def _case(*sizes):
+    """A case for `shoaled_height` from the text of each size."""
+    return tuple(quantity(size) for size in sizes)
+
+
 def _a_case(depth2, width2, length):
     """A tsunami period of 20 minutes, a metre high, in an ocean 200 m deep that ends at depth2."""
-    return (
-        quantity("1 m"),
-        quantity("1200 s"),
-        quantity("200 m"),
-        depth2,
-        quantity("10 km"),
-        width2,
-        length,
-    )
+    return (*_case("1 m", "1200 s", "200 m"), depth2, quantity("10 km"), width2, length)
 
 
 @theorem
@@ -288,15 +265,7 @@ def a_channel_that_narrows_raises_the_wave_by_the_root_of_the_width_it_loses():
     2. Together they make 2.83, and half a metre becomes 1.41 m. The stepped equations give 1.42 m.
     Width alone, or depth alone, would give only 1.0 m or 0.71 m, and both are false.
     """
-    case = (
-        quantity("0.5 m"),
-        quantity("900 s"),
-        quantity("100 m"),
-        quantity("25 m"),
-        quantity("4 km"),
-        quantity("1 km"),
-        quantity("60 km"),
-    )
+    case = _case("0.5 m", "900 s", "100 m", "25 m", "4 km", "1 km", "60 km")
     stepped = shoaled_height.raw(*case)
     return (
         green(stepped, *case)
@@ -309,15 +278,7 @@ def a_channel_that_narrows_raises_the_wave_by_the_root_of_the_width_it_loses():
 @theorem
 def a_wave_that_leaves_the_shallows_loses_height_by_the_same_law():
     """The law runs both ways: going from 25 m to 100 m deep, 0.5 m falls to 0.18 m."""
-    case = (
-        quantity("0.5 m"),
-        quantity("900 s"),
-        quantity("25 m"),
-        quantity("100 m"),
-        quantity("1 km"),
-        quantity("4 km"),
-        quantity("60 km"),
-    )
+    case = _case("0.5 m", "900 s", "25 m", "100 m", "1 km", "4 km", "60 km")
     stepped = shoaled_height.raw(*case)
     return green(stepped, *case) and abs(stepped - quantity("0.177 m")) < quantity("0.004 m")
 
@@ -332,15 +293,7 @@ def a_sudden_step_sends_back_part_of_the_wave_and_green_does_not_hold():
     is the theory of the same equations, and not a measurement. Green's formula would give 2.0 m,
     which is 25% above the stepped answer. The reflected part carries 36% of the energy.
     """
-    case = (
-        quantity("1 m"),
-        quantity("3600 s"),
-        quantity("400 m"),
-        quantity("25 m"),
-        quantity("1 km"),
-        quantity("1 km"),
-        quantity("1 km"),
-    )
+    case = _case("1 m", "3600 s", "400 m", "25 m", "1 km", "1 km", "1 km")
     stepped = shoaled_height.raw(*case)
     wanted = step_height(case[0], case[2], case[3])
     sent_back = ((1 - sqrt(case[3] / case[2])) / (1 + sqrt(case[3] / case[2]))) ** 2
