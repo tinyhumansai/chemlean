@@ -698,8 +698,8 @@ def a_uniform_limit_of_paths_is_a_path():
         "(3) integrals of a uniformly convergent sequence tend to the integral of the limit, "
         "also for F of the paths if F is Lipschitz; (4) u(t) = a + integral of F(u) means u' = "
         "F(u) (the fundamental theorem of calculus); (5) integrals add over spans that meet "
-        "(Rudin, Principles of Mathematical Analysis, 3rd ed., theorems 3.11, 7.12, 7.16 and "
-        "6.21: cited, not read; Arnold, Ordinary Differential Equations, section 31)"
+        "(Rudin, Principles of Mathematical Analysis, chapters 3, 6, and 7, and Arnold, "
+        "Ordinary Differential Equations, section 31: cited, not read)"
     )
 
 
