@@ -134,7 +134,7 @@ def _wave_sum(wavelength, up, down, over, first, last, step):
     way is stationary.
     """
     k, re, im = 2 * pi / wavelength, 0, 0
-    for i in range(round(((last - first) / step).to("1")) + 1):
+    for i in range(round(((last - first) / step).value) + 1):
         x = first + i * step
         phase = k * (sqrt(x**2 + up**2) + sqrt((over - x) ** 2 + down**2))
         re, im = re + cos(phase), im + sin(phase)

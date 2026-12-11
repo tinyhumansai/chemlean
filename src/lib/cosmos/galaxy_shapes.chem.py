@@ -249,3 +249,49 @@ def _m87_agrees(radius, magnitude, fit=_M87_FIT):
     n, half, edge = fit
     point = measured(f"{magnitude}(33)", _KORMENDY + ", table 3")
     return sersic_law(n, exact(radius), half, edge, point)
+
+
+def _refused(call, *words):
+    """Whether the call raises a ChemError that says all of the words."""
+    try:
+        call()
+    except ChemError as error:
+        return all(word in str(error) for word in words)
+    return False
+
+
+@theorem
+def adding_up_rings_gives_the_published_constants():
+    """The constant b from rings is 1.67834699 for n = 1 and 7.66924944 for n = 4, and ln 2 for n = 1/2.
+
+    The first two are from the table of Ciotti and Bertin (1999), who solved for b to 20 digits with
+    the gamma function. For n = 1/2 the profile is a Gaussian, and the light inside R is
+    1 - exp(-b (R / Re)^2), so b = ln 2. A wrong shape of the sum, or of its definition, would
+    miss these by far more than 2e-6.
+    """
+    return (
+        abs(ring_constant(1) - exact("1.67834699")) < exact("2e-6")
+        and abs(ring_constant(4) - exact("7.66924944")) < exact("2e-6")
+        and abs(ring_constant(exact("1/2")) - log(2)) < exact("1e-9")
+        and abs(2 * 4 - exact("1/3") - ring_constant(4)) > exact("1e-3")
+    )
+
+
+@theorem
+def the_short_formula_for_b_holds_in_its_range_and_not_outside_it():
+    """The four-term formula gives b to 1e-5 for n from 1 to 20, and is refused for 1/2 and 21.
+
+    Below 1 it is off by 4.5e-5 at 3/4 and 7e-4 at 1/2 (checked with `.gap`), which is why the range
+    starts at 1. Cases on both sides of the edges are tried, and an index of zero or less is refused.
+    """
+    return (
+        half_light_constant.applies(exact(1))
+        and half_light_constant.applies(exact(20))
+        and not half_light_constant.applies(exact("1/2"))
+        and not half_light_constant.applies(exact("3/4"))
+        and not half_light_constant.applies(exact(21))
+        and not half_light_constant.applies(exact(0))
+        and not half_light_constant.applies(exact(-4))
+        and half_light_constant.gap(exact("1/2")) > exact("1e-4")
+        and _refused(lambda: half_light_constant(exact(0)), "index n must be above zero")
+    )
