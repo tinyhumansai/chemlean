@@ -382,16 +382,14 @@ def everything_out_of_the_hole_is_pi_times_what_goes_straight_out():
 
 
 @theorem
-def a_matte_ball_at_quarter_is_a_third_as_bright_as_full():
-    """A ball of matte ground, half lit, is 1/pi of full, by the formula that is exact for it."""
-    return agrees(ball_phase(exact(0)), 1) and agrees(ball_phase(pi / 2), 1 / pi)
-
-
-@theorem
-def the_moon_is_not_matte_at_the_quarter():
-    """Russell found full 8.7(3) times first quarter. A matte ball gives pi, far from it."""
+def the_moon_is_far_from_matte_at_the_quarter():
+    """Russell found full 8.7(3) times first quarter. A matte ball gives pi (full over 1/pi)."""
     matte = 1 / ball_phase(pi / 2)
-    return agrees(matte, pi) and not agrees(moon_full_over_quarter, matte)
+    return (
+        agrees(ball_phase(exact(0)), 1)
+        and agrees(matte, pi)
+        and not agrees(moon_full_over_quarter, matte)
+    )
 
 
 @theorem
