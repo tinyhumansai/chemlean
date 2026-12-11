@@ -92,12 +92,20 @@ def _t(label, f):
     t = time.time(); r = f(); print(label, round(time.time() - t, 2)); return r
 
 
+_case = [
+    _q == quantity("1 m^3 kg^-1 s^-2"),
+    *[m == quantity("1 kg") for m in _masses],
+    _a == quantity("0.1 m"), _b == quantity("3 m"), _s == quantity("3 m"), _far == quantity("3 m"),
+    _kept == quantity("40 kg^3 m^6 s^-4"),
+]
+
+
 @theorem
 def step_two():
     gp = _q * _p
-    with given(_a > 0, _b >= _a, _s >= _a, _far >= _b, _far >= _s, _kept * _all > 4 * gp**2 * _p):
+    with given(_a > 0, _b >= _a, _s >= _a, _far >= _b, _far >= _s, _kept * _all > 4 * gp**2 * _p, example=_case):
         top, size = _stored(_a, _b, _s), _size_of(_a, _b, _s)
-        with given(top**2 * size >= _kept * (_a * _b * _s) ** 2):
+        with given(top**2 * size >= _kept * (_a * _b * _s) ** 2, example=_case):
             c1 = _t("c1", lambda: show(top <= gp * _b * _s, using=[(_b - _a) * _s * _m1 * _m3, (_s - _a) * _b * _m2 * _m3]))
             c2 = _t("c2", lambda: show(size * _all <= _p * _far**2, using=[(_far - _a) * (_far + _a), (_far - _b) * (_far + _b), (_far - _s) * (_far + _s)]))
             c3 = _t("c3", lambda: show(top**2 <= (gp * _b * _s) ** 2, using=[(gp*_b*_s - top) * (gp*_b*_s + top)]))
