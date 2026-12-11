@@ -17,7 +17,11 @@ _hydrogen = use("hydrogen")
 _isotopes = use("isotopes")
 _shells = use("shells")
 
-_ORDER = _shells._ORDER
+# Subshells in the order of the filling rule, as `shells` has it.
+_ORDER = sorted(
+    ((n, k) for n in range(1, 9) for k in range(min(n, 4))),
+    key=lambda shell: (shell[0] + shell[1], shell[0]),
+)
 
 
 def _atom(protons):
@@ -43,8 +47,8 @@ def _last_is_s_or_p(atom):
     return max(_shells.configuration(atom), key=_ORDER.index)[1] <= 1
 
 
-def _plain_span(atom, charge):
-    """The atoms from `charge` places before this one to itself all fill s and p subshells by the rule."""
+def _in_the_s_and_p_blocks(atom, charge):
+    """Every atom from the one `charge` places before it up to it fills only s and p subshells by the rule."""
     number = _isotopes.atomic_number(atom)
     if charge < 1 or number - charge < 1:
         return False
@@ -52,11 +56,6 @@ def _plain_span(atom, charge):
         _last_is_s_or_p(_atom(z)) and _shells.filling_rule(_atom(z))
         for z in range(number - charge, number + 1)
     )
-
-
-def _in_the_s_and_p_blocks(atom, charge):
-    """Every atom from the one `charge` places before it up to it fills only s and p subshells by the rule."""
-    return _plain_span(atom, charge)
 
 
 @law(when=_in_the_s_and_p_blocks)
@@ -450,9 +449,7 @@ def s_and_p_levels_are_not_hydrogenic():
 def the_defect_of_3s_shrinks_along_the_sequence():
     """From 1.37 in Na I to 0.80 in Si IV. The stripped atom is more like hydrogen, not exactly like it."""
     d = [quantum_defect(core_charge(i), 3, binding(i, "3s")) for i in _LEVELS]
-    return d[0] > d[1] > d[2] > d[3] and quantity("1.3") < d[0] * quantity("1 m") / quantity(
-        "1 m"
-    ) < quantity("1.4")
+    return d[0] > d[1] > d[2] > d[3] and exact("1.3") < d[0] < exact("1.4") and d[3] < exact("0.9")
 
 
 @theorem
