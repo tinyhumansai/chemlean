@@ -378,7 +378,7 @@ def a_later_test_agrees_with_an_earlier_one():
 
 @theorem
 def a_run_decides_every_start_but_the_borderline():
-    """With e at the end of the way out (its limit), a test decides at R^2 > (c low + c high) / 2 |e|.
+    """With e at the end of the way out (its limit), a test decides R^2 > (c low + c high) / 2 |e|.
 
     The limit of e2 - c low y / 2 >= e1 - c low x / 2 and e2 + c high y / 2 <= e1 + c high x / 2, as
     R2 goes out, is `e at the end` >= e1 - c low x / 2 and <= e1 + c high x / 2; so e1 is within
@@ -449,7 +449,7 @@ def half_way_up_a_swing_e_is_near_minus_GM_over_the_top():
     """Half way up a swing (at R_top / 2), e is within 3 c z^2 / 2 of -G M z, and is below 0.
 
     The lemmas of the drift give, from the top (e = -G M z, 1 / R^2 = z^2) to R_top / 2 (4 z^2),
-    both bounds. So along tops that go to infinity, e there goes to 0 from below, and e R_top goes to
+    both bounds. So along tops that go to infinity, e there goes to 0 from below, and e R_top to
     -G M. Coming back is the same, by `coming_in_e_cannot_fall_far` and its twin.
     """
     top = -_pull_plain * _z
@@ -795,7 +795,8 @@ def below_the_band_it_does_not_pass_D():
     """8b. e below -(H^2 + 8 G M A) / (2 R^2), r < A <= R / 2, R' > 0: it does not pass D.
 
     `going_out_e_cannot_rise_far` with c = H^2 + 8 G M A, which
-    `far_out_the_tide_adds_a_small_error` gets from the tide. H^2 is for the `horizon` of `the_spin_of_the_leaver_grows_slowly`. The pair
+    `far_out_the_tide_adds_a_small_error` gets from the tide. H^2 is for the `horizon` of
+    `the_spin_of_the_leaver_grows_slowly`. The pair
     stays within A by `below_the_band_the_pair_stays_within_reach`. R < G M / (-q) is what
     the first says for q = e0 + c / (2 R0^2) < 0 while R' > 0: the swing stays below D and the
     horizon is as long as asked. `stays_below` tests this. It does not say that R' reaches 0.
