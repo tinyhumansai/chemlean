@@ -486,7 +486,7 @@ def test_a_sure_root_has_a_value_whatever_the_unknown_is() -> None:
     y, sure = unknown("y"), 0
     number = len(prover._names) - 1
     with given(y > 0):
-        parts = [
+        parts: list[Any] = [
             y**2,
             abs(y),
             abs(2 / y),
