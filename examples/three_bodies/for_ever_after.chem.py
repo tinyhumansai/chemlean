@@ -59,20 +59,24 @@ def _turned(one, other):
 def _short_of(one, other, sizes=None):
     """Factors that make |a| |b| - a.b, which is |(|b| a - |a| b)|^2 over 2 |a| |b|."""
     a, b = sizes or (_size(one), _size(other))
-    return [(1 / (2 * a * b), (b * x - a * y) ** 2) for x, y in zip(one, other, strict=True)]
+    return [(1 / (2 * a * b), [b * x - a * y]) for x, y in zip(one, other, strict=True)]
 
 
 def _adds_up(formula, *parts):
     """The formula is the sum of these products, and no factor of them is below zero.
 
-    Each part is a tuple of factors. So the formula is not below zero.
+    Each part is a tuple of factors. One in a list stands for its square, which never is. So the
+    formula is not below zero either.
     """
     total = 0
     for factors in parts:
         whole = 1
         for factor in factors:
-            show(factor >= 0)
-            whole = whole * factor
+            if isinstance(factor, list):
+                whole = whole * factor[0] ** 2
+            else:
+                show(factor >= 0)
+                whole = whole * factor
         total = total + whole
     return show(formula == total)
 
@@ -149,7 +153,7 @@ def the_size_bends_up():
         bend = change(change(_by_pairs(_places), rates), rates)
         total = _fates.energy(_three, _strength)
         squares = [
-            (_masses[i] * _masses[j] / _all, a**2)
+            (_masses[i] * _masses[j] / _all, [a])
             for i, j in _PAIRS
             for a in _less(_speeds[j], _speeds[i])
         ]
@@ -294,7 +298,7 @@ def the_pull_on_the_leaver_is_bounded():
             pull = push * mass / (_far * apart**3)
             parts += [(pull, *some) for some in _short_of(_d, way, (_far, apart))]
             parts.append((push * mass / (_nearer**2 * apart**2), apart - _nearer, apart + _nearer))
-        across = [(1 / _far**3, a**2) for a in _turned(_d, _dv)]
+        across = [(1 / _far**3, [a]) for a in _turned(_d, _dv)]
         gap = _slowing(change(speed, rates), _nearer, _strength * _all)
         return _adds_up(gap, *across, *parts)
 
@@ -308,8 +312,8 @@ def the_pair_is_bound_by_at_least_this():
         inner, outer = _strength * _m1 * _m2, _strength * _m3 * _pair
         return _adds_up(
             _binding(_near, speed, _nearer, total, inner, outer, share),
-            *((_m1 * _m2 * _pair * _HALF, a**2) for a in _sv),
-            *((share * _HALF / _far**2, a**2) for a in _turned(_d, _dv)),
+            *((_m1 * _m2 * _pair * _HALF, [a]) for a in _sv),
+            *((share * _HALF / _far**2, [a]) for a in _turned(_d, _dv)),
             *(
                 (_strength * _m3 * mass / (apart * _nearer), apart - _nearer)
                 for mass, apart in zip((_m1, _m2), _from_each, strict=True)
@@ -330,7 +334,7 @@ def the_leaver_stays_away_from_both():
                 (apart + _near) ** 2 - _far**2,
                 *((2 * other, *some) for some in _short_of(way, along, (apart, size))),
                 (2 * (_pair - other), apart, size),
-                (_pair - other, _pair + other, size**2),
+                (_pair - other, _pair + other, [size]),
             )
     return done
 
