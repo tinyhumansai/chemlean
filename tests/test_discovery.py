@@ -8,7 +8,7 @@ import pytest
 
 from chemlean import ChemError, change, kept, reasons, rising, sqrt, unknown
 from chemlean.checker import Result, check
-from chemlean.prover import Unknown, _is_plain_zero, _value
+from chemlean.prover import Unknown, _is_plain_zero, _value, _written_out
 
 x, v, k = unknown("x"), unknown("v"), unknown("k", above=0)
 a, b, c = unknown("a"), unknown("b"), unknown("c")
@@ -24,15 +24,19 @@ def texts(found: list[Unknown]) -> list[str]:
     return [str(one) for one in found]
 
 
+def same(one: Unknown, other: Unknown) -> bool:
+    """Whether two formulas are the same. To ask for a proof with == fails if they are not."""
+    return not _written_out((one - other).top)
+
+
 def test_finds_the_energy_of_a_spring() -> None:
     assert texts(kept(SPRING)) == ["x^2 k + v^2"]
 
 
 def test_finds_the_energy_of_a_fall_from_parts_in_the_rates() -> None:
     """One over R is a part, as the rate divides by it. What has another unit is not added."""
-    assert texts(kept(FALL)) == ["(R u^2 - 2 G M) / (R)"] or texts(kept(FALL)) == [
-        "(2 G M - R u^2) / (R)"
-    ]
+    [energy] = kept(FALL)
+    assert same(energy, 2 * pull / far - speed**2) or same(energy, speed**2 - 2 * pull / far)
 
 
 def test_finds_both_that_a_turning_body_keeps() -> None:
@@ -58,9 +62,9 @@ def test_finds_what_points_along_an_orbit() -> None:
     found = kept(motion, made_of=[right, up, across, rise, 1 / r])
     spin = right * rise - up * across
     assert len(found) == 4
-    assert found[0] == spin
-    assert any(one == 2 / r - across**2 - rise**2 for one in found)
-    assert any(one == right / r - rise * spin for one in found)
+    assert same(found[0], spin)
+    assert any(same(one, 2 / r - across**2 - rise**2) for one in found)
+    assert any(same(one, right / r - rise * spin) for one in found)
 
 
 def test_leaves_out_what_follows_from_the_rest() -> None:
@@ -73,7 +77,7 @@ def test_leaves_out_what_has_no_rate() -> None:
 
 
 def test_finds_all_sums_of_the_products() -> None:
-    """A motion is made to keep a sum at random. The search finds it, or one that it follows from."""
+    """A motion is made to keep a sum at random. The search finds it, or what it follows from."""
     chance = random.Random(1)
     for _ in range(40):
         terms = [a**2, a * b, b**2, a, b, a**2 * b, b**3]
@@ -108,8 +112,8 @@ def test_nothing_that_is_said_to_rise_falls() -> None:
             rate = change(one, motion)
             many += 1
             for _ in range(40):
-                case = {a: chance.randint(1, 40), b: chance.randint(-40, 40)}
-                numbers = {next(iter(z.top))[0][0]: Fraction(n, 7) for z, n in case.items()}
+                case = ((a, chance.randint(1, 40)), (b, chance.randint(-40, 40)))
+                numbers = {next(iter(z.top))[0][0]: Fraction(n, 7) for z, n in case}
                 assert _value(rate, numbers) >= 0, (one, motion)
     assert many > 10
 
@@ -137,7 +141,7 @@ def escapes(start: str) -> Result:
 
 
 def test_finds_why_something_thrown_fast_enough_never_comes_back() -> None:
-    """Its distance never falls, and its energy never falls. Of what was found, no more is needed."""
+    """Its distance and its energy never fall. Of what was found, no more is needed."""
     result = escapes("v0**2 - 2 * GM / R0 > w**2")
     assert result.ok, result.problems
     starts = [line for line in result.evidence[-1].assumed if line.startswith("at the start")]
