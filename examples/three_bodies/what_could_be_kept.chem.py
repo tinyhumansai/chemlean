@@ -387,10 +387,6 @@ def no_J_at_all_is_kept_by_a_start_that_leaves():
     return len(run) == 1 and any_turn_on_a_start_that_leaves("1400", run)
 
 
-def _time(turn):
-    return f"{float(turn['after']):.4g} to {float(turn['before']):.4g} s"
-
-
 def verdicts(name, run):
     """One short word for each candidate on this run: what failed, or "-" if nothing did."""
     if not run:
@@ -417,7 +413,60 @@ def _line(name, run):
 
 # Prints:
 #
-#     (filled in from a real run)
+#     At every turn that the run placed. 1 to 5 are the candidates, `all` is any J at all:
+#      start turns       1     2     3     4     5   all
+#     mirror    45   0.385  kept    uR     - fails     -
+#         71     0   no turn placed
+#         89     2   0.078 never     -     -     -     -
+#         98     0   no turn placed
+#        100   328   0.157  lost   uvR     - fails     -
+#        101    72   0.395  kept   uvR     -     -     -
+#        124    14   0.138  lost   uvR fails fails     -
+#        179     5   0.113  lost   uvR     -     -     -
+#        192   110   0.429  lost   uvR     -     -     -
+#        220   284   0.162  lost   uvR     -     -     -
+#        237   162   0.073  lost   uvR     - fails     -
+#        341    30   0.066 never   uvR     -     -     -
+#        376    22   0.066 never     -     -     -     -
+#        460   128   0.634  lost   uvR     -     -     -
+#        646   178   0.748  lost   uvR     -     -     -
+#       1102     7   0.159 never     u     -     -     -
+#       1126   170   0.914  kept    uv     -     -     -
+#       1334   100   0.050  lost   uvR fails     - fails
+#       1400    89   0.003  lost   uvR fails     - fails
+#       1505    30   0.410  kept   uvR     -     -     -
+#       1544    16   0.058 never   uvR     -     -     -
+#       1777     3   0.032  kept   uvR     - fails fails
+#       1947    46   0.086 never     v     -     -     -
+#       1987     3   0.031 never     -     -     -     -
+#     Only at turns with R >= 8 r, where the third is far from the pair:
+#     mirror     0   no turn placed
+#         71     0   no turn placed
+#         89     2   0.078 never     -     -     -     -
+#         98     0   no turn placed
+#        100     3   0.489 never     u     -     -     -
+#        101    10   0.404  kept   uvR     -     -     -
+#        124    10   0.138 never   uvR     -     -     -
+#        179     5   0.113  lost   uvR     -     -     -
+#        192    57   0.429  kept   uvR     -     -     -
+#        220     0   no turn placed
+#        237    21   0.073  kept   uvR fails     -     -
+#        341    29   0.066 never   uvR     -     -     -
+#        376    22   0.066 never     -     -     -     -
+#        460     6   0.635  lost   uvR     -     -     -
+#        646    17   0.750  lost   uvR     -     -     -
+#       1102     7   0.159 never     u     -     -     -
+#       1126     0   no turn placed
+#       1334     9   0.050  lost   uvR     -     - fails
+#       1400     5   0.003  lost   uvR     -     - fails
+#       1505    30   0.410  kept   uvR     -     -     -
+#       1544    16   0.058 never   uvR     -     -     -
+#       1777     3   0.032  kept   uvR     - fails fails
+#       1947    46   0.086 never     v     -     -     -
+#       1987     3   0.031 never     -     -     -     -
+#     Only at turns with R >= 16 rho0, which holds at every turn beyond S1:
+#       1400     1   0.003 never     -     -     - fails
+#       1777     1   0.032 never     -     -     - fails
 @main
 def judge_the_candidates():
     names = sorted((p.stem for p in _DATA.glob("*.csv") if p.stem != "starts"), key=_order)
