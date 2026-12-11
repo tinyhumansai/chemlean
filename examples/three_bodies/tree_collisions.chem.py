@@ -117,7 +117,7 @@ def a_small_enough_floor_is_given_by_a_formula():
 
 _a, _b, _c = (unknown(f"m{i}", "kg", above=0) for i in (1, 2, 3))
 _side = unknown("a", "m", above=0)
-_root3 = unknown("sqrt3", above=0)
+_root3 = sqrt(exact(3))
 
 
 @theorem
@@ -133,7 +133,7 @@ def an_equilateral_triangle_is_pulled_straight_at_its_centre():
     pull = _raw.gravity(_g)
     centre = [sum(m * p[k] for m, p in zip(masses, places, strict=True)) / whole for k in range(2)]
     claims = []
-    with given(_root3**2 == 3):
+    if True:
         roots = [
             sqrt(_side**2) == _side,
             sqrt(_side**2 / 4 + _side**2 * _root3**2 / 4) == _side,
