@@ -203,7 +203,7 @@ def free_ball_speed(centre_speed, ball_radius, pipe_radius, offset):
     return centre_speed * (1 - (offset**2 + 2 * ball_radius**2 / 3) / pipe_radius**2)
 
 
-@reduction(of=_spin_in_a_pipe, when=_small_in_the_pipe, tried=_cases[2:], within=exact("0.00005"))
+@reduction(of=_spin_in_a_pipe, when=_small_in_the_pipe, tried=_cases[1:], within=exact("0.00005"))
 def free_ball_spin(centre_speed, ball_radius, pipe_radius, offset):
     """How fast a ball that nothing turns spins in a pipe, about the axis across its path.
 
