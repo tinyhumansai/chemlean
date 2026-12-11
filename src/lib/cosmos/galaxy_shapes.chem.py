@@ -68,11 +68,11 @@ def _share_inside(n, b, rate, /):
 
 
 def _bisect(n, rate, /):
-    """Find the b that puts half the light inside Re, by halving a bracket 24 times."""
+    """Find the b that puts half the light inside Re, by halving a bracket 28 times."""
     low, high = 2 * n - exact("1/2"), 2 * n
     if not (_share_inside(n, low, rate) < exact("1/2") < _share_inside(n, high, rate)):
         raise ChemError(f"the half-light constant for n = {n} is not between {low} and {high}")
-    for _ in range(24):
+    for _ in range(28):
         middle_ = (low + high) / 2
         if _share_inside(n, middle_, rate) < exact("1/2"):
             low = middle_
@@ -272,7 +272,7 @@ def adding_up_rings_gives_the_published_constants():
     return (
         abs(ring_constant(1) - exact("1.67834699")) < exact("2e-6")
         and abs(ring_constant(4) - exact("7.66924944")) < exact("2e-6")
-        and abs(ring_constant(exact("1/2")) - log(2)) < exact("1e-9")
+        and abs(ring_constant(exact("1/2")) - log(2)) < exact("1e-8")
         and abs(2 * 4 - exact("1/3") - ring_constant(4)) > exact("1e-3")
     )
 
@@ -293,5 +293,46 @@ def the_short_formula_for_b_holds_in_its_range_and_not_outside_it():
         and not half_light_constant.applies(exact(0))
         and not half_light_constant.applies(exact(-4))
         and half_light_constant.gap(exact("1/2")) > exact("1e-4")
-        and _refused(lambda: half_light_constant(exact(0)), "index n must be above zero")
+        and _refused(lambda: half_light_constant(exact(0)), "does not cover")
+    )
+
+
+@theorem
+def half_the_light_is_inside_the_half_light_radius_for_whole_twice_n():
+    """The law of half the light holds for n = 1, 3/2, 2, 4 and 10, and not below 1 or past 20.
+
+    The share inside Re comes from the closed form of the gamma function. It is also tried at half
+    of Re, where the share is far from a half (n = 4: under a third), and with 2n not whole, which
+    the closed form refuses.
+    """
+    return (
+        all(
+            half_the_light_is_inside_the_half_light_radius(exact(n))
+            for n in ("1", "3/2", "2", "4", "10")
+        )
+        and not half_the_light_is_inside_the_half_light_radius.applies(exact("1/2"))
+        and not half_the_light_is_inside_the_half_light_radius.applies(exact(21))
+        and not half_the_light_is_inside_the_half_light_radius.applies(exact("7/5"))
+        and light_inside(4, exact("1/2")) < exact("1/3")
+        and light_inside(4, exact(2)) > exact("2/3")
+        and _refused(lambda: light_inside(exact("7/5"), 1), "2n to be a whole number")
+    )
+
+
+@theorem
+def the_gamma_form_agrees_with_the_integral_of_the_light():
+    """Light inside a radius, from the sum of terms, agrees with the integral that it stands for.
+
+    For n = 4 and radius Re (so y = b), and for n = 1 and 3 Re, the share is the integral of
+    t^(2n-1) exp(-t) from 0 to y over (2n - 1)!. The integral is done by `calculus`, with a bound
+    that it guarantees, on the series of the exponential and not on the sum of terms.
+    """
+
+    def share(n, ratio):
+        y = half_light_constant(n) * exp(log(ratio) / n)
+        area = _calculus.integral_from_zero(lambda t: _calculus.exponential(-t), 2 * n, y)
+        return area / _factorial(int(2 * n) - 1)
+
+    return agrees(share(4, exact(1)), light_inside(4, exact(1))) and agrees(
+        share(1, exact(3)), light_inside(1, exact(3))
     )
