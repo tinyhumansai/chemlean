@@ -559,8 +559,8 @@ def three_points_of_ngc_4478_fix_a_curve_with_the_index_of_its_paper():
     the numbers are recovered, unlike M 87. The other 40 points are no more than a third of a
     magnitude from the curve (the worst is 0.20 at its middle, at 49 arcseconds, and 0.30 with the
     bound of the point), as in the test for M 87, with the same reading of the limit. The law with
-    its bound of 0.099 holds at 32 of the 43 points. It shows that a smooth curve of three numbers follows a galaxy with n near 2
-    as well as one with n near 12, and not that nature obeys it. n = 4 through the ends misses
+    its bound of 0.099 holds at 32 of the 43 points. It shows that a smooth curve of three numbers
+    follows a galaxy with n near 2 as well as one with n near 12, and not that nature obeys it. n = 4 through the ends misses
     by 1.0 mag at 14 arcseconds. The bound of a point is assumed, 0.099 as for M 87.
     """
     points = _m87_points(_N4478_TABLE)
