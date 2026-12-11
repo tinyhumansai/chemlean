@@ -223,6 +223,15 @@ def the_third_is_fast():
         4 * _out <= 1,
         P >= _N,
         _N >= 24 * _K,
+        example=[
+            rho == _length,
+            R == 2 * _length,
+            _out == quantity("1") / 4,
+            u == 5 * _speed,
+            third == 5 * _speed,
+            _N == 24 * _flow,
+            _K == _flow,
+        ],
     ):
         out = show(third > 0, using=[_out * R * third > 0, _out * R * third / (_out * R) > 0])
         fast = show(
