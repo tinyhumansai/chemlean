@@ -150,7 +150,7 @@ def second_equation(change, step, rate):
 
 
 def pair_rate(ensemble, force, mass_, triples):
-    """How fast the average of the speed of 0 times the speed of 1 changes. Without `triples`: pairs only."""
+    """How fast the average of (speed of 0) times (speed of 1) changes. No `triples`: pairs only."""
     total = quantity("0 m^2 s^-3")
     for chance, ((x0, v0), (x1, v1)) in marginal(ensemble, (0, 1)):
         total += chance * (force(x0, x1) * v1 + v0 * force(x1, x0)) / mass_
