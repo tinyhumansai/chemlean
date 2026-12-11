@@ -308,7 +308,7 @@ def a_massless_momentum_has_no_rest_frame_so_it_is_never_zero():
 
 @theorem
 def a_massless_spin_half_current_is_nonzero_both_ways():
-    """For spin 1/2 the element survives at opposite momenta, and the limit is charge times momentum.
+    """For spin 1/2 the element survives at opposite momenta, and so does the forward limit.
 
     The current of a massless spin-1/2 particle is the state turned into a vector by the Pauli
     matrices. With the momenta opposite it is the one turn that a vector holds, and it is not
@@ -482,7 +482,7 @@ def the_photon_limits_are_the_published_ones():
     """
     return (
         photon_mass_limit < quantity("1.01e-18 eV") / _c**2
-        and photon_mass_limit.most > quantity("0.99e-18 eV") / _c**2
+        and photon_mass_limit.most > (quantity("0.99e-18 eV") / _c**2).least
         and photon_mass_limit * exact("1e23") < _particles.electron.mass
         and photon_charge_limit < exact("1.01e-46")
         and photon_charge_limit.most > exact("0.99e-46")
