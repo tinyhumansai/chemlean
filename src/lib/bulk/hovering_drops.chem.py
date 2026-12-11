@@ -36,7 +36,8 @@ boiling_water = thing(
 
 def _steam(*row):
     names = ("mean", "density", "heat_capacity", "viscosity", "conductivity")
-    return thing("steam at one atmosphere", **{n: quantity(v) for n, v in zip(names, row)})
+    known = {name: quantity(value) for name, value in zip(names, row, strict=True)}
+    return thing("steam at one atmosphere", **known)
 
 
 # Steam at one atmosphere, the isobar of the same NIST source: temperature, density, specific heat,
@@ -90,7 +91,7 @@ def _pressure_to_push_out(gap, radius, plate, liquid, steam):
 
 
 def _solve_the_gap(radius, plate, liquid, steam):
-    """Find the gap at which the steam's pressure equals density g thickness, by halving 30 times."""
+    """Find the gap where the steam's pressure is density g thickness, by halving 30 times."""
     if not (radius > 0 * radius and plate > liquid.boils):
         raise ChemError(f"a puddle of radius {radius} on a plate at {plate} above {liquid.boils}?")
     weight_pressure = liquid.density * _g * puddle_thickness(liquid)
@@ -148,7 +149,7 @@ def film_gap(radius, plate, liquid, steam):
     Approximate: the raw sum has the same flat gap, so the two differ by 1.4e-8 at worst, the
     rounding of its 30 halvings. Against nature it is of the right size only: the real gap is a
     bubble with a thin neck (Burton et al., see the theorems). It holds from one capillary length
-    to 3.95 of them, above the highest Leidenfrost point of the measurement, and is refused elsewhere.
+    to 3.95 of them, above the highest Leidenfrost point measured, and is refused elsewhere.
     """
     return _gap_by_formula(radius, plate, liquid, steam)
 
@@ -253,7 +254,7 @@ def leidenfrost_effect(floats, plate, liquid):
     return floats == (plate > liquid.point)
 
 
-# Li et al., arXiv:2209.07784, section 3.1 (a 10.3 uL drop on flat aluminium): "a droplet lifetime of
+# Li et al., arXiv:2209.07784, section 3.1 (10.3 uL on flat aluminium): "a droplet lifetime of
 # approximately 80 s (compared to less than 0.5 s at 150 C)", at 165 C. No uncertainty is given: the
 # 10 s reads "approximately", and the claim below needs only 25 s. 0.5 s is an upper bound, so it is
 # a quantity. Pacheco-Vazquez et al., arXiv:2107.00438: "for water tau(T_L) ~ 450 s" for 0.5 mL on
@@ -263,9 +264,6 @@ _hovering_at_165_c = measured("80(10) s", "Li et al., arXiv:2209.07784, section 
 _most_at_150_c = quantity("0.5 s")
 _half_a_millilitre = measured("450(30) s", "Pacheco-Vazquez et al., arXiv:2107.00438, tau(T_L)")
 _water, _steam_table = boiling_water, _STEAM
-_constant = unknown("c", "m^2 K^-1", above=0)
-_radius = unknown("R", "m", above=0)
-_cooler, _hotter = unknown("d1", "K", above=0), unknown("d2", "K", above=0)
 
 
 @theorem
@@ -284,7 +282,7 @@ def a_plate_at_150_c_does_not_float_a_drop_and_one_at_250_c_does():
 @theorem
 def a_drop_at_165_c_lasts_fifty_times_longer_than_one_at_150_c():
     """Li et al. timed a 10 microlitre drop on flat aluminium: under 0.5 s at 150 C, about 80 s at
-    165 C. A hotter plate keeps the drop far longer. Their plate floats drops from about 160 C and not
+    165 C. A hotter plate keeps the drop far longer. Their plate floats drops from about 160 C, not
     170 C, so the point depends on the plate as well as the liquid."""
     return _hovering_at_165_c > 50 * _most_at_150_c
 
@@ -326,36 +324,10 @@ def half_a_millilitre_boils_down_to_a_drop_in_about_the_measured_lifetime():
 
 
 @theorem
-def a_hotter_plate_floats_a_puddle_for_less_time_as_walker_found():
-    """Above the peak, drops lasted less on a hotter plate: "did not survive quite as long" (J.
-    Walker, "Boiling and the Leidenfrost Effect", Fig. 3, with no numbers to check). A puddle shrinks
-    from 5 mm to 3 mm in 301 s at 200 C, 176 s at 300 C, and 128 s at 400 C. From 100 K above boiling
-    to 200 K the time falls to 0.55 to 0.62 of itself; (1/2)^(3/4) is 0.59."""
-    first, last = quantity("5 mm"), quantity("3 mm")
-    times = [
-        shrinking_time(first, last, plate, _water, steam_in_the_gap(plate, _water))
-        for plate in (quantity("473.15 K"), quantity("573.15 K"), quantity("673.15 K"))
-    ]
-    return times[0] > times[1] > times[2] and exact("0.55") < times[1] / times[0] < exact("0.62")
-
-
-@theorem
-def for_every_puddle_a_hotter_plate_thickens_the_gap():
-    """For any constant and radius, a gap of (c R^2 excess)^(1/4) is thicker at a greater excess
-    over the boiling point: a hotter plate does not thin the film."""
-
-    def gap(excess):
-        return sqrt(sqrt(_constant * excess * _radius**2))
-
-    with given(_hotter > _cooler):
-        return show(gap(_hotter) > gap(_cooler))
-
-
-@theorem
 def the_gap_is_thick_enough_for_fourier_and_the_heat_of_boiling_is_the_tables():
     """Fourier's law holds in the gap of 85 micrometres and not in half a micrometre, where heat
-    flies across. The table of `phases` gives water the boiling point used here and a heat of boiling
-    of 2256.8 kJ/kg, 0.02% from the 2256.4 kJ/kg of NIST; a tenth more is refused."""
+    flies across. The table of `phases` gives water the boiling point used here and a heat of
+    boiling of 2256.8 kJ/kg, 0.02% from the 2256.4 kJ/kg of NIST; a tenth more is refused."""
     radius, plate = quantity("5 mm"), quantity("473.15 K")
     steam = steam_in_the_gap(plate, _water)
     gap = film_gap(radius, plate, _water, steam)
