@@ -59,7 +59,7 @@ def a_falling_number_with_a_floor_has_an_infimum():
     This is the completeness of the real numbers (monotone convergence). The prover has no real
     numbers that are not given to it, so it cannot say "there is a number F_inf", and no limits.
     The three other facts that were here are now said with numbers and shown below: (b) in
-    `the_near_pair_stays_near_for_a_short_while`, (c) in
+    `a_near_pair_stays_near_after_any_number_of_steps`, (c) in
     `a_size_is_at_most_its_start_plus_speed_times_time`
     and `an_unbounded_size_is_unbounded_from_any_time`, and (d) in
     `a_far_body_that_goes_out_has_a_limit_speed`.
@@ -261,111 +261,82 @@ def with_a_great_size_the_other_two_are_far():
         )
 
 
-_x1, _y1, _z1 = (unknown(n, "m", above=0) for n in ("r12 at t1", "r13 at t1", "r23 at t1"))
-_x2, _y2, _z2 = (unknown(n, "m", above=0) for n in ("r12 at t2", "r13 at t2", "r23 at t2"))
-_ex_near = [
-    _a == quantity("1 kg m^3 s^-2"),
-    _b == quantity("1 kg m^3 s^-2"),
-    _c == quantity("1 kg m^3 s^-2"),
-    _lost == quantity("3 kg m^2 s^-2"),
-    _rho == quantity("1 m"),
-    _x1 == quantity("1 m") / 3,
-    _y1 == quantity("10 m"),
-    _z1 == quantity("10 m"),
-    _x2 == quantity("1 m") / 3,
-    _y2 == quantity("10 m"),
-    _z2 == quantity("10 m"),
-]
+_x, _y, _z = (unknown(n, "m", above=0) for n in ("x", "y", "z"))
 
 
 @theorem
-def the_near_pair_stays_near_for_a_short_while():
-    """If at t1 the pair 12 is within 2 rho0 and the size is at least 20 rho0, then at every t2
-    within rho0 / vm after t1 the pair 12 is within 2 rho0 still, and the others are far.
+def a_distance_is_near_or_far_and_never_between():
+    """With a size of at least 20 rho0, each distance is at most rho0, or at least 9 rho0.
 
-    This is the use of the intermediate value theorem, said with numbers. At t1, r12 <= 2 rho0 and
-    r13 + r23 >= 20 rho0 - r12 >= 18 rho0 (the sum of the three is at least the size), and by the
-    triangle each of r13, r23 is at least (18 rho0 - 2 rho0) / 2 = 8 rho0. In the time up to t2 a
-    distance falls by at most vm (t2 - t1) <= rho0
-    (`a_distance_with_a_top_speed_does_not_fall_fast`,
-    given here as r13(t2) >= r13(t1) - rho0), so r13 and r23 are at least 7 rho0 at t2, and the pull
-    from them is at most (G m1 m3 + G m2 m3) / (7 rho0). The pull is at least W = -E at every
-    moment (`a_negative_energy_is_at_most_the_pull`), and rho0 W = S, so G m1 m2 / r12 >= W - W / 7
-    and r12 <= 7 rho0 / 6 * (G m1 m2 / S) <= 2 rho0. The `example` shows that the givens can all
-    be true at once. The sum of the three at t2 is given at least 20 rho0: that is the size at t2.
+    At each moment some pair is within rho0 (`the_nearest_pair_is_at_most_this_far`). Call that
+    distance x, and the other two y and z. Their sum is at least the size, and by the triangle
+    y and z differ by at most x. So each of them is at least 9 rho0.
+    So for any one distance d, (d - 2 rho0) (d - 8 rho0) >= 0 in both cases.
     """
-    with given(
-        _rho * _lost == _sum,
-        _x1 <= 2 * _rho,
-        _x1 + _y1 + _z1 >= 20 * _rho,
-        _y1 <= _x1 + _z1,
-        _z1 <= _x1 + _y1,
-        _y2 >= _y1 - _rho,
-        _z2 >= _z1 - _rho,
-        _a / _x2 + _b / _y2 + _c / _z2 >= _lost,
-        example=_ex_near,
-    ):
-        far13 = show(_y1 >= 8 * _rho, using=[_y1 + _z1 >= 18 * _rho])
-        far23 = show(_z1 >= 8 * _rho, using=[_y1 + _z1 >= 18 * _rho])
-        near = show(
-            _x2 <= 2 * _rho,
-            using=[
-                _y2 >= 7 * _rho,
-                _z2 >= 7 * _rho,
-                _b / _y2 <= _b / (7 * _rho),
-                _c / _z2 <= _c / (7 * _rho),
+    with given(_x <= _rho, _x + _y + _z >= 20 * _rho, _y <= _x + _z, _z <= _x + _y):
+        near = show((_x - 2 * _rho) * (_x - 8 * _rho) >= 0 * _rho**2)
+        far = show(_y >= 9 * _rho) and show(_z >= 9 * _rho)
+    with given(_y >= 9 * _rho):
+        between = show((_y - 2 * _rho) * (_y - 8 * _rho) >= 0 * _rho**2)
+    return near and far and between
+
+
+_pair, _pair0 = unknown("d", "m"), unknown("d at t0", "m")
+_move = unknown("move", "m")
+
+
+@theorem
+def a_near_pair_stays_near_after_any_number_of_steps():
+    """A pair within 2 rho0 is so after any number of steps in which it moves by at most rho0.
+
+    A step is any time up to rho0 / vm, and it need not be the same each time. In it the distance
+    changes by at most rho0 (`a_distance_with_a_top_speed_does_not_fall_fast` and the theorem after
+    it). `each` assumes that, and that the distance is not between 2 rho0 and 8 rho0 after the step,
+    which is `a_distance_is_near_or_far_and_never_between` as long as the size is at least 20 rho0.
+    To go from near to far a pair would have to pass over a gap of 6 rho0 in one step.
+
+    By reading: each later time t of the stretch is reached by finitely many such steps.
+    """
+    with given(_pair0 <= 2 * _rho):
+        return repeats(
+            [(_pair, _pair + _move)],
+            start=[(_pair, _pair0)],
+            keeps=[_pair <= 2 * _rho],
+            new=[_move],
+            each=[
+                _move <= _rho,
+                -_move <= _rho,
+                (_pair + _move - 2 * _rho) * (_pair + _move - 8 * _rho) >= 0 * _rho**2,
             ],
         )
-        return far13 and far23 and near
-
-
-@theorem
-def a_property_that_passes_to_every_near_moment_lasts_to_the_end_of_the_stretch():
-    """If a property holds at t0, and holds at every moment within s > 0 after any moment that it
-    holds at, then it holds at every later moment of the stretch.
-
-    Plain induction over the steps t0 + n s, with each moment between two steps covered by the
-    window of the step before it (`the_near_pair_stays_near_for_a_short_while`). It needs no
-    continuity: that was the work of the windows. It is **not shown here**: the step of an
-    induction with the pull, in `repeats`, is non-linear and the prover did not find it, so this
-    is read. It is a fact of whole numbers (the Archimedean property: each t is at most
-    t0 + n s for some n) and of induction, and it is not real analysis.
-    """
-    return sorry(
-        "in words, plain induction: a property of the moment that holds at t0 and passes from each"
-        " moment to every moment within s after it holds at every t after t0. Not real analysis."
-        " The `repeats` of the window step with the pull was tried and the prover did not find"
-        " the non-linear step"
-    )
 
 
 @theorem
 def far_body_cannot_change():
     """While the size is at least 20 rho0, the near pair is the same pair, and so the far body is.
 
-    At t1 the nearest pair is within rho0 (`the_nearest_pair_is_at_most_this_far`), so a pair is
-    within 2 rho0. By `two_near_pairs_mean_a_small_size` it is the only one. Then
-    `the_near_pair_stays_near_for_a_short_while` says that, for each t2 within s = rho0 / vm after
-    t1, that same pair is within 2 rho0, and `a_property_that_passes_to_every_near_moment_...`
-    says that it is so for the whole stretch. No continuity of the distances is used, only that
-    their speed is at most vm (`a_distance_has_a_top_speed`), which is what d > 0 pays for. The
+    At the start the nearest pair is within rho0 (`the_nearest_pair_is_at_most_this_far`), and by
+    `two_near_pairs_mean_a_small_size` it is the only near one. It stays within 2 rho0 by
+    `a_near_pair_stays_near_after_any_number_of_steps`. No continuity is used, only that the
+    distances have a top speed (`a_distance_has_a_top_speed`), which is what d > 0 pays for. The
     motion has no hit and so goes on. The pair is within 2 rho0, so rho = 2 rho0 in section 2.
     """
     return (
         a_distance_has_a_top_speed()
         and a_distance_with_a_top_speed_does_not_fall_fast()
+        and a_size_is_at_most_its_start_plus_speed_times_time()
         and two_near_pairs_mean_a_small_size()
         and with_a_great_size_the_other_two_are_far()
         and the_nearest_pair_is_at_most_this_far()
         and r_is_at_most_s_over_w()
-        and the_near_pair_stays_near_for_a_short_while()
-        and a_property_that_passes_to_every_near_moment_lasts_to_the_end_of_the_stretch()
+        and a_distance_is_near_or_far_and_never_between()
+        and a_near_pair_stays_near_after_any_number_of_steps()
     )
 
 
 # --- 2. The far body. ---
 # Body 3 is far, R is its distance from the middle of the pair, rho bounds the pair's distance
-# (rho0 at E < 0), K = G (m1 + m2 + m3), and j2 is the spin of the far body for each unit of its
+# (2 rho0 at E < 0), K = G (m1 + m2 + m3), and j2 is the spin of the far body for each unit of its
 # reduced mass, squared.
 
 _K = unknown("G M", "m^3 s^-2", above=0)
@@ -898,10 +869,9 @@ def at_zero_energy_all_three_part_and_the_speeds_tend_to_0():
 @theorem
 def what_goes_on_for_ever_is_one_of_three_kinds():
     """The sorry of `general_theorem.chem.py`, with its parts shown. E < 0: kind 1, 2, or 3. E = 0:
-    all three part, and all speeds tend to 0. Below E < 0 two `sorry` are left:
-    `a_falling_number_with_a_floor_has_an_infimum` and the
-    induction in `a_property_that_passes_to_every_near_moment_lasts_to_the_end_of_the_stretch`.
-    For E = 0 also the step in `what_is_left_at_zero_energy`.
+    all three part, and all speeds tend to 0. For E < 0 one `sorry` is left,
+    `a_falling_number_with_a_floor_has_an_infimum`, and for E = 0 the step in
+    `what_is_left_at_zero_energy`.
 
     The statement there is right if "one goes out" in kind 3 is read as a body for each trip.
     """

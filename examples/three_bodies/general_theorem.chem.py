@@ -51,6 +51,8 @@ _escapes = use("for_ever_escapes")
 _someone = use("fact_someone_leaves")
 _returns = use("fact_the_pair_returns")
 _left = use("fact_what_is_left")
+_loner = use("the_loner_is_found")
+_logic = use("the_method_ends_by_logic")
 
 
 # --- 1. By any time, an answer. ---
@@ -91,20 +93,32 @@ def what_is_final_is_true():
 def by_any_time_there_is_an_answer():
     """For every exact start and time T the method ends, and what it says is true.
 
-    `settled_by_proof.every_start_is_settled` is this for A, B, and C. The method here takes the
-    same steps, and stops at the same hits and at the same time. More tests are asked, and none of
-    them can keep it from going on. Each is true for ever when it says yes, by the theorem before.
-    That the two methods take the same steps is an argument in words, and is the `sorry` here.
+    `settled_by_proof.every_start_is_settled` is this for A, B, and C. `any_start.what_happens_to`
+    walks with `_walk`, which takes the same steps as `settled_by._settle` (the function
+    `settled_by._advance`, with the same horizon, close, and count), stops at the same hits, and
+    asks at the same moments: after every 4th step, and at T. What it asks there besides
+    `leaves_sooner` can only end the walk with `part`, or `leaves` that is final, which are true for
+    ever (`what_is_final_is_true`), or, with `first`, with who leaves and not final, which says only
+    what `leaves_sooner` shows. If it says nothing, the walk goes on. So no step, no moment of
+    asking, and no hit differs. After a hit at T0 < T the one answer for T is a hit
+    (`after_a_hit_the_answer_for_a_later_time_is_a_hit`), a case split on the five answers.
+
+    What is left is read, and is the `sorry` here: that `_walk` has the loop of `_settle`. They are
+    two functions with the same lines, as `settled_by.chem.py` is not edited by the author of
+    this step. `any_start.chem.py` has a check on starts (`the_walk_ends_where_settled_by_does`).
+    It is not a proof.
     """
     return (
         _settled.every_start_is_settled()
         and what_is_final_is_true()
+        and _logic.after_a_hit_the_answer_for_a_later_time_is_a_hit()
         and sorry(
-            "in words: `any_start.what_happens_to` takes the same steps as the method of"
-            " `settled_by_proof`, stops at the same hits and at the same time, and the tests that"
-            " it asks besides can only say yes, which is true for ever (`what_is_final_is_true`),"
-            " or nothing. Read, and not joined: the code of `any_start` is not checked against"
-            " the theorems here"
+            "in words: `any_start._walk` is the loop of `settled_by._settle` (the same `_advance`,"
+            " horizon, and moments of asking), so `any_start.what_happens_to` stops at the same"
+            " hits and at the same time as the method of `settled_by_proof`, and what else it asks"
+            " can only end it with an answer that is true for ever. Read: the two loops are two"
+            " pieces of code with the same lines, and not one function. A check on starts is in"
+            " `any_start.the_walk_ends_where_settled_by_does`, which is not a proof"
         )
     )
 
@@ -145,13 +159,26 @@ def each_kind_of_leaving_is_found():
     3. `leaves_a_loose_pair`, by `a_leaver_of_a_loose_pair_is_found_some_day`. `loner` names it, as
        the two grow apart slower than time.
 
-    They are strict inequalities with something to spare, so tight enough bounds show them. And
-    the bounds get as tight as asked at any one time, by `enough_bits_keep_every_error_below...`.
-    A run with too few bits stops for lack of them, and the next has more.
+    They are strict inequalities with something to spare, so bounds that are tight enough show
+    them: from the time that each theorem names, the test has room `room`, and bounds that are
+    off by less than `room` say yes (`a_test_that_holds_with_room_is_said_by_bounds_that_are_tight_
+    enough`). `enough_bits_keep_every_error_below_any_margin` gives bounds as tight as asked, after
+    finitely many restarts.
+
+    - `all_part`: `three_that_part_are_found_some_day`. From t = 8 C / b^3 the margin of the test
+      is b / 2 - 4 C / (b^2 t), which is at least b / 4 from t = 16 C / b^3: bounds within b / 4.
+    - `leaves_a_loose_pair`: `a_leaver_of_a_loose_pair_is_found_some_day`, with its e from the
+      speed, and bounds within what its last line leaves: R'^2 - w^2 above e.
+    - `loner`, kind 2: `loner_names_the_leaver_of_a_bound_pair`, from t = 3 (A + eps) / w, with
+      eps the error of a length. Kind 3: `loner_names_the_leaver_of_a_loose_pair`, from
+      t = 6 eps / v. So eps below (w t - 3 A) / 3 for kind 2, and below v t / 6 for kind 3.
 
     `for_ever_escapes.every_clean_escape_is_found` is called, so that what it rests on shows here:
-    a `sorry` of its own, and one of `for_ever_rules`. The step "so `loner` names the right one" is
-    an argument in words, and is the `sorry` below.
+    a `sorry` of its own, and one of `for_ever_rules`. That is where kind 2 is said to say yes
+    for `leaves_sooner`. Joined by reading: the facts that the `loner` theorems are given (R at
+    least w t, the pair within A, the triangle inequality for d, and for kind 3 the pair within
+    v t / 6) are those of the kinds, from `fact_someone_leaves`; and `loner` of the code asks what
+    the formula says (`the_loner_is_found.chem.py`, at its top).
     """
     return (
         _escapes.every_clean_escape_is_found()
@@ -159,12 +186,9 @@ def each_kind_of_leaving_is_found():
         and _parting.a_leaver_of_a_loose_pair_is_found_some_day()
         and _sooner.the_old_test_says_yes_only_where_the_new_one_does()
         and _settled.enough_bits_keep_every_error_below_any_margin()
-        and sorry(
-            "in words: for kind 2 the two that stay are the nearest pair by far, and for kind 3 the"
-            " two grow apart slower than time, so `loner` names the leaver; and the tests are"
-            " strict inequalities with something to spare, so bounds that are tight enough show"
-            " them. Read, and not joined"
-        )
+        and _loner.loner_names_the_leaver_of_a_bound_pair()
+        and _loner.loner_names_the_leaver_of_a_loose_pair()
+        and _loner.a_test_that_holds_with_room_is_said_by_bounds_that_are_tight_enough()
     )
 
 
@@ -203,21 +227,27 @@ def a_later_hit_is_decided_too():
 def above_zero_energy_the_method_ends():
     """E > 0: with `first` it ends for every start. Without, for all but kind 3 of those above.
 
-    In kind 3 two part with exactly no speed to spare. Then no moment shows that they never turn
-    back. Who leaves is known there too. If two hit, that is seen at once, by 1. That is an
-    argument in words, and is the `sorry` here.
+    The tree of the argument is in `the_method_ends_by_logic.chem.py`. The claims about motion are
+    the theorems below, and the rest is a case split that is checked there: a hit, or kind 1, 2,
+    or 3 of `above_zero_energy_someone_leaves`. A hit ends it, kind 1 ends it, kind 2 ends it
+    (final, or a hit, by `a_later_hit_is_decided_too`), and kind 3 names who leaves. So with
+    `first` it ends, and without it ends unless it is kind 3: the two part with exactly no speed
+    to spare, and no sample shows that they never turn back.
+
+    Joined by reading, and listed: that "ends" of each premise of the case split is the same
+    `D`; that samples come as late as asked (`few_steps_pass_any_time`), and so one is after the
+    time that each kind names.
     """
     return (
         above_zero_energy_someone_leaves()
         and each_kind_of_leaving_is_found()
         and a_later_hit_is_decided_too()
         and by_any_time_there_is_an_answer()
-        and sorry(
-            "in words: in kind 3 the test `leaves_a_loose_pair` says who leaves, but no later"
-            " moment shows that the two never turn back, as they part with no speed to spare; and"
-            " a hit of two is seen by the steps of `by_any_time_there_is_an_answer`. Read, and not"
-            " joined"
-        )
+        and _settled.few_steps_pass_any_time()
+        and _logic.trying_longer_and_longer_passes_any_time()
+        and _logic.a_time_that_is_tried_is_above_any_time()
+        and _logic.the_answer_for_a_time_after_a_found_kind_is_final_or_a_hit()
+        and _logic.a_kind_that_is_found_ends_it()
     )
 
 
@@ -228,20 +258,19 @@ def above_zero_energy_the_method_ends():
 def a_hit_or_a_leaver_with_speed_to_spare_is_always_found():
     """At any energy, for a leaver of two that are bound. It is the same as above, with no use of E.
 
-    A hit comes at some time. Take a T after it in `by_any_time_there_is_an_answer`. That
-    "a hit comes at some time, or the leaver is found" covers every start is an argument in words,
-    and is the `sorry` here.
+    The logic is `the_method_ends_by_logic.a_hit_or_a_leaver_of_a_bound_pair_ends_it_at_any_energy`,
+    with its control. The claims about motion that it takes as premises are: a hit at some time is
+    seen (`by_any_time_there_is_an_answer`, whose answer after a hit is a hit), and a leaver of two
+    that are bound is found, and whether they hit later is decided
+    (`each_kind_of_leaving_is_found` and `a_later_hit_is_decided_too`). That the two cases are
+    those that the title says is the statement, and not a claim that they cover every start.
     """
     return (
         by_any_time_there_is_an_answer()
         and each_kind_of_leaving_is_found()
         and a_later_hit_is_decided_too()
-        and sorry(
-            "in words: if two ever hit, it is at some time T0, and the answer for a T after it says"
-            " so; if one leaves with speed to spare and leaves two that are bound, the tests are"
-            " found some day by `each_kind_of_leaving_is_found` and `a_later_hit_is_decided_too`."
-            " That these two cases leave no start out is read, and not joined"
-        )
+        and _settled.few_steps_pass_any_time()
+        and _logic.a_hit_or_a_leaver_of_a_bound_pair_ends_it_at_any_energy()
     )
 
 
