@@ -90,6 +90,31 @@ def test_takes_what_the_prover_finds(given: str, claim: str) -> None:
     assert not certificates.check(one(claim, given)).problems
 
 
+def test_what_a_formula_is_divided_by_is_not_shown_with_that_formula() -> None:
+    """That s > 0 comes from its parts, and not from the energy, which is divided by s."""
+    data = written("""
+        h, u, f = unknown("h", "m"), unknown("u", "m/s"), unknown("f", "m", above=0)
+        k, e = unknown("k", "m^3 s^-2", above=0), unknown("e", "m^2 s^-2")
+        s = sqrt(f**2 / 4 + h**2)
+
+        @theorem
+        def it_keeps_going():
+            with given(e >= 0):
+                return lasts(
+                    [(h, u), (u, v / s * (u / s))],
+                    always=[u > 0],
+                    never_falls=[u**2 / 2 - k / s - e >= 0],
+                    throughout=[v / s * (u / s) * s**3 >= -k * h],
+                )
+        """)
+    assert not certificates.check(data).problems
+
+
+def test_what_each_step_is_given_may_have_roots_of_its_own() -> None:
+    claim = "repeats([(x, x / 2 + y)], [(x, 0)], keeps=[x <= 1], each=[2 * y <= 1, sqrt(a) > y])"
+    assert not certificates.check(one(claim)).problems
+
+
 def test_steps_have_to_start_from_numbers() -> None:
     """Here y starts at the root of a number, which no step of the proof is about."""
 
@@ -156,7 +181,7 @@ def test_says_what_was_shown_from_what_was_checked() -> None:
         "r changes at the rate v",
         "v changes at the rate g",
         "g, w, far never change",
-        "given: g > 0",
+        "given: g > 0 and w > 0",
         "at first: v - w >= 0",
         "so, at some later moment: r - far >= 0",
         "so, from some moment on: v - w >= 0",

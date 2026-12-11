@@ -207,6 +207,7 @@ class _Writer:
 
     def why_it_exists(self, atom: int, given: Sequence[Claim]) -> int | None:
         """A fact that gives an atom its value: what is under a root, or is divided by."""
+        given = self.without(atom, given)
         made_of = self.table.made_of[atom]
         if self.table.atoms[atom].kind == "root":
             with self.within(given):
@@ -219,9 +220,18 @@ class _Writer:
             why = _not_zero(base)
         return self.not_zero(why, given) if why else None
 
+    def without(self, atom: int, given: Sequence[Claim]) -> list[Claim]:
+        """The claims that have a value whether an atom has one or not. Only those can show that."""
+        return [
+            claim
+            for claim in given
+            if atom not in self._closed(_atoms_in(self.table.formula(claim.of)))
+        ]
+
     def positive(self, atom: int, given: Sequence[Claim]) -> int | None:
         """That what an atom is one over is above zero."""
         if (atom, "base") not in self.signs:
+            given = self.without(atom, given)
             base, squared = self.table.made_of[atom]
             with self.within(given):
                 found = _shown(base, True)
@@ -549,6 +559,9 @@ class Book:
             for word in ("given", "always", "start", "throughout", "goal"):
                 statement[word] = [table.claim(claim) for claim in getattr(shown, word)]
             statement["atoms"] = table.data()
+            if shown.rule == "repeats":  # Those that were found later have no entry there.
+                for proof in statement["proofs"]:
+                    proof["into"] += [None] * (len(table.atoms) - len(proof["into"]))
             self.statements.append(statement)
             self.tables.append(table)
             self._numbers[id(shown)] = len(self.statements) - 1
@@ -635,16 +648,12 @@ def _write_repeats(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
         into = writer.into(table, [table.formula(claim.of)], by, proof.given)
         needed = {atom for one in by.values() for atom in _atoms_in(table.formula(one))}
         proofs.append({"into": into, "steps": writer.end(proof, needed)})
-    for one in proofs:  # What was found later has more atoms in it.
-        one["into"] += [None] * (len(table.atoms) - len(one["into"]))
 
     def pairs(values: Mapping[int, Unknown]) -> list[Any]:
         return [[table.name(_names[n]), _data(table.formula(one))] for n, one in values.items()]
 
     first, after = pairs(steps.first), pairs(steps.after)
     new = [table.name(_names[number]) for number in sorted(steps.fresh)]
-    for one in proofs:
-        one["into"] += [None] * (len(table.atoms) - len(one["into"]))
     return {"first": first, "after": after, "new": new, "proofs": proofs}
 
 
