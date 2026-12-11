@@ -390,6 +390,10 @@ class Thing:
     def __hash__(self) -> int:
         return hash(self.name)
 
+    def __reduce__(self) -> tuple[type["Thing"], tuple[str, dict[str, Any]]]:
+        """Copy a thing by making it again, as what keeps others from writing cannot be copied."""
+        return Thing, (self.name, dict(self.properties))
+
     def __str__(self) -> str:
         return self.name
 

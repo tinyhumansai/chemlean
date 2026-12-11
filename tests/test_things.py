@@ -1,6 +1,7 @@
 """Things that exist, and drawing outcomes at random."""
 
 import copy
+import pickle
 from fractions import Fraction
 
 import pytest
@@ -14,7 +15,8 @@ COIN = {"heads": Fraction(1, 2), "tails": Fraction(1, 2)}
 def test_a_thing_holds_its_properties() -> None:
     photon = thing("photon", charge=0, spin=1)
     assert (photon.charge, photon.spin, str(photon)) == (0, 1, "photon")
-    assert copy.copy(photon) == photon
+    for again in (copy.copy(photon), copy.deepcopy(photon), pickle.loads(pickle.dumps(photon))):
+        assert again == photon
     assert {photon: "light"}[thing("photon", charge=0, spin=1)] == "light"
 
 

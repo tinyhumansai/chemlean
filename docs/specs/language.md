@@ -199,7 +199,7 @@ Functions that take a substance or mixture also take a formula or drawing, as in
 | `@law` | states a rule of nature; call it with a concrete case to test it |
 | `@law(when=range)` | the same, for a law whose range can be computed |
 | `@reduction(of=raw, tried=cases, within=share)` | states a formula that replaces a simulation, after comparing the two |
-| `thing(name, ...)` | something that exists, with its properties: `thing("photon", charge=0, spin=1)` |
+| `thing(name, ...)` | something that exists, with its properties, which nobody can change later: `thing("photon", charge=0, spin=1)` |
 | `amplitude(re, im)` | a complex quantum amplitude, with `.probability` and `.conjugate` |
 | `phase(angle)` | the amplitude of size one at an angle in radians |
 | `turn(share)` | the exact amplitude of size one at a share of a whole turn: `turn(1 / 4)` is i |

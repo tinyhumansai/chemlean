@@ -136,14 +136,15 @@ def test_fences_are_only_for_numbers_that_are_known() -> None:
     forces = use("invented_forces")
     one = forces.force({"1": -4, "u": unknown("a")})
     edges = forces.fence(forces.force({"1": -4}), (0, 2), 1, 20)
-    for ask in (
-        lambda: forces.crossing(one, (0, 2), edges),
-        lambda: forces.fence(one, (0, 2), 1, 20),
-        lambda: forces.neutral_order(one, 0, 2),
-        lambda: forces.follow(one, 0, 2, 1, 10),
-    ):
-        with pytest.raises(ChemError, match="needs a number for each part, and `u` is unknown"):
-            ask()
+    refused = "needs a number for each part, and `u` is unknown"
+    with pytest.raises(ChemError, match=refused):
+        forces.crossing(one, (0, 2), edges)
+    with pytest.raises(ChemError, match=refused):
+        forces.fence(one, (0, 2), 1, 20)
+    with pytest.raises(ChemError, match=refused):
+        forces.neutral_order(one, 0, 2)
+    with pytest.raises(ChemError, match=refused):
+        forces.follow(one, 0, 2, 1, 10)
 
 
 def test_starts_of_fences_go_outwards() -> None:
