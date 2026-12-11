@@ -36,6 +36,7 @@ src/chemlean/
 ├── turns.py        # exact amplitudes, made of turns around a circle
 ├── functions.py    # roots, exponentials, logarithms, and waves
 ├── prover.py       # unknown numbers, and proofs of what holds for every one of them
+├── joins.py        # puts theorems about one motion together, and checks that they fit
 ├── polynomials.py  # exact polynomials, and the search for proofs with them
 ├── reductions.py   # formulas that stand in for raw physics, once compared with it
 ├── claims.py       # what a search may guess: comparisons that cannot run code
