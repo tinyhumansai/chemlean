@@ -273,22 +273,20 @@ def the_cleavage_of_calcite_is_74_degrees_55_minutes_from_the_cell_to_two_minute
 
 
 @theorem
-def a_measured_angle_gives_back_faces_of_small_whole_numbers():
-    """From the cleavage angle of calcite, only faces of the cleavage form turn up; 50 degrees gives none.
+def the_cleavage_angle_of_calcite_gives_back_the_faces_of_its_cleavage_and_no_others():
+    """With indices to 4, 74 deg 55' from (1 0 4) meets only (-1 1 4) and (0 -1 4).
 
-    Haüy's step: an angle between faces, found by hand, gives indices of small whole
-    numbers. All faces within 4 of each index that make 74 deg 55' with (1 0 4) are
-    in one form, and an angle of 50 degrees, which a plane of the cell does not make, gives none.
+    These two are the neighbours of (1 0 4) in the cleavage form, as Haüy found. The face
+    (0 1 4), which is in the same form but at 41 degrees, is not met.
     """
     system, cell = _calcite
     found = faces_at(system, cell, (1, 0, 4), _calcite_cleavage)
-    none = faces_at(system, cell, (1, 0, 4), _angle(3000, "chosen: not a measurement"))
-    return (-1, 1, 4) in found and (0, -1, 4) in found and (0, 1, 4) not in found and not none
+    return found == [(-1, 1, 4), (0, -1, 4)]
 
 
 @theorem
 def the_cell_refuses_an_edge_that_is_not_a_length_and_a_face_that_is_not_whole():
-    """A cell of seconds, a face of 1.5, and an unknown system were bare errors or plausible answers."""
+    """A cell of seconds, a face of 1.5, and an unknown system must be refused, with a message."""
     refused = 0
     for ask in (
         lambda: face_cosine("hexagonal", (quantity("5 s"), quantity("5 pm")), (1, 0, 0), (0, 1, 0)),
@@ -332,25 +330,18 @@ def planes_of_small_whole_indices_lie_at_the_spacings_that_x_rays_find():
 
 @theorem
 def a_second_order_reflection_is_a_first_order_one_of_planes_half_as_far_apart():
-    """Bragg's law at order 2 on quartz (1 0 1) and at order 1 on (2 0 2) hold at one angle.
+    """For quartz, Bragg's law holds at order 2 on (1 0 1) and at order 1 on (2 0 2) at one angle.
 
-    The angle is the one where order 2 on the planes of (1 0 1) holds for a wave of 150 pm,
-    found by halving. Planes of (2 0 2) are half as far apart, from `plane_spacing`.
+    Take 30 degrees and a wave as long as the spacing of (2 0 2). Then order 2 on (1 0 1) holds
+    only if planes of (1 0 1) are twice as far apart as those of (2 0 2), as `plane_spacing`
+    gives from the cell. Order 1 on (1 0 1) is false at that angle.
     """
     system, cell = _quartz
-    wavelength = quantity("150 pm")
     wide, narrow = plane_spacing(system, cell, (1, 0, 1)), plane_spacing(system, cell, (2, 0, 2))
-    low, high = exact(0), pi / 2
-    for _ in range(30):
-        middle = (low + high) / 2
-        if sin(middle) * 2 * wide < 2 * wavelength:
-            low = middle
-        else:
-            high = middle
     return (
-        _solids.bragg(2, wavelength, wide, low)
-        and _solids.bragg(1, wavelength, narrow, low)
-        and not _solids.bragg(1, wavelength, wide, low)
+        _solids.bragg(1, narrow, narrow, pi / 6)
+        and _solids.bragg(2, narrow, wide, pi / 6)
+        and not _solids.bragg(1, narrow, wide, pi / 6)
     )
 
 
@@ -358,10 +349,11 @@ def a_second_order_reflection_is_a_first_order_one_of_planes_half_as_far_apart()
 def a_cell_holds_a_whole_number_of_formula_units_and_that_gives_the_density():
     """Six units of calcite in the cell weigh 2.71 g/cm3; five or seven do not (Haüy's molecules).
 
-    The measured density is 2.7102(2) g/cm3 in the Handbook of Mineralogy. The hexagonal cell has the
-    volume of (sqrt(3) / 2) a^2 c. Halite, in `solids`, with four units, has 2.17 against 2.168 measured.
+    The measured density is 2.7102(2) g/cm3 in the Handbook of Mineralogy. The hexagonal cell
+    has the volume (sqrt(3) / 2) a^2 c. Halite, in `solids`, with four units, has 2.17 against
+    2.168 measured.
     """
-    (system, (a, c)) = _calcite
+    (_, (a, c)) = _calcite
     volume = sqrt(exact(3)) / 2 * a * a * c
     measure = measured("2.7102(2) g/cm^3", _HB + ": calcite")
     unit = _matter.molar_mass(molecule(Ca + C + O * 3)) / _constants.avogadro
@@ -386,7 +378,7 @@ def only_turns_of_one_two_three_four_or_six_fit_a_lattice():
     """Of the turns 1/n of a circle, n from 1 to 24, those with a whole trace are n = 1, 2, 3, 4, 6.
 
     For every n the trace of such a turn is 2 cos(2 pi / n). It is a whole number
-    and at most 2 in size, so it is -2, -1, 0, 1, or 2, which are turns of 1/2, 1/3, 1/4, 1/6, and 1.
+    and at most 2 in size, so it is -2, -1, 0, 1, or 2: turns of 1/2, 1/3, 1/4, 1/6, and 1.
     The check runs n up to 24. A search over matrices of whole numbers gives the same orders.
     """
     fits = [n for n in range(1, 25) if lattice_turn(n)]
@@ -442,9 +434,9 @@ salts["CsCl"] = ("Cs", "Cl", {"Pm3m": _edges("orthorhombic", *(["4.1150(1)"] * 3
 def _like_in_size(first, second):
     """Both salts are listed, have one anion, and their cations' radii differ by under a fifth.
 
-    The larger radius is at most 6/5 of the smaller. The bound is not from a source: it
-    is chosen so that it keeps pairs of the calcite and aragonite carbonates and of the alkali chlorides
-    that are close in size, and leaves out pairs like sodium and potassium.
+    The larger radius is at most 6/5 of the smaller. The bound is not from a source: it is
+    chosen to keep the carbonates and chlorides that are close in size, and to leave out pairs
+    such as sodium and potassium.
     """
     if first not in salts or second not in salts or first == second:
         return False
@@ -455,7 +447,7 @@ def _like_in_size(first, second):
 
 @law(when=_like_in_size)
 def mitscherlich(first, second):
-    """Salts of like make and like ions share a crystal form, and their cells differ by less than their ions.
+    """Salts of like make and like ions share a form, and their cells differ less than their ions.
 
     Two salts of one anion, whose cations differ in radius by under a fifth, share at least one
     form (the same space group, so also the same system), and in a shared form every edge of the
@@ -467,14 +459,14 @@ def mitscherlich(first, second):
     shares = [name for name in forms1 if name in forms2]
     spread = exact(max(_RADII[c1], _RADII[c2])) / min(_RADII[c1], _RADII[c2]) - 1
     for name in shares:
-        for e1, e2 in zip(forms1[name][1], forms2[name][1]):
+        for e1, e2 in zip(forms1[name][1], forms2[name][1], strict=True):
             if abs(e1 - e2) / min(e1, e2) > spread:
                 return False
     return bool(shares)
 
 
 def _like_mixed_crystal(share, first, second, mixed):
-    """The share is above 0 and under 1, both salts are one form of one cell, and the edges differ by under 10%.
+    """The share is from 0 to 1, both salts are of one form, and their edges differ by under 10%.
 
     Each of first and second is (form, edge) for a cubic salt. The 10% is the size of the
     mismatch beyond which this program has no case: the cases tried are 4.5% and 7.1% apart.
@@ -512,7 +504,7 @@ def _lattice(text):
 
 @theorem
 def a_mixed_crystal_of_potassium_bromide_and_iodide_is_near_the_average_of_its_salts():
-    """K(Br 0.4, I 0.6) has an edge of 6.8717 angstrom, 0.12% above the average of 6.5847 and 7.0491.
+    """K(Br 0.4, I 0.6) has an edge of 6.8717 angstrom, 0.12% over the mean of 6.5847 and 7.0491.
 
     Ahtee measured all three at one temperature (COD entries 9009734, 9009735, 9009742),
     with the last digit as the error. The rubidium crystal Rb(Br 0.4, Cl 0.6), 6.7149 between
@@ -539,8 +531,8 @@ def a_mixed_crystal_of_potassium_bromide_and_iodide_is_near_the_average_of_its_s
 
 @theorem
 def calcium_carbonate_has_two_forms_and_each_is_shared_with_a_like_salt():
-    """Calcite (R3c) is the form of the iron, magnesium, manganese, and zinc carbonates; aragonite (Pmcn)
-    is that of the strontium, lead, and barium carbonates.
+    """Calcite (R3c) is the form of the Fe, Mg, Mn, and Zn carbonates; aragonite (Pmcn) is that
+    of the Sr, Pb, and Ba carbonates.
 
     Mitscherlich's isodimorphism: the salt that is of both forms is in both groups, and the law
     asks for one. Cells differ by up to 13.6% (c of calcium and magnesium, ions 39% apart).
@@ -550,7 +542,7 @@ def calcium_carbonate_has_two_forms_and_each_is_shared_with_a_like_salt():
     return (
         all(
             mitscherlich("CaCO3", s)
-            for s in aragonite_like + ("MnCO3",)
+            for s in (*aragonite_like, "MnCO3")
             if _like_in_size("CaCO3", s)
         )
         and all(mitscherlich(a, b) for a in calcite_like for b in calcite_like if a < b)
@@ -563,7 +555,7 @@ def calcium_carbonate_has_two_forms_and_each_is_shared_with_a_like_salt():
 
 @theorem
 def the_tendency_fails_for_rubidium_chloride_and_caesium_chloride_and_for_the_nitrates():
-    """Rb+ and Cs+ are 10% apart and RbCl has the rock-salt form but CsCl does not, so the law is false.
+    """Rb+ and Cs+ are 10% apart; RbCl has the rock-salt form and CsCl does not: the law is false.
 
     The law also does not cover sodium and potassium nitrate, 35% apart in radius, which have
     different forms at room conditions; there the law is outside its range. Of the pairs inside
@@ -582,7 +574,7 @@ def the_tendency_fails_for_rubidium_chloride_and_caesium_chloride_and_for_the_ni
 
 @theorem
 def potassium_phosphate_and_arsenate_have_the_same_form_to_two_percent():
-    """KH2PO4 and KH2AsO4, Mitscherlich's own pair of 1819, are both tetragonal I-42d with cells 2% apart.
+    """KH2PO4 and KH2AsO4, Mitscherlich's own pair, are both tetragonal I-42d with cells 2% apart.
 
     Edges of KH2PO4 are 7.44 and 6.97 angstrom (Wikipedia, 0.744 and 0.697 nm, three digits)
     and of KH2AsO4 7.5973 and 7.0966 (Ichikawa 2001, COD 1526422), in the paraphase.
@@ -592,6 +584,6 @@ def potassium_phosphate_and_arsenate_have_the_same_form_to_two_percent():
         measured("7.5973(1)e-10 m", "Ichikawa 2001, COD 1526422"),
         measured("7.0966(1)e-10 m", "COD 1526422"),
     ]
-    return all(abs(x - y) / x < exact("0.03") for x, y in zip(pa, ar)) and all(
-        abs(x - y) / x > exact("0.01") for x, y in zip(pa, ar)
+    return all(abs(x - y) / x < exact("0.03") for x, y in zip(pa, ar, strict=True)) and all(
+        abs(x - y) / x > exact("0.01") for x, y in zip(pa, ar, strict=True)
     )
