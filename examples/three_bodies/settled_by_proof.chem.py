@@ -535,7 +535,7 @@ def c_says_nothing_after_T():
     Three bodies of mass 1, G = 1, at rest on a line at -10, 0, and 10. Take d = 5 and T = 1. The
     energy is E = -(1/10 + 1/10 + 1/20) = -1/4. By `speeds_are_bounded...`, no speed of a pair is
     above V while all distances are at least d / 2, where V^2 = 2 (m1 + m2) (E + 2 (sum of k) / d)
-    / (m1 m2) = 4 (-1/4 + 2 (1/10 + 1/10 + 1/20) / 5)... which is below 7, so V is below 3. So by
+    / (m1 m2) = 4 (-1/4 + 2 x 3 / 5) = 19/5, which is below 7, so V is below 3. So by
     part 3 no distance changes by over 3 in a time 1, and all stay above d from 0 to 1, as the
     nearest is 10. The calculation gives C at T = 1. And three on a line at rest, with
     E below 0, have two collide, by `for_ever_cases.on_a_line_with_energy_below_zero_they_collide`.

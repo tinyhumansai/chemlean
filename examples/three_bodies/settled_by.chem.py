@@ -160,7 +160,7 @@ def _planned(run, horizon):
     """
     log = run._guess() if run.next is None else run.next
     top, down = _ell._as_step(log)
-    left = horizon - run.passed.value
+    left = horizon - run.passed
     if Fraction(top, 1 << down) <= left:
         return None
     return left.numerator, left.denominator.bit_length() - 1
@@ -299,12 +299,12 @@ def _settle(bodies, strength, time, near, bits, count):
         if not horizon > 0:
             raise ChemError(f"{time} is too short to count: below 2^-64 of {run.time}")
         close = (near / run.length).value
-        while run.passed.value < horizon:
+        while run.passed < horizon:
             run, hit = _advance(run, horizon, close, count)
             if hit is not None:
                 pair, reached = hit
                 return _answer("A", _HIT, run.clock(), time, run, pair=pair, distance=reached)
-            if run.steps % 4 == 0 or run.passed.value >= horizon:
+            if run.steps % 4 == 0 or run.passed >= horizon:
                 leaver = run.loner()
                 if leaver is not None:
                     speed = _sooner.leaves_sooner(run.now(), strength, leaver, total)
