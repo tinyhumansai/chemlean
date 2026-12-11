@@ -5,27 +5,30 @@ quantity that is kept, such as an energy, or one that only rises, such as a dist
 is above zero. These look for both.
 
 **How.** Multiply the parts of a motion together in every way, up to so many factors. A sum of such
-products can only mean something if they have one unit, so each unit is looked at by itself. The rate
-of a sum is the sum of the rates, so which sums have the rate 0 is a question about linear equations,
-and which have one that is a sum of things above 0 is one about linear programs. Both are answered in
-whole fractions. So among the sums of these products, `kept` finds *all* that never change.
+products can only mean something if they have one unit, so each unit is looked at by itself. The
+rate of a sum is the sum of the rates. So which sums have the rate 0 is a question about linear
+equations, and which have a rate that adds up from things not below 0 is one about linear programs.
+Both are answered in whole fractions.
 
-**Nothing found is trusted.** Each is shown again by the prover before it is given back, and `stays`
-shows what it claims with `lasts`. A search that errs finds less, and nothing false.
+**Nothing found is trusted.** Each is shown again by the prover before it is given back, and what
+these give back is only data, which shows nothing until `lasts` or `show` does. A search that errs
+finds less, and makes nothing false.
 """
 
 import itertools
-import sys
-from collections.abc import Iterable, Iterator, Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence
+from contextlib import contextmanager
+from dataclasses import dataclass
 from fractions import Fraction
-from types import CodeType
 
 from chemlean.errors import ChemError
-from chemlean.polynomials import Monomial, Polynomial, add, solve_nonnegative
+from chemlean.polynomials import ONE, Monomial, Polynomial, add, over, solve_nonnegative
 from chemlean.prover import (
     Claim,
     Unknown,
     _as_claims,
+    _Below,
+    _dimension,
     _formula,
     _is_defined,
     _is_plain_zero,
@@ -35,76 +38,441 @@ from chemlean.prover import (
     _multiply,
     _names,
     _now,
+    _pairs,
     _power,
     _rates,
-    _take_moving,
+    _replaced,
     _use_if_defined,
     _written_out,
 )
-from chemlean.units import Dimension
 
-_MOST = 4000
-"""How many products are looked at. More take minutes, and mean that the parts should be named."""
+_MOST = 3000
+"""How many products are looked at. More take minutes, so the parts have to be named then."""
+_COLUMNS = 600
+"""How many products of facts one linear program may use."""
+_ROUNDS = 3
+"""How often `reasons` looks again, with what it found before taken for true."""
 
 
 def kept(rates: object, made_of: Sequence[object] = (), factors: int = 4) -> list[Unknown]:
     """What never changes in a motion, of all sums of products of some parts.
 
+        kept([(x, v), (v, -k * x)])  # [k x^2 + v^2]
+
     `rates` is as for `lasts`. `made_of` names the parts, such as `[v, G * M, 1 / r]`. Without it,
     they are the unknowns in the rates, the roots, and one over whatever is divided by. Each product
     has up to so many `factors`. What follows from others in the list is left out, such as
-    the square of an energy, and what never changes as it has no rate.
+    the square of an energy, and so is what has no rate.
 
-    There may be more that are sums of other products. That the list is empty shows nothing.
+    It finds all that there are of these sums. There may be more that are made in another way, so
+    an empty list does not show that nothing is kept.
     """
     changing = _rates(rates)
-    with _take_moving(changing):
+    with _in_motion(changing):
         return _kept(changing, _parts(changing, made_of), factors)
 
 
 def rising(
     rates: object,
-    made_of: Sequence[object] = (),
     during: Sequence[object] = (),
+    made_of: Sequence[object] = (),
     factors: int = 2,
 ) -> list[Unknown]:
-    """What never falls in a motion while the claims in `during` are true, and is not `kept`.
+    """What never falls in a motion while the claims in `during` are true, but is not `kept`.
 
-    A quantity that never rises is there with the other sign. As for `kept`, the list holds sums of
-    products of parts, and there can be others. It has the shortest sums that were found.
+        rising([(x, v), (v, -x - v)])  # [- v^2 - x^2], as rubbing takes the energy
+
+    What never rises is in the list with the other sign. The parts are as for `kept`. It looks for a
+    sum for each product, and not for every sum that there is.
     """
     changing = _rates(rates)
-    with _take_moving(changing):
-        _use_if_defined(_as_claims(during, "during"))
-        return _rising(changing, _parts(changing, made_of), factors)
+    with _in_motion(changing):
+        _now.given.extend(_as_claims(during, "during"))
+        parts = _parts(changing, made_of)
+        return _rising(changing, parts, _kept(changing, parts, factors), factors)
 
 
-# --- Products of parts. ---
+def reasons(
+    rates: object,
+    always: Sequence[object],
+    start: Sequence[object],
+    made_of: Sequence[object] = (),
+    throughout: Sequence[object] = (),
+    factors: int = 4,
+) -> list[Claim]:
+    """Why something lasts, as the claims that `lasts` needs in `never_falls`.
+
+    `start` has a pair for each unknown that moves, with the name of what it is at the start. What
+    is true then is given about those names:
+
+        with given(x0**2 * k + v0**2 < k * a**2):
+            return lasts(
+                MOTION,
+                always=[x**2 < a**2],
+                never_falls=reasons(MOTION, always=[x**2 < a**2], start=[(x, x0), (v, v0)]),
+            )
+
+    It looks for what is `kept`, and for what is `rising` while `always` is true, and gives those
+    that are needed. Print them to see why it is so. If they are not enough, it says what it found.
+    """
+    changing = _rates(rates)
+    strict, nature = _as_claims(always, "always"), _as_claims(throughout, "throughout")
+    if not strict or any(claim.kind != ">" for claim in strict):
+        raise ChemError("`always` takes the claims with > or < that have to last")
+    first = _pairs(start, "what they are at the start")
+    if first.keys() != changing.keys():
+        raise ChemError("`start` needs a pair for each unknown that has a rate, as in [(x, x0)]")
+    if any(_mentions(one, changing) for one in first.values()):
+        raise ChemError("what something is at the start never changes, so it needs its own name")
+    with _in_motion(changing):
+        fixed = _now.given[:]
+        parts = _parts(changing, made_of)
+        never = _kept(changing, parts, factors)
+        found: list[Claim] = []
+        for _ in range(_ROUNDS):
+            # What is known to rise can show that something else does.
+            _now.given[:] = [*fixed, *strict]
+            _use_all([*nature, *found])
+            more = _rising(changing, parts, never, min(factors, 2))
+            before = {str(claim) for claim in found}
+            new = [c for c in (_since(one, first) for one in more) if str(c) not in before]
+            found += new
+            if not new:
+                break
+        found += [claim for one in never for claim in (_since(one, first), _since(-one, first))]
+        needed = _needed(strict, found, [*fixed], nature)
+    if needed is None:
+        what = "; ".join(str(claim) for claim in found) or "nothing"
+        raise ChemError(
+            f"cannot tell why '{strict[0]}' lasts. This was found to last: {what}. Name other "
+            "parts with made_of=[...], or say more about the start"
+        )
+    return needed
+
+
+# --- The parts of a motion, and their products. ---
+
+
+@contextmanager
+def _in_motion(changing: Mapping[int, Unknown]) -> Iterator[None]:
+    """Take for true what is given and never changes, as `lasts` does."""
+    before, moving = _now.given[:], _now.moving
+    _now.given[:] = [claim for claim in before if not _mentions(claim.of, changing)]
+    _now.moving = moving | changing.keys()
+    try:
+        yield
+    finally:
+        _now.given[:], _now.moving = before, moving
+
+
+def _use_all(claims: Sequence[Claim]) -> None:
+    """Take these for true, where one may say why another has a value."""
+    for _ in claims:
+        _use_if_defined(claims)
 
 
 def _parts(changing: Mapping[int, Unknown], made_of: Sequence[object]) -> list[Unknown]:
     if made_of:
-        found = [_formula(one) for one in made_of]
-        for one, asked in zip(found, made_of, strict=True):
-            if one is None or not one.top:
-                raise ChemError(f"`made_of` takes formulas, and not {asked!r}")
-        return [one for one in found if one is not None]
-    parts = {number: _itself(_names[number]) for number in changing}
-    below: dict[object, Unknown] = {}
+        parts = []
+        for one in made_of:
+            formula = _formula(one)
+            if formula is None or not formula.top:
+                raise ChemError(f"`made_of` takes formulas that are not 0, and not {one!r}")
+            parts.append(formula)
+        return parts
+    names = list(changing)
+    below: dict[_Below, Unknown] = {}
     for rate in changing.values():
-        for monomial in (*rate.top, *(m for key in rate.below for m in key.base)):
-            for number, _ in monomial:
-                parts.setdefault(number, _itself(_names[number]))
         for key in rate.below:
-            below.setdefault(key, 1 / Unknown(key.base, {}, _unit_of(key.base)))
-    return [*parts.values(), *below.values()]
+            power = 1 if key.signed else 2  # What may be below zero is only divided by as a square.
+            dimension = tuple(-power * d for d in _dimension(key.base))
+            below.setdefault(key, Unknown({ONE: Fraction(1)}, {key: power}, dimension))
+        names += [x for a in (rate.top, *(key.base for key in rate.below)) for m in a for x, _ in m]
+    return [*(_itself(_names[x]) for x in dict.fromkeys(names)), *below.values()]
 
 
-def _unit_of(a: Polynomial) -> Dimension:
-    """The unit of a polynomial, from any of its terms."""
-    powers = next(iter(a))
-    unit = [Fraction(0)] * 7
-    for number, power in powers:
-        for at, one in enumerate(_names[number].dimension):
-            unit[at] += one * power
-    return tuple(int(one) if one.denominator == 1 else one for one in unit)  # type: ignore[misc]
+@dataclass(frozen=True)
+class _Term:
+    """A product of parts, with how many it has."""
+
+    of: Unknown
+    factors: int
+
+
+def _terms(parts: Sequence[Unknown], factors: int) -> dict[tuple[int, ...], list[_Term]]:
+    """All products of up to so many parts, for each unit. The shortest come first."""
+    if type(factors) is not int or factors < 1:
+        raise ChemError("`factors` is how many parts a product has at most, such as 4")
+    many = 1
+    for n in range(1, factors + 1):
+        many = many * (len(parts) + n) // n
+    if many > _MOST:
+        raise ChemError(
+            f"that is {many} products of {len(parts)} parts, and at most {_MOST} are looked at; "
+            "name fewer parts with made_of=[...], such as [v, G * M, 1 / r], or ask for fewer "
+            "factors"
+        )
+    found: dict[tuple[int, ...], list[_Term]] = {}
+    for n in range(1, factors + 1):
+        for chosen in itertools.combinations_with_replacement(parts, n):
+            product = chosen[0]
+            for one in chosen[1:]:
+                product = product * one
+            found.setdefault(product.dimension, []).append(_Term(product, n))
+    return found
+
+
+# --- Equations between formulas. ---
+
+
+def _on_one_line(formulas: Sequence[Unknown]) -> list[Polynomial]:
+    """Formulas times the same thing above zero, so that none of them divides by anything."""
+    below: dict[_Below, int] = {}
+    for one in formulas:
+        for key, power in one.below.items():
+            below[key] = max(below.get(key, 0), power)
+    found = []
+    for one in formulas:
+        top = one.top
+        for key, power in below.items():
+            top = _multiply(top, _power(key.base, power - one.below.get(key, 0)))
+        found.append(_written_out(top))
+    return found
+
+
+def _dependences(columns: Sequence[Polynomial]) -> list[dict[int, Fraction]]:
+    """For each column that the ones before it add up to: the numbers that make the sum 0."""
+    pivots: dict[Monomial, tuple[Polynomial, dict[int, Fraction]]] = {}
+    found = []
+    for number, column in enumerate(columns):
+        left, shares = column, {number: Fraction(1)}
+        while left:
+            largest = max(left)
+            if largest not in pivots:
+                pivots[largest] = (left, shares)
+                break
+            other, those = pivots[largest]
+            scale = -left[largest] / other[largest]
+            left = add(left, other, scale)
+            for at, share in those.items():
+                shares[at] = shares.get(at, Fraction(0)) + scale * share
+        else:
+            found.append({at: share for at, share in shares.items() if share})
+    return found
+
+
+def _new(terms: Sequence[Unknown], known: Sequence[Unknown]) -> list[Unknown]:
+    """Those terms that are no sum of what is known and of the terms before them."""
+    columns = _on_one_line([*known, *terms])
+    old = {max(one) for one in _dependences(columns)}
+    return [one for n, one in enumerate(terms, len(known)) if n not in old]
+
+
+def _sum(shares: Mapping[int, Fraction], terms: Sequence[Unknown]) -> Unknown:
+    """A sum of terms, with whole numbers that have no common factor."""
+    numbers = list(shares.values())
+    scale = Fraction(1)
+    for one in numbers:
+        scale *= (one * scale).denominator
+    common = 0
+    for one in numbers:
+        common = _common(common, abs((one * scale).numerator))
+    total = None
+    for at, share in sorted(shares.items()):
+        part = share * scale / common * terms[at]
+        total = part if total is None else total + part
+    assert total is not None
+    return total
+
+
+def _common(a: int, b: int) -> int:
+    while b:
+        a, b = b, a % b
+    return a
+
+
+# --- What is kept, and what rises. ---
+
+
+def _made_from(
+    known: Sequence[_Term], dimension: tuple[int, ...], factors: int
+) -> Iterator[Unknown]:
+    """Products of what is known not to change, that have a unit. One of them is 1."""
+    if not any(dimension):
+        yield Unknown({ONE: Fraction(1)}, {}, dimension)
+    for n in range(1, factors + 1):
+        for chosen in itertools.combinations_with_replacement(known, n):
+            if sum(one.factors for one in chosen) <= factors:
+                product = chosen[0].of
+                for one in chosen[1:]:
+                    product = product * one.of
+                if product.dimension == dimension:
+                    yield product
+
+
+def _kept(changing: Mapping[int, Unknown], parts: Sequence[Unknown], factors: int) -> list[Unknown]:
+    classes = _terms(parts, factors)
+    known = [_Term(one, 1) for one in parts if _is_plain_zero(one.change(changing))]
+    found: list[Unknown] = []
+    for most in range(1, factors + 1):
+        for dimension, terms in classes.items():
+            if not any(term.factors == most for term in terms):
+                continue
+            here = [term.of for term in terms if term.factors <= most]
+            here = _new(here, list(_made_from(known, dimension, most)))
+            if not here:
+                continue
+            for shares in _dependences(_on_one_line([one.change(changing) for one in here])):
+                one = _sum(shares, here)
+                if not _written_out(one.change(changing).top):
+                    found.append(one)
+                    known.append(_Term(one, most))
+    return found
+
+
+def _rising(
+    changing: Mapping[int, Unknown],
+    parts: Sequence[Unknown],
+    never: Sequence[Unknown],
+    factors: int,
+) -> list[Unknown]:
+    classes = _terms(parts, factors)
+    known = [_Term(one, 1) for one in parts if _is_plain_zero(one.change(changing))]
+    found: list[Unknown] = []
+    for dimension, terms in classes.items():
+        same = [one for one in never if one.dimension == dimension]
+        # Nothing new is said by what was found times a number that never changes.
+        for one in found:
+            rest = tuple(a - b for a, b in zip(dimension, one.dimension, strict=True))
+            same += [one * other for other in _made_from(known, rest, factors - 1)]
+        here = [one for one in (term.of for term in terms) if _is_defined(one)]
+        here = _new(here, [*_made_from(known, dimension, factors), *same])
+        rates = [one.change(changing) for one in here]
+        if not here or not all(_is_defined(rate) for rate in rates):
+            continue
+        single: set[int] = set()
+        for at, rate in enumerate(rates):
+            for sign in (1, -1):
+                if Claim(sign * rate, ">=").holds(quickly=True):
+                    found.append(sign * here[at])
+                    single.add(at)
+                    break
+        lines = _on_one_line(rates)
+        facts = _facts_for(lines)
+        everyone = range(len(here))
+        pairs = [(at, [other]) for at in everyone for other in everyone if at != other]
+        settled = set(single)
+        # The shortest sums say the most, so those of two come first.
+        for at, others in [*pairs, *((at, [n for n in everyone if n != at]) for at in everyone)]:
+            for sign in (1, -1):
+                shares = None if at in settled else _with_others(at, sign, others, lines, facts)
+                if shares is None:
+                    continue
+                one = _sum(shares, here)
+                if Claim(one.change(changing), ">=").holds():
+                    settled |= shares.keys()
+                    found.append(one)
+    return found
+
+
+def _facts_for(goals: Sequence[Polynomial]) -> list[Polynomial]:
+    """Products of known facts and of squares, none below zero, that share terms with the goals."""
+    known = [fact.of for fact in _known(*goals)]
+    above = {
+        next(iter(one))[0][0]
+        for one in known
+        if len(one) == 1 and next(iter(one.values())) > 0 and _is_one_name(next(iter(one)))
+    }
+    bases: list[Polynomial] = [{ONE: Fraction(1)}, *known]
+    bases += [_multiply(a, b) for a, b in itertools.combinations_with_replacement(known, 2)]
+    wanted = sorted({monomial for goal in goals for monomial in goal})
+    found: dict[frozenset[tuple[Monomial, Fraction]], Polynomial] = {}
+    for base in bases:
+        for monomial, piece in itertools.product(wanted, base):
+            rest = over(monomial, piece)
+            if rest is None or any(n % 2 and x not in above for x, n in rest):
+                continue
+            column = _written_out(_multiply(base, {rest: Fraction(1)}))
+            if column and len(found) < _COLUMNS:
+                found.setdefault(frozenset(column.items()), column)
+    for left, right in itertools.combinations(wanted, 2):
+        # (a - b)^2 and (a + b)^2, for two terms that are squares.
+        if all(n % 2 == 0 for _, n in (*left, *right)):
+            half = [tuple((x, n // 2) for x, n in one) for one in (left, right)]
+            for sign in (1, -1):
+                root = {half[0]: Fraction(1), half[1]: Fraction(sign)}
+                column = _written_out(_multiply(root, root))
+                if len(found) < _COLUMNS:
+                    found.setdefault(frozenset(column.items()), column)
+    return list(found.values())
+
+
+def _is_one_name(monomial: Monomial) -> bool:
+    return len(monomial) == 1 and monomial[0][1] == 1
+
+
+def _with_others(
+    at: int,
+    sign: int,
+    others: Sequence[int],
+    rates: Sequence[Polynomial],
+    facts: Sequence[Polynomial],
+) -> dict[int, Fraction] | None:
+    """Numbers for some other rates, with which this one and they add up from facts."""
+    columns = [*facts]
+    for n in others:
+        columns += [rates[n], add({}, rates[n], -1)]
+    target = add({}, rates[at], sign)
+    found = solve_nonnegative(columns, target, [False] * len(columns)) if target else None
+    if found is None:
+        return None
+    shares = {at: Fraction(sign)}
+    for n, (plus, minus) in zip(
+        others, zip(found[len(facts) :: 2], found[len(facts) + 1 :: 2], strict=True), strict=True
+    ):
+        if plus != minus:
+            shares[n] = minus - plus
+    return shares
+
+
+# --- Why something lasts. ---
+
+
+def _since(one: Unknown, first: Mapping[int, Unknown]) -> Claim:
+    """That something is at least what it was at the start."""
+    return Claim(one - _replaced(one, first), ">=")
+
+
+def _needed(
+    strict: Sequence[Claim],
+    found: Sequence[Claim],
+    fixed: Sequence[Claim],
+    nature: Sequence[Claim],
+) -> list[Claim] | None:
+    """The fewest of the claims, as far as dropping one by one finds them, that are enough."""
+
+    def enough(some: Sequence[Claim]) -> bool:
+        return _last(strict, some, fixed, nature)
+
+    if not enough(found):
+        return None
+    needed = list(found)
+    for claim in found:
+        fewer = [one for one in needed if one is not claim]
+        if enough(fewer):
+            needed = fewer
+    return needed
+
+
+def _last(
+    strict: Sequence[Claim],
+    some: Sequence[Claim],
+    fixed: Sequence[Claim],
+    nature: Sequence[Claim],
+) -> bool:
+    """Whether the second step of `lasts` goes through with these. It is `lasts` that shows it."""
+    _now.given[:] = fixed
+    _use_all([*(Claim(claim.of, ">=") for claim in strict), *some, *nature])
+    if len(_now.given) < len(fixed) + len(strict) + len(some):
+        return False
+    return all(claim.holds() for claim in strict)
