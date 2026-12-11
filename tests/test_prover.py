@@ -503,7 +503,7 @@ def test_steps_that_cannot_happen_are_refused() -> None:
 
 def test_steps_that_are_not_complete_are_refused() -> None:
     x, y, far = unknown("x"), unknown("y"), unknown("far", "m")
-    cases = (
+    cases: tuple[Any, ...] = (
         ([(x, x + 1)], [], [x >= 0], "where x starts"),
         ([(x, x + 1)], [(x, 0), (y, 0)], [x >= 0], "y has a start and no step"),
         ([(x, x + 1)], [(x, 0)], [], "say what each step keeps"),
