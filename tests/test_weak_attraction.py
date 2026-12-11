@@ -206,3 +206,86 @@ def test_orbitals_that_lean_have_a_free_atom_of_their_own() -> None:
         pair = orbitals.in_pairs(H, H, exact("1.4"), rich=True, leaning=leaning)
         shares.append(pull.Swaying(functionals.Density(pair, functionals.sloped)).shares[0])
     assert exact("0.68") < min(shares) <= max(shares) < exact("0.74")
+
+
+@pytest.mark.parametrize("distance", ["-0.5 nm", "0 nm"])
+def test_two_hydrogens_need_a_distance_above_zero(distance: str) -> None:
+    """The sixth power hid the sign, so a distance below zero gave the energy of one above."""
+    with pytest.raises(ChemError, match="the distance must be above zero"):
+        use("far_atoms").pull(quantity(distance))
+
+
+def test_two_hydrogens_need_a_distance_with_a_unit_of_length() -> None:
+    with pytest.raises(ChemError, match="units"):
+        use("far_atoms").pull(exact(3))
+
+
+def test_sways_have_energies_above_zero() -> None:
+    far = use("far_atoms")
+    good, bad = [(exact(1), exact(1))], [(exact(-1), exact(1))]
+    with pytest.raises(ChemError, match="each sway needs an energy above zero"):
+        far.constant_of_sways(bad, good)
+    with pytest.raises(ChemError, match="each sway needs an energy above zero"):
+        far.constant_of_three(good, good, bad)
+    with pytest.raises(ChemError, match="at least one sway"):
+        far.constant_of_sways([], good)
+
+
+@pytest.mark.parametrize(
+    ("volumes", "speeds", "message"),
+    [
+        (["-1", "1", "1"], ["1", "1", "1"], "first_volume must be above zero"),
+        (["1", "0", "1"], ["1", "1", "1"], "second_volume must be above zero"),
+        (["1", "1", "-1"], ["1", "1", "1"], "third_volume must be above zero"),
+        (["1", "1", "1"], ["1", "-1", "1"], "second_speed must be above zero"),
+    ],
+)
+def test_three_atoms_need_volumes_and_speeds_above_zero(
+    volumes: list[str], speeds: list[str], message: str
+) -> None:
+    """A volume below zero was within the range, and turned a push into a pull."""
+    weak = use("weak_attractions")
+    atoms = _three(volumes, speeds, ("0", "30"), "30")
+    assert not weak.axilrod_teller.applies(atoms)
+    for ask in (weak.axilrod_teller.formula, weak.axilrod_teller.raw):
+        with pytest.raises(ChemError, match=message):
+            ask(atoms)
+    with pytest.raises(ChemError, match=message):
+        weak.three_constant(*((volume, speed) for volume, speed, _ in atoms))
+
+
+def test_three_atoms_are_three_in_different_places() -> None:
+    formula = use("weak_attractions").axilrod_teller
+    ones = ["1", "1", "1"]
+    atoms = _three(ones, ones, ("0", "30"), "30")
+    flat = [(volume, speed, place[:2]) for volume, speed, place in atoms]  # type: ignore[misc]
+    for wrong, message in (
+        (atoms[:2], "give three atoms, not 2"),
+        ([*atoms, atoms[0]], "give three atoms, not 4"),
+        (flat, "must have 3 components"),
+        (_three(ones, ones, ("0", "0"), "30"), "two of the atoms are in the same place"),
+    ):
+        assert not formula.applies(wrong)
+        for ask in (formula.formula, formula.raw):
+            with pytest.raises(ChemError, match=message):
+                ask(wrong)
+
+
+def test_a_part_has_no_more_electrons_than_places_for_them() -> None:
+    """Two spare electrons had no orbital and vanished, and the energy was that of the others."""
+    helium = use("molecular_orbitals").Molecule([(He, (0, 0, 0))])
+    with pytest.raises(ChemError, match="more electrons than places"):
+        helium.part([0], charge=-2)
+    with pytest.raises(ChemError, match="atoms from 0 to 0 to keep"):
+        helium.part(0)
+
+
+def test_the_pull_takes_only_what_it_is_made_for() -> None:
+    functionals, pull = use("density_functionals"), use("cloud_attraction")
+    hydrogen = use("molecular_orbitals").in_pairs(H, H, exact("1.4"), rich=True)
+    with pytest.raises(ChemError, match="start from a Molecule"):
+        pull.hold("methane", 1, functionals.sloped)
+    with pytest.raises(ChemError, match="of the atoms, not True"):
+        pull.hold(hydrogen, True, functionals.sloped)
+    with pytest.raises(ChemError, match="give two Swaying"):
+        pull.constant(hydrogen, hydrogen)
