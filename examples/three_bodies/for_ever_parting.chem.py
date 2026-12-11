@@ -17,21 +17,33 @@ to spare, the test says yes from some time on: see the theorems that end in `fou
 **Every join in this file, and how it is made.** "Checked" means that a prover checked that the
 second theorem is given what the first one shows (`show(..., using=[theorem])`, or `joined`).
 
-| # | What is used | Where it is needed | How |
-| --- | --- | --- | --- |
-| 1 | `the_energy_that_the_leaver_leaves_the_pair_is_at_most_B` | given of `the_pair_moves_at_most_as_fast_as_the_energy_allows` | checked, in `the_invariants_give_r_r_prime_at_most_z_u` |
-| 2 | `the_pair_moves_at_most_as_fast_as_the_energy_allows` | given of `the_cover_outgrows_the_pair` | checked, in the same |
-| 3 | `the_cover_outgrows_the_pair`: r r' <= z u | `throughout` of `a_leaver_outruns_a_loose_pair_for_ever` | **the circle**, below |
-| 4 | the facts of gravity of 1 to 3, and the facts that `lasts` keeps | givens of the lemmas in 1 to 3 | checked: both are made from `_loose_claims` |
-| 5 | `a_leaver_that_outruns_the_cover_gains_on_it` | `using` of the same `lasts` | by reading: the same formula is written there |
-| 6 | the three theorems on |f| | `the_leaver_pulls_the_two_of_the_pair_almost_alike` | checked |
-| 7 | `the_leaver_pulls_the_two_of_the_pair_almost_alike` | `throughout` of `the_spin_and_energy_of_the_pair_settle` | by reading: `lasts` takes claims in `using`, and not theorems |
-| 8 | `tree_escapes_sooner.the_sooner_tests_last`: r < A, R'^2 >= w^2 + ... | `throughout` of the same: r < A and L' >= w | by reading, see below |
-| 9 | `the_spin_and_energy_of_the_pair_settle`: c >= p, h <= q | given of `a_pair_with_this_much_spin_is_never_d_apart` | checked by `joined`, in `the_pair_that_is_left_is_never_d_apart_by_what_settles` |
-| 10 | `the_square_of_r_r_is_what_is_said`, and 9 | that r never is d | by reading: r has no jumps, so a path from r > d to r < d meets d |
-| 11 | `the_length_from_the_energy_passes_in_the_end` | that `every_hold` of `tree_escapes_sooner` finds A | by reading: the code computes these formulas |
-| 12 | the tests as code | the formulas in the theorems | by reading |
-| 13 | `distances_that_outrun_gravity_grow_for_ever` | its facts about pulls | by reading, see below |
+1. `the_energy_that_the_leaver_leaves_the_pair_is_at_most_B` is given to
+   `the_pair_moves_at_most_as_fast_as_the_energy_allows`. Checked, in
+   `the_invariants_give_r_r_prime_at_most_z_u`.
+2. `the_pair_moves_at_most_as_fast_as_the_energy_allows` is given to `the_cover_outgrows_the_pair`.
+   Checked, in the same.
+3. `the_cover_outgrows_the_pair`: r r' <= z u, is in `throughout` of
+   `a_leaver_outruns_a_loose_pair_for_ever`. **The circle**, below.
+4. The givens of the lemmas in 1 to 3 are claims that the `lasts` keeps or assumes. Checked by
+   construction: both are made from `_loose_claims`, and the lemma takes nothing else.
+5. `a_leaver_that_outruns_the_cover_gains_on_it` is in `using` of the same `lasts`. By reading: the
+   same formula is written there.
+6. The three theorems on |f| are given to `the_leaver_pulls_the_two_of_the_pair_almost_alike`.
+   Checked.
+7. `the_leaver_pulls_the_two_of_the_pair_almost_alike` is in `throughout` of
+   `the_spin_and_energy_of_the_pair_settle`. By reading: `lasts` takes claims in `using`, and not
+   theorems.
+8. `tree_escapes_sooner.the_sooner_tests_last` (r < A, R'^2 >= w^2 + ...) is in `throughout` of the
+   same, as r < A and L' >= w. By reading, see below.
+9. `the_spin_and_energy_of_the_pair_settle` (c >= p, h <= q) is given to
+   `a_pair_with_this_much_spin_is_never_d_apart`. Checked by `joined`, in
+   `the_pair_that_is_left_is_never_d_apart_by_what_settles`.
+10. 9, and `the_square_of_r_r_is_what_is_said`, give that r never is d. By reading: r has no
+    jumps, so a path from r > d to r < d would meet d.
+11. `the_length_from_the_energy_passes_in_the_end` and the code of `every_hold`. By reading.
+12. The tests as code, and the formulas in the theorems. By reading.
+13. `distances_that_outrun_gravity_grow_for_ever` takes its facts on pulls from gravity. By
+    reading, see below.
 
 **The circle (3).** `a_leaver_outruns_a_loose_pair_for_ever` takes r r' <= z u as true at every
 moment, and that follows from what it keeps true. `lasts` uses its `throughout` only up to the
