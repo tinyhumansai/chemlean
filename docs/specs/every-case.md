@@ -75,7 +75,7 @@ at the start. A fact of nature that holds at every moment, such as a bound on a 
 
 An amount that a reaction uses up shrinks more slowly as there is less of it. So it comes near zero and never
 reaches it. Rule 2 cannot show that, as where `a` is only just zero its change is zero too, and not above it.
-`lasts` has a second rule for a claim in `always` that one unknown is above zero:
+`lasts` has a second rule for a claim in `always` that something is above zero:
 
 ```python
 from chemlean import *
@@ -95,7 +95,27 @@ nothing. The claim lasts if the rest is at least zero while all of `always` is t
 even where they are only just true. Then `a` is at least what it was at the start, times e to the sum of its
 share over the time so far, which is above zero. This is the Darboux rule of differential dynamic logic (Platzer
 and Tan, J. ACM 67, 2020). [`nothing_runs_out.chem.py`](../../examples/nothing_runs_out.chem.py) proves it for a
-reaction and for the SIR model of an epidemic.
+reaction, for the SIR model of an epidemic, and for a cup of coffee that cools.
+
+The claim may be about more than one unknown. A cup at `T` in a room at `room` cools at `-k (T - room)`, by
+Newton's law of cooling. That is `T - room` times `-k`, so the gap between them never closes:
+
+```python
+from chemlean import *
+
+hot, room = unknown("T", "K"), unknown("room", "K")
+k = unknown("k", "s^-1", above=0)
+
+
+@theorem
+def coffee_is_never_colder_than_the_room():
+    return lasts([(hot, -k * (hot - room))], always=[hot - room > 0])
+```
+
+For one unknown, the share is what is left of each term with it in it. For a formula such as `T - room`, no term
+has it in it, and a share has to be found. The search for proofs looks for it, as one more column of each sign for
+each monomial that it may have. What it finds is checked as any other proof is: the code that adds up the parts
+also adds the share times the formula.
 
 - What comes in may rest on other claims. For A and B that turn into each other, `a` gains `k2 b`, which is
   above zero while `b > 0` is in `always`.
@@ -105,8 +125,14 @@ reaction and for the SIR model of an epidemic.
 - A share that has no value where the unknown is zero is refused, as the unknown may reach zero in a finite time.
   `x' = -x / x^2` is `x` times `-1 / x^2`, and empties `x` as `x' = -1 / x` does. Only tests check this, as the
   random motions below have no share without a value.
-- It takes only a claim that one unknown is above zero, such as `a > 0`, and not one such as `a - b > 0`. A claim
-  that is `>=`, as in `never_falls`, still has to have a change of at least zero.
+- Where a formula is 0 and its change can be below zero, the claim is refused with that case. A cup that cools
+  towards 0 K, and not towards the room, says `cannot show that 'T - room > 0' lasts: where 'T - room' is 0, its
+  change can be below zero, as for T = 2, k = 1/1000, room = 2`.
+- A share for a formula is a polynomial, of degree up to that of the change less that of the formula, with no
+  more than 120 terms. A claim that needs more is refused. So is one that holds for another reason, such as
+  `x + 2 > 0` for a point that goes round a circle of radius 1. Say why in `never_falls`, here
+  `x^2 + y^2 <= 1`, and rule 2 shows it.
+- A claim that is `>=`, as in `never_falls`, still has to have a change of at least zero.
 
 ## Through sudden changes
 
@@ -355,8 +381,10 @@ the number is, and is not listed, but for a number that is new at each step.
   None failed in 19,221 runs that followed them through 52,320 events, and five broken versions were caught, two of
   them by one run each. Of random motions of two unknowns, with rates of degree 2 at most, `lasts` showed that 414
   stay above zero. None reached zero in 6,210 runs that followed their logarithms, so that rounding could not take
-  them below it. A version that did not check the rest, 2a, was caught in 174 of 300 motions. This finds mistakes,
-  and cannot show that there are none. Reviews found eight ways to a
+  them below it. A version that did not check the rest, 2a, was caught in 174 of 300 motions. Of random motions
+  with a claim `x - y > 0`, `lasts` showed 163, all with a share that the search found, as without it none of 1,000
+  were shown. None closed the gap in 2,445 runs, and a version that took any share was caught in 212 of 300.
+  This finds mistakes, and cannot show that there are none. Reviews found eight ways to a
   false theorem, which are now refused. Four of
   them hung on what had been written before: after `abs(sqrt(x))`, the root of `x` was taken to exist for every `x`.
 - **We tried to fool `joined` too.** Random theorems about motions that can be followed exactly were put together at

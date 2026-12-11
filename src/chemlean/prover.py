@@ -647,9 +647,18 @@ def _expanded(part: _Part) -> Polynomial:
     return _written_out(total)
 
 
-def _adds_up(goal: Polynomial, strict: bool, parts: Sequence[_Part], known: list[_Fact]) -> bool:
-    """Whether the parts show the goal. This is the step that a proof rests on."""
-    total: Polynomial = {}
+def _adds_up(
+    goal: Polynomial,
+    strict: bool,
+    parts: Sequence[_Part],
+    known: list[_Fact],
+    times: tuple[Polynomial, Polynomial] = ({}, {}),
+) -> bool:
+    """Whether the parts show the goal. This is the step that a proof rests on.
+
+    With `times` as (g, p), they show that the goal is at least g times p, as `_found_but_for` asks.
+    """
+    total = _written_out(_multiply(*times))
     above = False
     for number, facts, squares in parts:
         if number <= 0 or not all(any(fact is one for one in known) for fact in facts):
@@ -791,6 +800,41 @@ def _found(
     return None
 
 
+_SHARES = 120
+"""The most monomials that a share g in `_found_but_for` is made of."""
+
+
+def _found_but_for(goal: Polynomial, by: Polynomial) -> bool:
+    """Whether the goal is at least g times `by`, for some polynomial g, in every case open now.
+
+    The search looks for g as it does for the parts: each monomial of g is one more column, with a
+    number of either sign. So it tries a g with no more than `_SHARES` monomials, of degree up to
+    that of the goal less that of `by`, and with the names in either.
+    """
+    goal, by = _written_out(goal), _written_out(by)
+    if not goal:
+        return True
+    names = sorted({name.number for name in _names_in(goal, by)})
+    degree = max(_degree(goal) - _degree(by), 0)
+    monomials: list[Monomial] = [ONE]
+    for _ in range(degree):
+        grown = {times(m, ((x, 1),)) for m in monomials for x in names}
+        monomials = sorted(set(monomials) | grown, key=lambda m: (_degree({m: Fraction(1)}), m))
+    monomials = monomials[:_SHARES]
+    known = _with_signs(_known(goal, by))
+    for quick in (True, False):
+        for near in [known] if quick else _nearest_first(goal, known):
+            wanted = sorted(goal)
+            found = _searched(goal, False, (), near, wanted, quick=quick, free=(by, monomials))
+            if found is not None:
+                return True
+    return False
+
+
+def _degree(a: Polynomial) -> int:
+    return max((sum(n for _, n in monomial) for monomial in a), default=0)
+
+
 def _nearest_first(goal: Polynomial, known: list[_Fact]) -> Iterator[list[_Fact]]:
     """The facts about nothing but the names in the goal, then those one step further, then all."""
     names = {name.number for name in _names_in(goal)}
@@ -834,8 +878,17 @@ def _searched(
     known: list[_Fact],
     wanted: list[Monomial],
     quick: bool = False,
+    free: tuple[Polynomial, Sequence[Monomial]] = ({}, ()),
 ) -> list[_Part] | None:
-    """Look for parts that add up to the goal, starting from products that have `wanted` in them."""
+    """Look for parts that add up to the goal, starting from products that have `wanted` in them.
+
+    With `free` as a polynomial p and some monomials, the goal may also take p times each monomial,
+    with a number of either sign. Then the parts show that the goal is at least g times p, with g
+    the sum of those monomials, each times its number.
+    """
+    by, monomials = free
+    extra = [_written_out(_multiply(by, {m: Fraction(1)})) for m in monomials] if by else []
+    extra += [add({}, column, -1) for column in extra]
     signs: dict[int, _Fact] = {}
     others = []
     for fact in known:
@@ -891,12 +944,17 @@ def _searched(
                 if found:
                     offer((Fraction(1), facts + found[0], squares + found[1]))
         strictly = [not part[2] and all(fact.strict for fact in part[1]) for part in parts]
-        shares = _shares(columns, goal, strictly if strict else [False] * len(parts))
+        strictly = (strictly if strict else [False] * len(parts)) + [False] * len(extra)
+        shares = _shares(columns + extra, goal, strictly)
         if shares is not None:
-            proof = [(c * p[0], p[1], p[2]) for c, p in zip(shares, parts, strict=True) if c]
-            if _adds_up(goal, strict, proof, known):
+            mine, theirs = shares[: len(parts)], shares[len(parts) :]
+            proof = [(c * p[0], p[1], p[2]) for c, p in zip(mine, parts, strict=True) if c]
+            half = len(theirs) // 2
+            g = {m: c - d for m, c, d in zip(monomials, theirs[:half], theirs[half:], strict=True)}
+            g = {m: c for m, c in g.items() if c}
+            if _adds_up(goal, strict, proof, known, (g, by)):
                 return proof
-        more = sorted(set(wanted).union(*columns))
+        more = sorted(set(wanted).union(*columns, *extra))
         if more == wanted or len(columns) >= _COLUMNS:
             return None
         wanted = more
@@ -1529,20 +1587,22 @@ def lasts(
     jump. At that time those in `always` are at least just true, for the same reason. So by 2 they
     are true, and there is no such time.
 
-    A claim in `always` that one unknown is above zero, such as `a > 0` for an amount that a
-    reaction uses up, may last in another way. Its change is written as the unknown times a share,
-    plus a rest: `-k a b` is `a` times `-k b`, plus nothing. It lasts if
+    A claim `p > 0` in `always`, such as `a > 0` for an amount that a reaction uses up, or
+    `T - room > 0` for a cup that cools, may last in another way. Its change is written as `p`
+    times a share, plus a rest: `-k a b` is `a` times `-k b`, plus nothing, and `-k (T - room)` is
+    `T - room` times `-k`. It lasts if
 
     2a. while every claim in `always` is true, the rest is at least zero, and
     2b. the share has a value even where the claims in `always` are only just true.
 
-    **Why that is enough.** Until the first time at which a claim in `always` is not true, the
-    unknown changes at least at its share of itself. So it is at least what it was at the start,
-    times e to the sum of its share over that time. The share has a value up to that time, so the
-    sum is a number, and the unknown is still above zero there. Its share being only bounded where
-    it is near zero is what 2b asks: a change of `-sqrt(x)`, or `-1/x`, empties `x` in a finite
-    time. This is the rule for Darboux inequalities of differential dynamic logic (Platzer and Tan,
-    J. ACM 67, 2020). It does not take a claim about more than one unknown, such as `a - b > 0`.
+    **Why that is enough.** Until the first time at which a claim in `always` is not true, `p`
+    changes at least at its share of itself. So it is at least what it was at the start, times e to
+    the sum of its share over that time. The share has a value up to that time, so the sum is a
+    number, and `p` is still above zero there. Its share being only bounded where `p` is near zero
+    is what 2b asks: a change of `-sqrt(x)`, or `-1/x`, empties `x` in a finite time. This is the
+    rule for Darboux inequalities of differential dynamic logic (Platzer and Tan, J. ACM 67, 2020).
+    For one unknown, the share is what is left of each term with it in it. For a claim about more,
+    a search looks for a share, as it looks for any other proof, and nothing trusts what it finds.
 
     `throughout` holds what nature makes true at every moment, such as a bound on a force. It is
     assumed, and not shown. An unknown that moves in a way nobody knows needs a rate too, such as
@@ -1714,16 +1774,19 @@ def _in_proportion(
 
     This is rule 2a and 2b of `lasts`. `while_true` is what is given while every claim in `always`
     is true, and what is given now is so where they are only just true. It says `None` if it lasts,
-    and otherwise why not, which is empty for a claim that is not about one unknown.
+    and otherwise why not, which is empty for a claim that cannot be taken this way.
+
+    For one unknown, the share is what is left of each term with it in it. For a claim about more,
+    such as `T - room > 0`, a search looks for it, in `_in_proportion_of_many`.
     """
-    if claim.kind != ">" or claim.of.below or len(claim.of.top) != 1:
+    if claim.kind != ">" or claim.of.below or not claim.of.top:
         return ""
-    [(monomial, number)] = claim.of.top.items()
+    [(monomial, number)] = claim.of.top.items() if len(claim.of.top) == 1 else [(ONE, 0)]
     if number <= 0 or len(monomial) != 1 or monomial[0][1] != 1:
-        return ""
+        return _in_proportion_of_many(claim, changing, while_true, helpers)
     name = _names[monomial[0][0]]
     if name.square is not None or name.inverse is not None:
-        return ""
+        return _in_proportion_of_many(claim, changing, while_true, helpers)
     change = claim.of.change(changing)
     share: dict[frozenset[tuple[_Below, int]], Polynomial] = {}
     rest: dict[frozenset[tuple[_Below, int]], Polynomial] = {}
@@ -1760,6 +1823,45 @@ def _in_proportion(
         return (
             f": it changes at {text} times a share that may have no value where {text} is 0, so "
             f"it may reach 0 in a finite time"
+        )
+    return None
+
+
+def _in_proportion_of_many(
+    claim: Claim,
+    changing: Mapping[int, Unknown],
+    while_true: Sequence[Claim],
+    helpers: Sequence[Claim],
+) -> str | None:
+    """Whether `p > 0` lasts as its change is at least g times p, for some polynomial g.
+
+    The change is a polynomial N over a product D that is above zero where it has a value. So N at
+    least h p, for a polynomial h, makes the change at least g p with g = h / D. That is 2a. And g
+    has a value wherever D has one, so 2b asks that the change has one where the claims are only
+    just true.
+    """
+    change = claim.of.change(changing)
+    p = claim.of.top
+    now = _now.given[:]
+    _now.given[:] = while_true
+    try:
+        _use_if_shown(helpers)
+        _use_if_shown(helpers, quickly=False)
+        if not _found_but_for(change.top, p):
+            wrong = Claim(-change, ">")
+            case = _a_case([*now, Claim(claim.of, "=="), wrong])
+            if case is None:
+                share = f"'{claim.of}' times a share, plus what is not below zero"
+                return f": its change, {change}, was not shown to be {share}"
+            return (
+                f": where '{claim.of}' is 0, its change can be below zero, as for {_spoken(case)}"
+            )
+    finally:
+        _now.given[:] = now
+    if not _is_defined(change):
+        return (
+            f": its change, {change}, may have no value where '{claim.of}' is only just true, so "
+            "it may reach 0 in a finite time"
         )
     return None
 

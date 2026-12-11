@@ -1,9 +1,10 @@
-"""A reaction never uses up all of what it runs on, and an epidemic never ends in a finite time.
+"""What a reaction uses up never runs out, nor does an epidemic, nor does a cup cool past the room.
 
 By mass action, A + B -> C goes at a rate `k a b`. As `a` shrinks, so does the rate at which it
 shrinks, so `a` comes nearer and nearer to zero and never reaches it. The same holds of those who
-can still catch a disease, and of those who have it. The theorems hold for every rate constant and
-every amount at the start that is above zero.
+can still catch a disease, and of those who have it, and of how much warmer a cup is than the room
+that it cools in. The theorems hold for every rate constant and every amount at the start that is
+above zero.
 """
 
 from chemlean import *
@@ -35,6 +36,18 @@ def no_part_of_an_epidemic_goes_below_zero():
     spread, heal = unknown("beta", above=0), unknown("gamma", above=0)
     rates = [(can, -spread * can * has), (has, spread * can * has - heal * has), (over, heal * has)]
     return lasts(rates, always=[can > 0, has > 0], never_falls=[over >= 0])
+
+
+@theorem
+def coffee_is_never_colder_than_the_room():
+    """By Newton's law of cooling, a cup at `T` in a room at `room` cools at `-k (T - room)`.
+
+    That is the gap times `-k`, so the gap closes more slowly as it shrinks, and never closes. No
+    term of the change has `T - room` in it, so the search found the share `-k`.
+    """
+    hot, room = unknown("T", "K"), unknown("room", "K")
+    k = unknown("k", "s^-1", above=0)
+    return lasts([(hot, -k * (hot - room))], always=[hot - room > 0])
 
 
 # Prints:

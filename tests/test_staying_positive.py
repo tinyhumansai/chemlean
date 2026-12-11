@@ -92,10 +92,58 @@ def test_what_comes_in_may_rest_on_other_claims() -> None:
         lasts(rates, always=[a > 0], throughout=[b >= -1])
 
 
-def test_a_claim_about_more_than_one_unknown_is_not_taken_this_way() -> None:
+def test_coffee_never_gets_colder_than_the_room() -> None:
+    """Newton's law of cooling: the gap closes in proportion to itself, and never closes."""
+    hot, room = unknown("T", "K"), unknown("room", "K")
+    k = unknown("k", "s^-1", above=0)
+    assert lasts([(hot, -k * (hot - room))], always=[hot - room > 0])
+    assert lasts([(hot, -k * (hot - room))], always=[hot > room])
+
+
+def test_a_gap_between_two_that_move_is_kept() -> None:
+    """Two tanks that drain at one rate, and two halves that a membrane joins."""
+    a, b = unknown("a"), unknown("b")
+    k = unknown("k", above=0)
+    assert lasts([(a, -k * a), (b, -k * b)], always=[a - b > 0])
+    assert lasts([(a, -k * (a - b)), (b, k * (a - b))], always=[a - b > 0])
+
+
+def test_the_share_may_be_any_polynomial() -> None:
+    """x - y shrinks at z times itself, and z is another number at each moment."""
+    x, y, z = unknown("x"), unknown("y"), unknown("z")
+    assert lasts([(x, -z * (x - y)), (y, 0), (z, 1)], always=[x - y > 0])
+    assert lasts([(x, -(z**2) * (x - y) + z**2), (y, 0), (z, 1)], always=[x - y > 0])
+
+
+def test_what_comes_in_may_keep_a_gap_open() -> None:
+    """A heater that gives at least nothing, and the gap that it keeps."""
+    hot, room = unknown("T", "K"), unknown("room", "K")
+    k, heat = unknown("k", "s^-1", above=0), unknown("q", "K/s", above=0)
+    assert lasts([(hot, -k * (hot - room) + heat)], always=[hot - room > 0])
+
+
+def test_a_gap_that_closes_is_refused_with_a_case() -> None:
+    """Cooled towards zero, and not towards the room, the coffee does get colder than the room."""
+    hot, room = unknown("T", "K"), unknown("room", "K")
+    k = unknown("k", "s^-1", above=0)
+    with pytest.raises(
+        ChemError,
+        match=r"cannot show that 'T - room > 0' lasts: where 'T - room' is 0, its change can "
+        r"be below zero, as for ",
+    ):
+        lasts([(hot, -k * hot)], always=[hot - room > 0], throughout=[room > 0])
+    cooler = unknown("q", "K/s", above=0)
+    with pytest.raises(ChemError, match="its change can be below zero"):
+        lasts([(hot, -k * (hot - room) - cooler)], always=[hot - room > 0])
+
+
+def test_a_gap_that_a_division_closes_is_refused() -> None:
+    """x - y changes at -1 / (x - y) times itself, which has no value where the gap is 0."""
     x, y = unknown("x"), unknown("y")
-    with pytest.raises(ChemError, match=r"cannot show that 'x - y > 0' lasts$"):
-        lasts([(x, -(x - y)), (y, 0)], always=[x - y > 0])
+    with given(x - y > 0):
+        rate = -(x - y) / (x - y) ** 2
+    with pytest.raises(ChemError, match="cannot show that 'x - y > 0' lasts"):
+        lasts([(x, rate), (y, 0)], always=[x - y > 0])
 
 
 def test_staying_above_zero_assumes_nothing_new() -> None:
