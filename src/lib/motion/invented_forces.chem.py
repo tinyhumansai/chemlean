@@ -15,9 +15,11 @@ living or driven things seem to. An AI wrote the proofs that a theorem here does
 mathematician has checked them. They are in `docs/research/invented-forces`, with what was known.
 """
 
+from itertools import pairwise
 from math import comb
 
 from chemlean import *
+from chemlean.units import middle
 
 _moving = use("moving_bodies")
 _follow = use("simulation").follow
@@ -156,6 +158,25 @@ def a_mirror_leaves_no_rhythm(one, rhythms):
     return rhythms == 0
 
 
+def _slopes(one, u, w):
+    """How the changes of u and of w grow with u and with w, at one place."""
+    return [
+        (
+            parts["u"] + 2 * parts["uu"] * u + parts["uw"] * w,
+            parts["w"] + parts["uw"] * u + 2 * parts["ww"] * w,
+        )
+        for parts in _with_free_motion(one)
+    ]
+
+
+def _pace_around(one, u, w):
+    """How fast paths very near a steady pair go around it, in radians per second."""
+    (a, b), (c, d) = _slopes(one, u, w)
+    if (a - d) ** 2 + 4 * b * c >= 0:
+        raise ChemError(f"paths near u = {u} and w = {w} do not go round it")
+    return sqrt(-b * c - (a - d) ** 2 / 4)
+
+
 def neutral_order(one, u, w):
     """How many rhythms can be freed from a steady pair by small changes to the force: 0 to 3.
 
@@ -169,15 +190,8 @@ def neutral_order(one, u, w):
     if changes(one, u, w) != (0, 0):
         raise ChemError(f"u = {u} and w = {w} do not stay as they are")
 
-    def slopes(parts):
-        return (
-            parts["u"] + 2 * parts["uu"] * u + parts["uw"] * w,
-            parts["w"] + parts["uw"] * u + 2 * parts["ww"] * w,
-        )
-
-    (a, b), (c, d) = slopes(along), slopes(sideways)
-    if (a - d) ** 2 + 4 * b * c >= 0:
-        raise ChemError(f"paths near u = {u} and w = {w} do not go round it")
+    (a, b), (c, d) = _slopes(one, u, w)
+    _pace_around(one, u, w)  # refuses what paths do not go around
     if a + d != 0:
         return 0
     square = a * d - b * c  # of the pace at which paths go round
@@ -253,62 +267,64 @@ def follow(one, u, w, time, steps):
     return _follow(rule, start, time / steps, steps)
 
 
-def fence(one, centre, start, pace):
-    """A closed line around a steady pair, for `crossing` to judge.
+def fence(one, centre, start, count=100):
+    """A closed line around a steady pair, through `start` beyond it, for `crossing` to judge.
 
-    It follows a path from `start` beyond the centre, once around, in steps of `pace` seconds. Then
-    it stretches or shrinks the path evenly until its end meets its start. Each edge is a curve with
-    four marks (Bezier): where it starts and ends, and two that say which way it leaves and arrives.
+    It is a path under a slightly different rule, with an even push away from the centre that is
+    tuned until the path closes. So the paths of the force itself all cross it one way. Each of its
+    edges is a curve with four marks (Bezier): its ends, and two that say how it leaves and arrives.
     """
     u, w = centre = tuple(exact(x) for x in centre)
     if changes(one, u, w) != (0, 0):
         raise ChemError(f"u = {u} and w = {w} do not stay as they are")
-
-    def rule(state):
-        return changes(one, *state)
-
     first = (u + exact(start), w)
-    states, times, pace = [first], [exact(0)], exact(pace)
-    upwards = rule(first)[1] > 0
-    while True:
-        after = _follow(rule, states[-1], pace, 1)[1]
-        if after[0] > u and (
-            states[-1][1] < w <= after[1] if upwards else states[-1][1] > w >= after[1]
-        ):
-            break
-        states.append(after)
-        times.append(times[-1] + pace)
-        if len(states) > 2000:
+    upwards = changes(one, *first)[1] > 0
+
+    def pushed(push):
+        def rule(state):
+            rates = changes(one, *state)
+            return tuple(v + push * (x - m) for v, x, m in zip(rates, state, centre, strict=True))
+
+        return rule
+
+    def back(push, pace):
+        """The log of how much further out the path comes back, and when."""
+        state, time, rule = first, exact(0), pushed(push)
+        for _ in range(20 * count):
+            after = _follow(rule, state, pace, 1)[1]
+            if after[0] > u and (state[1] < w <= after[1] if upwards else state[1] > w >= after[1]):
+                break
+            state, time = after, time + pace
+        else:
             raise ChemError("the path from here does not come back around the centre")
-    low, high = exact(0), pace  # when, within the last step, it is back on the line it left from
-    for _ in range(40):
-        half = (low + high) / 2
-        back = _follow(rule, states[-1], half, 1)[1]
-        low, high = (half, high) if (back[1] < w) == upwards else (low, half)
-    whole = times[-1] + low
-    grow = (exact(start) / (back[0] - u) - 1) / whole
+        low, high = exact(0), pace  # It comes back at some moment within this step.
+        for _ in range(40):
+            half = (low + high) / 2
+            after = _follow(rule, state, half, 1)[1]
+            low, high = (half, high) if (after[1] < w) == upwards else (low, half)
+        return middle(log((after[0] - u) / exact(start))).value, time + low
 
-    def stretched(state, time):
-        far = [x - middle for x, middle in zip(state, centre, strict=True)]
-        size = 1 + grow * time
-        place = [middle + x * size for x, middle in zip(far, centre, strict=True)]
-        return place, [v * size + x * grow for v, x in zip(rule(state), far, strict=True)]
-
-    marks = [stretched(state, time) for state, time in zip(states, times, strict=True)]
-    marks.append((list(first), stretched(back, whole)[1]))
-    times.append(whole)
-    edges = []
-    for (here, leaves), (there, arrives), since, until in zip(marks, marks[1:], times, times[1:]):
-        third = (until - since) / 3
-        edges.append(
-            (
-                _rounded(here),
-                _rounded(x + v * third for x, v in zip(here, leaves, strict=True)),
-                _rounded(x - v * third for x, v in zip(there, arrives, strict=True)),
-                _rounded(there),
-            )
+    pace = middle(2 * pi / _pace_around(one, u, w) / count).value
+    push, (gap, time) = exact(0), back(exact(0), pace)
+    before = (push - 1, None)
+    for _ in range(8):
+        if abs(gap) < exact("1e-12"):
+            break
+        step = -gap / time if before[1] is None else gap * (push - before[0]) / (before[1] - gap)
+        before, push = (push, gap), push + step
+        gap, time = back(push, pace)
+    pace, rule = time / count, pushed(push)
+    states = [*_follow(rule, first, pace, count)[:count], first]
+    third = pace / 3
+    return [
+        (
+            _rounded(here),
+            _rounded(x + v * third for x, v in zip(here, rule(here), strict=True)),
+            _rounded(x - v * third for x, v in zip(there, rule(there), strict=True)),
+            _rounded(there),
         )
-    return edges
+        for here, there in pairwise(states)
+    ]
 
 
 def _rounded(place):
@@ -335,10 +351,10 @@ def _combined(*weighted):
 
 
 def crossing(one, centre, edges):
-    """Which way all paths cross a fence: 1 for outwards, -1 for inwards, and 0 if that is not shown.
+    """Which way all paths cross a fence: 1 for outwards, -1 for inwards, and 0 if not shown.
 
-    This is exact, and does not rely on how the fence was made. It shows three things of every point
-    of every edge: the fence goes on around the centre, paths go around the same way, and they cross.
+    This is exact, and does not rely on how the fence was made. It shows three things for all points
+    of each edge: the fence goes on around the centre, paths go around the same way, and they cross.
     """
     u, w = (exact(x) for x in centre)
     along, sideways = _with_free_motion(one)
@@ -353,7 +369,7 @@ def crossing(one, centre, edges):
             _combined(*((parts[name], sizes[name]) for name in _PARTS))
             for parts in (along, sideways)
         )
-        dx, dy = ([3 * (b - a) for a, b in zip(way, way[1:])] for way in (x, y))
+        dx, dy = ([3 * (b - a) for a, b in pairwise(way)] for way in (x, y))
         far_x, far_y = [a - u for a in x], [a - w for a in y]
         shown = []
         for (a, b), (c, d) in (
