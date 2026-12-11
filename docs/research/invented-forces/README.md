@@ -108,13 +108,16 @@ Steps 1 to 5 used floats and only propose. Their programs are not in this reposi
   holds it to that.
 - **So did our judge.** `crossing` once took edges with a fifth mark, which leave gaps in the fence. An agent that was asked to find faults
   built such a fence, and it showed a rhythm where there is none. No result here had used one, and such edges are now refused.
+- **We loosened a bound.** When a theorem about `three_beats` failed, the AI allowed ten times the error instead of asking why. A review caught
+  it. The first step off the circle was too large, and with a smaller one the old bound holds.
 
 ## What was known
 
 - The question is old, and its tools are too. [Bautin](https://doi.org/10.4249/scholarpedia.9648) found in 1952 that at most three rhythms
   can be freed from one steady pair. We took his formulas in the form of [Zoladek 1994](https://doi.org/10.1088/0951-7715/7/1/013).
 - [Shi](https://doi.org/10.1360/ya1980-23-2-153) found four in 1980, and Chen and Wang did at about the same time. The force with four in the example has the numbers of [Leonov and
-  Kuznetsov 2013](https://doi.org/10.1142/S0218127413300024). Another program of ours found the same four, with floats.
+  Kuznetsov 2013](https://doi.org/10.1142/S0218127413300024). Another program of ours found the same four, with floats. Fences in the example show
+  three of them exactly. The fourth fits so tightly against a line that paths cross only one way that we found no fence around it, so it rests on the paper.
 - A rule with a straight path has [at most one rhythm](https://doi.org/10.4249/scholarpedia.9648). So sideways pushes of `w`, `uw`, and nothing else
   give at most one, and so does `uw` along the line, or `ww` sideways, as the only twist.
 - Rhythms that are circles or ellipses were known in 1958, as [Coppel's survey](https://doi.org/10.1016/0022-0396(66)90070-2) tells, and weighing a

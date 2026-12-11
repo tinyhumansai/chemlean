@@ -249,17 +249,19 @@ def test_a_force_seen_in_a_mirror_has_as_many_rhythms() -> None:
     assert forces.neutral_order(mirrored, -2, -1) == 2
 
 
-def test_a_force_followed_backwards_has_as_many_rhythms() -> None:
-    """Time backwards turns u and w around, so drags push and paths cross fences the other way."""
+def test_paths_followed_backwards_cross_the_same_fences_the_other_way() -> None:
+    """Time backwards turns u and w around, and with them the drags and each place on a fence."""
     forces = use("invented_forces")
-    flip = {"u": -1, "w": -1}
-    backwards = _turned(forces, forces.one_twist, flip, flip)
-    for x in [Fraction(k, 20) for k in range(6, 20)]:
-        try:
-            print(x, forces.crossing(backwards, (2, -1), forces.fence(backwards, (2, -1), x, 200)))
-        except ChemError as e:
-            print(x, e)
-    assert 0
+    one, flip = forces.one_twist, {"u": -1, "w": -1}
+    backwards = _turned(forces, one, flip, flip)
+    ways = []
+    for start in (1, Fraction("2.3")):
+        edges = forces.fence(one, (-2, 1), start, 200)
+        turned = [tuple((-u, -w) for u, w in edge) for edge in edges]
+        ways += [
+            (forces.crossing(one, (-2, 1), edges), forces.crossing(backwards, (2, -1), turned))
+        ]
+    assert ways == [(1, -1), (-1, 1)]
     assert forces.neutral_order(backwards, 2, -1) == 2
 
 
