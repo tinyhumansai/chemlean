@@ -62,14 +62,26 @@ def _hole_by_counting(angle):
     return _arriving(slope) / _arriving(0)
 
 
+def _countable(angle):
+    """The angle is at most 7/5 of a radian (80 degrees) from the normal, either way.
+
+    Nearer the edge than that, fewer than a hundred photons arrive, and counting them is coarse.
+    """
+    return abs(angle) <= exact("7/5")
+
+
 @reduction(
     of=_hole_by_counting,
-    when=_in_front,
+    when=_countable,
     tried=[exact("1/5"), exact("1"), exact("5/4")],
-    within=exact("0.02"),
+    within=exact("0.01"),
 )
 def share_sent_along(angle):
-    """A patch sends light along a slant in proportion to the cosine of the angle from its normal."""
+    """A patch sends light along a slant in proportion to the cosine of the angle from its normal.
+
+    Approximate: the count of photons is whole, so it is off by up to 0.4% of the answer in the
+    cases tried and at the edge of the range.
+    """
     return cos(angle)
 
 
@@ -175,7 +187,7 @@ def _bouncing(first, absorb, leave, p1):
     return _sunk_in(first, absorb, leave) and 0 < p1 <= 1
 
 
-_PHOTONS = 40000
+_PHOTONS = 40000  # the least first touch, 1/30, then still gives 1300 that bounce once
 
 
 def _stream(chances, seed):
@@ -255,13 +267,13 @@ def albedo(first, absorb, leave):
         (exact("49/1250"), exact("3/4"), exact("1/3"), exact("1/2")),
         (exact("1/10"), exact("1/10"), exact("1/2"), exact("4/5")),
     ],
-    within=exact("0.1"),
+    within=exact("0.05"),
 )
 def polarized_share(first, absorb, leave, p1):
     """Light that comes out of grains is polarized by p1 times the share that bounced once (Umov).
 
-    Approximate: the dice give it to 1 in the square root of the photons that bounced once, which
-    is about 5%. Real grains also scatter at the first touch with a polarization that changes
+    Approximate: the dice give it to about 1 in the square root of the photons that bounced once,
+    which is 3% or less with 1300 or more of them, and it was within 2% at the edges tried. Real grains also scatter at the first touch with a polarization that changes
     with the angle, and `p1` is that for one angle.
     """
     return p1 * first / albedo(first, absorb, leave)
