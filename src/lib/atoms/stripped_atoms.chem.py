@@ -247,33 +247,14 @@ def spins_add_up_to_alternating_multiplicities():
 # (https://physics.nist.gov/cgi-bin/ASD/energy1.pl). The limit is the ground level of the ion.
 # NIST gives no uncertainty for the other ions, so the last digit is taken as one, which only
 # covers rounding. J pairs: p is (1/2, 3/2), d is (5/2, 3/2), and f is (5/2, 7/2).
+# fmt: off
 _LEVELS = {
-    "Na I": (1, H, 1, "41449.451(2)", {
-        "3p": ("16956.17025(4)", "16973.36619(5)", 2, 4),
-        "4s": ("25739.999(3)",),
-        "4p": ("30266.99(2)", "30272.58(2)", 2, 4),
-        "3d": ("29172.887(2)", "29172.837(2)", 4, 6),
-        "4f": ("34586.92(2)", "34586.92(2)", 6, 8),
-    }),
-    "Mg II": (2, He, 4, "121267.64(5)", {
-        "3p": ("35669.31(1)", "35760.88(1)", 2, 4),
-        "4s": ("69804.95(1)",),
-        "3d": ("71491.06(1)", "71490.19(1)", 4, 6),
-        "4f": ("93799.63(1)", "93799.75(1)", 6, 8),
-    }),
-    "Al III": (3, Li, 7, "229445.71(20)", {
-        "3p": ("53682.93(1)", "53916.60(1)", 2, 4),
-        "4s": ("126164.05(1)",),
-        "3d": ("115958.50(1)", "115956.21(1)", 4, 6),
-        "4f": ("167612.75(1)", "167613.37(1)", 6, 8),
-    }),
-    "Si IV": (4, Be, 9, "364093.1(6)", {
-        "3p": ("71287.54(1)", "71748.64(1)", 2, 4),
-        "4s": ("193978.89(1)",),
-        "3d": ("160375.60(1)", "160374.41(1)", 4, 6),
-        "4f": ("254127.08(1)", "254129.03(1)", 6, 8),
-    }),
-}  # fmt: skip
+    "Na I": (1, H, 1, "41449.451(2)", {"3p": ("16956.17025(4)", "16973.36619(5)", 2, 4), "4s": ("25739.999(3)",), "4p": ("30266.99(2)", "30272.58(2)", 2, 4), "3d": ("29172.887(2)", "29172.837(2)", 4, 6), "4f": ("34586.92(2)", "34586.92(2)", 6, 8)}),
+    "Mg II": (2, He, 4, "121267.64(5)", {"3p": ("35669.31(1)", "35760.88(1)", 2, 4), "4s": ("69804.95(1)",), "3d": ("71491.06(1)", "71490.19(1)", 4, 6), "4f": ("93799.63(1)", "93799.75(1)", 6, 8)}),
+    "Al III": (3, Li, 7, "229445.71(20)", {"3p": ("53682.93(1)", "53916.60(1)", 2, 4), "4s": ("126164.05(1)",), "3d": ("115958.50(1)", "115956.21(1)", 4, 6), "4f": ("167612.75(1)", "167613.37(1)", 6, 8)}),
+    "Si IV": (4, Be, 9, "364093.1(6)", {"3p": ("71287.54(1)", "71748.64(1)", 2, 4), "4s": ("193978.89(1)",), "3d": ("160375.60(1)", "160374.41(1)", 4, 6), "4f": ("254127.08(1)", "254129.03(1)", 6, 8)}),
+}
+# fmt: on
 
 
 def _wavenumber(text, ion):
@@ -403,8 +384,14 @@ def a_wrong_core_makes_the_d_level_false():
 
 @theorem
 def s_and_p_levels_are_not_hydrogenic():
-    """The 3s level is held 40% to 60% tighter than a bare core allows, so the law refuses it."""
-    return not any(
+    """3s and 3p are held 1.5 to 3.4 times as tightly as a bare core would, so the law refuses them."""
+
+    def ratio(ion, name):
+        return binding(ion, name) / (-_hydrogen.energy(3, _core(ion)) / (_h * _c))
+
+    return all(
+        ratio(ion, name) > exact("1.4") for ion in _LEVELS for name in ("3s", "3p")
+    ) and not any(
         hydrogen_like_outside_the_core.applies(_core(ion), 3, big_l, binding(ion, name))
         for ion in _LEVELS
         for big_l, name in ((0, "3s"), (1, "3p"))
