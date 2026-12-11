@@ -141,7 +141,7 @@ def langmuir_wave(reach):
     the dispersion relation, and twice the step moves them by 2e-4 and 3e-4. It refuses what
     has not five zeros in 40 time units.
     """
-    if isinstance(reach, Quantity):
+    if isinstance(reach, Quantity) and reach.dimension == pi.dimension:
         reach = middle(reach).value
     if isinstance(reach, bool) or not isinstance(reach, int | type(exact(1))) or reach <= 0:
         raise ChemError(f"the reach must be a plain number above zero: it is {reach!r}")
