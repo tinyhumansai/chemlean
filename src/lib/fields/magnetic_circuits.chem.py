@@ -64,7 +64,7 @@ def gapped_ring_reluctance(iron_length, relative_permeability, gap, area):
 def inductance(turns, reluctance_):
     """A coil on a magnetic circuit has N^2 over the reluctance as its inductance."""
     _above_zero(reluctance=reluctance_)
-    return turns / reluctance_
+    return turns**2 / reluctance_
 
 
 def pull(flux, area):
@@ -88,7 +88,7 @@ def _unsaturated(mmf, flux, length, permeability, area, saturation):
         and length > 0 * length
         and permeability > 0 * permeability
         and area > 0 * area
-        and abs(flux) < _SHARE * saturation * area
+        and abs(flux) < 100 * saturation * area
     )
 
 

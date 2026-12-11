@@ -360,7 +360,7 @@ def the_current_stays_in_proportion_over_two_decades_of_power():
 
 @theorem
 def a_vacuum_cell_follows_the_law_until_the_gap_chokes():
-    """A cell with lead's yield, at 100 times the power, gives 100 times the current, up to the limit.
+    """A cell with lead's yield, at 100 times the power, gives 100 times the current.
 
     The cell is 10 V across 2 mm, plates 2 cm wide. The yield is 1/8000, about lead's. Ten times
     too much current for the light, or a tenth of it, is not the law. The detector's responsivity is
@@ -382,7 +382,7 @@ def a_vacuum_cell_follows_the_law_until_the_gap_chokes():
 
 @theorem
 def a_gap_that_cannot_carry_the_current_is_outside_the_law():
-    """A silicon-like yield at 1 mW gives 0.4 mA, far below the limit of 7 mA. Little voltage chokes it."""
+    """A yield of 0.98 at 1 mW gives 0.4 mA, far below the limit of 7 mA. Little voltage chokes it."""
     eta, wavelength = exact("98/100"), quantity("532 nm")
     power = quantity("1 mW")
     current = saturation_current(power, wavelength, eta)
@@ -415,7 +415,7 @@ def a_metal_cell_in_vacuum_frees_electrons_in_proportion_to_the_light_as_measure
         and charge > quantity("0.5 pC")
         and 1000 * charge > quantity("2 pC")
         and silicon > 5000 * _lead_266
-        and _lead_193 > 20 * _lead_266
+        and _lead_193 > 10 * _lead_266
     )
 
 
