@@ -281,6 +281,49 @@ def _m87_points(text):
     return list(zip(words[::2], words[1::2], strict=True))
 
 
+def _curve_through(points):
+    """The (n, Re, mu_e) of Sersic's law through three (radius, magnitude) points, by halving.
+
+    Seen as mu = A + C x with x = R^(1/n), two points give A and C for each n, and the third says
+    whether n is too small or too big. n is searched from 1 to 60 by halving 30 times, and is an
+    exact fraction. Re and mu_e then follow from C = c / Re^(1/n) and mu_e = A + c, with c the slope
+    of `profile_magnitude`. The curve itself does not depend on the constant b, only how it is
+    written in Re and mu_e does.
+    """
+    (r1, m1), (r2, m2), (r3, m3) = points
+    if not 0 < r1 < r2 < r3:
+        raise ChemError(f"the three radii must be above zero and grow: they are {r1}, {r2}, {r3}")
+
+    def root(n, r, /):
+        return exp(log(r) / n)
+
+    def miss(n, /):
+        return m1 + (m2 - m1) / (root(n, r2) - root(n, r1)) * (root(n, r3) - root(n, r1)) - m3
+
+    low, high = exact(1), exact(60)
+    rising = miss(low) > 0
+    if rising == (miss(high) > 0):
+        raise ChemError("the three points fit no Sersic index from 1 to 60: move or change them")
+    for _ in range(30):
+        middle_ = (low + high) / 2
+        low, high = (middle_, high) if (miss(middle_) > 0) == rising else (low, middle_)
+    n = (low + high) / 2
+    slope = (m2 - m1) / (root(n, r2) - root(n, r1))
+    steep = exact("5/2") * half_light_constant(n) / log(10)
+    return n, exp(n * log(steep / slope)), m1 - slope * root(n, r1) + steep
+
+
+def _gaps_to_the_rest(table, fixed, curve, /):
+    """The gaps from a curve to the measured points of `table`, except those at `fixed`."""
+    n, half, edge = curve
+    point = _m87_points(table)
+    return [
+        abs(profile_magnitude(n, exact(radius), half, edge) - measured(f"{magnitude}(33)", _KORMENDY))
+        for radius, magnitude in point
+        if (radius, magnitude) not in fixed
+    ]
+
+
 def _gamma_area(n, y):
     """The area under t^(2n-1) exp(-t) from 0 to y, from `calculus`, with its own bound."""
     return _calculus.integral_from_zero(lambda t: _calculus.exponential(-t), 2 * n, y, pieces=16)
@@ -457,4 +500,66 @@ def sersic_law_is_refused_outside_its_range_and_false_for_wrong_shapes():
         and not sersic_law.applies(n, r, exact(0), edge, point)
         and _refused(lambda: profile_magnitude(n, exact(0), half, edge), "above zero")
         and _refused(lambda: profile_light(0, r, half, 1), "above zero")
+    )
+
+
+@theorem
+def three_points_of_m87_fix_a_curve_that_runs_through_the_other_47():
+    """Three points of M 87 (the first, middle and last of the table) fix n, Re and mu_e, and the
+    other 47 points from 20 to 1800 arcseconds are no more than 0.3 mag from that curve.
+
+    This is a test the fit of the paper is not: these points did not make the curve. n is 14.5,
+    Re 1090 arcseconds and mu_e 26.6 (the paper has 11.84, 703.91 and 25.71: the three numbers
+    are coupled, and a fit does not fix them closer than that), yet the curve is the same to 0.12
+    mag at most (the worst of the 47 is 0.12 at its middle). The law as it stands, with its bound
+    of 0.099, holds at 44 of the 50 points, so the curve is no better than the points are said to
+    be. The three fixed points are taken as exact, so their own 0.1 is not carried over, and the
+    limit of 0.3 is three times what the paper says of its profiles, with the bounds of the point
+    at their worst. A curve that is too wrong fails it: n = 4 through the ends misses by 0.5, and
+    three points of the inner half (to 190 arcseconds) miss 1778 arcseconds by 1.1 mag. The curve
+    runs between its three points and goes wrong beyond them.
+    """
+    table = _M87_TABLE
+    points = _m87_points(table)
+    chosen = [points[0], points[25], points[49]]
+    curve = _curve_through([(exact(r), exact(m)) for r, m in chosen])
+    inner = [points[0], points[12], points[24]]
+    outer = _curve_through([(exact(r), exact(m)) for r, m in inner])
+    last = abs(
+        profile_magnitude(outer[0], exact("1778.279"), outer[1], outer[2])
+        - measured("27.715(33)", _KORMENDY)
+    )
+    return (
+        all(gap < exact("0.3") for gap in _gaps_to_the_rest(table, chosen, curve))
+        and 14 < curve[0] < 15
+        and last > exact("0.3")
+        and _refused(lambda: _curve_through([(exact(2), exact(1))] * 3), "grow")
+    )
+
+
+@theorem
+def three_points_of_ngc_4478_fix_a_curve_with_the_index_of_its_paper():
+    """Three points of NGC 4478, an elliptical with extra light and n near 2, fix its curve.
+
+    The first, middle and last of the 43 points from 2 to 106 arcseconds give n = 1.99, Re = 14.0
+    arcseconds and mu_e = 19.97. The paper has n = 2.07 (+0.08 -0.07), Re = 13.43 (0.28) and
+    mu_e = 19.95 (0.05), and the three agree with them to three of the quoted errors: for n that
+    is 1.86 to 2.31. The other 40 points are no more than 0.3 mag from the curve (the worst
+    is 0.20 at its middle, at 49 arcseconds). The curve is not the one of the paper, so this
+    does not depend on the points it was made with. The profile of M 87 has a far steeper n, so
+    one smooth curve of three numbers runs through galaxies of both shapes, and n = 4 through
+    the ends misses by 1.0 mag. The bound of a point is assumed, 0.099 as for M 87.
+    """
+    points = _m87_points(_N4478_TABLE)
+    chosen = [points[0], points[21], points[42]]
+    n, half, edge = _curve_through([(exact(r), exact(m)) for r, m in chosen])
+    fit_n, fit_half, fit_edge = _N4478_FIT
+    deep = _fixed_index_curve(exact(4), points[0], points[42])
+    return (
+        len(points) == 43
+        and abs(n - fit_n) < exact("0.24")
+        and abs(half - fit_half) < exact("3") * exact("0.28")
+        and abs(edge - fit_edge) < exact("3") * exact("0.05")
+        and all(gap < exact("0.3") for gap in _gaps_to_the_rest(_N4478_TABLE, chosen, (n, half, edge)))
+        and any(gap > exact("0.3") for gap in _gaps_to_the_rest(_N4478_TABLE, [], deep))
     )
