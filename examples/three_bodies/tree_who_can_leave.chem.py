@@ -388,8 +388,8 @@ def the_closest_pair_is_the_same_for_ever():
     """If K M > 4 G^2 P^3 at the start, no two of the three distances that are smallest ever tie.
 
     Take the three distances at any time, in order: m <= mid <= L. Then:
-    - `the_widest_is_more_than_twice_the_narrowest`, with the steps before it, says L > 2 m. For that, E and c are those of the start, by `the_energy_stays_the_same` and
-      `the_spin_stays`, so K is the same at every time.
+    - `the_widest_is_more_than_twice_the_narrowest`, with the steps before it, says L > 2 m. E and c are those of the start, by
+      `the_energy_stays_the_same` and `the_spin_stays`, so K is the same at every time.
     - The triangle (`the_triangle_holds_for_the_distances`) says L <= m + mid.
     - `the_middle_is_farther_than_the_narrowest` says mid > m.
 
@@ -416,7 +416,7 @@ def the_other_two_never_leave_and_never_collide():
     """If 1 and 2 are the closest pair at every time, then body 1 never leaves, nor body 2.
 
     "Body 1 leaves" is: it is at least R from both others, while 2 and 3 are within r < R of each
-    other. The closest pair is 1 and 2, so d12 < d23 <= r < R, and d12 is not at least R. The same for
+    other. The closest pair is 1 and 2, so d12 < d23 <= r < R, and d12 is below R. The same for
     body 2, with d12 < d13. A collision of 1 and 3 would be d13 = 0, but d13 > d12 >= 0.
 
     Which pair is the closest is read off the start. Any numbering of the three is the same, as
@@ -545,7 +545,7 @@ def a_pair_with_spin_cannot_bind_below_a_floor():
 
 @theorem
 def a_circle_reaches_the_floor_and_so_a_pair_binds_as_tightly_as_it_likes():
-    """On a circle, E12 = -gamma / (2 r) and c12^2 = mu gamma r: the floor is met, and r may be tiny.
+    """On a circle, E12 = -gamma / (2 r) and c12^2 = mu gamma r: the floor is met at any r.
 
     For any depth D there is an r with E12 below -D, and its spin goes down with r. So there is no
     number that E alone puts under the energy of a pair: **energy alone never stops one body from
@@ -601,7 +601,8 @@ def the_third_body_is_still_open():
     """6.1, yes, after that: does the body outside the closest pair ever leave with speed to spare?
 
     The test keeps the closest pair, and says that the three are never close to a Lagrange or an
-    Euler shape. It does not say that the third stays: a tight pair with a distant body on a wide ellipse
+    Euler shape. It does not say that the third stays: a tight pair with a distant body on a wide
+    ellipse
     passes it, and the body may leave or come back.
     """
     return sorry(
