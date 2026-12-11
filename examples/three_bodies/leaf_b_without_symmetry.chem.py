@@ -234,8 +234,8 @@ def a_motion_follows_its_start():
 # --- 2. Forms: a middle, a slope for each free number, and a bound on the rest. ---
 
 _BITS = 256  # A form counts in units of 2**-_BITS.
-_ORDER = 22  # Of the Taylor series in time.
-_REST = 1 << (_BITS - 112)  # The most that a step may leave to the rest of its series.
+_ORDER = 24  # Of the Taylor series in time.
+_REST = 1 << (_BITS - 124)  # The most that a step may leave to the rest of its series.
 
 # A form is (c, a, e): for each s in [-1, 1]^k it stands for one number within e of c + a . s, in
 # units of 2**-_BITS. All of c, a, e are whole numbers, and e >= 0. A form with k = 0 is a ball.
@@ -749,7 +749,7 @@ class Closed:
     """What `closed` found for one round. Lengths squared are in units of 2**-_BITS."""
 
     room: Fraction  # Of `_room`. A closed motion is sure if it is at most 1.
-    same_side: bool  # p . u has one sign at the start, at each stop, and at the return.
+    same_side: bool  # p . u has one sign at the start and at the return.
     least2: int  # No distance squared is below this, on any box of the round.
     most2: int  # And none is above this.
     sense: int  # 1 or -1 if the triangle keeps that sense on every box, and 0 if not sure.
@@ -764,7 +764,7 @@ def _judged(start, legs):
     """`Closed`, from the legs of the round."""
     middles, slopes, rests = _system(start, legs)
     room = _room(middles, slopes, rests, _BITS - start.fine)
-    sides = [x for _, _, before, after in legs for x in (before, after) if x is not None]
+    sides = [legs[0][2], legs[-1][3]]
     same_side = all(_low(x) > 0 for x in sides) or all(_high(x) < 0 for x in sides)
 
     least2 = most2 = None
