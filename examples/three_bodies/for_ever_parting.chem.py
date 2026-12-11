@@ -716,6 +716,47 @@ def a_pair_with_this_much_spin_is_never_d_apart():
 
 
 @theorem
+def the_pair_that_is_left_is_never_d_apart_by_what_settles():
+    """c >= p and h <= q hold at every moment from the start, and so 2 h d^2 + 2 g d - c^2 < 0.
+
+    A join, checked by `joined`: `the_spin_and_energy_of_the_pair_settle` keeps
+    c - G m3 A^2 / (w L^2) >= p and -h - G m3 S / (w L^2) >= q, and the two terms taken off are
+    at least 0, so c >= p and h <= q at every moment. Then `a_pair_with_this_much_spin_is_never_d_apart`
+    is given just that, and 2 g d < p^2 + 2 q d^2, which is the last test of `never_this_near`.
+
+    What it **assumes** and `--evidence` lists: what `the_spin_and_energy_of_the_pair_settle`
+    assumes at every moment (see there where each comes from), what it needs at the start, and
+    the test 2 g d < p^2 + 2 q d^2. It does not show that r never is d: for that, see
+    `the_square_of_r_r_is_what_is_said`, and the step that r has no jumps, which is in words.
+    """
+    with given(_room > 0, _within > 0), given(
+        _root**2 >= 2 * _hold * _reach,
+        2 * _hold * _near < _low**2 + 2 * _high * _near**2,
+        example=_settle_case_near,
+    ):
+        return joined(
+            [the_spin_and_energy_of_the_pair_settle, a_pair_with_this_much_spin_is_never_d_apart],
+            _settle_motion,
+            always=[2 * _level * _near**2 + 2 * _hold * _near - _spin**2 < 0],
+            start=[
+                _room > 0,
+                _level < 0,
+                _room >= _room_start,
+                _spin - _third * _reach**2 / (_slow * _room**2) >= _low,
+                -_level - _third * _root / (_slow * _room**2) >= _high,
+            ],
+            throughout=_settle_throughout(),
+            using=[
+                _third * _reach**2 / (_slow * _room**2) >= 0,
+                _third * _root / (_slow * _room**2) >= 0,
+                _spin >= _low,
+                _level <= -_high,
+            ],
+            example=_settle_case_near,
+        )
+
+
+@theorem
 def the_square_of_r_r_is_what_is_said():
     """(x.x')^2 = r^2 |x'|^2 - |x x x'|^2, in three directions. And r^2 |x'|^2 = 2 h r^2 + 2 g r."""
     x = [unknown(f"x{k}", "m") for k in range(3)]
