@@ -684,7 +684,10 @@ class _Run:
            and (5/2) / least^(7/2) times the error of S.
         3. Let x, y be close to X, Y. Then x y - X Y is at most |x - X| |y| + |X| |y - Y|. This is
            used for a |a|^-5, and then for a a^T |a|^-5. Both also lose a unit an order, and the
-           products left out. A matrix is at most the root of the sum of its squares.
+           products left out. A matrix is at most the root of the sum of its squares. Of a a^T
+           only one half is worked out, and the other is its mirror image. That changes nothing in
+           what is the same both ways. The rounding of a |a|^-5 is not, and a mirror image can make
+           its squares add up to twice as much. So it counts 2 times before its root is taken.
         4. T goes into A times a 2 by 2 matrix c, from `tugs` and h^2. So an error t of T counts as
            |c| t. Each part of c is off by less than a unit, which counts as 2 units times the size
            of T, and that is 2 / |a|^3.
@@ -729,7 +732,11 @@ class _Run:
                 over.append([sum(map(_times, x, back[-1 - k :])) >> thin for k in range(count)])
                 one = floors + _dropped(x, fifth, count, thin)
                 lost += one * one
-            over_gap = lost.root() + arrow_gap * (fifth_most + fifth_gap) + longest * fifth_gap
+            over_gap = (
+                (lost * _Most(2, 0)).root()
+                + arrow_gap * (fifth_most + fifth_gap)
+                + longest * fifth_gap
+            )
 
             tides, lost = {}, _NONE  # 3 a a^T / |a|^5 - 1 / |a|^3
             for j in directions:
