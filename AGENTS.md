@@ -39,6 +39,7 @@ src/chemlean/
 ├── witness.py      # writes proofs down, step by step
 ├── certificates.py # checks written proofs, and shares no code with what found them
 ├── joins.py        # puts theorems about one motion together, and checks that they fit
+├── discovery.py    # looks for what a motion never changes, and for why something lasts
 ├── polynomials.py  # exact polynomials, and the search for proofs with them
 ├── reductions.py   # formulas that stand in for raw physics, once compared with it
 ├── claims.py       # what a search may guess: comparisons that cannot run code

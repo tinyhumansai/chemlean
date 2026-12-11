@@ -15,6 +15,7 @@ from chemlean.amplitudes import Amplitude, amplitude, phase
 from chemlean.atoms import *
 from chemlean.bonding import anticlockwise, bond, clockwise, double, ring, single, triple
 from chemlean.chemistry import Mixture, Reaction, Species, Structure, electron
+from chemlean.discovery import kept, reasons, rising
 from chemlean.errors import ChemError, TheoremError
 from chemlean.functions import cos, exp, log, pi, sin, sqrt
 from chemlean.inchi import read_inchi
@@ -105,6 +106,7 @@ __all__ = [
     "happens",
     "ion",
     "joined",
+    "kept",
     "lasts",
     "law",
     "log",
@@ -120,10 +122,12 @@ __all__ = [
     "reaction",
     "read_inchi",
     "read_smiles",
+    "reasons",
     "record",
     "reduction",
     "repeats",
     "ring",
+    "rising",
     "rule",
     "same_bonds",
     "sample",

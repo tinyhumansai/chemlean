@@ -13,6 +13,8 @@
 - proofs for every case, with unknown numbers, such as that three bodies keep their energy, and long proofs whose
   steps are checked to fit together. Each can be written to a file that
   [a small checker](docs/specs/certificates.md) goes through without the prover
+- a [search](docs/specs/discovery.md) for what a motion never changes, which finds the energy, the spin, and the
+  momentum of three bodies from the law of gravity, and for the reason why something lasts for ever
 - `src/lib/`: the physical world from particles to the cosmos, as laid out in the
   [map of the world](docs/specs/world.md)
 - equations checked by solving them: Schrodinger, Dirac, Maxwell, Navier-Stokes, and Einstein, with
