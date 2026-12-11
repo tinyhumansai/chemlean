@@ -120,8 +120,9 @@ def ways_down(redshift, share):
 def follow(start=1700, end=200, steps=360, faster=1):
     """Follow the share of free electrons from one redshift down to a later one.
 
-    It starts in balance, and that has to hold still, so `start` is from 1600 to 1800. Each step is right on average at its two ends,
-    so it stays steady where electrons come and go quickly. `faster` speeds up the catching.
+    It starts in balance, and that has to hold still, so `start` is from 1600 to 1800. Each step is
+    right on average at its two ends, so it stays steady where electrons come and go quickly.
+    `faster` speeds up the catching.
 
     Gives a list of redshifts, each with its share. These are middle values and have no bound. With
     360 steps the light gets out within 0.03 of the redshift that 2880 give, and with 60 within 1.1.
