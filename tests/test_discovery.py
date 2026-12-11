@@ -238,3 +238,10 @@ def test_goes_on_without_what_may_have_no_rate() -> None:
     assert texts(found) == ["y"]
     roots = rising([(above, 1)], during=[above > 0], made_of=[sqrt(above)], factors=1)
     assert texts(roots) == ["sqrt(x)"]
+
+
+def test_what_is_kept_is_found_beside_what_has_no_rate() -> None:
+    """The root of x^2 has no rate where x is 0. The others do not mind."""
+    y = unknown("y")
+    assert texts(kept([(x, 1), (y, -1)], made_of=[sqrt(x**2), x, y], factors=1)) == ["x + y"]
+    assert texts(rising([(x, 1), (y, 1)], made_of=[sqrt(x**2), y], factors=1)) == ["y"]
