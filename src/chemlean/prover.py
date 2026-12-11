@@ -1609,10 +1609,10 @@ def lasts(
 
     **Why that is enough.** Until the first time at which a claim in `always` is not true, `p`
     changes at least at its share of itself. So it is at least what it was at the start, times e to
-    the sum of its share over that time. The share has a value up to that time and changes without
-    a jump, so the sum is a number, and `p` is still above zero there. For this, what is in the
-    share and has no rate is taken to be fixed: with `v' = -d v` and a `d` that may be any number at
-    each moment, `v = (1 - t)^2` would get to zero. Its share being only bounded where `p` is near zero
+    the sum of its share over that time. The share has a value up to that time and changes without a
+    jump, so the sum is a number, and `p` is still above zero there. For this, what is in the share
+    and has no rate is taken to be fixed: with `v' = -d v` and a `d` that may be any number at each
+    moment, `v = (1 - t)^2` would get to zero. Its share being only bounded where `p` is near zero
     is what 2b asks: a change of `-sqrt(x)`, or `-1/x`, empties `x` in a finite time. This is the
     rule for Darboux inequalities of differential dynamic logic (Platzer and Tan, J. ACM 67, 2020).
     For one unknown, the share is what is left of each term with it in it. For a claim about more,
