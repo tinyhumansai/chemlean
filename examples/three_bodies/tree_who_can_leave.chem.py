@@ -388,8 +388,7 @@ def the_closest_pair_is_the_same_for_ever():
     """If K M > 4 G^2 P^3 at the start, no two of the three distances that are smallest ever tie.
 
     Take the three distances at any time, in order: m <= mid <= L. Then:
-    - `the_widest_is_more_than_twice_the_narrowest`, with the steps before it, says L > 2 m. E and c are those of the start, by
-      `the_energy_stays_the_same` and `the_spin_stays`, so K is the same at every time.
+    - `the_widest_is_more_than_twice_the_narrowest`, with the steps before it, says L > 2 m.
     - The triangle (`the_triangle_holds_for_the_distances`) says L <= m + mid.
     - `the_middle_is_farther_than_the_narrowest` says mid > m.
 
