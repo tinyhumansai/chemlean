@@ -7,6 +7,8 @@ the stress of a metal that is loaded again and again. Every constant is fitted t
 temperature and one strain rate, and each law says where it was tried.
 """
 
+from itertools import pairwise as _pairwise
+
 from chemlean import *
 
 _constants = use("constants")
@@ -61,7 +63,7 @@ def true_stress(true_stress_, stress, strain, uniform_strain):
 
 
 def _plastic_hollomon(stress, strength, exponent, strain):
-    """The strength, exponent, and strain are above zero, and the strain is not past the exponent."""
+    """The strength, exponent, and strain are above zero, and the strain is at most n."""
     return _positive(strength, exponent, strain) and strain <= exponent
 
 
@@ -77,7 +79,7 @@ def hollomon(stress, strength, exponent, strain):
 
 
 def _plastic_ludwik(stress, first, strength, exponent, strain):
-    """The constants and strain are above zero, and the curve rises at least as fast as it is high."""
+    """The constants and strain are above zero, and the curve rises as fast as it is high."""
     if not _positive(strength, exponent, strain):
         return False
     rise = strength * exponent * _power(strain, exponent - 1)
@@ -95,7 +97,7 @@ def ludwik(stress, first, strength, exponent, strain):
 
 
 def _plastic_swift(stress, strength, offset, exponent, strain):
-    """The strength, exponent, and strain are above zero, the offset is not below zero, and the offset plus strain is at most n."""
+    """The strength, exponent, and strain are above zero, and offset plus strain is from 0 to n."""
     return (
         _positive(strength, exponent, strain)
         and offset >= 0 * offset
@@ -157,8 +159,8 @@ def peak_load(curve):
     """The true strain at which a bar carries the most load, found by searching.
 
     The bar has a first area of 1 and keeps its volume, so the load is the true stress
-    `curve(strain)` times exp(-strain). Doubling finds a strain that is past the peak, and then the interval is cut
-    by thirds, 40 times. It knows nothing of Considere's rule, and returns an exact strain.
+    `curve(strain)` times exp(-strain). Doubling finds a strain past the peak, and then the
+    interval is cut by thirds, 40 times. It knows nothing of Considere's rule, and returns an exact strain.
     """
     past = exact("1/64")
     while curve(past) * exp(-past) > curve(past / 2) * exp(-past / 2):
@@ -233,7 +235,7 @@ def hollomon_tensile_strength(strength, exponent):
 
 
 def _wide_swift(strength, offset, exponent):
-    """The strength is above zero, the offset is not below zero, and n is from 1/100 above it to 2."""
+    """The strength is above zero, the offset is not, and n is from 1/100 above it to 2."""
     return (
         _positive(strength)
         and offset >= 0
@@ -275,7 +277,7 @@ def zener_hollomon_parameter(rate, temperature, energy):
 
 
 def _hot(stress, rate, temperature, melting, energy, alpha, exponent, prefactor):
-    """The temperature is at least half the melting temperature, and all the numbers are above zero."""
+    """The temperature is at least half the melting point, and all the numbers are above zero."""
     return (
         _positive(stress, rate, temperature, melting, alpha, exponent, prefactor)
         and temperature * 2 >= melting
@@ -493,15 +495,16 @@ def hooke_ends_before_the_steel_starts_to_flow():
 
 @theorem
 def true_stress_at_the_neck_is_a_third_above_what_the_machine_reads():
-    """At Hollomon's neck, true strain 0.2884 is a stretch of 33.4%, and the stress is as much higher."""
+    """At Hollomon's neck the true strain 0.2884 is a stretch of 33.4%, and the stress as much higher."""
     n = exact("0.288422")
     stress = _hollomon_fit(n)
     stretch = exp(n) - 1
+    uniform = exact("0.3344")  # the stretch at the neck, 33.43%, rounded up
     read = engineering_stress(stress, n)
     return (
-        true_stress(stress, read, stretch, stretch)
-        and not true_stress(stress, stress, stretch, stretch)
-        and not true_stress.applies(stress, read, stretch * 2, stretch)
+        true_stress(stress, read, stretch, uniform)
+        and not true_stress(stress, stress, stretch, uniform)
+        and not true_stress.applies(stress, read, stretch * 2, uniform)
         and agrees(true_strain(stretch), n)
         and abs(stress / read - exact("1.334")) < exact("0.001")
     )
@@ -555,9 +558,7 @@ def the_measured_stress_rises_with_z_in_the_order_that_z_gives():
         _peak_stresses,
         key=lambda case: middle(zener_hollomon_parameter(case[1], case[0], _alloy["energy"])),
     )
-    return (
-        all(low[2] < high[2] for low, high in zip(by_z, by_z[1:], strict=False)) and len(by_z) == 4
-    )
+    return all(low[2] < high[2] for low, high in _pairwise(by_z)) and len(by_z) == 4
 
 
 @theorem
