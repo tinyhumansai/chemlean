@@ -356,20 +356,16 @@ def the_middle_is_farther_than_the_narrowest():
 
 @theorem
 def the_triangle_holds_for_the_distances():
-    """|x3 - x1| <= |x2 - x1| + |x3 - x2|: the step that the shape of three places has a triangle."""
-    one, two, three = _arrow("p", "m"), _arrow("q", "m"), _arrow("r", "m")
-    first, second, both = _size(_less(two, one)), _size(_less(three, two)), _size(_less(three, one))
-    with given(first > 0, second > 0, both > 0):
-        steps = [first**2 == _dot(_less(two, one), _less(two, one))]
-        steps += [second**2 == _dot(_less(three, two), _less(three, two))]
-        steps += [both**2 == _dot(_less(three, one), _less(three, one))]
-        for claim in steps:
-            show(claim)
-        across = _dot(_less(two, one), _less(three, two))
-        cauchy = across <= first * second
-        lagrange = (first * second) ** 2 - _dot(
-            _cross(_less(two, one), _less(three, two)), _cross(_less(two, one), _less(three, two))
-        ) == across**2
-        show(lagrange, using=steps)
-        show(cauchy, using=[*steps, lagrange, across, first * second])
-        return show(both <= first + second, using=[*steps, cauchy, first + second])
+    """|u + v| <= |u| + |v|, with u = x2 - x1 and v = x3 - x2, so |x3 - x1| <= |x2 - x1| + |x3 - x2|."""
+    one, other = _arrow("u", "m"), _arrow("v", "m")
+    both = [a + b for a, b in zip(one, other, strict=True)]
+    first, second, sum_size = _size(one), _size(other), _size(both)
+    equal = [first**2 == _dot(one, one), second**2 == _dot(other, other), sum_size**2 == _dot(both, both)]
+    for claim in equal:
+        show(claim)
+    across = _dot(one, other)
+    lagrange = (first * second) ** 2 - _dot(_cross(one, other), _cross(one, other)) == across**2
+    show(lagrange, using=equal[:2])
+    cauchy = across <= first * second
+    show(cauchy, using=[*equal[:2], lagrange, across, first * second])
+    return show(sum_size <= first + second, using=[*equal, cauchy, first + second])
