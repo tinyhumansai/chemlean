@@ -149,10 +149,9 @@ def gapped_ring(mmf, flux, iron_length, relative_permeability, gap, area):
     Approximate: to 20%. The law has no fringing or leakage, and both only add paths for flux, so
     the real flux is higher. Gapped ferrite pot cores inside the range have 13% to 17% more flux
     than the law says (the theorem on P18/11 and P22/13/I cores), and the cores with wider gaps
-    up to 34% more. Fringing explains most of it: McLyman's correction takes the excess down to
-    1% to 6% of the data sheets, but at the smallest gap, 85 um, it leaves 11%, about what a gap
-    9 um smaller would give, and the sheet gives its gaps only as nominal. A wrong factor of two,
-    or a missing gap, is far outside 20% and fails.
+    up to 23% more. Fringing explains most of it: McLyman's correction takes the excess down to
+    1% to 6% of the data sheets, but 11% at the smallest gap, 85 um, which the sheet gives only
+    as a nominal value. A wrong factor of two, or a missing gap, is far outside 20% and fails.
     """
     ideal = mmf / gapped_ring_reluctance(iron_length, relative_permeability, gap, area)
     return abs(flux - ideal) * 100 <= 20 * abs(ideal)
