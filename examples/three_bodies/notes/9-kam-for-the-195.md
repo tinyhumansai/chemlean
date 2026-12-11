@@ -295,7 +295,25 @@ The two-hour run did not settle it (`late`).
 
 ## 5. Measured: do the nested shapes last?
 
-PLACEHOLDER
+`kam_map.py --follow N` follows a start with the steps of `settled_by`, whose bounds hold the true
+motion, and writes bounds on the Kepler elements of its best pairing at the end of each step,
+joined over blocks of 1000 steps (`data/kam_follow_N.csv`). Each run had 1500 s on the clock, on
+2026-12-11. **Measured, and not proved:** these say nothing after the end of the run, nor inside a
+step. The periods are those of the two Kepler ellipses at t = 0.
+
+| Start | Steps | Followed to | Outer turns, about | alpha | e in | e out | q |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 376 | 53,321 | 199.9 s | 23 (inner: 1,580) | 0.0551 to 0.0556 | 0.727 to 0.741 | 0.355 to 0.361 | 0.1486 to 0.1505 |
+| 1101 | 43,470 | 35.1 s | 1.5 | 0.0140 to 0.0143 | 0.925 to 0.926 | 0.818 to 0.822 | 0.1515 to 0.1519 |
+| 1098 | 15,786 | 36.5 s | 2.8 | 0.0229 to 0.0232 | 0.832 to 0.885 | 0.730 to 0.732 | 0.1564 to 0.1619 |
+
+`the_ellipses_of_376_stayed_nested_while_they_were_followed` checks the row of 376 with fractions.
+So the three look hierarchical for as long as they were followed: the osculating sizes move by
+about 1%, and the ellipses stay well apart. That is what a hierarchical KAM theorem would be about,
+and what averaging predicts. It does not meet any hypothesis of section 1, which asks for alpha
+below a number nobody has given. It does not bear on (L2): a start on a torus and a start in a gap
+next to it look the same in any run of finite length (section 3.3). And 200 s is about 23 turns
+of the third, where Leaf B is about every turn.
 
 ## 6. What was not done
 

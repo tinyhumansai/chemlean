@@ -160,6 +160,38 @@ def candidates():
     return sorted(table, key=lambda r: r["q"].most)
 
 
+def followed(number):
+    """The joined bounds of `data/kam_follow_N.csv`: one row for each block of 1000 steps."""
+    found = []
+    with (_HERE / "data" / f"kam_follow_{number}.csv").open(newline="") as file:
+        for row in csv.DictReader(file):
+            for key in ("alpha", "e in", "e out", "q"):
+                row[key] = _Bounds(row[f"{key} least"], row[f"{key} most"])
+            row["to"] = Fraction(row["to"])
+            found.append(row)
+    return found
+
+
+@theorem
+def the_ellipses_of_376_stayed_nested_while_they_were_followed():
+    """Measured, and no proof of anything after: to 199.8 s, q < 1/6 and 0.055 < alpha < 0.056.
+
+    `kam_map.py --follow 376` took 53,321 steps of `settled_by` to 199.886 s, about 23 turns of the
+    outer Kepler ellipse and 1,580 of the inner one. At the end of every step q, the farthest reach
+    of the pair over the nearest reach of the third, was between 0.1486 and 0.1506, and alpha
+    between 0.0550 and 0.0557. Inside a step nothing is said. This says that 376 looks
+    hierarchical for that long, which a KAM theorem would need, and not that any is met.
+    """
+    run = followed(376)
+    return (
+        len(run) == 54
+        and run[-1]["to"] > 199
+        and all(r["q"].most < Fraction(1, 6) for r in run)
+        and all(Fraction(55, 1000) < r["alpha"].least for r in run)
+        and all(r["alpha"].most < Fraction(56, 1000) for r in run)
+    )
+
+
 def _line(row):
     return (
         f"{row['number']:>5}  alpha {float(row['alpha'].most):.4f}  q {float(row['q'].most):.3f}"

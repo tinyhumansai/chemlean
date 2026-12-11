@@ -34,8 +34,9 @@ print. Run it from the root of the repository:
 
     uv run python examples/three_bodies/kam_map.py
 
-`--follow N --time T` follows start N with the steps of `settled_by` to T s, and writes bounds on
-alpha, e in, e out, and q of the pairing that is best at the start, after each step, to
+`--follow N --time T --seconds S` follows start N with the steps of `settled_by` to T s, or for
+S s on the clock. It writes bounds on E in, E out, alpha, e in, e out, and q of the pairing that is
+best at the start, at the end of each step, joined over blocks of 1000 steps, to
 `data/kam_follow_N.csv`. Those rows are **measured, and prove nothing** about what comes after T.
 """
 
@@ -275,6 +276,41 @@ def _kepler_now(masses, places, speeds, i, j):
     return row
 
 
+KEYS = ("E in", "E out", "alpha", "e in", "e out", "q")
+BLOCK = 1000  # Steps whose bounds are joined into one row of `kam_follow_N.csv`.
+
+
+def blocks(found):
+    """Join the bounds of each BLOCK steps that follow each other into one: least and most of all.
+
+    A row then says that at the end of each of those steps the number lay within its bounds. It says
+    nothing of the moments inside a step. An empty cell: some step of the block had no such number.
+    """
+    joined = []
+    for first in range(0, len(found), BLOCK):
+        part = found[first : first + BLOCK]
+        row = {"from": part[0]["time"], "to": part[-1]["time"], "steps": len(part)}
+        for key in KEYS:
+            if all(key in r for r in part):
+                row[key] = _Iv(min(r[key].lo for r in part), max(r[key].hi for r in part))
+        joined.append(row)
+    return joined
+
+
+def save(number, found):
+    """Write the joined bounds of a run to `data/kam_follow_N.csv`."""
+    with (DATA / f"kam_follow_{number}.csv").open("w", newline="") as file:
+        out = csv.writer(file, lineterminator="\n")
+        out.writerow(
+            ["from", "to", "steps"] + [f"{k} {w}" for k in KEYS for w in ("least", "most")]
+        )
+        for row in blocks(found):
+            cells = [str(row["from"]), str(row["to"]), row["steps"]]
+            for key in KEYS:
+                cells += _cell(row[key]) if key in row else ["", ""]
+            out.writerow(cells)
+
+
 def main():
     """Write the table, or follow one start."""
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
@@ -287,20 +323,12 @@ def main():
         return
     began = time.time()
     found, ending, bits = follow(given.follow, given.time, given.seconds)
-    keys = ("E in", "E out", "alpha", "e in", "e out", "q")
-    with (DATA / f"kam_follow_{given.follow}.csv").open("w", newline="") as file:
-        out = csv.writer(file, lineterminator="\n")
-        out.writerow(["time"] + [f"{k} {w}" for k in keys for w in ("least", "most")])
-        for row in found:
-            cells = [str(row["time"])]
-            for key in keys:
-                cells += _cell(row[key]) if key in row else ["", ""]
-            out.writerow(cells)
+    save(given.follow, found)
     print(
-        f"start {given.follow}: {len(found)} steps, ended by {ending}, {bits} bits,"
-        f" {time.time() - began:.0f} s"
+        f"start {given.follow}: {len(found)} steps to {float(found[-1]['time']):.6g} s,"
+        f" ended by {ending}, {bits} bits, {time.time() - began:.0f} s"
     )
-    for key in ("alpha", "e out", "q"):
+    for key in ("alpha", "e in", "e out", "q"):
         have = [r[key] for r in found if key in r]
         if have:
             print(
