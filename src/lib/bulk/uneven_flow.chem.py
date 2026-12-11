@@ -399,3 +399,54 @@ def balls_that_are_too_fast_too_wide_or_too_near_the_wall_are_outside_the_laws()
         and not free_ball_speed.applies(_speed, pipe * exact("0.21"), pipe, _zero)
         and not free_ball_spin.applies(_speed, pipe / 10, pipe, pipe)
     )
+
+
+_ball, _grip, _push = exact(2), exact(3), (exact(1), exact(-2), exact(3))
+_turn = (exact(2), exact(-1), exact(1))
+_out = [n for n, _ in _directions(2)][::7]  # some directions out of a sphere, as whole-number ratios
+
+
+def _stokes_flow_obeys_the_equations(flow, point):
+    """Navier and Stokes at a point, for a flow that gives pressure over density, then speed."""
+    found = _viscous.Flow(lambda t, x, y, z: flow(x, y, z), _grip, (0, *point))
+    return _viscous.nothing_piles_up(found) and _viscous.navier_stokes(found)
+
+
+@theorem
+def the_flow_around_a_moving_ball_obeys_stokes_and_pulls_evenly_on_its_surface():
+    """Known flow around a ball: it fits the equations and the ball, and the pull is the same all over.
+
+    The flow is that of Stokes for a ball of radius 2 that moves at (1, -2, 3) in a fluid of
+    viscosity 3. It obeys the creeping-flow equations at points outside the ball, moves with the ball
+    on its surface, and the force on each area of the surface found from its pressure and slopes
+    is -3 mu U / (2 a) at every direction tried. The sum is -6 pi mu a U, the drag of Stokes.
+    A flow without the a^3 term fails the equations and the surface.
+    """
+    flow = _translating_ball(_ball, _grip, _push)
+    thin = _translating_ball(_ball, _grip, _push)
+
+    def without_the_cube(x, y, z):
+        p, *u = thin(x, y, z)
+        return p, *(c - _ball**3 * v / 4 for c, v in zip(u, _plus_of_cube(x, y, z), strict=True))
+
+    def _plus_of_cube(x, y, z):
+        r = _calculus.root(x * x + y * y + z * z)
+        along = _push[0] * x + _push[1] * y + _push[2] * z
+        return [(v / r**3 - 3 * along * c / r**5) for v, c in zip(_push, (x, y, z), strict=True)]
+
+    outside = [(2, 3, 6), (-4, 4, 7), (1, -4, 8)]
+    wanted = tuple(-3 * _grip * v / (2 * _ball) for v in _push)
+    on_surface = [tuple(_ball * c for c in n) for n in _out]
+    stuck = all(
+        all(agrees(u, v) for u, v in zip(flow(*at)[1:], _push, strict=True)) for at in on_surface
+    )
+    even = all(
+        all(agrees(f, w) for f, w in zip(_pull(flow, _grip, at, n), wanted, strict=True))
+        for at, n in zip(on_surface, _out, strict=True)
+    )
+    return (
+        all(_stokes_flow_obeys_the_equations(flow, e) for e in outside)
+        and stuck
+        and even
+        and not _stokes_flow_obeys_the_equations(without_the_cube, outside[0])
+    )
