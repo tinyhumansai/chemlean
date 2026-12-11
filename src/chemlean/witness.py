@@ -32,6 +32,7 @@ from chemlean.prover import (
     FromClaim,
     FromName,
     InProportion,
+    Kept,
     NotZero,
     PolynomialProof,
     Proof,
