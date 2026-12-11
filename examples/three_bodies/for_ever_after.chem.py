@@ -741,6 +741,7 @@ def the_mirror_breaks_no_faster_than_this():
         both, own = whole * change_of_pull, 2 * _strength * _m / _width**3
         factor = _beat + (both + own) / _beat
         odds = _beat**2 * _dot(off, off) + _dot(slip, slip)
+        inverse = 1 / sum(_sides), [_sides[0] * _sides[1]]  # These make 1 / L.
         tugs = [whole * pull[0], whole * pull[1], light * pull[2]]
         return same and _adds_up(
             factor * odds - change(odds, _even_motion()),
@@ -748,8 +749,8 @@ def the_mirror_breaks_no_faster_than_this():
             *((own / _beat, [x]) for x in (_beat * off[0], _beat * off[1], slip[0], slip[1])),
             (own / _beat, [_beat * off[2] + slip[2]]),
             *_mixed(both, off, slip, tugs),
-            *((_beat, 1 / both, [whole], *some) for some in _pulls_differ(_up, turned)),
-            (_beat, 1 / both, whole - light, whole + light, [pull[2]]),
+            *((_beat * whole, *inverse, *some) for some in _pulls_differ(_up, turned)),
+            (_beat / whole, whole - light, whole + light, *inverse, [pull[2]]),
         )
 
 
