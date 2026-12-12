@@ -110,6 +110,16 @@ energy of the near pair, three spins, and the families. A is one exact sign. C h
 proved, except that a margin of energy alone gives no distance. It finds that C holds at the turns only, so a hit
 between two turns is one more open claim, B2, next to B. It takes about 3 minutes.
 
+**Motions without a symmetry that stay.** Leaf B is open for every start without a symmetry.
+[`leaf_b_without_symmetry.chem.py`](leaf_b_without_symmetry.chem.py) takes J to be one closed motion: a
+motion that comes back to its own start, turned. It shows with exact bounds that a box of starts holds one,
+for masses 100, 2, 1 near the triangle of Lagrange, and for masses 3, 4, 5. On each, the three stay between
+two named distances for all time. The first has no symmetry at all, and that is shown too.
+[`leaf_b_three_alike.chem.py`](leaf_b_three_alike.chem.py) does the same for masses 3, 4, 5 with no symmetry
+at all; it takes about four minutes. **None of them is an exact start.** Each start is known to 15 or 18
+digits, so leaf A holds for a start that is shown to exist, and for none of the 195.
+[Note 12](notes/12-leaf-b-without-symmetry.md) says why this road was taken, and what stays open.
+
 ## A yes or a no for every start
 
 "It leaves" shows up after finitely many steps. "It never leaves" does not, as one can always run a bit longer. So
@@ -192,3 +202,4 @@ The goal is a method that decides the fate of *every* exact start. Each question
 | [9](notes/9-kam-for-leaf-b-on-b2.md) | Can a KAM curve close Leaf B for start B2, where the third moves at 1/2? | Not yet. With Taylor models over complex discs every input is now a bound, and the inequality of the KAM theorem holds: 0.231 below 1, if the cited theorem holds. The start inside the curve, and Leaf B from it, are still open. |
 | [9](notes/9-kam-for-the-195.md) | Can KAM show that one of the 195 starts stays? | No. For none of them can a KAM theorem's hypotheses be checked: mu >= 3/880, where the only known number is 1e-85, and the theorems for any masses give no number. 65 are two nested Kepler ellipses now. With 3 or 4 free numbers a start must lie *on* a torus, which is a Diophantine inequality for every k; no finite proof of that is known. [`kam_for_the_195.chem.py`](kam_for_the_195.chem.py) has the table. |
 | [11](notes/11-the-negative-energy-tree.md) | With E < 0, what happens in the end, and what can be decided? | A tree of 27 leaves. A hit and HE always get a witness; a yes only in a family; for PE and OS nothing here can say. What is left is leaf B, and Herman's question. |
+| [12](notes/12-leaf-b-without-symmetry.md) | Can leaf B be closed for a motion without a symmetry? | For three closed motions in boxes of starts, two of them with no symmetry at all, one with masses 3, 4, 5: proved, up to two textbook facts. For an exact start in fractions: no, and no step towards it is known. |
