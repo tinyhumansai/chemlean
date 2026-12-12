@@ -17,7 +17,7 @@ chosen.
 
 ## Decision
 
-- **A word `gronwall(formula, rates, grows_by=K, adds=c, start=a, growth=E, total=W, throughout=[...])`.** If the
+- **A word `gronwall(formula, rates, grows_by=K, adds=c, starts_below=a, growth=E, total=W, throughout=[...])`.** If the
   formula `g` starts below `a`, it stays below `a E + W`, for as long as the motion goes on.
 - **It is `lasts`, with the claim and the rates made for you.** `E` gets the rate `K E`, `W` the rate `c E`, and
   `lasts` is asked to show `a E + W - g > 0` with `c (E - 1) - K W >= 0` and its opposite kept (they change by 0).

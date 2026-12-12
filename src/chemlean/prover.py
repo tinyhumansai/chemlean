@@ -2062,7 +2062,7 @@ def gronwall(
     rates: object,
     grows_by: object,
     adds: object,
-    start: object,
+    starts_below: object,
     growth: object,
     total: object,
     always: Sequence[object] = (),
@@ -2074,7 +2074,7 @@ def gronwall(
     """Show that a formula grows at most as Gronwall's inequality says, if it starts below `start`.
 
     Say `g` is the formula. At every moment `g' <= K g + c`, with `K = grows_by` and `c = adds`,
-    both fixed. Then, if `g` starts below `a = start`, it stays below `a E + c S`. `E` is `growth`
+    both fixed. Then, if `g` starts below `a = starts_below`, it stays below `a E + c S`. `E` is `growth`
     and `S` is `total`, two unknowns that this gives the rates `E' = K E` and `S' = E`. With
     `E = 1` and `S = 0` at the start, `E` is e^(K t) and `S` is (e^(K t) - 1) / K, or t if K is 0.
     So `g(t) < a e^(K t) + (c / K) (e^(K t) - 1)`, which is the bound of Gronwall (1919) and of
@@ -2102,14 +2102,14 @@ def gronwall(
     `always`, `never_falls`, `using`, and `example` are as in `lasts`, for what else is needed.
     """
     changing = _rates(rates)
-    made = {"formula": formula, "grows_by": grows_by, "adds": adds, "start": start}
+    made = {"formula": formula, "grows_by": grows_by, "adds": adds, "starts_below": starts_below}
     mine: dict[str, Unknown] = {}
     for word, value in made.items():
         found = _formula(value)
         if found is None:
             raise ChemError(f"`{word}` takes a formula or a number, not {value!r}")
         mine[word] = found
-    for word in ("grows_by", "adds", "start"):
+    for word in ("grows_by", "adds", "starts_below"):
         if _mentions(mine[word], changing):
             raise ChemError(
                 f"`{word}` has to be fixed, for the bound to be e^(K t) and not another function: "
@@ -2138,7 +2138,7 @@ def gronwall(
             f"'{e}' and '{s}' are made here, so nothing else can be about them: "
             "leave them out of the formula, of the numbers, and of what is given"
         )
-    k, c, a, g = mine["grows_by"], mine["adds"], mine["start"], mine["formula"]
+    k, c, a, g = mine["grows_by"], mine["adds"], mine["starts_below"], mine["formula"]
     kept = c * (e - 1) - k * s
     return _lasts(
         sys._getframe(1).f_code,

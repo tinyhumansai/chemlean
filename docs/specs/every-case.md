@@ -33,7 +33,7 @@ bodies keep their energy, whatever they weigh and wherever they are.
 | `settles(formula, rates, at=w, within=e, never_below=...)` | what never rises and has a floor comes as near as you like to one number `w` |
 | `joined([a, b], rates, start=[...], always=[...])` | theorems about one motion, put together, with each join checked |
 | `theorem.where([(x, 2 * y)])` | a theorem with formulas in for its unknowns, for `joined` and for `using` |
-| `gronwall(g, rates, grows_by=K, adds=c, start=a, growth=E, total=W)` | [how fast two motions drift apart](growth.md): if `g' <= K g + c`, then `g < a E + W` |
+| `gronwall(g, rates, grows_by=K, adds=c, starts_below=a, growth=E, total=W)` | [how fast two motions drift apart](growth.md): if `g' <= K g + c`, then `g < a E + W` |
 | `repeats(steps, start=[...], keeps=[...])` | what is true at the start, and is kept by each step, is true after any number of steps |
 
 A comparison of unknowns is a claim, and asking whether it is true asks for a proof:

@@ -22,7 +22,7 @@ def two_paths_drift_apart_at_most_like_e():
         [(x, x - x**3), (y, y - y**3 + push)],
         grows_by=3,
         adds=small,
-        start=start,
+        starts_below=start,
         growth=growth,
         total=added,
         throughout=[push**2 <= small],

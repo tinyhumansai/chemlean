@@ -46,7 +46,7 @@ def two_nearby_paths_drift_apart_at_most_like_e():
         _paths,
         grows_by=3,
         adds=_small,
-        start=_start,
+        starts_below=_start,
         growth=_growth,
         total=_added,
         throughout=[_a_push_is_small],
