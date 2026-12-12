@@ -149,7 +149,7 @@ def test_names_what_it_assumes_in_the_evidence() -> None:
     result = run(theorem(BOUND.format(more="")))
     [one] = result.theorems
     assumed = one.evidence.assumed
-    assert any("E a + W - h > 0" in line or "a E + W - h > 0" in line for line in assumed)
+    assert any(line.startswith("at the start") and "E a + W - h > 0" in line for line in assumed)
     assert any(line.startswith("at every moment") for line in assumed)
     assert any("taken as fixed" in line and "K" in line for line in assumed)
 
@@ -189,7 +189,7 @@ def test_the_second_checker_takes_the_proof_as_one_of_lasts() -> None:
 
 def test_the_second_checker_reads_what_the_bound_says() -> None:
     lines = certificates.check(proof()).theorems[0][1][0]
-    assert "E changes at the rate K * E" in lines
+    assert "E changes at the rate E * K" in lines
     assert "W changes at the rate E * c" in lines
 
 
