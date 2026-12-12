@@ -91,7 +91,18 @@ def witnesses():
 
 
 def open_starts():
-    """The numbers of the starts that two hours did not settle."""
+    """The numbers of the starts that two hours had not settled when the neighbours were followed.
+
+    Read from `data/who_leaves_nearby/open_when_run.csv`, which is the `late` and `waiting` rows of
+    `any_start_longer.csv` as it was then (94). That file has been updated since, so it is not read
+    for this: the neighbours were followed for these 94, and no others.
+    """
+    with (_HERE / "data" / "who_leaves_nearby" / "open_when_run.csv").open(newline="") as file:
+        return [int(r["number"]) for r in csv.DictReader(file)]
+
+
+def open_now():
+    """The numbers of the starts that `any_start_longer.csv` has not settled now."""
     with (_HERE / "data" / "any_start_longer.csv").open(newline="") as file:
         return [
             int(r["number"]) for r in csv.DictReader(file) if r["answer"] in ("late", "waiting")
@@ -206,6 +217,11 @@ def table():
     lines.append(
         f"by a neighbour that leaves alone, which needs no size of a hit: {len(gone)} starts;"
         f" at delta 1/10^9: {sum(1 for d in gone.values() if d == DELTAS[2])}"
+    )
+    since = sorted(set(still) - set(open_now()))
+    lines.append(
+        f"of these, {len(since)} are settled in the newest `any_start_longer.csv`: "
+        + " ".join(map(str, since))
     )
     ended = {n: r["answer"] for n, r in themselves().items() if r["answer"] in ("leaves", "hit")}
     lines.append(
