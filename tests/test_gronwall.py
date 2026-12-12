@@ -1,4 +1,4 @@
-"""Gronwall's inequality: what `gronwall` shows, what it refuses, and what the second checker says."""
+"""Gronwall's inequality: what `gronwall` shows, what it refuses, and what the checker says."""
 
 import copy
 import json

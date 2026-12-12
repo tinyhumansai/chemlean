@@ -2099,7 +2099,7 @@ def gronwall(
     for a `K`, `c`, or `a` that changes, so one with a rate is refused, and so is a formula in
     which an unknown has one.
 
-    `always`, `never_falls`, `using`, and `example` are as in `lasts`, for what else the proof needs.
+    `always`, `never_falls`, `using`, and `example` are as in `lasts`, for what else is needed.
     """
     changing = _rates(rates)
     made = {"formula": formula, "grows_by": grows_by, "adds": adds, "start": start}
