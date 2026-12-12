@@ -2648,7 +2648,6 @@ def for_each_n(
     try:
         _now.given.extend(each_n)
         _require_values(each_n)
-        _now.given.append(Claim(_itself(grown) - 1024, ">="))  # A row that passes it, at least.
         if not _has_a_case(_as_claims(example, "example")):
             raise ChemError(
                 "no case was found in which what is given and each of `each` are true, so there "
