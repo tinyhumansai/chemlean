@@ -53,7 +53,7 @@ def test_shows_it_for_any_fixed_k_and_c_and_for_a_g_of_any_sign(k: str) -> None:
 def test_shows_it_for_a_formula_of_unknowns_that_move() -> None:
     """The change of `(x - y)^2` is worked out from the rates, and bounded from `throughout`."""
     call = (
-        "gronwall((x - y) ** 2, [(x, -x), (y, -y + d)], 3, s, a, E, W, throughout=[d**2 <= s], "
+        "gronwall((x - y) ** 2, [(x, x), (y, y + d)], 3, s, a, E, W, throughout=[d**2 <= s], "
         "using=[(x - y + d) ** 2 >= 0])"
     )
     assert run("s = unknown('s')\n" + theorem(call)).ok
@@ -91,7 +91,7 @@ def test_refuses_a_law_that_is_not_one_sided_lipschitz_with_that_number() -> Non
 def test_refuses_k_that_is_too_small_for_the_push() -> None:
     """`2 L + 1` is needed, as the push `d` adds to the gap. With 2 L alone the bound is false."""
     call = (
-        "gronwall((x - y) ** 2, [(x, -x), (y, -y + d)], 2, s, a, E, W, "
+        "gronwall((x - y) ** 2, [(x, x), (y, y + d)], 2, s, a, E, W, "
         "throughout=[d**2 <= s], using=[(x - y + d) ** 2 >= 0])"
     )
     assert "cannot show that" in refused("s = unknown('s')\n" + theorem(call))
