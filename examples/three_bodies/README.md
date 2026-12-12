@@ -73,7 +73,7 @@ no time given, and five minutes for each. It settled 1,805 for ever: 1,156 *leav
 with energy above 0 are among them. The other 195 have energy below 0.
 [`tree_what_is_left.chem.py`](tree_what_is_left.chem.py) sends those down a tree of questions. For 176 of them the three
 are at about the same distance from each other at the start. Many need only more time.
-[With two hours each](data/any_start_longer.csv), 101 of them were settled so far (71 *leaves*, 30 *hit*), 53 were not, and 41
+[With two hours each](data/any_start_longer.csv), 106 of them were settled (75 *leaves*, 31 *hit*), 70 were not, and 19
 had not ended when this was written.
 
 **Can those that are left stay together for ever?** [`what_staying_needs.chem.py`](what_staying_needs.chem.py) shows
@@ -96,7 +96,14 @@ keeps back a fixed margin and no two hit. The induction and the step from the ma
 the one open leaf, and the volume that the motion keeps says what J has to be: a set made of whole motions. All
 three leaves are closed for a mirror with spin below its floor, and for the shapes of Euler and Lagrange. For a
 mirror in the window they are closed for one named start. For each of the 195 it says which sub-claim is needed,
-and which were refuted by longer runs: 101, so far, and 94 are open.
+and which were refuted by longer runs: 106, so far, and 89 are open.
+
+**Every start with E < 0, as one tree.** [`negative_energy_tree.chem.py`](negative_energy_tree.chem.py) breaks the
+question "what happens in the end, and what can be decided?" into 27 leaves: 18 proved, 1 refuted, 4 assumed, and 4
+open. It covers each final motion (a hit; HE, PE, and OS, where one body goes out; and B, bounded). A hit and HE
+always get a finite witness that they do not stay. A yes is known only in the symmetric families. For PE and OS no test
+here says anything, and that is proved. Of the 1,337 starts with E < 0, 855 end at HE, 393 at a hit, and 89 are open.
+[Note 11](notes/11-the-negative-energy-tree.md) says what is new.
 
 ## A yes or a no for every start
 
@@ -179,3 +186,4 @@ The goal is a method that decides the fate of *every* exact start. Each question
 | [8](notes/8-what-a-kept-quantity-would-be.md) | Is there a quantity, kept from one turn of the far body to the next, that shows the three stay? | None found. Every candidate that a run can judge failed on a named start; what is left is the question itself, a symmetry, or a KAM torus that no finite calculation can put a start on. |
 | [9](notes/9-kam-for-leaf-b-on-b2.md) | Can a KAM curve close Leaf B for start B2, where the third moves at 1/2? | Not yet. With Taylor models over complex discs every input is now a bound, and the inequality of the KAM theorem holds: 0.231 below 1, if the cited theorem holds. The start inside the curve, and Leaf B from it, are still open. |
 | [9](notes/9-kam-for-the-195.md) | Can KAM show that one of the 195 starts stays? | No. For none of them can a KAM theorem's hypotheses be checked: mu >= 3/880, where the only known number is 1e-85, and the theorems for any masses give no number. 65 are two nested Kepler ellipses now. With 3 or 4 free numbers a start must lie *on* a torus, which is a Diophantine inequality for every k; no finite proof of that is known. [`kam_for_the_195.chem.py`](kam_for_the_195.chem.py) has the table. |
+| [11](notes/11-the-negative-energy-tree.md) | With E < 0, what happens in the end, and what can be decided? | A tree of 27 leaves. A hit and HE always get a witness; a yes only in a family; for PE and OS nothing here can say. What is left is leaf B, and Herman's question. |

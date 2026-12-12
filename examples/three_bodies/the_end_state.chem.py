@@ -450,37 +450,36 @@ def table():
 #     one energy (7): J at the turns of the one body that can leave; C for one pair; B open
 #       refuted: two come within 1/1000 m, so NOHIT is false for that d: 1
 #         314
-#       open at B: two hours were not enough: 3
-#         341 376 1102
-#       open at B: the run had not ended: 3
-#         1544 1947 1987
+#       open at B: two hours were not enough: 4
+#         341 376 1102 1544
+#       open at B: the run had not ended: 2
+#         1947 1987
 #     one energy, of any pair (165): J at the turns of whichever body is far; C for all three
 #         pairs; B open, also across a change of the far body
-#       refuted: one leaves, so STAY is false: 63
+#       refuted: one leaves, so STAY is false: 67
 #         35 61 68 199 263 299 318 403 415 421 431 443 473 479 524 551 626 660 680 689 798 862 909
 #         992 1004 1144 1146 1152 1154 1171 1206 1209 1211 1278 1292 1307 1319 1334 1360 1377 1394
 #         1400 1425 1426 1455 1460 1479 1489 1569 1619 1649 1664 1694 1710 1721 1725 1746 1777
-#         1783 1806 1852 1903 1951
-#       refuted: two come within 1/1000 m, so NOHIT is false for that d: 26
+#         1783 1806 1852 1903 1925 1944 1949 1951 1967
+#       refuted: two come within 1/1000 m, so NOHIT is false for that d: 27
 #         394 489 497 595 799 805 816 845 858 878 900 906 912 939 979 1086 1372 1481 1500 1558
-#         1561 1620 1712 1720 1798 1862
-#       open at B: two hours were not enough: 42
+#         1561 1620 1712 1720 1798 1862 1917
+#       open at B: two hours were not enough: 55
 #         71 89 98 124 179 192 220 237 262 292 300 306 317 350 379 380 386 422 470 530 554 707 722
 #         726 785 829 882 893 1059 1072 1098 1101 1129 1147 1149 1181 1185 1265 1288 1296 1320
-#         1329
-#       open at B: the run had not ended: 34
-#         1390 1484 1502 1522 1532 1557 1564 1609 1614 1625 1639 1641 1652 1665 1739 1743 1749
-#         1769 1772 1790 1799 1835 1867 1916 1917 1922 1925 1944 1949 1955 1965 1967 1991 1996
+#         1329 1390 1484 1502 1522 1532 1557 1564 1609 1614 1625 1639 1641 1652
+#       open at B: the run had not ended: 16
+#         1665 1739 1743 1749 1769 1772 1790 1799 1835 1867 1916 1922 1955 1965 1991 1996
 #     three spins (23): A holds now; C shown; B open: each pair keeps its spin above its bound
 #       refuted: one leaves, so STAY is false: 8
 #         280 599 963 1029 1238 1242 1252 1593
 #       refuted: two come within 1/1000 m, so NOHIT is false for that d: 3
 #         510 1880 1893
-#       open at B: two hours were not enough: 8
-#         100 101 460 646 663 837 1126 1306
-#       open at B: the run had not ended: 4
-#         1452 1492 1505 1680
-#     in all: 101 refuted (71 leave, 30 hit), 94 open
+#       open at B: two hours were not enough: 11
+#         100 101 460 646 663 837 1126 1306 1452 1492 1505
+#       open at B: the run had not ended: 1
+#         1680
+#     in all: 106 refuted (75 leave, 31 hit), 89 open
 @main
 def show_the_end_state():
     """The families, and the sub-claim and fate of each start that is left."""
