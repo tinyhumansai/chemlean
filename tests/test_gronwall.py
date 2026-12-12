@@ -149,6 +149,7 @@ def test_names_what_it_assumes_in_the_evidence() -> None:
     result = run(theorem(BOUND.format(more="")))
     [one] = result.theorems
     assumed = one.evidence.assumed
+    print(assumed)
     assert any(line.startswith("at the start") and "E a + W - h > 0" in line for line in assumed)
     assert any(line.startswith("at every moment") for line in assumed)
     assert any("taken as fixed" in line and "K" in line for line in assumed)
