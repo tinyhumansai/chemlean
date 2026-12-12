@@ -113,3 +113,54 @@ def test_no_claim_of_the_grid_that_is_false_is_shown() -> None:
                 if all(eval(k, {}, case) for k in known):  # noqa: S307
                     assert eval(claim, {}, case), (claim, known, case)
     assert shown > 10
+
+
+# --- The written proof is checked by a program that does not search. Break it, and it refuses. ---
+
+
+def written(claim: str, known: str) -> dict[str, object]:
+    """The proof of the claim, as it is written down."""
+    result = check(program(claim, known), "products.chem.py")
+    book = Book()
+    assert result.ok
+    for one in result.theorems:
+        assert book.add(one)
+    data: dict[str, object] = json.loads(json.dumps(book.data()))
+    assert not certificates.check(data).problems
+    return data
+
+
+def breaks(data: dict[str, object]) -> Iterator[tuple[str, dict[str, object]]]:
+    """Copies of the proof, each with one thing wrong in one `sum` step."""
+    [statement] = data["statements"]  # type: ignore[misc]
+    for n, step in enumerate(statement["proofs"][0]):
+        if step[0] != "sum" or not step[3]:
+            continue
+        number, facts, squares = step[3][0]
+        earlier = [m for m in range(n) if statement["proofs"][0][m][2] != step[2]]
+        edits = {
+            "number twice": lambda s: s[3][0].__setitem__(0, str(2 * Fraction(number))),
+            "a number added": lambda s: s[2].append(["1/7", [[0, 1]]]),
+            "a term turned": lambda s: s[2][0].__setitem__(0, str(-Fraction(s[2][0][0]))),
+            "a fact dropped": lambda s: s[3][0].__setitem__(1, facts[:-1]),
+            "a fact for another": lambda s: s[3][0].__setitem__(1, [*facts[:-1], earlier[0]]),
+            "a square put in": lambda s: s[3][0].__setitem__(2, [[["1", [[0, 1]]]]]),
+        }
+        for how, edit in edits.items():
+            if how == "a fact for another" and (not facts or not earlier):
+                continue
+            if how == "a fact dropped" and not facts:
+                continue
+            copy: dict[str, object] = json.loads(json.dumps(data))
+            edit(copy["statements"][0]["proofs"][0][n])  # type: ignore[index]
+            yield f"step {n}: {how}", copy
+
+
+def test_a_written_proof_with_a_product_in_it_is_refused_when_it_is_broken() -> None:
+    tried = refused = 0
+    for claim, known in SHOWN[:8]:
+        for how, copy in breaks(written(claim, known)):
+            tried += 1
+            refused += bool(certificates.check(copy).problems)
+            assert certificates.check(copy).problems, (claim, how)
+    assert tried > 60 and refused == tried
