@@ -254,6 +254,12 @@ class Run:
         """What was taken for true once all in it was shown to have a value."""
         self.bounds: set[int] = set()
         """Unknowns whose bound was used."""
+        self.induction: Statement | None = None
+        """For "repeats": the statement whose proof this is, so that an earlier one can be kept."""
+        self.phase = ""
+        """For "repeats": "start" for a proof about the start, or "step" for one about a step."""
+        self.first_kept: int | None = None
+        """The first fact that an earlier induction keeps. What that one needs comes before it."""
 
     def go(self, steps: Json) -> "Run":
         """Take every step, or refuse."""
@@ -420,9 +426,93 @@ class Run:
         kind, shown = other.always[which]
         self.facts.append((kind, placed.put(shown)))
 
+    def _kept(
+        self, number: Json, which: Json, at: Json, names: Json, given: Json, each: Json
+    ) -> None:
+        """What an earlier induction over the same steps keeps: at the start, now, or next.
+
+        This is only in a proof for "repeats". `names` has, for each atom there, the unknown here
+        that it is, or null. What changes there changes here, from the same start by the same
+        step, and what is fixed there is fixed here. Then the states that the steps here go
+        through are among those that the steps there go through, and all that it keeps is so in
+        each of them. "now" is the state before the step, and "next" the one after it.
+
+        The other one has to be given what it was given, and, at a step, what it takes at every
+        step. Those facts have to come before the first fact that any induction keeps. Otherwise
+        what it takes at a step could rest on what it keeps after that step.
+        """
+        here, run_is = self.induction, self.phase
+        _ask(here is not None, "an earlier induction is kept only in a proof by induction")
+        assert here is not None
+        _ask(at in ("start", "now", "next"), "a step is at the start, now, or next")
+        _ask(at == "start" or run_is == "step", "only a step has a state now and next")
+        _ask(type(number) is int and 0 <= number < len(self.statements), "no such statement yet")
+        other = self.statements[number]
+        _ask(other.rule == "repeats", "only what holds after any number of steps can be kept")
+        _ask(type(which) is int and 0 <= which < len(other.always), "it says no such thing")
+        _ask(isinstance(names, list) and len(names) == len(other.atoms), "each atom needs a name")
+        used = [*(of for _, of in (*other.given, *other.always, *other.throughout))]
+        used += [part for first, after in other.steps.values() for part in (first, after)]
+        needed = {atom for one in used for atom in _atoms_in(one)} | other.bounds
+        for atom in needed:
+            _ask(other.atoms[atom].kind == "unknown", "only steps of plain unknowns can be kept")
+            to = names[atom]
+            _ask(type(to) is int and 0 <= to < len(here.atoms), "an unknown there has no name")
+            _ask(here.atoms[to].kind == "unknown", "an unknown there is not one here")
+            if atom in other.steps:
+                _ask(to in here.steps, "what changes there does not change here")
+            elif atom not in other.fresh:
+                _ask(to not in here.steps and to not in here.fresh, "what is fixed there changes")
+        moved = [names[atom] for atom in other.steps]
+        _ask(len(set(moved)) == len(moved), "two unknowns there are one here")
+
+        def renamed(a: Polynomial) -> Polynomial:
+            return _put_atoms(a, {atom: _atom(names[atom]) for atom in _atoms_in(a)})
+
+        for atom, (first, after) in other.steps.items():
+            start, step = here.steps[names[atom]]
+            same = self.same(renamed(first), start) and self.same(renamed(after), step)
+            _ask(same, "the steps there are not those here")
+        for atom in other.bounds:
+            above = other.atoms[atom].above
+            _ask(here.atoms[names[atom]].above == above, "a bound there is another one here")
+            self.bounds.add(names[atom])
+        needs = [*other.given, *(other.throughout if at != "start" else [])]
+        _ask(isinstance(given, list) and isinstance(each, list), "what is needed is not listed")
+        _ask(len(given) + len(each) == len(needs), "each claim that is needed has to be shown")
+        limit = len(self.facts) if self.first_kept is None else self.first_kept
+        for (kind, shown), fact in zip(needs, [*given, *each], strict=True):
+            _ask(type(fact) is int and fact < limit, "what is needed rests on what is kept")
+            known, there = self.fact(fact)
+            good = known == kind or (known, kind) in ((">", ">="), ("==", ">="), (">", "!="))
+            _ask(good and self.same(renamed(shown), there), "a claim that is needed is missing")
+        kind, shown = other.always[which]
+        formula = renamed(shown)
+        if at != "now":
+            column = 0 if at == "start" else 1
+            formula = _put_atoms(
+                formula, {to: pair[column] for to, pair in here.steps.items()}, keep=True
+            )
+        _ask(_atoms_in(formula) <= self.exist, "a formula may have no value")
+        if self.first_kept is None:
+            self.first_kept = len(self.facts)
+        self.facts.append((kind, formula))
+
+
+def _put_atoms(a: Polynomial, by: dict[int, Polynomial], keep: bool = False) -> Polynomial:
+    """A polynomial with other polynomials for some atoms. With `keep`, the others stay."""
+    total: Polynomial = {}
+    for monomial, number in a.items():
+        part = _number(number)
+        for atom, power in monomial:
+            value = by.get(atom, _atom(atom)) if keep else by[atom]
+            part = _times(part, _power(value, power))
+        total = _add(total, part)
+    return total
+
 
 _STEPS = {"given", "moving", "above", "exists", "sum", "absurd", "equal", "nonzero", "factors"}
-_STEPS |= {"square", "use"}
+_STEPS |= {"square", "use", "kept"}
 
 
 class Placed:
@@ -599,9 +689,11 @@ def _check(statement: Statement, data: Json, before: Sequence[Statement]) -> Non
     rules[statement.rule](statement, data, before)
 
 
-def _run(s: Statement, steps: Json, before: Sequence[Statement]) -> Run:
+def _run(s: Statement, steps: Json, before: Sequence[Statement], phase: str = "") -> Run:
     moves = {atom for rate in s.rates.values() for atom in _atoms_in(rate)}
-    run = Run(s.atoms, before, moves).go(steps)
+    run = Run(s.atoms, before, moves)
+    run.induction, run.phase = (s if phase else None), phase
+    run.go(steps)
     s.bounds |= run.bounds
     return run
 
@@ -875,7 +967,7 @@ def _check_repeats(s: Statement, data: Json, before: Sequence[Statement]) -> Non
     for number, proof in enumerate(proofs):
         begins = number < len(s.always)
         kind, goal = s.always[number % len(s.always)]
-        run = _run(s, proof["steps"], before)
+        run = _run(s, proof["steps"], before, "start" if begins else "step")
         _ask("moving" not in {step[0] for step in proof["steps"]}, "nothing moves here")
         _allow(run, s.given if begins else [*s.given, *s.always, *s.throughout])
         placed, values = Placed(run, s, proof["into"]), first if begins else after
