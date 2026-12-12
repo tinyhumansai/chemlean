@@ -12,11 +12,12 @@ from types import SimpleNamespace
 from typing import Any
 
 from chemlean.balls import PRECISION, Keeping
+from chemlean.branches import every_path
 from chemlean.errors import ChemError, TheoremError
 from chemlean.evidence import Evidence, Sorry, gather, left_out
 from chemlean.exactness import FUNCTIONS, without_floats
 from chemlean.language import Law, Main, Theorem
-from chemlean.prover import Claim, nothing_given, set_aside
+from chemlean.prover import set_aside
 from chemlean.questions import Question
 from chemlean.records import Record, opened
 from chemlean.reductions import Reduction
@@ -222,18 +223,20 @@ def _check_assertion(
     """Hold an `assert` to the same standard as a theorem: it must be `True`, not just truthy."""
     claim = " ".join((ast.get_source_segment(source, statement.test) or "").split())
     code = compile(ast.Expression(statement.test), filename, "eval")
-    with gather(f"assert {claim}", code) as evidence, nothing_given():
-        answer = eval(code, namespace)
-        if isinstance(answer, Claim):
-            answer = bool(answer)
-    if not isinstance(answer, bool):
-        raise TheoremError(f"'assert {claim}' must be True or False, not {answer!r}")
-    if not answer:
+
+    def wrong(answer: object) -> str | None:
+        if not isinstance(answer, bool):
+            return f"'assert {claim}' must be True or False, not {answer!r}"
+        if answer:
+            return None
         reason = ""
         if statement.msg is not None:
             message = eval(compile(ast.Expression(statement.msg), filename, "eval"), namespace)
             reason = f" ({message})"
-        raise TheoremError(f"this is false: {claim}{reason}")
+        return f"this is false: {claim}{reason}"
+
+    with gather(f"assert {claim}", code) as evidence:
+        every_path(f"'assert {claim}'", code, evidence, lambda: eval(code, namespace), wrong)
     return evidence
 
 

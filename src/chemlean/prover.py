@@ -21,7 +21,8 @@ from dataclasses import dataclass, field
 from fractions import Fraction
 from inspect import CO_ASYNC_GENERATOR, CO_COROUTINE, CO_GENERATOR
 from math import isqrt
-from types import CodeType
+from types import CodeType, FrameType
+from typing import Protocol
 
 from chemlean.errors import ChemError
 from chemlean.evidence import Evidence, Limit, assume, keep_shown, settle, use_theorem
@@ -77,6 +78,20 @@ class _Now(threading.local):
         self.given: list[Claim] = []
         self.moving: frozenset[int] = frozenset()
         """Names that change with time, so that a bound on their start says nothing of later."""
+        self.cases: _Cases | None = None
+        """What follows each way through the claim that is being checked, if it may take cases."""
+        self.path: list[Claim] = []
+        """The sides taken so far on this way through it. They are the first of what is given."""
+
+
+class _Cases(Protocol):
+    """What `branches.py` gives a claim that is being checked, so that it may take cases."""
+
+    def split(self, claim: "Claim", asked_in: FrameType) -> bool:
+        """The side to take of a comparison that is true in some cases and false in others."""
+
+    def name(self, text: str, dimension: Dimension, above: Fraction | None) -> "_Name":
+        """An unknown made while the claim runs: the same one each time that it is run again."""
 
 
 _now = _Now()
@@ -780,6 +795,8 @@ def _found(
         return _plainly(goal, strict)
     known = _with_signs(_known(goal, *hints, split=split))
     parts = _searched(goal, strict, hints, known, sorted(goal), quick=True)
+    if parts is None:
+        parts = _beside_squares(goal, strict, hints, known)
     if parts is not None:
         return Sum(goal, strict, parts)
     # Suppose that it is not so. If what is known then adds up to 0 > 0, it is.
@@ -835,6 +852,81 @@ def _degree(a: Polynomial) -> int:
     return max((sum(n for _, n in monomial) for monomial in a), default=0)
 
 
+def _beside_squares(
+    goal: Polynomial, strict: bool, hints: Sequence[Polynomial], known: list[_Fact]
+) -> list[_Part] | None:
+    """The squares that completing the square finds in the goal, and parts that add up to the rest.
+
+    The search itself offers squares of two terms only, and (x + y + z)^2 is no sum of those. A
+    number in the goal may belong in the squares, as in (x + 1)^2, or beside them, as in x^2 + 1.
+    So it goes into all of them at first, and then into one fewer at each try.
+    """
+    tried: list[list[tuple[Fraction, Polynomial]]] = []
+    for numbered in range(len(_completed(goal, len(goal))), -1, -1):
+        found = _completed(goal, numbered)
+        if not found or found in tried:
+            continue
+        tried.append(found)
+        squares: list[_Part] = [(size, (), (one,)) for size, one in found]
+        rest = goal
+        for part in squares:
+            rest = add(rest, _expanded(part), -1)
+        if set(rest) <= {ONE}:
+            plain = _plainly(rest, strict)
+            tail = None if plain is None else list(plain.parts)
+        else:
+            tail = _searched(rest, strict, hints, known, sorted(rest), quick=True)
+        if tail is not None and _adds_up(goal, strict, [*squares, *tail], known):
+            return [*squares, *tail]
+    return None
+
+
+def _completed(goal: Polynomial, numbered: int) -> list[tuple[Fraction, Polynomial]]:
+    """Sums whose squares may be in the goal, each with how many times, by completing the square.
+
+    The goal is read as a table over the roots of its squares: the term 2 a b is in row a, column
+    b, and in row b, column a. Taking a row out as d (a + ...)^2 leaves a smaller table. Only the
+    first `numbered` of the sums have a number in them. Nobody has to trust this: whoever asks
+    takes the squares from the goal and sees what is left.
+    """
+    roots = sorted(
+        (
+            tuple((x, n // 2) for x, n in monomial)
+            for monomial, number in goal.items()
+            if number > 0 and all(n % 2 == 0 for _, n in monomial)
+        ),
+        key=lambda root: (
+            root == ONE,
+            root,
+        ),  # A number goes last: what is left of it is above zero.
+    )
+    table = {(k, k): goal[times(root, root)] for k, root in enumerate(roots)}
+    placed = {times(root, root) for root in roots}
+    for i, j in itertools.combinations(range(len(roots)), 2):
+        term = times(roots[i], roots[j])
+        if term in goal and term not in placed:  # What two pairs make goes to the first pair.
+            placed.add(term)
+            table[i, j] = table[j, i] = goal[term] / 2
+    found: list[tuple[Fraction, Polynomial]] = []
+    for k in range(len(roots)):
+        size = table[k, k]
+        if size <= 0:
+            continue
+        row = {
+            j: table[k, j] / size
+            for j in range(len(roots))
+            if j != k and table.get((k, j)) and (roots[j] != ONE or len(found) < numbered)
+        }
+        if not row:
+            continue
+        found.append((size, {roots[k]: Fraction(1), **{roots[j]: n for j, n in row.items()}}))
+        for (i, a), (j, b) in itertools.product(row.items(), repeat=2):
+            table[i, j] = table.get((i, j), Fraction(0)) - a * b * size
+        for j in row:
+            del table[k, j], table[j, k]
+    return found
+
+
 def _nearest_first(goal: Polynomial, known: list[_Fact]) -> Iterator[list[_Fact]]:
     """The facts about nothing but the names in the goal, then those one step further, then all."""
     names = {name.number for name in _names_in(goal)}
@@ -852,7 +944,7 @@ def _nearest_first(goal: Polynomial, known: list[_Fact]) -> Iterator[list[_Fact]
 
 
 def _with_signs(known: list[_Fact]) -> list[_Fact]:
-    """The same facts, and that a name is above zero where that follows, as from x > y and y > 0.
+    """The same facts, and the sign of a name where that follows, as x > 0 from x > y and y > 0.
 
     A product of names can then be multiplied into any fact, which is what most proofs need.
     """
@@ -861,9 +953,9 @@ def _with_signs(known: list[_Fact]) -> list[_Fact]:
     for _ in range(2):  # What follows for one name can be what another one needs.
         for fact in known:
             for monomial, number in fact.of.items():
-                alone = len(monomial) == 1 and monomial[0][1] == 1 and number > 0
+                alone = len(monomial) == 1 and monomial[0][1] == 1
                 if alone and len(fact.of) > 1 and monomial not in signed:
-                    goal = {monomial: Fraction(1)}
+                    goal = {monomial: Fraction(1 if number > 0 else -1)}
                     parts = _searched(goal, True, (), found, [monomial], quick=True)
                     if parts is not None:
                         signed.add(monomial)
@@ -897,23 +989,29 @@ def _searched_but_for(
 
     Then the goal may also take p times each monomial, with a number of either sign. The parts show
     that the goal is at least g times p, with g the sum of those monomials, each times its number.
+
+    A column of the linear program is one part, or two that only help together.
     """
     by, monomials = free
     extra = [_written_out(_multiply(by, {m: Fraction(1)})) for m in monomials] if by else []
     extra += [add({}, column, -1) for column in extra]
     signs: dict[int, _Fact] = {}
+    """For each name with a known sign, the fact that says so: x > 0, or - x >= 0."""
     others = []
     for fact in known:
-        if len(fact.of) == 1 and (pair := next(iter(fact.of.items())))[1] > 0:
-            [(monomial, _)] = [pair]
-            if len(monomial) == 1 and monomial[0][1] == 1:
-                if fact.strict or monomial[0][0] not in signs:
-                    signs[monomial[0][0]] = fact
-                continue
-        others.append(fact)
+        monomial = next(iter(fact.of), ONE)
+        if len(fact.of) != 1 or len(monomial) != 1 or monomial[0][1] != 1:
+            others.append(fact)
+        elif monomial[0][0] not in signs:
+            signs[monomial[0][0]] = fact
+        elif (fact.of[monomial] > 0) != (signs[monomial[0][0]].of[monomial] > 0):
+            others.append(fact)  # Not above zero and not below it either: it is zero.
+        elif fact.strict:
+            signs[monomial[0][0]] = fact
+    opposites = _opposites(known)
 
     def share(monomial: Monomial) -> tuple[tuple[_Fact, ...], tuple[Polynomial, ...]] | None:
-        """A product of powers as facts and squares, or `None` if it could be below zero."""
+        """A product of powers as facts and squares, or `None` if its sign is not known."""
         facts: list[_Fact] = []
         squares: list[Polynomial] = []
         for x, n in monomial:
@@ -929,18 +1027,22 @@ def _searched_but_for(
     bases += [((fact,), ()) for fact in others] + [((), (hint,)) for hint in hints]
     single = bases[:]
     bases += [((a, b), ()) for a, b in itertools.combinations_with_replacement(others, 2)]
-    parts: list[_Part] = []
+    parts: list[tuple[_Part, ...]] = []
     columns: list[Polynomial] = []
+    strictly: list[bool] = []
     seen: set[_Key] = set()
 
-    def offer(part: _Part) -> None:
-        column = _expanded(part)
+    def offer(*together: _Part) -> None:
+        column: Polynomial = {}
+        for part in together:
+            column = add(column, _expanded(part))
         key = _key(column)
-        above = not part[2] and all(fact.strict for fact in part[1])
+        above = len(together) == 1 and _is_above(together[0])
         if column and len(columns) < _COLUMNS and (key not in seen or above):
             seen.add(key)
-            parts.append(part)
+            parts.append(together)
             columns.append(column)
+            strictly.append(above)
 
     for attempt in range(2 if quick else 3):
         for left, right in itertools.combinations(wanted, 2):
@@ -955,22 +1057,53 @@ def _searched_but_for(
                 found = None if rest is None else share(rest)
                 if found:
                     offer((Fraction(1), facts + found[0], squares + found[1]))
-        strictly = [not part[2] and all(fact.strict for fact in part[1]) for part in parts]
-        strictly = (strictly if strict else [False] * len(parts)) + [False] * len(extra)
-        shares = _shares(columns + extra, goal, strictly)
+                elif rest is not None and len(facts) == 1 and id(facts[0]) in opposites:
+                    # What is zero may be times anything, whatever its sign. With e >= 0 and
+                    # - e >= 0, e m is (e (m + 1)^2 + (- e) (m - 1)^2) / 4.
+                    raised: Polynomial = {rest: Fraction(1), ONE: Fraction(1)}
+                    lowered: Polynomial = {rest: Fraction(1), ONE: Fraction(-1)}
+                    offer(
+                        (Fraction(1, 4), facts, (raised,)),
+                        (Fraction(1, 4), (opposites[id(facts[0])],), (lowered,)),
+                    )
+        asked = (strictly if strict else [False] * len(parts)) + [False] * len(extra)
+        shares = _shares(columns + extra, goal, asked)
         if shares is not None:
             mine, theirs = shares[: len(parts)], shares[len(parts) :]
-            proof = [(c * p[0], p[1], p[2]) for c, p in zip(mine, parts, strict=True) if c]
+            proof = [
+                (c * part[0], part[1], part[2])
+                for c, together in zip(mine, parts, strict=True)
+                if c
+                for part in together
+            ]
             half = len(theirs) // 2
             g = {m: c - d for m, c, d in zip(monomials, theirs[:half], theirs[half:], strict=True)}
             g = {m: c for m, c in g.items() if c}
             if _adds_up(goal, strict, proof, known, (g, by)):
                 return proof, g
-        more = sorted(set(wanted).union(*columns, *extra))
-        if more == wanted or len(columns) >= _COLUMNS:
+        further = sorted(set(wanted).union(*columns, *extra))
+        # The first round has each fact once. Pairs of facts come after it, and can be all it takes.
+        pairs_next = not quick and not attempt and len(bases) > len(single)
+        if (further == wanted and not pairs_next) or len(columns) >= _COLUMNS:
             return None
-        wanted = more
+        wanted = further
     return None
+
+
+def _is_above(part: _Part) -> bool:
+    """Whether the part is above zero, and not only not below it."""
+    return not part[2] and all(fact.strict for fact in part[1])
+
+
+def _opposites(known: list[_Fact]) -> dict[int, _Fact]:
+    """For each fact e >= 0 that comes with - e >= 0, by its `id`, that other fact. So e is zero."""
+    by_key = {_key(fact.of): fact for fact in known if not fact.strict}
+    found = {}
+    for fact in by_key.values():
+        other = by_key.get(_key(add({}, fact.of, -1)))
+        if other is not None:
+            found[id(fact)] = other
+    return found
 
 
 def _shares(
@@ -1096,9 +1229,9 @@ class Claim:
 
     def facts(self, split: bool = False) -> list[_Fact]:
         """What follows if this is given: for the top of the formula, or for its parts."""
-        if self.kind == "!=":
-            return []
         top = self.parts() if split else _written_out(self.of.top)
+        if self.kind == "!=":  # Its sign is not known, but that of its square is.
+            return [_Fact(_written_out(_multiply(top, top)), True, FromClaim(self, split))]
         facts = [_Fact(top, self.kind == ">", FromClaim(self, split))]
         if self.kind == "==":
             facts.append(_Fact(add({}, top, -1), False, FromClaim(self, split, True)))
@@ -1138,14 +1271,21 @@ class Claim:
         if self.kind == "==":
             if not top:
                 return Proof(self, given)
+            if not quickly and _a_case([*_now.given, self.opposite()]) is not None:
+                return None
             above = _shown(top, False, hints)
             below = _shown(add({}, top, -1), False, hints) if above else None
             return Proof(self, given, by=(above, below)) if above and below else None
         strict = self.kind == ">"
         forms = [(top, False)]
-        if self.of.below or any(claim.of.below for claim in _now.given):
+        if self.of.below:
             forms.insert(0, (self.parts(), True))
+        elif any(claim.of.below for claim in _now.given):
+            # A goal that divides by nothing seldom needs a name for one over what is given.
+            forms.append((self.parts(), True))
         for quick in (True,) if quickly else (True, False):
+            if not quick and _a_case([*_now.given, self.opposite()]) is not None:
+                return None  # A long search would end the same way, much later.
             for form, split in forms:
                 found = _shown(form, strict, hints, split, quick)
                 if found:
@@ -1158,6 +1298,8 @@ class Claim:
             if proof is not None:
                 keep_shown(Shown("numbers", tuple(_now.given), (claim,), proofs=(proof,)))
                 return answer
+        if _now.cases is not None:
+            return _now.cases.split(self, sys._getframe(1))
         raise _not_shown(self)
 
     def __eq__(self, other: object) -> bool:
@@ -1232,7 +1374,12 @@ def _is_met(claims: Sequence[Claim], case: _Case) -> bool:
 
 
 def _a_case(claims: Sequence[Claim], tries: int = 400) -> _Case | None:
-    """One case in which all of these hold, if this many tries find one."""
+    """One case in which all of these hold, if this many tries find one.
+
+    Each name is drawn from a few sizes. If that finds nothing, some more tries read the claims:
+    a name that they hold between two numbers is taken from there, and one that an equality
+    settles is worked out from the others. `_is_met` judges each case, however it was made.
+    """
     names = [
         name
         for name in _all_names_in(
@@ -1241,17 +1388,105 @@ def _a_case(claims: Sequence[Claim], tries: int = 400) -> _Case | None:
         if name.square is None and name.inverse is None
     ]
     chance = random.Random(0)
+
+    def drawn(name: _Name) -> Fraction:
+        low = None if name.number in _now.moving else name.above
+        size = chance.choice(_SIZES)
+        if low is None:
+            size *= chance.choice((1, -1, 0))
+        return size + (low or 0)
+
     for _ in range(tries):
-        case = {}
-        for name in names:
-            low = None if name.number in _now.moving else name.above
-            size = chance.choice(_SIZES)
-            if low is None:
-                size *= chance.choice((1, -1, 0))
-            case[name.number] = size + (low or 0)
+        case = {name.number: drawn(name) for name in names}
         if _is_met(claims, case):
             return case
+    between = {name.number: _left_open(name, claims) for name in names}
+    settled = _settled(claims, {name.number for name in names})
+    if not settled and not any(between.values()):
+        return None
+    for n in range(min(tries, 20)):
+        case = {}
+        for name in names:
+            points = between[name.number]
+            case[name.number] = points[n % len(points)] if points else drawn(name)
+        for x, by, rest in settled:
+            if share := _at(by, case):
+                case[x] = -_at(rest, case) / share
+        if all(_in_bounds(name, case[name.number]) for name in names) and _is_met(claims, case):
+            return case
     return None
+
+
+def _in_bounds(name: _Name, value: Fraction) -> bool:
+    """Whether the name may have this value, by what it said of itself when it was made."""
+    return name.above is None or name.number in _now.moving or value > name.above
+
+
+def _left_open(name: _Name, claims: Sequence[Claim]) -> list[Fraction]:
+    """A few numbers between the ends that the claims about this name alone give it, if both.
+
+    Its ends come first, where it may be there, as they are the easiest to read.
+    """
+    alone: Monomial = ((name.number, 1),)
+    low: tuple[Fraction, bool] | None = None
+    high: tuple[Fraction, bool] | None = None
+    if name.above is not None and name.number not in _now.moving:
+        low = (name.above, False)
+    for claim in claims:
+        top = claim.of.top
+        if claim.kind not in (">", ">=") or claim.of.below or set(top) - {alone, ONE}:
+            continue
+        if alone not in top:
+            continue
+        end, closed = -top.get(ONE, Fraction(0)) / top[alone], claim.kind == ">="
+        if top[alone] > 0:
+            if low is None or (end, not closed) > (low[0], not low[1]):
+                low = (end, closed)
+        elif high is None or (end, closed) < high:
+            high = (end, closed)
+    if low is None or high is None or low[0] > high[0]:
+        return []
+    ends = [end for end, closed in (high, low) if closed]
+    if low[0] == high[0]:
+        return ends[:1] if len(ends) == 2 else []
+    return [*ends, (low[0] + high[0]) / 2, (2 * low[0] + high[0]) / 3]
+
+
+def _settled(claims: Sequence[Claim], plain: set[int]) -> list[tuple[int, Polynomial, Polynomial]]:
+    """Names that follow from the others by what is claimed to be equal.
+
+    Each comes with what it is times in its equality, and with the rest of it: in a x + b == 0,
+    x is - b / a. An equality about fewer names goes first, and no name is settled that an
+    earlier one is about, as that one would then no longer hold.
+    """
+    equal = []
+    for claim in claims:
+        about = {x for monomial in claim.of.top for x, _ in monomial}
+        if claim.kind == "==" and about and about <= plain:  # So there is no root to write out.
+            equal.append((claim.of.top, about))
+    equal.sort(key=lambda one: len(one[1]))
+    found: list[tuple[int, Polynomial, Polynomial]] = []
+    fixed: set[int] = set()
+    for top, about in equal:
+        once = [x for x in about - fixed if all(dict(m).get(x, 0) <= 1 for m in top)]
+        if once:
+            # The name that the fewest equalities are about leaves the most for the others.
+            x = min(once, key=lambda x: (sum(x in other for _, other in equal), x))
+            by = {take_out(m, ((x, 1),)): number for m, number in top.items() if x in dict(m)}
+            rest = {m: number for m, number in top.items() if x not in dict(m)}
+            found.append((x, by, rest))
+        fixed |= about
+    return found
+
+
+def _at(a: Polynomial, case: _Case) -> Fraction:
+    """What a polynomial in plain names comes to in one case."""
+    total = Fraction(0)
+    for monomial, number in a.items():
+        for x, n in monomial:
+            number *= case[x] ** n
+        total += number
+    return total
 
 
 def _fails_somewhere(goal: Polynomial) -> bool:
@@ -1288,8 +1523,9 @@ def unknown(name: str, unit: str = "", above: object = None) -> Unknown:
         least = bound.value
     if not isinstance(name, str) or not name.strip():
         raise ChemError('give an unknown a name to print, as in unknown("x", "m")')
-    top: Polynomial = {((_named(name, size.dimension, above=least).number, 1),): Fraction(1)}
-    return Unknown(top, {}, size.dimension)
+    cases = _now.cases
+    made = cases.name(name, size.dimension, least) if cases else _named(name, size.dimension, least)
+    return Unknown({((made.number, 1),): Fraction(1)}, {}, size.dimension)
 
 
 def _listed(values: object, word: str, what: str) -> list[object]:
@@ -1354,6 +1590,26 @@ class given:
                 "of several `with given(...):` blocks, the one opened last has to close first"
             )
         del _now.given[first:]
+        if failure[0] is None:
+            _end_what_has_no_value()
+
+
+def _end_what_has_no_value() -> None:
+    """Take back each side of the path that has a value only by what a block gave, as it closes.
+
+    A side that was taken in an `if` stays true for the rest of the run, and so after the block in
+    which it was taken. But `x / m > 1` that was written where `m > 0` was given says `x > m`, and
+    that is wrong where `m` is below zero. So it ends with the block, as what the block gave does.
+    """
+    at = 0
+    while at < len(_now.path) and at < len(_now.given) and _now.given[at] is _now.path[at]:
+        claim = _now.given.pop(at)
+        if _is_defined(claim.of):
+            _now.given.insert(at, claim)
+            at += 1
+        else:
+            del _now.path[at]
+            at = 0  # One that is still there may have its value from this one.
 
 
 _STOPS = CO_GENERATOR | CO_COROUTINE | CO_ASYNC_GENERATOR
@@ -1376,12 +1632,12 @@ def nothing_given() -> Iterator[None]:
 @contextmanager
 def set_aside() -> Iterator[None]:
     """Run another program, for which nothing that is assumed here is given."""
-    given_here, moving = _now.given[:], _now.moving
-    _now.given[:], _now.moving = [], frozenset()
+    given_here, moving, cases, path = _now.given[:], _now.moving, _now.cases, _now.path
+    _now.given[:], _now.moving, _now.cases, _now.path = [], frozenset(), None, []
     try:
         yield
     finally:
-        _now.given[:], _now.moving = given_here, moving
+        _now.given[:], _now.moving, _now.cases, _now.path = given_here, moving, cases, path
 
 
 def _has_a_case(example: list[Claim]) -> bool:
@@ -2336,11 +2592,12 @@ class Shown:
     """One thing that a theorem showed, in full: what it took for true, and what follows.
 
     Without `rates` it is about numbers: whatever they are, if `given` is true of them, so is
-    `always`. With `rates` it is about every motion that obeys them, in which the unknowns in
-    `fixed` never change, and `given` and `throughout` are true at each moment. If `start` is true
-    at some moment, then `always` is true from then on. If there is a `goal`, there is first a
-    moment at which all of `goal` is true, and `always` is true from that one on. With `at_once`,
-    that is the same moment, so nothing has to be waited for.
+    `always`. The rule "cases" says the same, and shows it for both sides of the comparison `on`.
+    With `rates` it is about every motion that obeys them, in which the unknowns in `fixed` never
+    change, and `given` and `throughout` are true at each moment. If `start` is true at some
+    moment, then `always` is true from then on. If there is a `goal`, there is first a moment at
+    which all of `goal` is true, and `always` is true from that one on. With `at_once`, that is the
+    same moment, so nothing has to be waited for.
 
     An unknown in `limits` is not any number. It is the one at which its formula there settles in
     this motion: the greatest floor of what never rises, or the least ceiling of what never falls.
@@ -2371,6 +2628,12 @@ class Shown:
     limits: Mapping[int, Unknown] = field(default_factory=dict)
     """Each in terms of those before it."""
     settling: "Settling | None" = None
+    on: "Claim | None" = None
+    """For "cases": the comparison that the first proof takes for true, and the second for false."""
+
+
+ABOUT_NUMBERS = ("numbers", "cases")
+"""The rules for what is so whatever the numbers are: `show`, and two of those put together."""
 
 
 @dataclass(frozen=True)
@@ -2495,7 +2758,7 @@ def _used(what: "Usable | Placed", caller: CodeType) -> list[Claim]:
             f"theorem '{placed.of.name}' keeps nothing to build on; "
             "state what it shows with `show`, `lasts`, `happens`, or `settles`"
         )
-    numbers = [one for one in about if one.rule == "numbers"]
+    numbers = [one for one in about if one.rule in ABOUT_NUMBERS]
     if not numbers:
         raise ChemError(f"theorem '{placed.of.name}' is about a motion, so use it in `joined`")
     return _all_that_fit(placed, numbers, lambda shown: _fitted(placed, shown))
@@ -2504,14 +2767,20 @@ def _used(what: "Usable | Placed", caller: CodeType) -> list[Claim]:
 def _all_that_fit(
     placed: Placed, about: Iterable[Shown], fit: Callable[[Shown], list[Claim]]
 ) -> list[Claim]:
-    """All that the fitting ones say. A theorem can show steps that it needed for itself alone."""
+    """All that the fitting ones say. A theorem can show steps that it needed for itself alone.
+
+    If none fits, the reason is that of the one that was given the least. A theorem that took
+    cases says most with no side given, so that is the one that was meant.
+    """
     found: list[Claim] = []
     why: ChemError | None = None
+    least = 0
     for shown in about:
         try:
             found += fit(shown)
         except ChemError as error:
-            why = why or error
+            if why is None or len(shown.given) < least:
+                why, least = error, len(shown.given)
     if not found and why is not None:
         raise ChemError(f"theorem '{placed.of.name}' does not fit here: {why}")
     return found

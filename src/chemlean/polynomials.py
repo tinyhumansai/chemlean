@@ -6,6 +6,7 @@ what those stand for is the business of `prover.py`.
 
 from collections.abc import Mapping
 from fractions import Fraction
+from math import gcd, lcm
 
 Monomial = tuple[tuple[int, int], ...]
 """The power of each name, in the order of the names. No power is zero."""
@@ -89,70 +90,101 @@ def solve_nonnegative(
 ) -> list[Fraction] | None:
     """Numbers, none below zero, with which the columns add up to the target, or `None`.
 
-    If it can, it gives a share to a `preferred` column. This is the simplex method in fractions,
-    with the rule of Bland, which never goes in circles. Nobody has to trust it: whoever asks can
-    add up the columns.
+    If it can, it gives a share to a `preferred` column. This is the simplex method, with the rule
+    of Bland, which never goes in circles. Nobody has to trust it: whoever asks can add up the
+    columns.
+
+    Each row of the table is kept in whole numbers: it is the row of the textbook, times a number
+    above zero that nobody needs to know. So no fraction is brought to its lowest terms on the way.
+    `gains` says how much the total would gain by each column, and is kept up to date like a row.
     """
     rows = sorted(set(target).union(*columns))
     if set(target) - set().union(*columns):
         return None
-    table = []
+    width = len(columns)
+    table: list[list[int]] = []
+    total = [Fraction(0)] * (width + 1)
     for row in rows:
         goal = target.get(row, Fraction(0))
         sign = -1 if goal < 0 else 1
-        line = [sign * column.get(row, Fraction(0)) for column in columns]
-        table.append([*line, sign * goal])
-    width = len(columns)
+        exact = [sign * column.get(row, Fraction(0)) for column in columns] + [sign * goal]
+        total = [sum_ + number for sum_, number in zip(total, exact, strict=True)]
+        table.append(_whole(exact))
+    # Each row starts with a column of its own, which is not written down. Those have to go.
     basis = [width + i for i in range(len(rows))]
+    gains = _whole(total)
 
     def pivot(at: int, entering: int) -> None:
-        share = table[at][entering]
-        table[at] = [x / share for x in table[at]]
+        nonlocal gains
+        row = table[at]
         for i, line in enumerate(table):
             if i != at and line[entering]:
-                by = line[entering]
-                table[i] = [x - by * y if y else x for x, y in zip(line, table[at], strict=True)]
+                table[i] = _without(line, row, entering)
+        if gains[entering]:
+            gains = _without(gains, row, entering)
         basis[at] = entering
 
-    def improve(gain: list[Fraction]) -> None:
-        """Raise the total gain as far as it goes. `gain` is for each column, outside ones first."""
+    def improve() -> None:
+        """Raise the total gain as far as it goes."""
         while True:
-            prices = [gain[b] if b < width else Fraction(-1) for b in basis]
-            entering = next(
-                (
-                    j
-                    for j in range(width)
-                    if j not in basis
-                    and gain[j]
-                    - sum(p * line[j] for p, line in zip(prices, table, strict=True) if p)
-                    > 0
-                ),
-                None,
-            )
+            entering = next((j for j in range(width) if gains[j] > 0), None)
             if entering is None:
                 return
-            ratios = [
-                (line[-1] / line[entering], basis[i], i)
-                for i, line in enumerate(table)
-                if line[entering] > 0
-            ]
-            if not ratios:
+            at = -1
+            for i, line in enumerate(table):
+                if line[entering] <= 0:
+                    continue
+                if at >= 0:
+                    # The row gives way first for which line[-1] / line[entering] is the least.
+                    here, there = line[-1] * table[at][entering], table[at][-1] * line[entering]
+                    if here > there or (here == there and basis[i] > basis[at]):
+                        continue
+                at = i
+            if at < 0:
                 return
-            pivot(min(ratios)[2], entering)
+            pivot(at, entering)
 
-    improve([Fraction(0)] * width)
+    improve()
     if any(b >= width and line[-1] for b, line in zip(basis, table, strict=True)):
         return None
+    gains = [0] * (width + 1)
     for i in range(len(basis)):
         if basis[i] >= width:
             entering = next((j for j in range(width) if table[i][j] and j not in basis), None)
             if entering is not None:
+                if table[i][entering] < 0:  # The row says that nothing is nothing, either way.
+                    table[i] = [-number for number in table[i]]
                 pivot(i, entering)
     kept = [i for i, b in enumerate(basis) if b < width]  # The rest say that nothing is nothing.
     table[:], basis[:] = [table[i] for i in kept], [basis[i] for i in kept]
     if any(preferred):
-        improve([Fraction(int(p)) for p in preferred])
+        wanted = [Fraction(int(p)) for p in preferred] + [Fraction(0)]
+        for b, line in zip(basis, table, strict=True):
+            if preferred[b]:
+                wanted = [w - Fraction(x, line[b]) for w, x in zip(wanted, line, strict=True)]
+        gains = _whole(wanted)
+        improve()
     found = [Fraction(0)] * width
     for b, line in zip(basis, table, strict=True):
-        found[b] = line[-1]
+        found[b] = Fraction(line[-1], line[b])
     return found
+
+
+def _whole(line: list[Fraction]) -> list[int]:
+    """The same row times a number above zero, in whole numbers with no common factor."""
+    by = lcm(*(number.denominator for number in line))
+    return _lowest([number.numerator * (by // number.denominator) for number in line])
+
+
+def _without(line: list[int], row: list[int], column: int) -> list[int]:
+    """The line with as much of the row taken out as leaves nothing of it in one column.
+
+    It is times `row[column]`, which is above zero, so it still stands for the same line.
+    """
+    share, by = row[column], line[column]
+    return _lowest([share * x - by * y if y else share * x for x, y in zip(line, row, strict=True)])
+
+
+def _lowest(line: list[int]) -> list[int]:
+    shared = gcd(*line)
+    return [number // shared for number in line] if shared > 1 else line

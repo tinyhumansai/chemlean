@@ -464,14 +464,24 @@ A number from `unknown` is one that nobody has chosen. A claim about it needs a 
 from chemlean import *
 
 m, n = unknown("m", "kg", above=0), unknown("n", "kg", above=0)
+x = unknown("x")
 
 
 @theorem
 def two_masses_move_like_less_than_either():
     """The reduced mass, which stands in for both when two bodies circle each other."""
     return m * n / (m + n) < m
+
+
+@theorem
+def a_size_is_the_number_or_its_opposite():
+    """An `if` takes cases: this is run where `x > 0`, and again where it is not."""
+    if x > 0:
+        return show(abs(x) == x)
+    return show(abs(x) == -x)
 ```
 
+The second theorem has to hold on both runs, and then it holds in every case.
 [Proofs for every case](specs/every-case.md) shows how to say that something lasts for ever.
 If you do not want to trust the prover, `chemlean --proofs FILE` writes each proof down, and
 [a small program](specs/certificates.md) checks it step by step.

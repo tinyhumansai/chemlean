@@ -304,6 +304,91 @@ def test_refuses_another_statement_with_the_same_proof(
     assert message in why(data)
 
 
+# --- By cases. ---
+
+FOURTH = """
+@theorem
+def it():
+    claim = x**3 * x >= 0
+    if x >= 0:
+        return show(claim)
+    return show(claim)
+"""
+
+
+def test_a_claim_shown_on_both_sides_is_written_without_either() -> None:
+    data = written(FOURTH)
+    assert [each["rule"] for each in data["statements"]] == ["numbers", "numbers", "cases"]
+    checked = certificates.check(data)
+    assert not checked.problems
+    [(_, shown)] = checked.theorems
+    assert shown == [
+        ["given: x >= 0", "so: x**4 >= 0"],
+        ["given: -x > 0", "so: x**4 >= 0"],
+        ["so: x**4 >= 0"],
+    ]
+
+
+def test_two_sides_that_are_not_every_case_are_refused() -> None:
+    data = written(FOURTH)
+    cases = data["statements"][2]
+    assert cases["on"] == [">=", X]
+    cases["on"] = [">", X]  # Then nothing is said of x = 0.
+    assert why(data) == "it: a proof assumes what it may not"
+
+
+def test_a_side_is_taken_only_where_it_has_a_value() -> None:
+    over_x = [["1", [[1, 1]]]]
+    data = by_hand(
+        "cases",
+        atoms=[{"name": "x"}, {"inverse": X}],
+        always=[[">=", X_SQUARED]],
+        on=[">", over_x],
+        proofs=[
+            [["given", ">", over_x, False], ["sum", ">=", X_SQUARED, [["1", [], [X]]]]],
+            [["sum", ">=", X_SQUARED, [["1", [], [X]]]]],
+        ],
+    )
+    assert why(data) == "it: what is given may have no value"
+    data["statements"][0]["proofs"][0].pop(0)
+    assert not certificates.check(data).problems
+
+
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        (lambda cases: cases["proofs"].pop(), "one claim is shown on two sides"),
+        (lambda cases: cases["proofs"].reverse(), "a proof assumes what it may not"),
+        (lambda cases: cases["always"].append(cases["always"][0]), "one claim is shown on two"),
+        (lambda cases: cases.update(rates=[[0, ONE]]), "is not about a motion"),
+        (lambda cases: cases.update(on=["<", X]), "a claim is of no known kind"),
+        (lambda cases: cases["always"][0][1].append(["-1", []]), "a proof shows something else"),
+    ],
+)
+def test_refuses_another_statement_by_the_same_cases(
+    change: Callable[[dict[str, Any]], None], message: str
+) -> None:
+    data = written(FOURTH)
+    change(data["statements"][2])
+    assert message in why(data)
+
+
+def test_a_side_of_an_equation_is_that_it_is_not_one() -> None:
+    data = written(
+        """
+        @theorem
+        def it():
+            claim = x * abs(x) * x >= 0
+            if x == 0:
+                return show(claim)
+            return show(claim)
+        """
+    )
+    assert data["statements"][-1]["rule"] == "cases"
+    assert data["statements"][-1]["on"][0] == "=="
+    assert not certificates.check(data).problems
+
+
 def test_refuses_a_proof_that_takes_its_claim_for_true() -> None:
     data = by_hand(atoms=[{"name": "x"}], always=[[">", X]], proofs=[[["given", ">", X, True]]])
     assert why(data) == "it: a proof assumes what it may not"

@@ -71,11 +71,16 @@ number.
 | `square`, fact | that the square of what is not zero is above it |
 | `use`, statement, claim, formulas, facts, bounds | what an earlier statement says, with formulas in for its atoms |
 
+Something given as `!=` is used through its `square`. Something given as `==`, say `e == 0`, may be multiplied by
+any monomial `m`, of either sign. That is written as a `sum` with two parts, `e (m + 1)^2 / 4` and
+`(-e) (m - 1)^2 / 4`, which add up to `e m`. So neither needs a step of its own.
+
 **Rules.** `rule` says what has to be shown. The checker works out the rates of change itself.
 
 | Rule | What is shown |
 | --- | --- |
 | `numbers` | each claim, from what is given |
+| `cases` | one claim twice: once with `on` given too, and once with its other side. `on` is a comparison whose formula has a value where the rest is given |
 | `lasts` | that each claim with `>=` does not fall, and that each with `>` is not lost when it is only just true. Each claim of `always` after those of `start` follows from them at each moment. For each of its `events`, that each claim of `start` is true of what the event makes of a state in which they are, with its `when` |
 | `happens` | that the count is not below zero, and falls at a fixed rate above zero, until the goal is met |
 | `settles` | that the formula is never beyond its `bound`, and that it never turns back, with `falls` for which way it goes. The `margin` has to be above 0, and it and the limit may be in nothing that is assumed |
@@ -83,8 +88,12 @@ number.
 | `joined` | that each theorem speaks of this motion, and that what it needs is true at that moment |
 | `reaches` | that no motion from the box can leave a tube, step by step, and that the goal is true at the end |
 
-The reason why each is enough is in [proofs for every case](every-case.md), and for the last in
-[following motions](orbits.md).
+The checker works out the other side of `on` itself: of `>` it is `<=`, of `>=` it is `<`, and `==` and `!=` are
+each the other's. A number is on one side or the other, so the two are every case. The file does not say which
+paths a theorem took at an `if`. It has what each path showed, with the sides of the path given.
+
+The reason why each is enough is in [proofs for every case](every-case.md), for `cases` in [taking cases](cases.md),
+and for the last in [following motions](orbits.md).
 
 `reaches` has tubes in place of steps. `many`, `most`, and `bits` say how many places and errors there are, which powers
 are kept, and that all numbers are whole multiples of 1 / 2^`bits`. Each of its `steps` has its `time`, a tube for each

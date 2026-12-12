@@ -364,10 +364,13 @@ class _Writer:
 
     def _from_claim(self, fact: _Fact, why: FromClaim, given: Sequence[Claim]) -> int:
         known = self.claim(why.claim, given)
+        twice = 1
+        if why.claim.kind == "!=":  # The fact is about its square, which is above zero.
+            known, twice = self.add("square", known), 2
         facts = [known]
         if not why.split:
             for key, power in why.claim.of.below.items():
-                facts += self.base_above_zero(self.table.inverse(key.base), power, given)
+                facts += self.base_above_zero(self.table.inverse(key.base), twice * power, given)
         formula = self.table.polynomial(fact.of)
         self.let_exist(_atoms_in(formula), given)
         kind = ">" if fact.strict else ">="
@@ -625,6 +628,15 @@ def _proofs(shown: Shown) -> list[Proof]:
 def _write_numbers(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
     whole = _one_of(shown.given)
     return {"proofs": [_Writer(book, table, whole).end(proof) for proof in _proofs(shown)]}
+
+
+def _write_cases(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
+    """Each side is given after the rest, so it is written as what must have a value by then."""
+    if shown.on is None:
+        raise NotWritten("a proof by cases does not say which comparison it is about")
+    whole = _one_of(shown.given)
+    proofs = [_Writer(book, table, whole).end(proof) for proof in _proofs(shown)]
+    return {"on": table.claim(shown.on), "proofs": proofs}
 
 
 def _motion(table: _Table, shown: Shown) -> tuple[dict[int, Polynomial], dict[str, Any]]:
@@ -900,6 +912,7 @@ def _write_reaches(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
 
 _WRITE: dict[str, Callable[[Book, _Table, Shown], dict[str, Any]]] = {
     "numbers": _write_numbers,
+    "cases": _write_cases,
     "lasts": _write_lasts,
     "happens": _write_happens,
     "settles": _write_settles,
