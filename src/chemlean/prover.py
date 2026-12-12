@@ -2071,29 +2071,30 @@ def gronwall(
     using: Sequence[object] = (),
     example: Sequence[object] = (),
 ) -> bool:
-    """Show that a formula grows at most as Gronwall's inequality says, if it starts below `start`.
+    """Show that a formula grows at most as Gronwall's inequality says, if it starts below a number.
 
     Say `g` is the formula. At every moment `g' <= K g + c`, with `K = grows_by` and `c = adds`,
-    both fixed. Then, if `g` starts below `a = starts_below`, it stays below `a E + c S`. `E` is `growth`
-    and `S` is `total`, two unknowns that this gives the rates `E' = K E` and `S' = E`. With
-    `E = 1` and `S = 0` at the start, `E` is e^(K t) and `S` is (e^(K t) - 1) / K, or t if K is 0.
-    So `g(t) < a e^(K t) + (c / K) (e^(K t) - 1)`, which is the bound of Gronwall (1919) and of
-    Lean's `gronwallBound`. Nothing here divides by K, and K may be 0.
+    both fixed. Then, if `g` starts below `a = starts_below`, it stays below `a E + W`. `E` is
+    `growth` and `W` is `total`: two unknowns that this gives the rates `E' = K E` and `W' = c E`.
+    With `E = 1` and `W = 0` at the start, `E` is e^(K t) and `W` is (c / K) (e^(K t) - 1), or c t
+    if K is 0. So `g(t) < a e^(K t) + (c / K) (e^(K t) - 1)`, which is the bound of Gronwall (1919)
+    and of Lean's `gronwallBound`. Nothing here divides by K, and K may be 0.
 
     `g' <= K g + c` is not told to this rule. The rates of `rates` give the change of `g`, and
-    what makes it at most `K g + c` is shown from `throughout`, as `lasts` shows any rest: a bound
-    on a force, or that a law is Lipschitz.
+    what makes it at most `K g + c` is shown from `throughout` and `using`, as `lasts` shows any
+    rest: a bound on a force, or that a law is Lipschitz.
 
     **Why it is sound.** It is `lasts`, and the second checker takes it as that. In `E' = K E` and
-    `S' = E`, `E - 1 - K S` has the change 0, so it is kept, which `never_falls` has for both
-    directions. Take `p = a E + c S - g`. Its change is `K p + (K g + c - g') + c (E - 1 - K S)`.
-    The first part is `K` times `p`, which is what rule 2a of `lasts` asks, with a share that is
-    fixed. The rest is at least 0 by `throughout` and by the kept `E - 1 - K S = 0`. So `p`, which
-    is above 0 at the start, never gets to 0: `p e^(-K t)` does not fall. This is the proof of
-    Gronwall, with `E` for the exponential in place of a function that the prover does not have.
-    **Nothing needs K or c to be above 0**, nor g to be: the bound holds for any fixed numbers.
+    `W' = c E`, `c (E - 1) - K W` has the change 0, so it is kept, which `never_falls` has for
+    both directions. Take `p = a E + W - g`. Its change is
+    `K p + (K g + c - g') - (c (E - 1) - K W)`. The first part is `K` times `p`, which is what
+    rule 2a of `lasts` asks, with a share that is fixed. The rest is at least 0 by `throughout`
+    and by the kept claim. So `p`, which is above 0 at the start, never gets to 0: `p e^(-K t)`
+    does not fall. This is the proof of Gronwall, with `E` for the exponential in place of a
+    function that the prover does not have. **Nothing needs K or c to be above 0**, nor g to be:
+    the bound holds for any fixed numbers.
 
-    What it does not say. That `E` is e^(K t) rests on `E = 1` and `S = 0` at the start, which is
+    What it does not say. That `E` is e^(K t) rests on `E = 1` and `W = 0` at the start, which is
     for you to show, in `joined`, and on a linear equation having one answer, which is not shown
     here. The bound is strict: for `g <= a` at the start, take `a` a little more. It says nothing
     for a `K`, `c`, or `a` that changes, so one with a rate is refused, and so is a formula in
