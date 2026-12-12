@@ -475,3 +475,21 @@ def test_no_claim_that_fails_for_some_row_is_shown() -> None:
         refused += not was_shown
     assert shown + refused == 40
     assert refused >= 20
+
+
+def test_a_motion_cannot_be_joined_with_a_claim_for_each_n() -> None:
+    text = problem(
+        """
+x = unknown("x")
+
+@theorem
+def once():
+    with given(G > 0):
+        return for_each_n(N, G <= 0, each=[G * N <= c], large=[G * N - 2 * c >= 0])
+
+@theorem
+def after():
+    return joined([once], [(x, 1)], always=[G <= 0])
+"""
+    )
+    assert "keeps nothing to build on" in text
