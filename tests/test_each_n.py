@@ -52,7 +52,8 @@ def written(body: str = SMALL) -> dict[str, Any]:
 
 def the_statement(data: dict[str, Any]) -> dict[str, Any]:
     [one] = [s for s in data["statements"] if s["rule"] == "each_n"]
-    return dict(one)
+    found: dict[str, Any] = one
+    return found
 
 
 def why(data: dict[str, Any]) -> str:
