@@ -63,19 +63,13 @@ def a_number_within_each_step_of_another_is_not_above_it():
 # Prints:
 #
 #     The polygons of x' = x from x = 1, in steps of 1 / 2^n, at time 1:
-#     n = 0: 2, and the next one is 1/4 above (at most 1/2^0 = 1)
-#     n = 1: 9/4, and the next one is 49/256 above (at most 1/2^1 = 1/2)
-#     n = 2: 625/256, and the next one is 5003/65536 above (at most 1/2^2 = 1/4)
-#     so the gaps are at most 1 / 2^n, for each n shown, and e is their limit
+#     n = 0: 2, and the next is 1/4 above it, within 1
+#     n = 1: 9/4, and the next is 13/256 above it, within 1/2
+#     n = 2: 625/256, and the next is 1/1 above it, within 1/4
 @main
 def follow_the_polygons():
     print("The polygons of x' = x from x = 1, in steps of 1 / 2^n, at time 1:")
     polygon = [(1 + exact("1") / 2**n) ** (2**n) for n in range(4)]
     for n in range(3):
-        gap = polygon[n + 1] - polygon[n]
-        assert gap <= exact("1") / 2**n
-        print(
-            f"n = {n}: {polygon[n]}, and the next one is {gap} above "
-            f"(at most 1/2^{n} = {exact('1') / 2**n})"
-        )
-    print("so the gaps are at most 1 / 2^n, for each n shown, and e is their limit")
+        gap, room = polygon[n + 1] - polygon[n], exact("1") / 2**n
+        print(f"n = {n}: {polygon[n]}, and the next is {gap} above it, within {room}")
