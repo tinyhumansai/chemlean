@@ -84,6 +84,7 @@ any monomial `m`, of either sign. That is written as a `sum` with two parts, `e 
 | `lasts` | that each claim with `>=` does not fall, and that each with `>` is not lost when it is only just true. Each claim of `always` after those of `start` follows from them at each moment. For each of its `events`, that each claim of `start` is true of what the event makes of a state in which they are, with its `when` |
 | `happens` | that the count is not below zero, and falls at a fixed rate above zero, until the goal is met |
 | `settles` | that the formula is never beyond its `bound`, and that it never turns back, with `falls` for which way it goes. The `margin` has to be above 0, and it and the limit may be in nothing that is assumed |
+| `each_n` | each claim of `always` from `given`, `each`, and `large`, with no unknown of `varies` in `given` or `always`. Each claim of `large` is `grows * a + b >= 0`, with `a` and `b` of unknowns outside `varies`, and `a > 0` among `given`, or a constant above 0 |
 | `repeats` | each claim for what the unknowns start at, and for what one step makes of them |
 | `joined` | that each theorem speaks of this motion, and that what it needs is true at that moment |
 | `reaches` | that no motion from the box can leave a tube, step by step, and that the goal is true at the end |

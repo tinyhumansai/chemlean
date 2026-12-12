@@ -34,6 +34,7 @@ bodies keep their energy, whatever they weigh and wherever they are.
 | `joined([a, b], rates, start=[...], always=[...])` | theorems about one motion, put together, with each join checked |
 | `theorem.where([(x, 2 * y)])` | a theorem with formulas in for its unknowns, for `joined` and for `using` |
 | `repeats(steps, start=[...], keeps=[...])` | what is true at the start, and is kept by each step, is true after any number of steps |
+| `for_each_n(count, claim, each=[...], large=[...])` | [what holds for each n](each-n.md), and one n that is large enough, show a claim |
 
 A comparison of unknowns is a claim, and asking whether it is true asks for a proof:
 
