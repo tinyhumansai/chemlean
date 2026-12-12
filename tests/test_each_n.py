@@ -35,7 +35,7 @@ def problem(body: str) -> str:
     """Why a program is refused."""
     result = theorem(body)
     assert not result.ok, "it was accepted"
-    return result.problems[0]
+    return result.problems[0].message
 
 
 def written(body: str = SMALL) -> dict[str, Any]:
