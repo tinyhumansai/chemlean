@@ -127,6 +127,9 @@ All of those have to come before the first `kept` fact of the proof, so that non
 earlier statement whose steps and claims are polynomials in unknowns can be kept. See
 [one induction that rests on others](every-case.md#one-induction-that-rests-on-others).
 
+**Gronwall.** `gronwall` has no rule of its own. It writes a `lasts` with the rates `E' = K E` and `W' = c E`, so the
+checker works out their changes, and prints them: `E changes at the rate E * K`. [How it is built](growth.md).
+
 ## Using another prover
 
 Nothing in the file is special to Chemlean or to Python, so a program in another language can check it. The step

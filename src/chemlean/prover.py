@@ -2019,6 +2019,23 @@ def lasts(
     The evidence of the theorem says what has to be true at the start, what is assumed, and which
     unknowns are taken to be fixed.
     """
+    return _lasts(
+        sys._getframe(1).f_code, rates, always, never_falls, throughout, using, example, events, so
+    )
+
+
+def _lasts(
+    caller: CodeType,
+    rates: object,
+    always: Sequence[object],
+    never_falls: Sequence[object] = (),
+    throughout: Sequence[object] = (),
+    using: Sequence[object] = (),
+    example: Sequence[object] = (),
+    events: Sequence[object] = (),
+    so: Sequence[object] = (),
+) -> bool:
+    """`lasts`, for the theorem that `caller` is in: a rule that is built on it asks in its name."""
     changing = _rates(rates)
     strict, weak = _as_claims(always, "always"), _as_claims(never_falls, "never_falls")
     if any(c.kind != ">" for c in strict) or any(c.kind != ">=" for c in weak):
@@ -2036,7 +2053,6 @@ def lasts(
     # So is what follows at each moment.
     seen = [claim.of for claim in [*nature, *follows]]
     seen += [part for one in jumps for part in [*one.steps.values(), *(c.of for c in one.when)]]
-    caller = sys._getframe(1).f_code
     assume(starts, caller)
     was_moving = _now.moving
     before = _now.given[:]
@@ -2144,6 +2160,101 @@ def lasts(
         )
     )
     return True
+
+
+def gronwall(
+    formula: object,
+    rates: object,
+    grows_by: object,
+    adds: object,
+    starts_below: object,
+    growth: object,
+    total: object,
+    always: Sequence[object] = (),
+    never_falls: Sequence[object] = (),
+    throughout: Sequence[object] = (),
+    using: Sequence[object] = (),
+    example: Sequence[object] = (),
+) -> bool:
+    """Show that a formula grows at most as Gronwall's inequality says, if it starts below a number.
+
+    Say `g` is the formula. At every moment `g' <= K g + c`, with `K = grows_by` and `c = adds`,
+    both fixed. Then, if `g` starts below `a = starts_below`, it stays below `a E + W`. `E` is
+    `growth` and `W` is `total`: two unknowns that this gives the rates `E' = K E` and `W' = c E`.
+    With `E = 1` and `W = 0` at the start, `E` is e^(K t) and `W` is (c / K) (e^(K t) - 1), or c t
+    if K is 0. So `g(t) < a e^(K t) + (c / K) (e^(K t) - 1)`, which is the bound of Gronwall (1919)
+    and of Lean's `gronwallBound`. Nothing here divides by K, and K may be 0.
+
+    `g' <= K g + c` is not told to this rule. The rates of `rates` give the change of `g`, and
+    what makes it at most `K g + c` is shown from `throughout` and `using`, as `lasts` shows any
+    rest: a bound on a force, or that a law is Lipschitz.
+
+    **Why it is sound.** It is `lasts`, and the second checker takes it as that. In `E' = K E` and
+    `W' = c E`, `c (E - 1) - K W` has the change 0, so it is kept, which `never_falls` has for
+    both directions. Take `p = a E + W - g`. Its change is
+    `K p + (K g + c - g') - (c (E - 1) - K W)`. The first part is `K` times `p`, which is what
+    rule 2a of `lasts` asks, with a share that is fixed. The rest is at least 0 by `throughout`
+    and by the kept claim. So `p`, which is above 0 at the start, never gets to 0: `p e^(-K t)`
+    does not fall. This is the proof of Gronwall, with `E` for the exponential in place of a
+    function that the prover does not have. **Nothing needs K or c to be above 0**, nor g to be:
+    the bound holds for any fixed numbers.
+
+    What it does not say. That `E` is e^(K t) rests on `E = 1` and `W = 0` at the start, which is
+    for you to show, in `joined`, and on a linear equation having one answer, which is not shown
+    here. The bound is strict: for `g <= a` at the start, take `a` a little more. It says nothing
+    for a `K`, `c`, or `a` that changes, so one with a rate is refused, and so is a formula in
+    which an unknown has one.
+
+    `always`, `never_falls`, `using`, and `example` are as in `lasts`, for what else is needed.
+    """
+    changing = _rates(rates)
+    made = {"formula": formula, "grows_by": grows_by, "adds": adds, "starts_below": starts_below}
+    mine: dict[str, Unknown] = {}
+    for word, value in made.items():
+        found = _formula(value)
+        if found is None:
+            raise ChemError(f"`{word}` takes a formula or a number, not {value!r}")
+        mine[word] = found
+    for word in ("grows_by", "adds", "starts_below"):
+        if _mentions(mine[word], changing):
+            raise ChemError(
+                f"`{word}` has to be fixed, for the bound to be e^(K t) and not another function: "
+                f"'{mine[word]}' has an unknown in it that has a rate"
+            )
+    ours: list[Unknown] = []
+    for word, one in (("growth", growth), ("total", total)):
+        name = _alone(one) if isinstance(one, Unknown) else None
+        if name is None or not isinstance(one, Unknown):
+            raise ChemError(f'`{word}` is one unknown of its own, such as unknown("E")')
+        if name.number in changing:
+            raise ChemError(f"`{word}` gets its rate here, so it cannot have one in `rates`")
+        ours.append(one)
+    e, s = ours
+    if _alone(e) is _alone(s):
+        raise ChemError("`growth` and `total` are two unknowns")
+    claims = [
+        *_as_claims(always, "always"),
+        *_as_claims(never_falls, "never_falls"),
+        *_as_claims(throughout, "throughout"),
+        *_as_claims(using, "using"),
+    ]
+    numbers = {name.number for name in (_alone(e), _alone(s)) if name is not None}
+    if any(_mentions(one, numbers) for one in [*mine.values(), *(c.of for c in claims)]):
+        raise ChemError(
+            f"'{e}' and '{s}' are made here, so nothing else can be about them: "
+            "leave them out of the formula, of the numbers, and of what is given"
+        )
+    k, c, a, g = mine["grows_by"], mine["adds"], mine["starts_below"], mine["formula"]
+    kept = c * (e - 1) - k * s
+    return _lasts(
+        sys._getframe(1).f_code,
+        [*(list(rates) if isinstance(rates, list | tuple) else [rates]), (e, k * e), (s, c * e)],
+        [*always, a * e + s - g > 0],
+        [kept >= 0, -kept >= 0, *never_falls],
+        throughout,
+        using,
+        example,
+    )
 
 
 @dataclass(frozen=True, eq=False)

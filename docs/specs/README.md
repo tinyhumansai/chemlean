@@ -23,3 +23,4 @@ its laws check, and the shortcuts that were compared with raw physics.
 step of a proof open. [`every-case.md`](every-case.md) says how to prove something for every number at once.
 [`cases.md`](cases.md) says how such a proof takes cases at an `if`, and [`each-n.md`](each-n.md) how it uses what holds for each n.
 [`mechanisms.md`](mechanisms.md) says how to describe a kind of reaction.
+[`growth.md`](growth.md) says how to bound how far two nearby motions drift apart.

@@ -35,6 +35,7 @@ program and fails if that comment is out of date.
 | [`redox.chem.py`](redox.chem.py) | Ions, half-reactions, and isomers. |
 | [`searching_graphs.chem.py`](searching_graphs.chem.py) | A small search for laws about flat carbon molecules, which keeps each guess and what broke it in a [record](searching_graphs.jsonl). |
 | [`shortcuts.chem.py`](shortcuts.chem.py) | Why formulas are worth having: they give what nature does without following every step. |
+| [`nearby_motions_drift_apart.chem.py`](nearby_motions_drift_apart.chem.py) | Two paths of one law, one of them pushed a little: Gronwall's inequality bounds how far apart they get, with and without the exponential. |
 | [`the_limit_of_a_row.chem.py`](the_limit_of_a_row.chem.py) | Two numbers that are within `first / 2^n` of each other for each n are the same: a claim for each n, shown with one n that is large enough. |
 | [`sliding_puck.chem.py`](sliding_puck.chem.py) | A puck on ice that nobody has measured: its speed settles at some number, and unless that is zero, it passes every mark. |
 | [`strange_mixtures.chem.py`](strange_mixtures.chem.py) | Mixing things nobody told Chemlean about: what it predicts from bond energies, and where it is wrong. Change its last lines to try your own. |
