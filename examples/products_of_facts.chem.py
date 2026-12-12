@@ -35,7 +35,7 @@ def a_gap_and_the_square_of_another():
 # Prints:
 #
 #     theorem 'a_cube_of_what_is_not_below_zero_is_not_below_zero': rests on assumptions
-#         at the start: 'a - b >= 0'
+#         given: 'a - b >= 0'
 @main
 def say_what_the_first_one_rests_on():
     print(a_cube_of_what_is_not_below_zero_is_not_below_zero.evidence)

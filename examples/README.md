@@ -29,6 +29,7 @@ program and fails if that comment is out of date.
 | [`every_case.chem.py`](every_case.chem.py) | Proofs about motion for every mass, distance, and speed: energy lasts, escape is for ever, and the two steps of that proof are joined. |
 | [`heating_water.chem.py`](heating_water.chem.py) | Building on the library: how much methane does it take to heat a bath? |
 | [`inventing_forces.chem.py`](inventing_forces.chem.py) | A search for forces that make two bodies keep a rhythm: which guesses broke, on which force, and which are left. It keeps a [record](inventing_forces.jsonl). |
+| [`products_of_facts.chem.py`](products_of_facts.chem.py) | Claims that need a product of three given facts, such as `(a - b)**3 >= 0` from `a >= b`, shown with no help. |
 | [`proton_thief.chem.py`](proton_thief.chem.py) | Predicting which molecule takes a proton from which, from their electrons alone. Takes about half a minute. |
 | [`redox.chem.py`](redox.chem.py) | Ions, half-reactions, and isomers. |
 | [`searching_graphs.chem.py`](searching_graphs.chem.py) | A small search for laws about flat carbon molecules, which keeps each guess and what broke it in a [record](searching_graphs.jsonl). |
