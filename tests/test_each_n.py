@@ -91,7 +91,7 @@ def it():
     return True
 """
     )
-    assert "c - 1 >= 0" in text or "c >= 1" in text
+    assert "does not hold in every case" in text
 
 
 def test_refuses_a_row_without_a_sign_for_what_multiplies_n() -> None:
@@ -117,16 +117,27 @@ def it():
     assert "first degree" in text
 
 
-@pytest.mark.parametrize("kind", ["<=", "<", "=="])
-def test_refuses_a_large_claim_that_is_not_greater_or_equal(kind: str) -> None:
+def test_refuses_a_large_claim_that_is_an_equation() -> None:
     text = problem(
-        f"""
+        """
 @theorem
 def it():
-    return for_each_n(N, G <= 0, each=[G * N <= c], large=[N - c {kind} 0])
+    return for_each_n(N, G <= 0, each=[G * N <= c], large=[N - c == 0])
 """
     )
     assert "`large` takes" in text
+
+
+def test_refuses_a_large_claim_that_falls_as_n_grows() -> None:
+    """N <= c is true for small N, and is no help for a large one."""
+    text = problem(
+        """
+@theorem
+def it():
+    return for_each_n(N, G <= 0, each=[G * N <= c], large=[N - c <= 0])
+"""
+    )
+    assert "has to be given above 0" in text
 
 
 def test_refuses_a_large_claim_about_a_number_that_changes_with_n() -> None:
@@ -197,7 +208,7 @@ M = unknown("M", "m", above=0)
 @theorem
 def it():
     with given(G > 0):
-        return for_each_n(M, G <= 0, each=[G * M <= c], large=[G * M - 2 * c >= 0])
+        return for_each_n(M, G <= 0, each=[M >= quantity("0 m")], large=[M - quantity("1 m") >= 0])
 """
     )
     assert "without a unit" in text
@@ -214,14 +225,18 @@ def test_refuses_to_say_nothing_of_each_n_or_of_largeness() -> None:
 
 def test_a_theorem_built_on_it_is_told_why_it_cannot_be_used_as_numbers() -> None:
     text = problem(
-        SMALL
-        + """
+        """
+@theorem
+def once():
+    with given(G > 0):
+        return for_each_n(N, G <= 0, each=[G * N <= c], large=[G * N - 2 * c >= 0])
+
 @theorem
 def after():
-    return show(G <= 0, using=[what_is_below_each_margin_is_not_above_zero])
+    return show(G <= 0, using=[once])
 """
     )
-    assert "for each n" in text
+    assert "shown for each n" in text
 
 
 # --- What the checker refuses, in a file that was broken on purpose. ---
@@ -249,7 +264,7 @@ def test_refuses_a_large_claim_of_the_second_degree() -> None:
     assert "first degree" in why(data)
 
 
-def test_refuses_a_large_claim_that_is_an_equation() -> None:
+def test_refuses_a_checked_large_claim_that_is_an_equation() -> None:
     data = written()
     s = the_statement(data)
     s["large"] = [["==", of] for _, of in s["large"]]
@@ -285,7 +300,7 @@ def test_refuses_a_proof_that_takes_what_holds_for_each_n_but_is_not_listed() ->
 def test_refuses_a_proof_with_a_step_dropped() -> None:
     data = written()
     proofs = the_statement(data)["proofs"]
-    proofs[0] = proofs[0][:-1]
+    proofs[0] = [*proofs[0][:-2], proofs[0][-1]]  # The step that finds the contradiction.
     assert why(data)
 
 
