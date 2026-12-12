@@ -120,6 +120,14 @@ at all; it takes about four minutes. **None of them is an exact start.** Each st
 digits, so leaf A holds for a start that is shown to exist, and for none of the 195.
 [Note 12](notes/12-leaf-b-without-symmetry.md) says why this road was taken, and what stays open.
 
+**How wide could J be?** [`who_leaves_nearby.chem.py`](who_leaves_nearby.chem.py) turns the question round. A start
+that leaves or hits is in no J, so if one lies within delta of a start, no J holds the box of that half-width round
+it. [`who_leaves_nearby_map.py`](who_leaves_nearby_map.py) moves each number of the 94 open starts by at most delta,
+lets a float run guess which neighbours end soonest, and proves those with exact bounds. For 42 of the 94 a neighbour
+within 1/1000 is proved to leave or hit, and for 24 one within 1/10^9. Three of the 94 were proved to end themselves
+(1917, 1949, 1991), which leaves 91. For 52 no neighbour was proved, and most of those are two nested ellipses now.
+No start is shown to stay. [Note 10](notes/10-leaf-b-another-way.md) says what this bounds and what it does not.
+
 ## A yes or a no for every start
 
 "It leaves" shows up after finitely many steps. "It never leaves" does not, as one can always run a bit longer. So
@@ -203,3 +211,4 @@ The goal is a method that decides the fate of *every* exact start. Each question
 | [9](notes/9-kam-for-the-195.md) | Can KAM show that one of the 195 starts stays? | No. For none of them can a KAM theorem's hypotheses be checked: mu >= 3/880, where the only known number is 1e-85, and the theorems for any masses give no number. 65 are two nested Kepler ellipses now. With 3 or 4 free numbers a start must lie *on* a torus, which is a Diophantine inequality for every k; no finite proof of that is known. [`kam_for_the_195.chem.py`](kam_for_the_195.chem.py) has the table. |
 | [11](notes/11-the-negative-energy-tree.md) | With E < 0, what happens in the end, and what can be decided? | A tree of 27 leaves. A hit and HE always get a witness; a yes only in a family; for PE and OS nothing here can say. What is left is leaf B, and Herman's question. |
 | [12](notes/12-leaf-b-without-symmetry.md) | Can leaf B be closed for a motion without a symmetry? | For three closed motions in boxes of starts, two of them with no symmetry at all, one with masses 3, 4, 5: proved, up to two textbook facts. For an exact start in fractions: no, and no step towards it is known. |
+| [10](notes/10-leaf-b-another-way.md) | How wide could the set J of Leaf B be round an open start? | For 24 of the 94 open starts it cannot hold the box of half-width 1/10^9 round the start, and for 42 not that of 1/1000: an exact start that near is proved to leave or hit. Three of the 94 end themselves. For 52, mostly two nested ellipses, no neighbour was proved. No start is shown to stay. |
