@@ -723,7 +723,7 @@ def _check_each_n(s: Statement, data: Json, before: Sequence[Statement]) -> None
         )
         _ask(
             (set(slope) <= {()} and slope.get((), Fraction(0)) > 0)
-            or (slope and (">", slope) in s.given),
+            or (bool(slope) and (">", slope) in s.given),
             "a number that grows needs to multiply what is given above zero",
         )
     _ask(len(data["proofs"]) == len(s.always), "each claim needs a proof")

@@ -2695,8 +2695,8 @@ def _large_from_some_n(
             name.square is not None or name.inverse is not None for name in names
         ):
             raise ChemError(f"'{claim}' has to be sums and products of unknowns, with no division")
-        slope: Polynomial = {}
-        rest: Polynomial = {}
+        slope: dict[Monomial, Fraction] = {}
+        rest: dict[Monomial, Fraction] = {}
         for monomial, number in value.top.items():
             powers = dict(monomial)
             power = powers.pop(grown.number, 0)

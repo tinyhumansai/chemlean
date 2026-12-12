@@ -4,8 +4,6 @@ import json
 from textwrap import dedent
 from typing import Any
 
-import pytest
-
 from chemlean import certificates
 from chemlean.checker import check
 from chemlean.witness import Book
@@ -35,7 +33,7 @@ def problem(body: str) -> str:
     """Why a program is refused."""
     result = theorem(body)
     assert not result.ok, "it was accepted"
-    return result.problems[0].message
+    return str(result.problems[0].message)
 
 
 def written(body: str = SMALL) -> dict[str, Any]:
@@ -51,7 +49,7 @@ def written(body: str = SMALL) -> dict[str, Any]:
 
 def the_statement(data: dict[str, Any]) -> dict[str, Any]:
     [one] = [s for s in data["statements"] if s["rule"] == "each_n"]
-    return one
+    return dict(one)
 
 
 def why(data: dict[str, Any]) -> str:
@@ -430,11 +428,21 @@ def _holds(form: tuple[Any, ...], g: Fraction, c: Fraction, n: int) -> bool:
     return bool(_RELATIONS[relation]((a * g + b * c + d) * 2**n + (e * g + f * c + h)))
 
 
+_CLAIMS = {
+    "G <= 0": lambda g, c: g <= 0,
+    "c <= 0": lambda g, c: c <= 0,
+    "c >= 0": lambda g, c: c >= 0,
+    "G >= 1": lambda g, c: g >= 1,
+    "G + c <= 0": lambda g, c: g + c <= 0,
+    "c <= G": lambda g, c: c <= g,
+}
+
+
 def _attack(seed: int) -> tuple[bool, bool]:
     """Whether the claim was shown, and whether some row makes it false."""
     rng = random.Random(seed)
     forms = [_form(rng) for _ in range(rng.randint(1, 2))]
-    claim = rng.choice(["G <= 0", "c <= 0", "c >= 0", "G >= 1", "G + c <= 0", "c <= G"])
+    claim = rng.choice(list(_CLAIMS))
     positive = rng.choice([True, False])
     big = rng.randint(1, 3)
     large = f"G * N - {big} * c >= 0"
@@ -451,7 +459,7 @@ def it():
     counter = any(
         (g > 0 if positive else g > -100)
         and all(_holds(form, g, c, n) for form in forms for n in range(70))
-        and not eval(claim.replace("G", f"g").replace("c", "c"))  # noqa: S307
+        and not _CLAIMS[claim](g, c)
         for g, c in product(values, values)
     )
     return shown, counter
