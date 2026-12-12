@@ -2119,7 +2119,7 @@ def gronwall(
     for word, one in (("growth", growth), ("total", total)):
         name = _alone(one) if isinstance(one, Unknown) else None
         if name is None or not isinstance(one, Unknown):
-            raise ChemError(f"`{word}` is one unknown of its own, such as unknown(\"E\")")
+            raise ChemError(f'`{word}` is one unknown of its own, such as unknown("E")')
         if name.number in changing:
             raise ChemError(f"`{word}` gets its rate here, so it cannot have one in `rates`")
         ours.append(one)
