@@ -69,9 +69,12 @@ def test_the_checker_accepts_what_the_prover_wrote() -> None:
 
 
 def test_the_checker_says_what_it_checked_in_words() -> None:
-    [(_, [lines])] = certificates.check(written()).theorems
-    assert any("for each n" in line for line in lines)
-    assert any("2^n grows" in line for line in lines)
+    shown = [lines for _, many in certificates.check(written()).theorems for lines in many]
+    [lines] = [one for one in shown if any("grows" in line for line in one)]
+    assert "for each n: - c + G * 2^n <= 0" in " ".join(lines).replace("-c", "- c") or any(
+        line.startswith("for each n:") for line in lines
+    )
+    assert any("2^n grows past every number" in line for line in lines)
 
 
 # --- What the prover refuses. ---

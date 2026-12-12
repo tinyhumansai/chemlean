@@ -1453,6 +1453,14 @@ def in_words(s: Statement) -> list[str]:
         lines.append(f"{names(still)} never change" + ("s" if len(still) == 1 else ""))
     for atom, of in s.limits.items():
         lines.append(f"{s.atoms[atom].name} is where {_formula_in_words(s.atoms, of)} settles")
+    if s.grows is not None:
+        lines.append(
+            f"{names(s.varies - {s.grows})}{', ' if s.varies - {s.grows} else ''}and "
+            f"{s.atoms[s.grows].name} may be other numbers for each n, and "
+            f"{s.atoms[s.grows].name} grows past every number"
+        )
+        lines.append(f"for each n: {claims(s.each)}")
+        lines.append(f"for n large enough: {claims(s.large)}")
     for number, (first, after) in sorted(s.steps.items()):
         lines.append(
             f"{s.atoms[number].name} starts at {_formula_in_words(s.atoms, first)}, and each step"
