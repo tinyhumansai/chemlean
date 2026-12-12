@@ -53,14 +53,14 @@ def products(on: bool) -> Iterator[None]:
 
 def ask(known: list, claim) -> tuple[str, float]:
     """How one claim ended, and how long it took."""
-    start = time.perf_counter()
+    start = time.process_time()
     try:
         with given(*known):
             show(claim())
         word = "shown"
     except ChemError as error:
         word = "refused" if "fails for" in str(error) else "no answer"
-    return word, time.perf_counter() - start
+    return word, time.process_time() - start
 
 
 def main() -> None:

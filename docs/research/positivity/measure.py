@@ -24,12 +24,12 @@ sites: dict[tuple[str, int], dict[str, object]] = {}
 
 
 def _works(claim: object, using: list[object]) -> tuple[bool, float]:
-    start = time.perf_counter()
+    start = time.process_time()
     try:
         original(claim, using=using)
-        return True, time.perf_counter() - start
+        return True, time.process_time() - start
     except ChemError:
-        return False, time.perf_counter() - start
+        return False, time.process_time() - start
 
 
 def measured(claim: object, using: object = ()) -> bool:
