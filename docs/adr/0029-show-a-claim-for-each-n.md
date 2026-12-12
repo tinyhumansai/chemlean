@@ -46,8 +46,9 @@ Two were looked at here against the code.
   `(a G + b c + d) N + (e G + f c + g)` against `<= 0` or `>= 0`, with `G > 0` given or not, were run, and each
   claim that was shown was tried against every `G` and `c` on a grid of 289 pairs, with n from 0 to 69. The
   prover showed 11 and refused 109, and none of the 11 failed for a row. The test keeps the first 40 of them,
-  as the others take half a minute each when the machine is busy. We also made 13 false claims by hand that the
-  prover has to refuse, and broke the written proof in 14 ways, and the checker refused all 14.
+  as the others take half a minute each when the machine is busy. We also wrote 13 programs by hand that the
+  prover has to refuse (a claim that does not follow, no sign for `a`, a `large` that is not of the first degree,
+  and so on), and broke the written proof in 15 ways, and the checker refused all 15.
 
 ## What it does not do, and what that would take
 
