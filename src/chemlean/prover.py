@@ -2584,6 +2584,146 @@ def _proof_with(claim: Claim, helpers: Sequence[Claim]) -> Proof | None:
     return claim.proof()
 
 
+# --- For each n, and an n that is large enough. ---
+
+
+def for_each_n(
+    count: object,
+    claim: object,
+    each: Sequence[object],
+    large: Sequence[object],
+    varying: Sequence[object] = (),
+    using: Sequence[object] = (),
+    example: Sequence[object] = (),
+) -> bool:
+    """Show a claim from what is true for each n, with one n that is large enough.
+
+    A number that is at most `c / 2^n` for each n is at most 0. Here `count` is the number `2^n`,
+    `each` is what is true for each n, and `large` says how large `count` has to be:
+
+        if G > 0:
+            for_each_n(count, G <= 0, each=[G * count <= c], large=[G * count - 2 * c >= 0])
+        else:
+            show(G <= 0)
+
+    `each` is true for each n, in numbers that may be other numbers for each n. `count` is one of
+    them, and `varying=[...]` names the others, such as the n-th term of a row. All else stands
+    for one number, which is the same for each n, as `claim` and what is given do.
+
+    `large` is a claim of the first degree in `count`, `count * a + b >= 0`, with `a` and `b` made
+    of numbers that do not change with n, such as `G * count - 2 * c >= 0`. It has to be given that
+    `a` is above 0, as in `G > 0` above. Then `count >= -b / a` is enough. There is such an n, as
+    2^n passes every number (Archimedes). Where `a` may be 0 or below, there may be none, and
+    so that is asked for. Taking cases at an `if` gives the other side.
+
+    The claim is shown from all of `given`, `each`, and `large`, as `show` does: for the n that is
+    large enough. It cannot be about what changes with n. A theorem that used this cannot be used
+    by another, as there is no claim about one number to give it. It has to be shown again, in
+    one that says what it takes for each n. A case that meets `given` and `each` is looked for, so
+    that a row is possible, and `example=[...]` names one.
+    """
+    caller = sys._getframe(1).f_code
+    grown = _new_number(count, "count")
+    if grown.dimension != _PLAIN:
+        raise ChemError(f"{grown.text} counts, so make it without a unit")
+    others = [_new_number(one, "varying") for one in _listed(varying, "varying", "unknowns")]
+    changing = {grown.number, *(name.number for name in others)}
+    if not isinstance(claim, Claim):
+        raise ChemError(f"for_each_n takes a comparison of unknowns, such as x > 0, not {claim!r}")
+    each_n, large_n = _as_claims(each, "each"), _as_claims(large, "large")
+    if not each_n:
+        raise ChemError("say what is true for each n, as in each=[x <= c]")
+    if not large_n:
+        raise ChemError("say how large it has to be, as in large=[n * a - b >= 0]")
+    rest = _now.given[:]
+    for one in (claim, *rest):
+        if _mentions(one.of, changing):
+            raise ChemError(
+                f"'{one}' is about a number that changes with n. The claim, and what is given, "
+                "have to be about numbers that are the same for each n"
+            )
+    _large_from_some_n(grown, large_n, rest, changing)
+    helpers = _help_from(using, caller)
+    before = len(_now.given)
+    try:
+        _now.given.extend(each_n)
+        _require_values(each_n)
+        if not _has_a_case(_as_claims(example, "example")):
+            raise ChemError(
+                "no case was found in which what is given and each of `each` are true, so there "
+                "can be no row. If there is one, name it with example=[x == 2, ...]"
+            )
+        _now.given.extend(large_n)
+        _require_values(large_n)
+        proof = claim.proof(helpers)
+        if not proof:
+            raise _not_shown(claim)
+    finally:
+        del _now.given[before:]
+    assume([f"for each n: '{one}'" for one in each_n], caller)
+    keep_shown(
+        Shown(
+            "each_n",
+            given=tuple(rest),
+            always=(claim,),
+            proofs=(proof,),
+            each=tuple(each_n),
+            large=tuple(large_n),
+            varies=frozenset(changing),
+            grows=grown.number,
+        )
+    )
+    return True
+
+
+def _require_values(claims: Sequence[Claim]) -> None:
+    for claim in claims:
+        if not _is_defined(claim.of):
+            raise ChemError(f"'{claim}' may divide by zero, so give what rules that out")
+
+
+def _large_from_some_n(
+    grown: _Name, large: Sequence[Claim], given: Sequence[Claim], changing: Container[int]
+) -> None:
+    """Each claim of `large` is true from some n on: of the first degree, with a sign given."""
+    for claim in large:
+        if claim.kind not in (">", ">="):
+            raise ChemError(f"`large` takes claims with >= or >, and not '{claim}'")
+        value = claim.of
+        names = _all_names_in(value.top)
+        if value.below or any(name.square is not None or name.inverse is not None for name in names):
+            raise ChemError(f"'{claim}' has to be sums and products of unknowns, with no division")
+        slope: Polynomial = {}
+        rest: Polynomial = {}
+        for monomial, number in value.top.items():
+            powers = dict(monomial)
+            power = powers.pop(grown.number, 0)
+            if power > 1:
+                raise ChemError(
+                    f"'{claim}' has to be of the first degree in {grown.text}, as in n * a + b"
+                )
+            (slope if power else rest)[tuple(sorted(powers.items()))] = number
+        if any(name.number in changing for name in _all_names_in(slope, rest)):
+            raise ChemError(f"'{claim}' is about what changes with n, apart from {grown.text}")
+        constant_sign = set(slope) <= {ONE} and slope.get(ONE, Fraction(0)) > 0
+        if not constant_sign and not any(
+            one.kind == ">" and not one.of.below and not _written_out(add(one.of.top, _minus(slope)))
+            for one in given
+        ):
+            raise ChemError(
+                f"what multiplies {grown.text} in '{claim}' has to be given above 0, or there may "
+                f"be no {grown.text} that is large enough: give '{_with_dimension(slope, value)} > 0'"
+            )
+
+
+def _minus(a: Polynomial) -> Polynomial:
+    return {monomial: -number for monomial, number in a.items()}
+
+
+def _with_dimension(top: Polynomial, like: Unknown) -> Unknown:
+    return Unknown(top, {}, like.dimension)
+
+
 # --- What was shown, for other theorems to build on. ---
 
 
@@ -2630,6 +2770,14 @@ class Shown:
     settling: "Settling | None" = None
     on: "Claim | None" = None
     """For "cases": the comparison that the first proof takes for true, and the second for false."""
+    each: tuple[Claim, ...] = ()
+    """For "each_n": what is true for each n, in numbers that may be others for each n."""
+    large: tuple[Claim, ...] = ()
+    """For "each_n": what is true of n from some n on, such as `n * a + b >= 0`."""
+    varies: frozenset[int] = frozenset()
+    """For "each_n": the unknowns that are other numbers for each n."""
+    grows: int | None = None
+    """For "each_n": the one among them that passes every number."""
 
 
 ABOUT_NUMBERS = ("numbers", "cases")
@@ -2759,6 +2907,11 @@ def _used(what: "Usable | Placed", caller: CodeType) -> list[Claim]:
             "state what it shows with `show`, `lasts`, `happens`, or `settles`"
         )
     numbers = [one for one in about if one.rule in ABOUT_NUMBERS]
+    if not numbers and any(one.rule == "each_n" for one in about):
+        raise ChemError(
+            f"theorem '{placed.of.name}' is shown for each n, and says nothing of one number, so "
+            "it cannot be used here. Use `for_each_n` in a theorem of your own"
+        )
     if not numbers:
         raise ChemError(f"theorem '{placed.of.name}' is about a motion, so use it in `joined`")
     return _all_that_fit(placed, numbers, lambda shown: _fitted(placed, shown))
