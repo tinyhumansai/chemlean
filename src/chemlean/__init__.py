@@ -118,6 +118,7 @@ __all__ = [
     "event",
     "exact",
     "exp",
+    "for_each_n",
     "formula",
     "given",
     "happens",
