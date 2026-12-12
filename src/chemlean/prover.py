@@ -2651,7 +2651,7 @@ def for_each_n(
         if not _has_a_case(_as_claims(example, "example")):
             raise ChemError(
                 f"no case was found in which what is given and each of `each` are true, and "
-                f"{grown.text} is at least 1024, so there may be no such row. If there is one, "
+                f"{grown.text} is at least 100, so there may be no such row. If there is one, "
                 "name it with example=[x == 2, ...]"
             )
         _now.given.pop()
