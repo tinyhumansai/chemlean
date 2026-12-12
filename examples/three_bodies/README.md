@@ -143,6 +143,7 @@ uv run chemlean --sorries examples/three_bodies/for_ever.chem.py
 | [`for_ever_staying`](for_ever_staying.chem.py) | Livelier motions that stay together. |
 | [`for_ever_fence`](for_ever_fence.chem.py) | Starts with energy enough to part that never do, as a fence stands around them. |
 | [`for_ever_fence_named`](for_ever_fence_named.chem.py) | One of those starts, written in whole numbers. It takes about 7 minutes. |
+| [`for_ever_fence_kam`](for_ever_fence_kam.chem.py) | The inequality of the KAM theorem that the named start rests on, on fractions, and what is exact about start B2. [`kam_b2_map.py`](kam_b2_map.py) measures the rest; [`kam_b2_taylor.py`](kam_b2_taylor.py), [`kam_b2_fence.py`](kam_b2_fence.py), and [`kam_b2_curve.py`](kam_b2_curve.py) bound it, with Taylor models (note 9, section 6). |
 | [`for_ever_cases`](for_ever_cases.chem.py) | Every start, as a tree of yes-or-no questions. |
 
 [`proof_of_the_ellipsoid`](proof_of_the_ellipsoid.chem.py) and [`proof_of_the_sums`](proof_of_the_sums.chem.py)
@@ -173,3 +174,4 @@ The goal is a method that decides the fate of *every* exact start. Each question
 | [6](notes/6-how-many-starts-are-settled.md) | How many starts does it settle in practice? | Of 1,600 starts with equal masses and no spin, 44% within 2,000 steps: 34.5% fly apart by their energy alone, and 9.1% are shown to throw a body out. Measured with the program as it was before its faults were mended. |
 | [7](notes/7-when-a-no-for-ever-is-possible.md) | When can a finite calculation show that nobody ever leaves? | For two of the three bodies, on whole regions of starts. For all three, with some symmetry only. Otherwise not known. |
 | [8](notes/8-what-a-kept-quantity-would-be.md) | Is there a quantity, kept from one turn of the far body to the next, that shows the three stay? | None found. Every candidate that a run can judge failed on a named start; what is left is the question itself, a symmetry, or a KAM torus that no finite calculation can put a start on. |
+| [9](notes/9-kam-for-leaf-b-on-b2.md) | Can a KAM curve close Leaf B for start B2, where the third moves at 1/2? | Not yet. With Taylor models over complex discs every input is now a bound, and the inequality of the KAM theorem holds: 0.231 below 1, if the cited theorem holds. The start inside the curve, and Leaf B from it, are still open. |
