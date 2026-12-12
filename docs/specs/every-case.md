@@ -446,7 +446,7 @@ the number is, and is not listed, but for a number that is new at each step.
   one file, and the arithmetic that brings a formula to its simplest form. CI does this for the library and the
   examples. The checker knows events and `so` as well, and what lasts as it changes in proportion to itself.
 - **Without that, this is trusted:** the arithmetic of formulas, the rules for roots and for change, and the rules of
-  `lasts` with its events, `happens`, `settles`, `joined`, and `repeats`. They are in `src/chemlean/prover.py` and `joins.py`,
+  `lasts` with its events (which `gronwall` is built on), `happens`, `settles`, `joined`, and `repeats`. They are in `src/chemlean/prover.py` and `joins.py`,
   with the reason for each beside it.
 - **We tried to fool it.** Of random claims with random things given, it showed 409. None failed on the cases
   tried. After [the search was made to reach further](../adr/0026-search-further-for-proofs.md), it showed 255 of
@@ -484,7 +484,7 @@ the number is, and is not listed, but for a number that is new at each step.
 ## Limits
 
 - It knows sums, products, quotients, whole powers, roots, and sizes. It has no waves, exponentials, or
-  logarithms of an unknown. Its only limits are those of `settles`, of what goes one way. It cannot show that a
+  logarithms of an unknown, but for the growth `E' = K E` that [`gronwall`](growth.md) makes. Its only limits are those of `settles`, of what goes one way. It cannot show that a
   swing which dies down settles, nor which number something settles at, nor that a row of paths has a path as its
   limit. [ADR 25](../adr/0025-prove-that-something-settles.md) says what each of these would take.
 - `lasts` takes for granted that the motion goes on, and that what moves does so without a jump, but for the

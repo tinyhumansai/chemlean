@@ -117,6 +117,9 @@ proof may use what is taken for true of it. So `w is where v settles`, as the ch
 the theorem is not about any other `w`. If a theorem shows several things, each is printed by itself, and `w` in one may
 be another number than `w` in the next. The prover refuses such a theorem.
 
+**Gronwall.** `gronwall` has no rule of its own. It writes a `lasts` with the rates `E' = K E` and `W' = c E`, so the
+checker works out their changes, and prints them: `E changes at the rate E * K`. [How it is built](growth.md).
+
 ## Using another prover
 
 Nothing in the file is special to Chemlean or to Python, so a program in another language can check it. The step
