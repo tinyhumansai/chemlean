@@ -11,8 +11,7 @@ import time
 from collections.abc import Iterator
 from contextlib import contextmanager
 
-from chemlean import ChemError, given, show, unknown
-from chemlean import prover
+from chemlean import ChemError, given, prover, show, unknown
 from chemlean.evidence import gather
 from chemlean.prover import nothing_given
 

@@ -114,7 +114,7 @@ def test_no_claim_of_the_grid_that_is_false_is_shown() -> None:
             shown += 1
             for values in itertools.product(grid, repeat=len(names)):
                 case = dict(zip(names, values, strict=True))
-                if all(eval(k, {}, case) for k in known):  # noqa: S307
+                if all(eval(k, {}, case) for k in known):
                     assert eval(claim, {}, case), (claim, known, case)
     assert shown > 10
 
