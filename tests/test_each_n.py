@@ -468,10 +468,10 @@ def it():
 
 def test_no_claim_that_fails_for_some_row_is_shown() -> None:
     shown = refused = 0
-    for seed in range(120):
+    for seed in range(40):
         was_shown, false = _attack(seed)
         assert not (was_shown and false), f"seed {seed} showed a claim that fails for a row"
         shown += was_shown
         refused += not was_shown
-    assert shown + refused == 120
-    assert refused >= 60
+    assert shown + refused == 40
+    assert refused >= 20

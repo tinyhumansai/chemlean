@@ -44,9 +44,10 @@ Two were looked at here against the code.
 - One more rule has to be trusted, `_check_each_n`, 40 lines. Its argument is in its docstring.
 - **We tried to fool it.** 120 random theorems with one or two claims of the form
   `(a G + b c + d) N + (e G + f c + g)` against `<= 0` or `>= 0`, with `G > 0` given or not, were run, and each
-  claim that was shown was tried against every `G` and `c` on a grid of 289 pairs, with n from 0 to 69. None of
-  the claims that were shown failed for a row. See `test_no_claim_that_fails_for_some_row_is_shown`. We also
-  broke the written proof in 12 ways, and the checker refused all 12.
+  claim that was shown was tried against every `G` and `c` on a grid of 289 pairs, with n from 0 to 69. The
+  prover showed 11 and refused 109, and none of the 11 failed for a row. The test keeps the first 40 of them,
+  as the others take half a minute each when the machine is busy. We also made 13 false claims by hand that the
+  prover has to refuse, and broke the written proof in 14 ways, and the checker refused all 14.
 
 ## What it does not do, and what that would take
 
