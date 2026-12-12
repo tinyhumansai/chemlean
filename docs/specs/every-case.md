@@ -466,7 +466,7 @@ program. What an earlier induction keeps is given at the start, before each step
   each of them, as its `each` held at every step before, and that was shown at each step from what held then.
 - For now it has to be plain: its steps and its claims are polynomials, without roots and without dividing by an
   unknown. It is used as it is, without `where`. And `show` cannot use it, as it is not true of every number, only
-  of the states that the steps reach. The [ADR](../adr/0025-let-one-induction-rest-on-another.md) says why.
+  of the states that the steps reach. The [ADR](../adr/0028-let-one-induction-rest-on-another.md) says why.
 
 ## What it assumes
 

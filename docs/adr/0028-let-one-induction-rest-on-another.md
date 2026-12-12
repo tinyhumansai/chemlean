@@ -1,4 +1,4 @@
-# 25. Let one induction rest on another
+# 28. Let one induction rest on another
 
 - **Status:** Accepted
 - **Date:** 2026-12-11
