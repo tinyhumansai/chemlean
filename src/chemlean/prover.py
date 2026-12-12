@@ -2647,11 +2647,14 @@ def for_each_n(
     try:
         _now.given.extend(each_n)
         _require_values(each_n)
+        _now.given.append(Claim(_itself(grown) - 1024, ">="))  # A row that passes it, at least.
         if not _has_a_case(_as_claims(example, "example")):
             raise ChemError(
-                "no case was found in which what is given and each of `each` are true, so there "
-                "can be no row. If there is one, name it with example=[x == 2, ...]"
+                f"no case was found in which what is given and each of `each` are true, and "
+                f"{grown.text} is at least 1024, so there may be no such row. If there is one, "
+                "name it with example=[x == 2, ...]"
             )
+        _now.given.pop()
         _now.given.extend(large_n)
         _require_values(large_n)
         proof = claim.proof(_help_from(using, caller))
