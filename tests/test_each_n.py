@@ -77,6 +77,64 @@ def test_the_checker_says_what_it_checked_in_words() -> None:
     assert any("2^n grows past every number" in line for line in lines)
 
 
+def test_two_things_that_settle_are_joined_at_a_later_moment() -> None:
+    """"A holds from some moment on, and B does too": `joined` already waits for both, so no new word."""
+    assert theorem(
+        """
+x, y = unknown("x"), unknown("y")
+w1, w2 = unknown("w1"), unknown("w2")
+e1, e2 = unknown("e1", above=0), unknown("e2", above=0)
+
+@theorem
+def x_settles():
+    return settles(x, [(x, -x)], at=w1, within=e1, never_below=0, throughout=[x >= 0])
+
+@theorem
+def y_settles():
+    return settles(y, [(y, -y)], at=w2, within=e2, never_below=0, throughout=[y >= 0])
+
+@theorem
+def both_at_one_moment():
+    return joined(
+        [x_settles, y_settles],
+        [(x, -x), (y, -y)],
+        throughout=[x >= 0, y >= 0],
+        once=[x + y < w1 + w2 + e1 + e2],
+        always=[x < w1 + e1, y < w2 + e2],
+    )
+"""
+    ).ok
+
+
+def test_the_later_of_two_moments_is_not_taken_in_the_wrong_order() -> None:
+    """What is true only from the later moment on is not true from the earlier one."""
+    text = problem(
+        """
+x, y = unknown("x"), unknown("y")
+w1, w2 = unknown("w1"), unknown("w2")
+e1, e2 = unknown("e1", above=0), unknown("e2", above=0)
+
+@theorem
+def x_settles():
+    return settles(x, [(x, -x)], at=w1, within=e1, never_below=0, throughout=[x >= 0])
+
+@theorem
+def y_settles():
+    return settles(y, [(y, -y)], at=w2, within=e2, never_below=0, throughout=[y >= 0])
+
+@theorem
+def too_early():
+    return joined(
+        [x_settles],
+        [(x, -x), (y, -y)],
+        throughout=[x >= 0, y >= 0],
+        once=[y < w2 + e2],
+    )
+"""
+    )
+    assert problem
+
+
 # --- What the prover refuses. ---
 
 
