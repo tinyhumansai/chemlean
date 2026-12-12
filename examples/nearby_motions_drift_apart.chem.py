@@ -60,7 +60,7 @@ def two_nearby_paths_drift_apart_at_most_like_e():
 
 @theorem
 def the_growth_is_below_two_for_a_while():
-    """While `3 t <= 1/2`, `E` is at most 2: `E (1 - 3 t)` never rises above 1, and `1 - 3 t` is >= 1/2."""
+    """While `3 t <= 1/2`, `E` is at most 2, as `E (1 - 3 t)` never rises above 1."""
     soon = 1 - 3 * _clock
     return lasts(
         [(_clock, 1), (_growth, 3 * _growth)],
