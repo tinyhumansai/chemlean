@@ -55,7 +55,7 @@ def ask(known: list, claim) -> tuple[str, float]:
     """How one claim ended, and how long it took."""
     start = time.process_time()
     try:
-        with given(*known):
+        with gather("cost", ask.__code__), nothing_given(), given(*known):
             show(claim())
         word = "shown"
     except ChemError as error:
@@ -67,17 +67,16 @@ def ask(known: list, claim) -> tuple[str, float]:
 
 def main() -> None:
     """Print one line for each claim."""
-    with gather("cost", main.__code__), nothing_given():
-        total = {True: 0.0, False: 0.0}
-        for name, known, claim in CASES:
-            line = [name]
-            for on in (False, True):
-                with products(on):
-                    word, seconds = ask(known, claim)
-                total[on] += seconds
-                line.append(f"{'with' if on else 'without'}: {word} {seconds:.2f}s")
-            print(" | ".join(line), flush=True)
-        print(f"total without {total[False]:.2f}s, with {total[True]:.2f}s")
+    total = {True: 0.0, False: 0.0}
+    for name, known, claim in CASES:
+        line = [name]
+        for on in (False, True):
+            with products(on):
+                word, seconds = ask(known, claim)
+            total[on] += seconds
+            line.append(f"{'with' if on else 'without'}: {word} {seconds:.2f}s")
+        print(" | ".join(line), flush=True)
+    print(f"total without {total[False]:.2f}s, with {total[True]:.2f}s")
 
 
 if __name__ == "__main__":
