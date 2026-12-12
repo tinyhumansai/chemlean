@@ -113,4 +113,9 @@ def two_nearby_paths_stay_close_for_a_sixth_of_a_second():
 @main
 def how_far_apart_after_a_while():
     """The bound `a e^(3 t) + (s / 3) (e^(3 t) - 1)`, with e^(3 t) worked out with its error."""
-    print("squared gap below a = 101/1000000 at the start, push d^2 <= s = 1/10000")
+    start, small = exact("101/1000000"), exact("1/10000")
+    print(f"squared gap below a = {start} at the start, push d^2 <= s = {small}")
+    for moment in [exact(0), exact("1/12"), exact("1/6")]:
+        grown = exp(3 * moment)
+        bound = start * grown + small / 3 * (grown - 1)
+        print(f"t = {moment}: below {bound}")
