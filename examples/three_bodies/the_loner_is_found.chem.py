@@ -32,7 +32,7 @@ stays within A, which is what kind 2 is) and the triangle inequality `d >= R - r
 of the pair is on the line between the two, each at most r from it. For kind 3: `r <= v t / 6` from
 some time on, which is "the pair grows slower than time" with the margin v / 6, and `R >= v t` as
 its leaver tends to v; the facts on the right are given here and come from
-`each_place_is_a_speed_times_time`, with the `sorry` of `fact_someone_leaves`.
+`fact_someone_leaves.each_place_is_a_speed_times_time`.
 """
 
 from chemlean import *

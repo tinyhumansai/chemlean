@@ -16,10 +16,10 @@ hit. `what_happens_to` of `any_start.chem.py` is the method. Then:
    the three stay within some size, or one leaves with exactly no speed to spare, or one swings out
    farther and farther and comes back each time (a different body may go out on each trip). At an
    energy of exactly 0 it is shown that the size grows without bound and that no one leaves with
-   speed to spare. That then all three part, and all speeds tend to 0, is a textbook fact for
-   energy 0 (Marchal and Saari 1976, Pollard 1967, Chazy 1922), cited as quoted in arXiv:2310.06360
-   and arXiv:2002.06153. The originals were **not read** here. It is a `sorry` of its own in
-   `fact_what_is_left` (`what_is_left_at_zero_energy`). `stay` finds some of the first kind.
+   speed to spare. That then all three part is shown too, in `fact_what_is_left`
+   (`what_is_left_at_zero_energy`), from `fact_zero_push`, `fact_zero_all_part` and
+   `fact_zero_one_leaves`. It is a known fact (Marchal and Saari 1976), but those papers were **not
+   read**, and nothing rests on them. `stay` finds some of the first kind.
 
 So the fate of every start is either given, or is one of the kinds in 4. **Whether a method can tell
 those apart from a start is open**, and not only here (note 5). That is the one place
@@ -28,11 +28,10 @@ where this theorem stops.
     uv run chemlean --sorries examples/three_bodies/general_theorem.chem.py
 
 lists every step that is not shown, each with a `sorry` of its own, also in the programs that this
-one builds on. There are five, of two kinds, and each `sorry` says which:
-
-- **textbook**: a known theorem that the prover has no words for (limits, Chazy, Picard and
-  Lindelof, Marchal and Saari).
-- **open**: nobody is known to know it. `what_is_left_is_open`.
+one builds on. There is one, and it is open: nobody is known to know it. It is
+`what_is_left_is_open`. The textbook facts that it once rested on are shown: that a motion is
+there (`fact_a_motion_exists`), steady speeds above energy 0 (`fact_steady_speeds`), and all three
+parting at energy 0 (`fact_zero_all_part` and `fact_zero_one_leaves`).
 
 **What the list does not show** is what was joined by reading: that the facts which one theorem
 takes are those which another shows, and that the code computes the formulas. Each docstring says
@@ -137,8 +136,8 @@ def above_zero_energy_someone_leaves():
     I'' = 2 T - U and E = T - U.
 
     The facts of the three kinds are what `fact_someone_leaves` shows, in the form that is used
-    here: one of the three tests says yes at some time. The one textbook fact that it rests on
-    is `each_place_is_a_speed_times_time`, with a `sorry` of its own.
+    here: one of the three tests says yes at some time. It rests on no `sorry`. That no body goes
+    back and forth between the others for ever is in `fact_steady_pairs`.
     """
     moving, pull, energy = (unknown(x, "kg m^2 s^-2") for x in ("T", "U", "E"))
     with given(moving >= 0, pull >= 0, energy > 0, energy == moving - pull):
@@ -310,13 +309,11 @@ def what_goes_on_for_ever_is_one_of_three_kinds():
        oscillatory motion, in the words of Chazy; the Sitnikov problem is one example of it).
 
     For E = 0 what is shown is that the size grows without bound and that no one leaves with speed
-    to spare. That all three then part, and all speeds tend to 0, is a textbook fact at E = 0
-    (Marchal and Saari 1976, Pollard 1967, Chazy 1922), cited as quoted in arXiv:2310.06360 and
-    arXiv:2002.06153, and the originals were not read. It is still a `sorry`, in
-    `fact_what_is_left.what_is_left_at_zero_energy`. The three kinds below 0 rest on one `sorry`
-    there, `a_falling_number_with_a_floor_has_an_infimum` (completeness of the real numbers). The
-    step that the far body cannot change is shown, by `a_near_pair_stays_near_after_any_number_of_
-    steps`.
+    to spare. That all three then part is shown as well, in
+    `fact_what_is_left.what_is_left_at_zero_energy`, with no `sorry` and no source leaned on. The
+    three kinds below 0 rest on no `sorry`. That a far body has a limit speed is shown there with
+    `settles`. The step that the far body cannot change is shown, by
+    `a_near_pair_stays_near_after_any_number_of_steps`.
     """
     return _left.what_goes_on_for_ever_is_one_of_three_kinds()
 

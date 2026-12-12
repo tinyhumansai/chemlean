@@ -241,6 +241,12 @@ def no_wall_is_crossed_one_way_only():
     box of starts stays.** A wall has to be exact: a number that is kept, or a surface that the
     motion keeps, which needs a theorem such as that of KAM.
 
+    Places and speeds are those seen from the common centre here, as a drift leaves every bounded
+    region. They obey the same law, so their volume is kept too. This is about regions of starts
+    with room in every direction. For a region inside one energy or one spin, where the volume is 0,
+    it needs the share of the volume that each such level has, which the motion keeps as well. That
+    is textbook too, and not shown here.
+
     Shown: in the law of motion x' = v and v' = pull(x), no rate depends on its own number.
     """
     strength = unknown("G", "m^3 kg^-1 s^-2", above=0)

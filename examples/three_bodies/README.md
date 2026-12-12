@@ -47,33 +47,40 @@ need not be alike, and nothing has to be lined up.
 | Any energy, and one leaves two that are bound, with speed to spare | Yes. |
 | Energy of 0 or below, and none of these | Only if `stay` finds it. **Whether any method can is open.** |
 
-That theorem is **not finished**. Five steps are not shown, and each is a `sorry`:
+That theorem is **not finished**. One step is not shown, and it is a `sorry`:
 
 | Step | What it is |
 | --- | --- |
-| A series of paths that settles has a path as its limit | Textbook, about limits. |
-| A number that never rises, and has a floor, settles | Textbook, about limits. |
-| Above zero energy, each body tends to a steady speed | Textbook (Chazy 1922; Marchal and Saari 1976). |
-| At zero energy, if no one leaves with speed to spare, all three part | Textbook, from the same. |
 | Energy of 0 or below: do they stay together for ever? | **Open.** Nobody knows. |
 
-We have not read the originals of the two about energy, only papers that quote them. Besides these five, many theorems
+The textbook facts that it rested on are now shown here, without the sources: that a motion is there
+([`fact_a_motion_exists`](fact_a_motion_exists.chem.py), by polygons and `settles`), steady speeds above
+energy 0, and that all three part at energy 0 if no one leaves with speed to spare
+([`fact_zero_push`](fact_zero_push.chem.py), [`fact_zero_all_part`](fact_zero_all_part.chem.py),
+[`fact_zero_one_leaves`](fact_zero_one_leaves.chem.py)). Besides that step, many theorems
 are joined by reading, as "What to trust" below says. Each file lists its own joins. To list the steps:
 
 ```sh
 uv run chemlean --sorries examples/three_bodies/general_theorem.chem.py
 ```
 
-The `fact_*` files show as much of the textbook facts as the prover can say. It has no word for a limit yet. One of them
-needs none: [`fact_the_pair_returns.chem.py`](fact_the_pair_returns.chem.py) shows that once one body has left, it is
-always found out whether the other two ever hit.
+The `fact_*` files show the textbook facts. Their word `settles` says that a number comes nearer and
+nearer to some value. [`fact_what_is_left.chem.py`](fact_what_is_left.chem.py) uses it for the speed of a body that
+flies off, and [`fact_a_motion_exists.chem.py`](fact_a_motion_exists.chem.py) for each number of a motion, as a limit of
+polygons.
+[`fact_steady_pairs.chem.py`](fact_steady_pairs.chem.py) shows that, with energy above zero, no body goes back and forth
+between the other two for ever. One number never rises, and after some time it leaves no room for such a flight. So
+[each body tends to a steady speed](fact_steady_speeds.chem.py).
+[`fact_the_pair_returns.chem.py`](fact_the_pair_returns.chem.py) needs no limit. It shows that once one body has left, it is
+always found out whether the other two ever hit. [`fact_stay_is_true.chem.py`](fact_stay_is_true.chem.py) shows that
+`stay` is right, for both kinds of start that get it.
 
 On 2026-12-11, [`any_start_map.py`](any_start_map.py) asked about 2,000 starts drawn at random, with hits at 1/1000 m,
 no time given, and five minutes for each. It settled 1,805 for ever: 1,156 *leaves*, 423 *hit*, and 226 *part*. All 663
 with energy above 0 are among them. The other 195 have energy below 0.
 [`tree_what_is_left.chem.py`](tree_what_is_left.chem.py) sends those down a tree of questions. For 176 of them the three
 are at about the same distance from each other at the start. Many need only more time.
-[With two hours each](data/any_start_longer.csv), 106 of them were settled (75 *leaves*, 31 *hit*), 70 were not, and 19
+[With two hours each](data/any_start_longer.csv), 106 of them were settled so far (75 *leaves*, 31 *hit*), 70 were not, and 19
 had not ended when this was written.
 
 **Can those that are left stay together for ever?** [`what_staying_needs.chem.py`](what_staying_needs.chem.py) shows
@@ -183,12 +190,13 @@ uv run chemlean --sorries examples/three_bodies/for_ever.chem.py
 hold the algebra that several parts use. [`rare_starts`](rare_starts.chem.py) is about what a start picked at
 random does.
 
-**What to trust.** The prover checks each theorem for every case. It does not check these three, and each file
+**What to trust.** The prover checks each theorem for every case. It does not check these, and each file
 says where it relies on them:
 
 - *How theorems join.* That the names of one stand for the same things in the next was checked by reading.
 - *That the programs compute the formulas.* This was checked by reading too, and by tests.
-- *Facts from textbooks*, such as that a motion goes on until two bodies meet. Each is a `sorry` that names it.
+- *Facts from textbooks.* None is a `sorry` now. Each is shown here, without leaning on a source, but
+  with its own joins by reading.
 
 An earlier version had the main steps checked by Lean as well, joins included. It was taken out on 2026-12-11 to
 keep everything in one language. It is in the history of this folder.

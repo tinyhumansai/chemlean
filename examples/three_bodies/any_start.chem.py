@@ -33,6 +33,7 @@ has what the exact questions of `the_tree.chem.py` say of for ever, and often th
    a mirror with spin and for a shape that never changes, if `size` is below the least distance
    that they ever have. For a mirror that least is c^2 / (G m^2 (m + 4 m3)), from
    `for_ever_after.with_energy_below_zero_the_two_stay_between_these`, or half of it for the third.
+   `fact_stay_is_true.chem.py` shows that `stay` is right, for both.
 2. The steps of `settled_by.chem.py`, which miss no moment at which two are within `size`.
 3. Every 4 steps, the tests of `for_ever_parting.chem.py` and `leaves_sooner`.
 

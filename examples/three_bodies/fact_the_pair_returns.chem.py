@@ -40,7 +40,7 @@ test holds with room to spare, at least k_c^2. So bounds that are tight enough s
 **What "late" is.** All is said at one moment t, with its A, w, S, and L = R - A. Late means that L
 is at least as great as each of these asks: `from_a_named_size_of_L_every_smallness_holds` (N and
 B), `the_push_fades_enough` with e = 3 mu / 4 (F),
-`for_ever_parting.the_length_from_the_energy_passes_ in_the_end` (that this A may be used), and d,
+`for_ever_parting.the_length_from_the_energy_passes_in_the_end` (that this A may be used), and d,
 which the code asks. Which of them asks for most depends on the start: for a slow leaver it is the
 first, and for a fast one the second. A may be another number at a later t. It tends to a number
 above 0, as the leaver's speed does, so what is asked of L stays below some number, and L grows past

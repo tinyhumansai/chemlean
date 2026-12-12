@@ -3,7 +3,7 @@
 A part of `general_theorem.chem.py`. It stands for the three steps that were open and the same:
 `settled_by_proof.a_motion_goes_on_while_it_stays_apart`,
 `for_ever_after.a_motion_goes_on_from_each_state`, and the two facts about limits that this file
-named before. Now they are one fact, and it rests on one `sorry`, which says nothing about gravity.
+named before. Now they are one fact, and no `sorry` is under it.
 
 **The statement.** Take any three masses above 0, a strength of gravity G above 0, and a size d
 above 0 at which two bodies hit, in one fixed set of units as in `settled_by_proof`. Let V be a
@@ -18,10 +18,9 @@ as long as no two bodies come within d.
 
 - `the_motion_goes_on_while_it_stays_apart`
   - one step of a span h, for a start that keeps the bodies apart:
-    `fact_one_step_exists.one_step_exists`. It is shown (S) but for its one `sorry`,
-    `a_uniform_limit_of_paths_is_a_path` (T): completeness of the real numbers and what a uniform
-    limit of paths does to an integral, with nothing about
-    gravity in it. Its tree is the top of that file.
+    `fact_one_step_exists.one_step_exists`. It is shown (S), by
+    polygons with finer and finer steps, in `fact_a_motion_exists`. Its tree is the top of that
+    file, with what is joined by reading there.
   - span after span reach any time: S, `spans_reach_any_time` (the one `each` of its `repeats` is
     **assumed**, and its docstring derives it from the line above and the line below).
   - there is only one motion: S, `two_motions_from_one_start_are_one`, which is
@@ -34,7 +33,7 @@ file back: it would go in a circle. Both use `fact_one_step_exists`, which uses 
 **Joined by hand:** the span of `spans_reach_any_time` is the h of `fact_one_step_exists`, which
 does not depend on the time. Its `each` is that a span goes on from the time reached, which is
 `one_step_exists` for the state there, with V from the energy. That the motion of one span and
-that of the next are one is part 5 of `a_uniform_limit_of_paths_is_a_path`, and uniqueness.
+that of the next are one is reading 7 of `fact_a_motion_exists`, and uniqueness.
 
 **Where the existence of a motion is needed, and where it is not.** The bounds of
 `settled_by_proof` (the speeds, the errors, the distances) hold for a motion that is assumed to be
@@ -114,7 +113,7 @@ def the_motion_goes_on_while_it_stays_apart():
     """There is one motion from each start, and it goes on while no two bodies are within d.
 
     It replaces `settled_by_proof.a_motion_goes_on_while_it_stays_apart`. The parts join as the top
-    of this file says. Every part is shown, but for the one `sorry` of `fact_one_step_exists`.
+    of this file says. Every part is shown.
     """
     return (
         _step.one_step_exists() and spans_reach_any_time() and two_motions_from_one_start_are_one()

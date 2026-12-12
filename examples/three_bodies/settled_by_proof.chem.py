@@ -728,8 +728,8 @@ def enough_bits_keep_every_error_below_any_margin():
 def a_motion_goes_on_while_it_stays_apart():
     """The true motion exists as long as no two bodies meet, so each time below is one of a motion.
 
-    `fact_the_motion_goes_on` shows it, up to one fact about limits and not about gravity:
-    `a_uniform_limit_of_paths_is_a_path` of `fact_one_step_exists`. The distances are at least
+    `fact_the_motion_goes_on` shows it, with `fact_one_step_exists` and
+    `fact_a_motion_exists`. The distances are at least
     d / 2 there, and the speeds at most V, by `speeds_are_bounded_while_the_bodies_are_apart`.
     """
     return _motion.the_motion_goes_on_while_it_stays_apart()

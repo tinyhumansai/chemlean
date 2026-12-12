@@ -19,7 +19,7 @@ distance has a least and a greatest value on a closed and bounded set, and the l
 
 ```text
 A start stays (within d and S)
-|- needs   E < 0                             `fact_what_is_left`, rests on a textbook fact
+|- needs   E < 0                             `fact_what_is_left`, shown
 |- needs   S >= G P / (2 W)                  shown, with the time by which a smaller S is passed
 |- needs   S^2 >= M c^2 / (2 P W)            shown, with such a time too
 |- needs   d <= G P / (2 W)                  shown, with such a time too

@@ -4,12 +4,10 @@ A part of `for_ever.chem.py`, which says how the parts fit together. All of it i
 gravity of the library, for any masses, places, and speeds in three directions. Nothing rests on
 Lean, or on another program that does.
 
-**One fact is open, and it is not here**: `a_motion_goes_on_from_each_state` is now shown in
-`fact_one_step_exists`, from the bounds on gravity and the Picard guesses, up to one `sorry` there,
-`a_uniform_limit_of_paths_is_a_path`, which is a fact of real analysis with nothing about gravity in
-it. Until that is shown, "for ever" and "only a collision can end it" rest on it. This file cannot
-use `fact_the_motion_goes_on`, which uses this one for the uniqueness of a motion, so it uses
-`fact_one_step_exists`, which uses neither.
+**A motion is there**: `a_motion_goes_on_from_each_state` is shown in
+`fact_one_step_exists`, from the bounds on gravity, and in `fact_a_motion_exists`, by polygons. No
+`sorry` is under it. This file cannot use `fact_the_motion_goes_on`, which uses this one for the
+uniqueness of a motion, so it uses `fact_one_step_exists`, which uses neither.
 
 **What a reader has to check**, as the machine does not:
 
@@ -970,8 +968,7 @@ def a_motion_goes_on_from_each_state():
     distances at least f and all differences of velocities at most V has a motion that obeys the
     gravity of the library for a time h, with distances at least f / 2 in it. It is
     `fact_one_step_exists.one_step_exists` with d = f. It is the theorem of Picard and Lindelof,
-    with every constant written out. It is shown there but for one `sorry`, a fact of real analysis
-    (completeness, and a uniform limit of paths) that has no gravity in it. The same fact is
+    with every constant written out, shown by polygons in `fact_a_motion_exists`. The same fact is
     `fact_the_motion_goes_on.the_motion_goes_on_while_it_stays_apart`, with uniqueness.
     **Joined by hand:** the d, g, V of that file are the f, G (m1 + m2 + m3), V of this one, in the
     same units, which that file fixes as in `settled_by_proof`.
