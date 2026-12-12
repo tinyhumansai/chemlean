@@ -85,6 +85,9 @@ the energy each time. Nobody knows how to show that for every trip. None of the 
 [`what_could_be_kept.chem.py`](what_could_be_kept.chem.py) tries the statements that one would hope are kept from one
 turn to the next, on exact runs of [`what_could_be_kept_map.py`](what_could_be_kept_map.py), and refutes most of
 them on named starts. [Note 8](notes/8-what-a-kept-quantity-would-be.md) says what is left.
+[`kam_for_the_195.chem.py`](kam_for_the_195.chem.py) measures, with [`kam_map.py`](kam_map.py), how near each
+start is to the two nested Kepler motions that KAM theorems start from, and [note 9](notes/9-kam-for-the-195.md)
+says why KAM gives none of them a finite proof.
 
 **What a proof would have to show.** [`the_end_state.chem.py`](the_end_state.chem.py) writes the question as a
 formula, STAY and NOHIT, and builds the tree down to it. A proof is an induction over the turns of the far body,
@@ -175,3 +178,4 @@ The goal is a method that decides the fate of *every* exact start. Each question
 | [7](notes/7-when-a-no-for-ever-is-possible.md) | When can a finite calculation show that nobody ever leaves? | For two of the three bodies, on whole regions of starts. For all three, with some symmetry only. Otherwise not known. |
 | [8](notes/8-what-a-kept-quantity-would-be.md) | Is there a quantity, kept from one turn of the far body to the next, that shows the three stay? | None found. Every candidate that a run can judge failed on a named start; what is left is the question itself, a symmetry, or a KAM torus that no finite calculation can put a start on. |
 | [9](notes/9-kam-for-leaf-b-on-b2.md) | Can a KAM curve close Leaf B for start B2, where the third moves at 1/2? | Not yet. With Taylor models over complex discs every input is now a bound, and the inequality of the KAM theorem holds: 0.231 below 1, if the cited theorem holds. The start inside the curve, and Leaf B from it, are still open. |
+| [9](notes/9-kam-for-the-195.md) | Can KAM show that one of the 195 starts stays? | No. For none of them can a KAM theorem's hypotheses be checked: mu >= 3/880, where the only known number is 1e-85, and the theorems for any masses give no number. 65 are two nested Kepler ellipses now. With 3 or 4 free numbers a start must lie *on* a torus, which is a Diophantine inequality for every k; no finite proof of that is known. [`kam_for_the_195.chem.py`](kam_for_the_195.chem.py) has the table. |
