@@ -137,6 +137,8 @@ authors.
 - For `reaches`, we changed another 196,000. It took 60,885, of which 6,077 said something else than before. We followed
   motions from each of those boxes in small steps, and all came to the goal. The same test found false statements among
   those that were refused.
+- Facts that are products of given facts ([ADR 32](../adr/0032-multiply-the-given-facts.md)) are written as a step
+  `sum` with one part. We broke 356 such steps in the proofs of eight claims, in six ways, and all were refused.
 - An earlier version was caught in this way. It took `repeats` from a start that has no value, such as the root
   of a number below zero.
 - A review found what these changes did not: a goal that `joined` took over from another theorem was not asked to

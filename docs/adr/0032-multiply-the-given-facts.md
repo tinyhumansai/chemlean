@@ -23,7 +23,7 @@ search had grown since the lists were written. The 8 that were needed are in fou
 | `(D - 3 q^2 N)^2 >= 0`, the square of the goal itself | Squares are offered for the names in the goal, and not for the goal |
 | a fact times the square of another, or a product of three facts | Products of two facts were tried, and of three were not (ADR 26, "Left for later") |
 
-Then we asked the search for what a reader would expect it to do, in 28 small claims. Most were shown already:
+Then we asked the search for what a reader would expect it to do, in 26 small claims. Most were shown already:
 `a * b * c > 0` from three signs, `sqrt(X) * sqrt(Y) > 0`, `(X + 1) / (Y**2 + X) > 0`, `a / d >= b / c` from
 `a >= b > 0` and `c >= d > 0`. The ones refused were all of the third kind: `(a - b)**3 >= 0` from `a >= b`,
 `(a - b)**2 * (c - d) >= 0`, and `(a - b) * (c - d) * (e - f) >= 0` from three given facts.
@@ -65,11 +65,15 @@ added without a proof, and it was not:
 ## Consequences
 
 - Each of the claims above is shown with nothing in `using`. Of the 8 entries of the three-body files that were
-  needed, **MEASURED** are not needed now ([`README`](../research/positivity/README.md) has the list).
+  needed, none was in the way of this: all 8 are steps of a chain, which a product of facts does not make
+  ([the numbers](../research/positivity/README.md)).
 - **What it costs.** It costs only where all else failed, so a claim that is shown, or refuted by a case, pays
-  nothing. **COST** ([`cost.py`](../research/positivity/cost.py)).
-- Of 14 claims that must be refused, none is shown, and of the 150 or so of a grid of false claims, none is
-  shown that fails in a case of the grid ([the tests](../../tests/test_products_of_facts.py)).
+  nothing. A claim that fails pays for one more
+  search, of 10 facts and 160 products at most: 8.35 to 8.85 seconds for a long chain of given facts (+6 percent), and
+  0.18 to 0.67 for a short one ([`cost.py`](../research/positivity/cost.py)). The three three-body files take the
+  same time as before (11.8, 1.7 and 0.3 seconds).
+- Of 14 claims that must be refused, none is shown. Of 840 claims of a grid, 107 are shown, and none of them fails
+  in a case of the grid, which has 15,625 ([the tests](../../tests/test_products_of_facts.py)).
 
 ## What we decided against
 
@@ -78,7 +82,7 @@ added without a proof, and it was not:
 - **All products of all pairs, in the first round.** It grows with the square of the facts, and the searches that
   succeed already pay nothing for it. So it is the last try, and it has caps.
 - **`positivity` as a pass of its own.** Signs of names, squares, sums and products of what is not below 0, roots,
-  and quotients of what is above 0 are already found, as the sum of parts times names (28 claims were tried). A
+  and quotients of what is above 0 are already found, as the sum of parts times names (26 claims were tried). A
   pass that read the shape would find nothing more, and would be one more thing to keep true.
 - **`exp` and `log` of an unknown.** Lean's `positivity` knows `exp x > 0`. Here `exp` takes a number only, and
   a fact that `exp x > 0` for an unknown `x` would need a new rule in the checker, as ADR 26 said.
