@@ -24,7 +24,7 @@ search had grown since the lists were written. The 8 that were needed are in fou
 
 Then we asked the search for what a reader would expect it to do, in 26 small claims. Most were shown already:
 `a * b * c > 0` from three signs, `sqrt(X) * sqrt(Y) > 0`, `(X + 1) / (Y**2 + X) > 0`, `a / d >= b / c` from
-`a >= b > 0` and `c >= d > 0`. The ones refused were all of the third kind: `(a - b)**3 >= 0` from `a >= b`,
+`a >= b > 0` and `c >= d > 0`. The ones refused were all products of three given facts, or a fact times the square of another: `(a - b)**3 >= 0` from `a >= b`,
 `(a - b)**2 * (c - d) >= 0`, and `(a - b) * (c - d) * (e - f) >= 0` from three given facts.
 
 ## Decision

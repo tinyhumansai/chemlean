@@ -31,7 +31,10 @@ X, Y = unknown("X", above=0), unknown("Y", above=0)
 
 def program(claim: str, known: str) -> str:
     """A theorem that shows the claim from what is given."""
-    return dedent(HEAD) + f"@theorem\ndef it():\n    with given({known}):\n        return show({claim})\n"
+    return (
+        dedent(HEAD)
+        + f"@theorem\ndef it():\n    with given({known}):\n        return show({claim})\n"
+    )
 
 
 def checked(claim: str, known: str) -> list[str]:

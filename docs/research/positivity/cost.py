@@ -24,18 +24,33 @@ CASES = [
     ("three", [a >= b, c >= d, e >= f], lambda: (a - b) * (c - d) * (e - f) >= 0),
     ("four", [a >= b, c >= d, e >= f, g >= h], lambda: (a - b) * (c - d) * (e - f) * (g - h) >= 0),
     ("square times gap", [a >= b, c >= d], lambda: (a - b) ** 2 * (c - d) >= 0),
-    ("four gaps and a sign", [a >= b, c >= d, e >= f, g >= h, P > 0],
-     lambda: (a - b) * (c - d) * (e - f) * (g - h) * P >= 0),
-    ("five gaps (not tried)", [a >= b, b >= c, c >= d, d >= e, e >= f],
-     lambda: (a - b) * (b - c) * (c - d) * (d - e) * (e - f) >= 0),
-    ("monotone product", [a >= b, b >= 0, c >= d, d >= 0, e >= f, f >= 0],
-     lambda: a * c * e >= b * d * f),
-    ("true, no proof (AM-GM of 3)", [P > 0, Q > 0, R > 0],
-     lambda: P**3 + Q**3 + R**3 >= 3 * P * Q * R),
+    (
+        "four gaps and a sign",
+        [a >= b, c >= d, e >= f, g >= h, P > 0],
+        lambda: (a - b) * (c - d) * (e - f) * (g - h) * P >= 0,
+    ),
+    (
+        "five gaps (not tried)",
+        [a >= b, b >= c, c >= d, d >= e, e >= f],
+        lambda: (a - b) * (b - c) * (c - d) * (d - e) * (e - f) >= 0,
+    ),
+    (
+        "monotone product",
+        [a >= b, b >= 0, c >= d, d >= 0, e >= f, f >= 0],
+        lambda: a * c * e >= b * d * f,
+    ),
+    (
+        "true, no proof (AM-GM of 3)",
+        [P > 0, Q > 0, R > 0],
+        lambda: P**3 + Q**3 + R**3 >= 3 * P * Q * R,
+    ),
     ("true, no proof (degree 6)", [], lambda: a**6 + b**6 + c**6 >= a**2 * b**2 * c**2 * 3),
     ("true, no proof (Motzkin)", [], lambda: a**4 * b**2 + a**2 * b**4 + 1 >= 3 * a**2 * b**2),
-    ("true, many facts", [a >= b, b >= c, c >= d, d >= e, e >= f, f >= g, g >= h],
-     lambda: (a - h) * (a - b) * (b - c) + 1 > 0),
+    (
+        "true, many facts",
+        [a >= b, b >= c, c >= d, d >= e, e >= f, f >= g, g >= h],
+        lambda: (a - h) * (a - b) * (b - c) + 1 > 0,
+    ),
 ]
 
 
