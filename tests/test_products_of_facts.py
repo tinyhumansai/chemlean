@@ -1,4 +1,4 @@
-"""Products of three or more given facts, and squares of them: what the search shows, and refuses."""
+"""Products of three or more given facts: what the search shows, what it refuses, what is checked."""
 
 import itertools
 import json
