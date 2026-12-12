@@ -19,7 +19,7 @@ from chemlean import *
 
 _x, _y, _push = unknown("x"), unknown("y"), unknown("d")
 _clock, _growth, _added = unknown("t"), unknown("E"), unknown("W")
-_start, _small = unknown("a"), unknown("s")
+_start, _small = unknown("a", above=0), unknown("s")
 
 
 def _law(u):
@@ -69,3 +69,36 @@ def the_growth_is_below_two_for_a_while():
         throughout=[_clock <= exact("1/6")],
         so=[_growth <= 2],
     )
+
+
+@theorem
+def what_is_added_is_at_most_two_pushes_a_second():
+    """While `E <= 2`, `W' = s E <= 2 s`, so `W <= 2 s t` if `W` starts at 0 and `s >= 0`."""
+    with given(_small >= 0):
+        return lasts(
+            [(_clock, 1), (_growth, 3 * _growth), (_added, _small * _growth)],
+            always=[],
+            never_falls=[2 * _small * _clock - _added >= 0],
+            throughout=[_growth <= 2],
+        )
+
+
+@theorem
+def two_nearby_paths_stay_close_for_a_sixth_of_a_second():
+    """From a squared gap below `a`, the gap stays below `2 a + 2 s t`, up to `t = 1/6`.
+
+    The theorems are put together in order: the gap is below `a E + W`, `E` is at most 2, and `W` is
+    at most `2 s t`. The clock, `E`, and `W` start at 0, 1, and 0, as for e^(3 t).
+    """
+    with given(_small >= 0):
+        return joined(
+            [
+                two_nearby_paths_drift_apart_at_most_like_e,
+                the_growth_is_below_two_for_a_while,
+                what_is_added_is_at_most_two_pushes_a_second,
+            ],
+            _all,
+            start=[_clock == 0, _growth == 1, _added == 0, _gap < _start],
+            throughout=[_a_push_is_small, _clock <= exact("1/6")],
+            always=[_gap < 2 * _start + 2 * _small * _clock],
+        )
