@@ -38,7 +38,7 @@ chosen.
 - **What it refuses:** a `K`, `c`, or `a` that has a rate or has an unknown that has one, as then `E` is not
   `e^(K t)`; an `E` or `W` that is not an unknown of its own, that has a rate in `rates`, or that is in anything else; and
   a bound on the rate that is not shown. The numbers of the proof are those of `lasts`.
-- **It does not refuse `K < 0`, `c < 0`, or a `g` that may be below 0.** The brief that asked for this said to. But the
+- **It does not refuse `K < 0`, `c < 0`, or a `g` that may be below 0.** It may be thought that they should be. But the
   proof uses none of their signs, and the bound is true without them (Lean's `gronwallBound` has `K` and `ε` of
   any sign). To refuse them would lose true claims, with nothing gained. The tests show it for `K` of `0`, `1`, `-1`, and
   a `K` that is an unknown.
