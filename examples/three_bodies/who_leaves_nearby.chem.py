@@ -247,6 +247,7 @@ def table():
 #         101 317 350 470 554 663 722 829 893 1072 1129 1181 1296 1390 1452 1484 1625 1749
 #         1790 1835 1925 1949 1967 1991
 #     by a neighbour that leaves alone, which needs no size of a hit: 30 starts; at delta 1/10^9: 14
+#     of these, 5 are settled in the newest `any_start_longer.csv`: 1917 1925 1944 1949 1967
 #     the start itself was proved to end: 1917 (hit), 1949 (leaves), 1991 (leaves)
 #     no neighbour proved: 52
 #         71 89 124 179 192 220 237 262 376 380 386 460 530 646 707 726 785 837
