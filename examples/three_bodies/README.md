@@ -105,6 +105,11 @@ always get a finite witness that they do not stay. A yes is known only in the sy
 here says anything, and that is proved. Of the 1,337 starts with E < 0, 855 end at HE, 393 at a hit, and 89 are open.
 [Note 11](notes/11-the-negative-energy-tree.md) says what is new.
 
+[`leaves_a_and_c.chem.py`](leaves_a_and_c.chem.py) takes leaves A and C apart, for each kind of J: a number j, the
+energy of the near pair, three spins, and the families. A is one exact sign. C has its margin and its no-hit part
+proved, except that a margin of energy alone gives no distance. It finds that C holds at the turns only, so a hit
+between two turns is one more open claim, B2, next to B. It takes about 3 minutes.
+
 ## A yes or a no for every start
 
 "It leaves" shows up after finitely many steps. "It never leaves" does not, as one can always run a bit longer. So
