@@ -1,0 +1,5 @@
+took 46 20
+took 47 8
+took 80 20
+took 87 20
+shown 11, refused 109, false-and-shown 0, slow 0
