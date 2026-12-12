@@ -2139,11 +2139,11 @@ def gronwall(
             "leave them out of the formula, of the numbers, and of what is given"
         )
     k, c, a, g = mine["grows_by"], mine["adds"], mine["start"], mine["formula"]
-    kept = e - 1 - k * s
+    kept = c * (e - 1) - k * s
     return _lasts(
         sys._getframe(1).f_code,
-        [*(list(rates) if isinstance(rates, list | tuple) else [rates]), (e, k * e), (s, e)],
-        [*always, a * e + c * s - g > 0],
+        [*(list(rates) if isinstance(rates, list | tuple) else [rates]), (e, k * e), (s, c * e)],
+        [*always, a * e + s - g > 0],
         [kept >= 0, -kept >= 0, *never_falls],
         throughout,
         using,
