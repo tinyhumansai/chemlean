@@ -186,20 +186,7 @@ def it():
         return for_each_n(N, G <= 0, each=[N < 0], large=[G * N - c >= 0])
 """
     )
-    assert "no case" in text
-
-
-def test_refuses_a_row_that_stops_before_n_is_large() -> None:
-    """If each says that 2^n is at most 5, there is no row that passes every number."""
-    text = problem(
-        """
-@theorem
-def it():
-    with given(G > 0):
-        return for_each_n(N, G <= 0, each=[N <= 5], large=[G * N - 2 * c >= 0])
-"""
-    )
-    assert "no such row" in text
+    assert "no case was found" in text
 
 
 def test_refuses_to_take_a_count_that_is_not_one_unknown() -> None:

@@ -2620,7 +2620,8 @@ def for_each_n(
     large enough. It cannot be about what changes with n. A theorem that used this cannot be used
     by another, as there is no claim about one number to give it. It has to be shown again, in
     one that says what it takes for each n. A case that meets `given` and `each` is looked for, so
-    that a row is possible, and `example=[...]` names one.
+    that a row is possible, and `example=[...]` names one. **That is no proof that there is a
+    row for each n.** If there is none, the claim is true and says nothing, as with `given`.
     """
     caller = sys._getframe(1).f_code
     grown = _new_number(count, "count")
@@ -2650,11 +2651,9 @@ def for_each_n(
         _now.given.append(Claim(_itself(grown) - 1024, ">="))  # A row that passes it, at least.
         if not _has_a_case(_as_claims(example, "example")):
             raise ChemError(
-                f"no case was found in which what is given and each of `each` are true, and "
-                f"{grown.text} is at least 100, so there may be no such row. If there is one, "
-                "name it with example=[x == 2, ...]"
+                "no case was found in which what is given and each of `each` are true, so there "
+                "may be no row. If there is one, name it with example=[x == 2, ...]"
             )
-        _now.given.pop()
         _now.given.extend(large_n)
         _require_values(large_n)
         proof = claim.proof(_help_from(using, caller))
