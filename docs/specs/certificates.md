@@ -70,6 +70,7 @@ number.
 | `factors`, P, facts | that P is not zero, as it is a product of what is not |
 | `square`, fact | that the square of what is not zero is above it |
 | `use`, statement, claim, formulas, facts, bounds | what an earlier statement says, with formulas in for its atoms |
+| `kept`, statement, claim, at, names, given, each | in a proof of `repeats`, what an earlier `repeats` keeps, `at` the start, `now` before the step, or `next` after it |
 
 Something given as `!=` is used through its `square`. Something given as `==`, say `e == 0`, may be multiplied by
 any monomial `m`, of either sign. That is written as a `sum` with two parts, `e (m + 1)^2 / 4` and
@@ -117,6 +118,14 @@ the same formula. Such an unknown has no bound, and is not in the rates. Until t
 proof may use what is taken for true of it. So `w is where v settles`, as the checker prints it, is part of what is said:
 the theorem is not about any other `w`. If a theorem shows several things, each is printed by itself, and `w` in one may
 be another number than `w` in the next. The prover refuses such a theorem.
+
+**One induction that rests on another.** A `kept` step names, for each atom of the earlier statement, the unknown
+here that it is. The checker asks that each unknown that changes there changes here, from the same start by the same
+step, and that what is fixed there is fixed here. Then it works out the claim at the start, now, or next by itself.
+`given` are the facts that show what the earlier one was given, and `each`, at a step, what it takes at every step.
+All of those have to come before the first `kept` fact of the proof, so that none rests on what is kept. Only an
+earlier statement whose steps and claims are polynomials in unknowns can be kept. See
+[one induction that rests on others](every-case.md#one-induction-that-rests-on-others).
 
 ## Using another prover
 

@@ -642,6 +642,20 @@ class Use:
 
 
 @dataclass(frozen=True, eq=False)
+class Kept:
+    """A claim is what an earlier induction over the same steps keeps, at one state of them.
+
+    `at` is "start", or "now" for the state before a step, or "next" for the one after it.
+    """
+
+    shown: "Shown"
+    which: int
+    at: str
+    needs: "tuple[Proof, ...]"
+    """Of each claim that it was given, then, but at the start, of each that it takes at a step."""
+
+
+@dataclass(frozen=True, eq=False)
 class Proof:
     """Why a claim is so, if all in `given` is."""
 
@@ -1216,7 +1230,7 @@ class Claim:
     def __init__(self, of: Unknown, kind: str) -> None:
         """Claim that `of` is `kind` zero."""
         self.of, self.kind = of, kind
-        self.shown_by: Proof | Use | None = None
+        self.shown_by: Proof | Use | Kept | None = None
         """Why it may be used, if it is not assumed but follows from what was given before it."""
         self.same_as: Claim | None = None
         self._parts: Polynomial | None = None
@@ -1237,7 +1251,7 @@ class Claim:
             facts.append(_Fact(add({}, top, -1), False, FromClaim(self, split, True)))
         return facts
 
-    def once_shown(self, by: "Proof | Use") -> "Claim":
+    def once_shown(self, by: "Proof | Use | Kept") -> "Claim":
         """The same claim, to be given to what comes next, with why it is so."""
         known = Claim(self.of, self.kind)
         known.shown_by, known.same_as = by, self
@@ -2911,6 +2925,11 @@ def _used(what: "Usable | Placed", caller: CodeType) -> list[Claim]:
             f"theorem '{placed.of.name}' is shown for each n, and says nothing of one number, so "
             "it cannot be used here. Use `for_each_n` in a theorem of your own"
         )
+    if not numbers and all(one.rule == "repeats" for one in about):
+        raise ChemError(
+            f"theorem '{placed.of.name}' holds after any number of steps, and not for every "
+            "number. Use it in `repeats` with the same steps, as in repeats(..., using=[it])"
+        )
     if not numbers:
         raise ChemError(f"theorem '{placed.of.name}' is about a motion, so use it in `joined`")
     return _all_that_fit(placed, numbers, lambda shown: _fitted(placed, shown))
@@ -3045,6 +3064,19 @@ def repeats(
     of its numbers only. Nor is what an unknown that changes is `above`. `using` holds what helps,
     as in `show`, and is asked for after `keeps` and `each` are given. At least one step has to be
     possible, and `example` names one as it does for `given`.
+
+    **An earlier induction.** `using` may also hold a theorem that `repeats` showed about some of
+    the same unknowns. Each of those has to start here where it started there, and be made by the
+    same step; what was fixed there has to be fixed here. Then what it keeps is given at the
+    start, before each step, and after it. That is what lets one invariant rest on another, as in
+    `keeps=[travelled * (1 - r) <= top * (1 + r)]` once `h >= 0` was shown by itself. What it was
+    given has to be shown here, and so, at a step, does all of its `each`, from what is known
+    before the step and nothing that it keeps. For now it has to be plain: its steps and claims are
+    polynomials, without roots and without dividing by unknowns.
+
+    **Why that is enough.** The steps here pass through the states that its steps pass through.
+    What it keeps holds in each of them, as long as its `each` held at every step before, and that
+    is shown here at each step from what holds then.
     """
     after = _pairs(steps, "steps")
     first = _pairs(start, "start")
@@ -3073,9 +3105,11 @@ def repeats(
                     f"{name.text} is another number at each step, so it cannot be in `start` or "
                     "`keeps`"
                 )
+    caller = sys._getframe(1).f_code
+    earlier, using = _inductions(using, first, after, fresh, caller)
     assumed = [f"'{claim}'" for claim in true]
     assumed += [f"'{name.text} > {name.above}'" for name in fresh if name.above is not None]
-    assume([f"at every step: {claim}" for claim in assumed], sys._getframe(1).f_code)
+    assume([f"at every step: {claim}" for claim in assumed], caller)
     before, was_moving = _now.given[:], _now.moving
     changing = {*after, *(name.number for name in fresh)}
     fixed = [claim for claim in before if not _mentions(claim.of, changing)]
@@ -3088,6 +3122,7 @@ def repeats(
                     f"{_names[number].text} may have no value at the start, as {value} divides by "
                     "what could be zero, or takes a root of what could be below it"
                 )
+        _keep_earlier(earlier, first, after, "start")
         proofs: list[Proof] = []
         for claim in kept:
             proof = Claim(_replaced(claim.of, first), claim.kind).proof()
@@ -3111,7 +3146,9 @@ def repeats(
                 "no step was found that meets all claims of `keeps` and `each`. If there is one, "
                 "name it with example=[x == 2, ...]"
             )
-        squares = _help_from(using, sys._getframe(1).f_code)
+        _now.given[:] = [claim for claim in _now.given if not isinstance(claim.shown_by, Kept)]
+        _keep_earlier(earlier, first, after, "step")
+        squares = _help_from(using, caller)
         for claim in kept:
             later = Claim(_replaced(claim.of, after), claim.kind)
             proof = later.proof(squares)
@@ -3137,6 +3174,87 @@ def repeats(
         )
     )
     return True
+
+
+def _inductions(
+    using: Sequence[object],
+    first: Mapping[int, Unknown],
+    after: Mapping[int, Unknown],
+    fresh: Sequence[_Name],
+    caller: CodeType,
+) -> tuple[list[Shown], list[object]]:
+    """The earlier inductions in `using` that fit these steps, and the rest of what helps."""
+    earlier: list[Shown] = []
+    rest: list[object] = []
+    for one in _listed(using, "using", "claims, formulas, and theorems"):
+        theorem = one.of if isinstance(one, Placed) else one
+        about = [s for s in getattr(theorem, "shown", ()) if isinstance(s, Shown)]
+        if not isinstance(theorem, Usable) or not about or about[0].rule != "repeats":
+            rest.append(one)
+            continue
+        if isinstance(one, Placed):
+            raise ChemError(
+                f"theorem '{theorem.name}' holds after any number of steps, so use it as it is, "
+                "without `where`: it is about the same unknowns"
+            )
+        use_theorem(theorem.name, theorem.evidence, caller, assumed=False)
+        why = ""
+        for shown in about:
+            why = _misfit(shown, first, after, {name.number for name in fresh})
+            if not why:
+                earlier.append(shown)
+                break
+        if why:
+            raise ChemError(f"theorem '{theorem.name}' does not fit these steps: {why}")
+    return earlier, rest
+
+
+def _misfit(
+    shown: Shown, first: Mapping[int, Unknown], after: Mapping[int, Unknown], fresh: set[int]
+) -> str:
+    """Why an earlier induction cannot be kept by these steps, or nothing if it can."""
+    steps = shown.steps
+    if shown.rule != "repeats" or steps is None:
+        return "it is not about steps"
+    formulas = [*steps.first.values(), *steps.after.values()]
+    formulas += [claim.of for claim in (*shown.given, *shown.always, *shown.throughout)]
+    for formula in formulas:
+        if formula.below or any(name.square is not None for name in _all_names_in(formula.top)):
+            return f"'{formula}' has a root or divides by an unknown, which is not yet allowed"
+    for number, value in steps.after.items():
+        text = _names[number].text
+        if number not in after:
+            return f"{text} changes there, and not here"
+        here = (first[number], after[number])
+        if any(
+            one.below or one.top != two.top
+            for one, two in zip(here, (steps.first[number], value), strict=True)
+        ):
+            return f"{text} does not start or change here as it does there"
+    moving = {*steps.after, *steps.fresh}
+    for name in _all_names_in(*(formula.top for formula in formulas)):
+        if name.number not in moving and (name.number in after or name.number in fresh):
+            return f"{name.text} is fixed there, and changes here"
+    return ""
+
+
+def _keep_earlier(
+    earlier: Sequence[Shown], first: Mapping[int, Unknown], after: Mapping[int, Unknown], at: str
+) -> None:
+    """Give what earlier inductions keep, once all that they need is shown from what is known.
+
+    All of that is shown first, so that none of it rests on what they keep.
+    """
+    needs = []
+    for shown in earlier:
+        wanted = [*shown.given, *(shown.throughout if at == "step" else ())]
+        needs.append(tuple(_need(claim, "the induction that is used needs it") for claim in wanted))
+    for shown, need in zip(earlier, needs, strict=True):
+        for which, claim in enumerate(shown.always):
+            states = [("start", first)] if at == "start" else [("now", {}), ("next", after)]
+            for word, values in states:
+                one = Claim(_replaced(claim.of, values), claim.kind)
+                _now.given.append(one.once_shown(Kept(shown, which, word, need)))
 
 
 def _pairs(pairs: Sequence[object], word: str) -> dict[int, Unknown]:
