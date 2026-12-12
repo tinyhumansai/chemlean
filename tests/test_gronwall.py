@@ -231,7 +231,8 @@ def broken(change: Any) -> dict[str, Any]:
         lambda s: s["always"][0][1].pop(),
         lambda s: s["proofs"][2]["lasts"][1].pop(),
         # The proof of the rest is cut short.
-        lambda s: s["proofs"][2].__setitem__("rest", s["proofs"][2]["rest"][:-1]),
+        lambda s: s["proofs"][2]["rest"][-1].__setitem__(3, []),
+        lambda s: s["proofs"][2]["rest"][-2].__setitem__(3, []),
         lambda s: s["proofs"][2].__setitem__("rest", []),
         # One of the two directions of what is kept is not shown.
         lambda s: s["proofs"].pop(1),
