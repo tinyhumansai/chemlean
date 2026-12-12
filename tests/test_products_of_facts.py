@@ -137,7 +137,9 @@ def breaks(data: dict[str, object]) -> Iterator[tuple[str, dict[str, object]]]:
         if step[0] != "sum" or not step[3]:
             continue
         number, facts, squares = step[3][0]
-        earlier = [m for m in range(n) if statement["proofs"][0][m][2] != step[2]]
+        steps = statement["proofs"][0]
+        # Another fact is a real change only if it says something else than the one it replaces.
+        earlier = [m for m in range(n) if facts and steps[m][2] != steps[facts[-1]][2]]
         edits = {
             "number twice": lambda s: s[3][0].__setitem__(0, str(2 * Fraction(number))),
             "a number added": lambda s: s[2].append(["1/7", [[0, 1]]]),
