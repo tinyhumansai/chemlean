@@ -5,6 +5,7 @@ import json
 from collections.abc import Iterator
 from fractions import Fraction
 from textwrap import dedent
+from typing import Any
 
 import pytest
 
@@ -121,44 +122,58 @@ def test_no_claim_of_the_grid_that_is_false_is_shown() -> None:
 # --- The written proof is checked by a program that does not search. Break it, and it refuses. ---
 
 
-def written(claim: str, known: str) -> dict[str, object]:
+def written(claim: str, known: str) -> dict[str, Any]:
     """The proof of the claim, as it is written down."""
     result = check(program(claim, known), "products.chem.py")
     book = Book()
     assert result.ok
     for one in result.theorems:
         assert book.add(one)
-    data: dict[str, object] = json.loads(json.dumps(book.data()))
+    data: dict[str, Any] = json.loads(json.dumps(book.data()))
     assert not certificates.check(data).problems
     return data
 
 
-def breaks(data: dict[str, object]) -> Iterator[tuple[str, dict[str, object]]]:
+HOWS = ["number twice", "a number added", "a term turned", "a fact dropped", "a fact for another",
+        "a square put in"]  # fmt: skip
+
+
+def broken(how: str, step: list[Any], steps: list[list[Any]]) -> bool:
+    """Put one thing wrong in a `sum` step. False if this cannot be done to this step."""
+    part = step[3][0]
+    facts: list[int] = part[1]
+    if how == "number twice":
+        part[0] = str(2 * Fraction(part[0]))
+    elif how == "a number added":
+        step[2].append(["1/7", [[0, 1]]])
+    elif how == "a term turned":
+        step[2][0][0] = str(-Fraction(step[2][0][0]))
+    elif how == "a fact dropped" and facts:
+        part[1] = facts[:-1]
+    elif how == "a fact for another" and facts:
+        # Another fact is a real change only if it says something else than the one it replaces.
+        other = [m for m in range(steps.index(step)) if steps[m][2] != steps[facts[-1]][2]]
+        if not other:
+            return False
+        part[1] = [*facts[:-1], other[0]]
+    elif how == "a square put in":
+        part[2] = [[["1", [[0, 1]]]]]
+    else:
+        return False
+    return True
+
+
+def breaks(data: dict[str, Any]) -> Iterator[tuple[str, dict[str, Any]]]:
     """Copies of the proof, each with one thing wrong in one `sum` step."""
-    [statement] = data["statements"]  # type: ignore[misc]
-    for n, step in enumerate(statement["proofs"][0]):
+    steps = data["statements"][0]["proofs"][0]
+    for n, step in enumerate(steps):
         if step[0] != "sum" or not step[3]:
             continue
-        number, facts, squares = step[3][0]
-        steps = statement["proofs"][0]
-        # Another fact is a real change only if it says something else than the one it replaces.
-        earlier = [m for m in range(n) if facts and steps[m][2] != steps[facts[-1]][2]]
-        edits = {
-            "number twice": lambda s: s[3][0].__setitem__(0, str(2 * Fraction(number))),
-            "a number added": lambda s: s[2].append(["1/7", [[0, 1]]]),
-            "a term turned": lambda s: s[2][0].__setitem__(0, str(-Fraction(s[2][0][0]))),
-            "a fact dropped": lambda s: s[3][0].__setitem__(1, facts[:-1]),
-            "a fact for another": lambda s: s[3][0].__setitem__(1, [*facts[:-1], earlier[0]]),
-            "a square put in": lambda s: s[3][0].__setitem__(2, [[["1", [[0, 1]]]]]),
-        }
-        for how, edit in edits.items():
-            if how == "a fact for another" and (not facts or not earlier):
-                continue
-            if how == "a fact dropped" and not facts:
-                continue
-            copy: dict[str, object] = json.loads(json.dumps(data))
-            edit(copy["statements"][0]["proofs"][0][n])  # type: ignore[index]
-            yield f"step {n}: {how}", copy
+        for how in HOWS:
+            copy: dict[str, Any] = json.loads(json.dumps(data))
+            copied = copy["statements"][0]["proofs"][0]
+            if broken(how, copied[n], copied):
+                yield f"step {n}: {how}", copy
 
 
 def test_a_written_proof_with_a_product_in_it_is_refused_when_it_is_broken() -> None:
