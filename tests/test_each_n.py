@@ -79,7 +79,7 @@ def test_the_checker_says_what_it_checked_in_words() -> None:
 
 
 def test_two_things_that_settle_are_joined_at_a_later_moment() -> None:
-    """"A from some moment on, and B too": `joined` waits for both, so it needs no new word."""
+    """ "A from some moment on, and B too": `joined` waits for both, so it needs no new word."""
     assert theorem(
         """
 x, y = unknown("x"), unknown("y")

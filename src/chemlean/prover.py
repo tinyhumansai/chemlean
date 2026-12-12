@@ -2712,9 +2712,10 @@ def _large_from_some_n(
             one.kind == ">" and not one.of.below and not _written_out(add(one.of.top, slope, -1))
             for one in given
         ):
+            need = _with_dimension(slope, value)
             raise ChemError(
                 f"what multiplies {grown.text} in '{claim}' has to be given above 0, or there may "
-                f"be no {grown.text} that is large enough: give '{_with_dimension(slope, value)} > 0'"
+                f"be no {grown.text} that is large enough: give '{need} > 0'"
             )
 
 
