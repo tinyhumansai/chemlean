@@ -60,6 +60,8 @@ def ask(known: list, claim) -> tuple[str, float]:
         word = "shown"
     except ChemError as error:
         word = "refused" if "fails for" in str(error) else "no answer"
+        if "cannot show" not in str(error) and "fails for" not in str(error):
+            word = str(error)[:80]
     return word, time.process_time() - start
 
 
