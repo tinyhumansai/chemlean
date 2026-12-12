@@ -15,13 +15,12 @@ Before changing anything we counted. The three files `fact_zero_push`, `fact_zer
 entry left out at a time, from the first to the last, and left it out if `show` still succeeded
 ([`measure.py`](../research/positivity/measure.py), with copies of the three files beside it). With the search of
 [ADR 26](0026-search-further-for-proofs.md), as it was, **82 of the 90 entries were already not needed**. The
-search had grown since the lists were written. The 8 that were needed are in four calls, and each is one of these:
+search had grown since the lists were written. The 8 that were needed are in four calls:
 
-| What was needed | Where the search stops |
-| --- | --- |
-| a step in a chain, such as `p2 <= G2` from `p2 * w2 <= G2` and `w2 >= 1` | A real lemma. Another fact has to be shown first, and this is not about signs |
-| `(D - 3 q^2 N)^2 >= 0`, the square of the goal itself | Squares are offered for the names in the goal, and not for the goal |
-| a fact times the square of another, or a product of three facts | Products of two facts were tried, and of three were not (ADR 26, "Left for later") |
+| What was needed | How many | Why the search stops |
+| --- | --- | --- |
+| a step in a chain, such as `p2 <= G2` from `p2 * w2 <= G2` and `w2 >= 1` | 6 | A real lemma. Another fact has to be shown first, and this is not about signs |
+| `(D - 3 q^2 N)^2 >= 0`, the square of the goal itself | 2 | With the lemmas of the same call left out, the search runs for 28 seconds and fails |
 
 Then we asked the search for what a reader would expect it to do, in 26 small claims. Most were shown already:
 `a * b * c > 0` from three signs, `sqrt(X) * sqrt(Y) > 0`, `(X + 1) / (Y**2 + X) > 0`, `a / d >= b / c` from
