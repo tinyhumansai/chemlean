@@ -828,7 +828,98 @@ def _found(
         parts = _searched({}, True, hints, [against, *near], sorted(wider))
         if parts is not None:
             return Sum(goal, strict, parts, against)
+    return _found_by_products(goal, strict, hints, known, against)
+
+
+_PRODUCTS = 160
+"""The most facts that products of given facts add to one search."""
+_FACTORS = 10
+"""The most given facts that are multiplied together, the ones nearest the goal first."""
+
+
+def _found_by_products(
+    goal: Polynomial,
+    strict: bool,
+    hints: Sequence[Polynomial],
+    known: list[_Fact],
+    against: _Fact,
+) -> Sum | None:
+    """The same search, with the products of given facts as more facts, and the squares as hints.
+
+    This is the last try, after all else failed. Only hints are added: each product is a fact with
+    a proof of its own, which is a part made of the facts that it is the product of. So whatever
+    is found adds up as any other proof does, and nothing is taken to be so without it.
+    """
+    direct = _products(goal, known)
+    squares = [*hints, goal, *(fact.of for fact in _nearest(goal, known)[:_FACTORS])]
+    if direct:
+        parts = _searched(goal, strict, squares, [*known, *direct], sorted(goal), quick=True)
+        if parts is not None:
+            return Sum(goal, strict, parts)
+    # Suppose that it is not so: then the negation is one more fact to multiply with.
+    negated = _products(goal, [against, *known])
+    if negated:
+        start = sorted(set(goal).union(*(fact.of for fact in known)))
+        wide = [against, *known, *negated]
+        parts = _searched({}, True, squares, wide, start, quick=True)
+        if parts is not None:
+            return Sum(goal, strict, parts, against)
     return None
+
+
+def _nearest(goal: Polynomial, known: list[_Fact]) -> list[_Fact]:
+    """The facts that are about more than a name's sign, those about the goal's names first."""
+    names = {name.number for name in _names_in(goal)}
+    many = [fact for fact in known if fact.of and not _is_a_sign(fact)]
+    unique = {_key(fact.of): fact for fact in reversed(many)}
+    return sorted(
+        unique.values(),
+        key=lambda fact: (
+            -len(names & {name.number for name in _names_in(fact.of)}),
+            len(fact.of),
+        ),
+    )
+
+
+def _is_a_sign(fact: _Fact) -> bool:
+    """Whether the fact says no more than that a name is above zero, or below it."""
+    monomial = next(iter(fact.of), ONE)
+    return len(fact.of) == 1 and len(monomial) == 1 and monomial[0][1] == 1
+
+
+def _products(goal: Polynomial, known: list[_Fact]) -> list[_Fact]:
+    """Facts that say that a product of two to four given facts is above zero, or not below it.
+
+    A product of strict facts is strict. Those of more than the degree of the goal are left out,
+    as the search multiplies only by names after this. Each fact has the part that it is as its
+    proof, so it is as sure as the facts that it is made of.
+    """
+    factors = _nearest(goal, known)[:_FACTORS]
+    reach = max(_degree(goal), max((_degree(fact.of) for fact in factors), default=0))
+    made: list[_Fact] = []
+    seen = {_key(fact.of) for fact in known}
+
+    def multiply(*of: _Fact) -> _Fact | None:
+        poly = _written_out(_expanded((Fraction(1), of, ())))
+        if not poly or _degree(poly) > reach or _key(poly) in seen:
+            return None
+        seen.add(_key(poly))
+        strict = all(fact.strict for fact in of)
+        part: _Part = (Fraction(1), of, ())
+        return _Fact(poly, strict, Sum(poly, strict, [part]))
+
+    pairs: list[_Fact] = []
+    for left, right in itertools.combinations_with_replacement(factors, 2):
+        if (one := multiply(left, right)) is not None:
+            pairs.append(one)
+    made += pairs
+    for left, right in itertools.product(factors, pairs):
+        if len(made) < _PRODUCTS and (one := multiply(left, right)) is not None:
+            made.append(one)
+    for left, right in itertools.combinations_with_replacement(pairs, 2):
+        if len(made) < _PRODUCTS and (one := multiply(left, right)) is not None:
+            made.append(one)
+    return made[:_PRODUCTS]
 
 
 _SHARES = 120
