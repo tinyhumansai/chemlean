@@ -35,6 +35,7 @@ bodies keep their energy, whatever they weigh and wherever they are.
 | `theorem.where([(x, 2 * y)])` | a theorem with formulas in for its unknowns, for `joined` and for `using` |
 | `gronwall(g, rates, grows_by=K, adds=c, starts_below=a, growth=E, total=W)` | [how fast two motions drift apart](growth.md): if `g' <= K g + c`, then `g < a E + W` |
 | `repeats(steps, start=[...], keeps=[...])` | what is true at the start, and is kept by each step, is true after any number of steps |
+| `for_each_n(count, claim, each=[...], large=[...])` | [what holds for each n](each-n.md), and one n that is large enough, show a claim |
 
 A comparison of unknowns is a claim, and asking whether it is true asks for a proof:
 
@@ -56,14 +57,15 @@ take. It finds what follows in this way, which is not all that is true.
 - **Not zero, and equal.** Given `x != y`, `(x - y)**2 > 0`. What is given as equal may be put in for either
   side: given `x == y + 1`, `x**2 == y**2 + 2 * y + 1`.
 - **Squares.** A sum that is a square is found by completing the square, as in `(x + y + z)**2 + 1 > 0`.
-- **Three at once.** A product of three given things, none a single name, is not tried. Given `x >= y`,
-  `show((x - y)**3 >= 0)` is refused, and `show((x - y)**3 >= 0, using=[(x - y)**2 >= 0])` is not.
+- **Products of given facts.** If all else fails, up to four given facts are multiplied, and each product is one
+  more fact. Given `x >= y`, `(x - y)**3 >= 0`; given `a >= b`, `c >= d`, `e >= f`, `(a - b) * (c - d) * (e - f) >= 0`.
+  Five are not tried. `exp` and `log` of an unknown are not in the language.
 - **A case first.** Before a long search, 400 cases are tried, and a claim that fails in one is refused with
   it. If none drawn at random fits, some are read from what is given: a number between the two ends that it
   leaves a name, and a name worked out from what it is equal to. So `P2 * V2 == n * R * T` can be given beside
   `P1 * V1 == n * R * T`, and nobody has to name an `example`.
 
-[ADR 26](../adr/0026-search-further-for-proofs.md) says why, and
+[ADR 26](../adr/0026-search-further-for-proofs.md) and [ADR 32](../adr/0032-multiply-the-given-facts.md) say why, and
 [a benchmark](../research/proof-search/README.md) has the times.
 
 ## What lasts
@@ -413,6 +415,61 @@ on. This is *proof by induction*. All the steps in the list happen at once.
   `x` is not 0.
 - A true claim is refused if one step alone does not keep it. Then `keeps` has to say more. To show that
   `(x.y)^2` is at most `|x|^2 |y|^2`, it has to say too that both of those are at least 0.
+
+### One induction that rests on others
+
+A claim that one step alone does not keep may follow from invariants that were shown before, over the same steps.
+Put those theorems in `using`. A ball dropped from `top` rises after each bounce to a share `r` of the height
+before. Its way, down and up, is never more than `top (1 + r) / (1 - r)`, after any number of bounces:
+
+```python
+from chemlean import *
+
+top, r = unknown("top", "m", above=0), unknown("r")
+h, way = unknown("h", "m"), unknown("way", "m")
+bounce = [(h, r * h), (way, way + 2 * h)]
+dropped = [(h, r * top), (way, top)]
+
+
+@theorem
+def the_next_rise_is_never_below_the_floor():
+    with given(r >= 0, r < 1):
+        return repeats(bounce, start=dropped, keeps=[h >= 0])
+
+
+@theorem
+def the_way_and_what_is_left_add_up_to_the_sum():
+    with given(r >= 0, r < 1):
+        return repeats(bounce, start=dropped, keeps=[(1 - r) * way + 2 * h == top * (1 + r)])
+
+
+@theorem
+def the_way_never_goes_past_the_sum():
+    with given(r >= 0, r < 1):
+        return repeats(
+            bounce,
+            start=dropped,
+            keeps=[(1 - r) * way <= top * (1 + r)],
+            using=[
+                the_next_rise_is_never_below_the_floor,
+                the_way_and_what_is_left_add_up_to_the_sum,
+            ],
+        )
+```
+
+Without `using`, the last is refused: `way <= sum` alone does not say that `h` is not below zero, and a step from
+`h = 5`, `way = 1/1000` would break it. [`bounces_add_up.chem.py`](../../examples/bounces_add_up.chem.py) is this
+program. What an earlier induction keeps is given at the start, before each step, and after it.
+
+- Each unknown that changes there has to change here, from the same start by the same step. What is fixed there
+  has to be fixed here. Its `new` may be anything here. Each mismatch is refused with the unknown that does not fit.
+- What it was given is shown here. At each step, so is all of its `each`, from what is true before the step, and not
+  from what it keeps. Otherwise its `each` could rest on what it keeps after that very step.
+- **Why that is enough.** The steps here pass through the states that its steps pass through. What it keeps holds in
+  each of them, as its `each` held at every step before, and that was shown at each step from what held then.
+- For now it has to be plain: its steps and its claims are polynomials, without roots and without dividing by an
+  unknown. It is used as it is, without `where`. And `show` cannot use it, as it is not true of every number, only
+  of the states that the steps reach. The [ADR](../adr/0028-let-one-induction-rest-on-another.md) says why.
 
 ## What it assumes
 
