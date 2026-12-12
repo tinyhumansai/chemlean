@@ -1,6 +1,9 @@
 """`for_each_n`: what holds for each n in a row, and one n that is large enough."""
 
 import json
+import random
+from fractions import Fraction
+from itertools import product
 from textwrap import dedent
 from typing import Any
 
@@ -76,7 +79,7 @@ def test_the_checker_says_what_it_checked_in_words() -> None:
 
 
 def test_two_things_that_settle_are_joined_at_a_later_moment() -> None:
-    """ "A holds from some moment on, and B does too": `joined` already waits for both, so no new word."""
+    """"A from some moment on, and B too": `joined` waits for both, so it needs no new word."""
     assert theorem(
         """
 x, y = unknown("x"), unknown("y")
@@ -404,9 +407,6 @@ def test_other_theorems_cannot_use_it_as_a_statement_about_numbers() -> None:
 
 # --- Random attacks: no claim that fails for some row may be shown. ---
 
-import random  # noqa: E402
-from fractions import Fraction  # noqa: E402
-from itertools import product  # noqa: E402
 
 _RELATIONS = {"<=": lambda x: x <= 0, ">=": lambda x: x >= 0}
 
