@@ -64,8 +64,8 @@ def a_number_within_each_step_of_another_is_not_above_it():
 #
 #     The polygons of x' = x from x = 1, in steps of 1 / 2^n, at time 1:
 #     n = 0: 2, and the next is 1/4 above it, within 1
-#     n = 1: 9/4, and the next is 13/256 above it, within 1/2
-#     n = 2: 625/256, and the next is 1/1 above it, within 1/4
+#     n = 1: 9/4, and the next is 49/256 above it, within 1/2
+#     n = 2: 625/256, and the next is 2086721/16777216 above it, within 1/4
 @main
 def follow_the_polygons():
     print("The polygons of x' = x from x = 1, in steps of 1 / 2^n, at time 1:")
