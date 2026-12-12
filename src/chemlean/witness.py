@@ -651,6 +651,21 @@ def _write_numbers(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
     return {"proofs": [_Writer(book, table, whole).end(proof) for proof in _proofs(shown)]}
 
 
+def _write_each_n(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
+    """What holds for each n, how large n has to be, and which numbers change with n."""
+    if shown.grows is None:
+        raise NotWritten("a proof for each n does not say which number grows")
+    whole = _one_of([*shown.given, *shown.each, *shown.large])
+    proofs = [_Writer(book, table, whole).end(proof) for proof in _proofs(shown)]
+    return {
+        "proofs": proofs,
+        "each": [table.claim(claim) for claim in shown.each],
+        "large": [table.claim(claim) for claim in shown.large],
+        "varies": sorted(table.name(_names[number]) for number in shown.varies),
+        "grows": table.name(_names[shown.grows]),
+    }
+
+
 def _write_cases(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
     """Each side is given after the rest, so it is written as what must have a value by then."""
     if shown.on is None:
@@ -934,6 +949,7 @@ def _write_reaches(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
 _WRITE: dict[str, Callable[[Book, _Table, Shown], dict[str, Any]]] = {
     "numbers": _write_numbers,
     "cases": _write_cases,
+    "each_n": _write_each_n,
     "lasts": _write_lasts,
     "happens": _write_happens,
     "settles": _write_settles,

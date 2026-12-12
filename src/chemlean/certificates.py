@@ -597,6 +597,10 @@ class Statement:
       its formula settles in this motion: the greatest floor of what never rises from some moment
       on, or the least ceiling of what never falls. That there is such a number rests on no claim
       that is about it, or about one that comes after it in `limits`.
+    - "each_n": if there are numbers that meet `each` for each n, with `grows` as large as you like
+      and the unknowns in `varies` other for each n, then all of `always` is true. `given` and
+      `always` are about no unknown in `varies`. Each claim in `large` is `grows * a + b >= 0`,
+      with `a` above 0 by `given`, so it is true for large `grows`.
     - "reaches": the same as "happens", for motions that start in a box and are followed there.
     - "repeats": `always` is true after any number of steps, if `given` is true, and `throughout`
       is true at each step.
@@ -624,6 +628,14 @@ class Statement:
     """For "lasts": what each event makes of the unknowns, and what is true just before it."""
     limits: dict[int, Polynomial] = field(default_factory=dict)
     """For "settles" and "joined": what settles at each of these unknowns."""
+    each: list[Claim] = field(default_factory=list)
+    """For "each_n": what is true for each n."""
+    large: list[Claim] = field(default_factory=list)
+    """For "each_n": what is true from some n on."""
+    varies: set[int] = field(default_factory=set)
+    """For "each_n": the unknowns that are other numbers for each n."""
+    grows: int | None = None
+    """For "each_n": the unknown among them that is as large as you like."""
 
 
 def _ask_unknowns(atoms: Sequence[Atom], numbers: Iterable[Json]) -> None:
@@ -658,6 +670,18 @@ def _read_statement(data: Json) -> Statement:
         _ask(
             atom not in in_rates and atom in fixed, "a limit is a number that the rates are without"
         )
+    each, large = claims("each"), claims("large")
+    varies = data.get("varies", [])
+    grows = data.get("grows")
+    _ask(
+        data["rule"] == "each_n" or not (each or large or varies or grows is not None),
+        "only a proof for each n has what is true for each n",
+    )
+    if data["rule"] == "each_n":
+        _ask(all(type(a) is int for a in varies), "a number that changes with n is no atom")
+        _ask(type(grows) is int, "it is not said which number grows")
+        _ask_unknowns(atoms, {*varies, grows})
+        _ask(grows in varies, "the number that grows changes with n")
     return Statement(
         data["rule"],
         atoms,
@@ -670,6 +694,10 @@ def _read_statement(data: Json) -> Statement:
         fixed=fixed,
         at_once=at_once,
         limits=limits,
+        each=each,
+        large=large,
+        varies=set(varies),
+        grows=grows if data["rule"] == "each_n" else None,
     )
 
 
@@ -678,6 +706,7 @@ def _check(statement: Statement, data: Json, before: Sequence[Statement]) -> Non
     rules = {
         "numbers": _check_numbers,
         "cases": _check_cases,
+        "each_n": _check_each_n,
         "lasts": _check_lasts,
         "happens": _check_happens,
         "settles": _check_settles,
@@ -750,6 +779,51 @@ def _check_cases(s: Statement, data: Json, before: Sequence[Statement]) -> None:
         _ask("moving" not in {step[0] for step in steps}, "nothing moves here")
         _allow(run, s.given, [taken])
         _shows(run, *s.always[0])
+
+
+def _check_each_n(s: Statement, data: Json, before: Sequence[Statement]) -> None:
+    """A claim from what is true for each n, with an n that is large enough.
+
+    Let the unknowns outside `varies` meet `given`. Suppose that for each n there are numbers for
+    those in `varies`, with `grows` at least as large as you like, that meet `each`. Each claim of
+    `large` is `grows * a + b >= 0`, with `a` above 0 by `given` and `a` and `b` of unknowns that
+    do not change with n. So `grows >= -b / a` is enough for it, and there are numbers with
+    `grows` that large. These meet all of `given`, `each`, and `large`. Then the proofs, which
+    take for true no more than that, show each claim of `always`, which is about no unknown that
+    changes with n.
+
+    Nothing here relies on how `grows` is made large: only that it is, for as large as you like.
+    """
+    motion = (s.rates, s.fixed, s.start, s.throughout, s.goal)
+    _ask(not any(motion), "what is said of numbers is not about a motion")
+    assert s.grows is not None
+    changing = _unknowns(s.atoms, *(_atom(n) for n in s.varies))
+    _ask(changing == s.varies, "an atom changes with n, and is not an unknown")
+    _ask(
+        not _unknowns(s.atoms, *(of for _, of in [*s.given, *s.always])) & s.varies,
+        "what is given or shown is about a number that changes with n",
+    )
+    for kind, of in s.large:
+        _ask(kind in (">", ">="), "`large` takes claims with > or >=")
+        parts = _by_power(of, s.grows)
+        _ask(set(parts) <= {0, 1}, "a claim of `large` is not of the first degree")
+        slope, rest = parts.get(1, {}), parts.get(0, {})
+        used = _atoms_in(slope) | _atoms_in(rest)
+        _ask(
+            all(s.atoms[a].kind == "unknown" for a in used) and not used & s.varies,
+            "what a claim of `large` is about changes with n, apart from the one that grows",
+        )
+        _ask(
+            (set(slope) <= {()} and slope.get((), Fraction(0)) > 0)
+            or (bool(slope) and (">", slope) in s.given),
+            "a number that grows needs to multiply what is given above zero",
+        )
+    _ask(len(data["proofs"]) == len(s.always), "each claim needs a proof")
+    for (kind, goal), steps in zip(s.always, data["proofs"], strict=True):
+        run = _run(s, steps, before)
+        _ask("moving" not in {step[0] for step in steps}, "nothing moves here")
+        _allow(run, [*s.given, *s.each, *s.large])
+        _shows(run, kind, goal)
 
 
 def _check_fixed(s: Statement, *followed: Polynomial) -> None:
@@ -1471,6 +1545,14 @@ def in_words(s: Statement) -> list[str]:
         lines.append(f"{names(still)} never change" + ("s" if len(still) == 1 else ""))
     for atom, of in s.limits.items():
         lines.append(f"{s.atoms[atom].name} is where {_formula_in_words(s.atoms, of)} settles")
+    if s.grows is not None:
+        lines.append(
+            f"{names(s.varies - {s.grows})}{', ' if s.varies - {s.grows} else ''}and "
+            f"{s.atoms[s.grows].name} may be other numbers for each n, and "
+            f"{s.atoms[s.grows].name} grows past every number"
+        )
+        lines.append(f"for each n: {claims(s.each)}")
+        lines.append(f"for n large enough: {claims(s.large)}")
     for number, (first, after) in sorted(s.steps.items()):
         lines.append(
             f"{s.atoms[number].name} starts at {_formula_in_words(s.atoms, first)}, and each step"
@@ -1489,6 +1571,7 @@ def in_words(s: Statement) -> list[str]:
     words = {
         "numbers": "so",
         "cases": "so",
+        "each_n": "so",
         "repeats": "so, after any number of steps",
         "lasts": "so, from then on",
         "happens": "so, at some later moment",
