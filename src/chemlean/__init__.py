@@ -57,6 +57,7 @@ from chemlean.prover import (
     Unknown,
     change,
     event,
+    for_each_n,
     given,
     happens,
     lasts,

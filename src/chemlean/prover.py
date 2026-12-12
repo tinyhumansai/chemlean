@@ -2707,17 +2707,13 @@ def _large_from_some_n(
             raise ChemError(f"'{claim}' is about what changes with n, apart from {grown.text}")
         constant_sign = set(slope) <= {ONE} and slope.get(ONE, Fraction(0)) > 0
         if not constant_sign and not any(
-            one.kind == ">" and not one.of.below and not _written_out(add(one.of.top, _minus(slope)))
+            one.kind == ">" and not one.of.below and not _written_out(add(one.of.top, slope, -1))
             for one in given
         ):
             raise ChemError(
                 f"what multiplies {grown.text} in '{claim}' has to be given above 0, or there may "
                 f"be no {grown.text} that is large enough: give '{_with_dimension(slope, value)} > 0'"
             )
-
-
-def _minus(a: Polynomial) -> Polynomial:
-    return {monomial: -number for monomial, number in a.items()}
 
 
 def _with_dimension(top: Polynomial, like: Unknown) -> Unknown:
