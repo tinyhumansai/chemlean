@@ -82,6 +82,6 @@ that is a formula in unknowns may need a sign in `given` for the prover to find 
 - **A `K` that changes with time.** The bound would be of `e^(the sum of K)`, with `E' = K(t) E`, and the share would
   be a function. That is the next step, and it needs `K` as a formula of unknowns that move.
 - **A Lipschitz law.** It shows a bound from one side, `(x - y) (f(x) - f(y)) <= L (x - y)^2`, which a Lipschitz `f` meets.
-  Showing that `f` meets it is up to the prover: with a quotient it took a minute, and so the example has a cubic.
+  Showing that `f` meets it is up to the prover: with a quotient, `u / (1 + u^2)`, it took 50 seconds, and so the example has a cubic.
 - **The step to a map.** To bound where a path comes back to a section (a Poincare map) takes the time of return, and
   that it is near, and neither is here.
