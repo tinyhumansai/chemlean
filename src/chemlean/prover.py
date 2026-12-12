@@ -1914,6 +1914,23 @@ def lasts(
     The evidence of the theorem says what has to be true at the start, what is assumed, and which
     unknowns are taken to be fixed.
     """
+    return _lasts(
+        sys._getframe(1).f_code, rates, always, never_falls, throughout, using, example, events, so
+    )
+
+
+def _lasts(
+    caller: CodeType,
+    rates: object,
+    always: Sequence[object],
+    never_falls: Sequence[object] = (),
+    throughout: Sequence[object] = (),
+    using: Sequence[object] = (),
+    example: Sequence[object] = (),
+    events: Sequence[object] = (),
+    so: Sequence[object] = (),
+) -> bool:
+    """`lasts`, for the theorem that `caller` is in: a rule that is built on it asks in its name."""
     changing = _rates(rates)
     strict, weak = _as_claims(always, "always"), _as_claims(never_falls, "never_falls")
     if any(c.kind != ">" for c in strict) or any(c.kind != ">=" for c in weak):
@@ -1931,7 +1948,6 @@ def lasts(
     # So is what follows at each moment.
     seen = [claim.of for claim in [*nature, *follows]]
     seen += [part for one in jumps for part in [*one.steps.values(), *(c.of for c in one.when)]]
-    caller = sys._getframe(1).f_code
     assume(starts, caller)
     was_moving = _now.moving
     before = _now.given[:]
