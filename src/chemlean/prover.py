@@ -2643,7 +2643,6 @@ def for_each_n(
                 "have to be about numbers that are the same for each n"
             )
     _large_from_some_n(grown, large_n, rest, changing)
-    helpers = _help_from(using, caller)
     before = len(_now.given)
     try:
         _now.given.extend(each_n)
@@ -2655,7 +2654,7 @@ def for_each_n(
             )
         _now.given.extend(large_n)
         _require_values(large_n)
-        proof = claim.proof(helpers)
+        proof = claim.proof(_help_from(using, caller))
         if not proof:
             raise _not_shown(claim)
     finally:
