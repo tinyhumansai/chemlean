@@ -344,3 +344,67 @@ def test_other_theorems_cannot_use_it_as_a_statement_about_numbers() -> None:
     )
     data["theorems"].append({"name": "later", "file": "", "shows": [len(data["statements"]) - 1]})
     assert "only what is about numbers" in why(data)
+
+
+# --- Random attacks: no claim that fails for some row may be shown. ---
+
+import random  # noqa: E402
+from fractions import Fraction  # noqa: E402
+from itertools import product  # noqa: E402
+
+_RELATIONS = {"<=": lambda x: x <= 0, ">=": lambda x: x >= 0}
+
+
+def _form(rng: random.Random) -> tuple[tuple[int, int, int], tuple[int, int, int], str]:
+    """(a G + b c + d) N + (e G + f c + g) rel 0, as the numbers and the relation."""
+    one = tuple(rng.randint(-2, 2) for _ in range(3))
+    two = tuple(rng.randint(-2, 2) for _ in range(3))
+    return one, two, rng.choice(list(_RELATIONS))  # type: ignore[return-value]
+
+
+def _text(one: tuple[int, int, int], two: tuple[int, int, int], relation: str) -> str:
+    (a, b, d), (e, f, g) = one, two
+    return f"(({a}) * G + ({b}) * c + ({d})) * N + (({e}) * G + ({f}) * c + ({g})) {relation} 0"
+
+
+def _holds(form: tuple[Any, ...], g: Fraction, c: Fraction, n: int) -> bool:
+    (a, b, d), (e, f, h), relation = form
+    return bool(_RELATIONS[relation]((a * g + b * c + d) * 2**n + (e * g + f * c + h)))
+
+
+def _attack(seed: int) -> tuple[bool, bool]:
+    """Whether the claim was shown, and whether some row makes it false."""
+    rng = random.Random(seed)
+    forms = [_form(rng) for _ in range(rng.randint(1, 2))]
+    claim = rng.choice(["G <= 0", "c <= 0", "c >= 0", "G >= 1", "G + c <= 0", "c <= G"])
+    positive = rng.choice([True, False])
+    big = rng.randint(1, 3)
+    large = f"G * N - {big} * c >= 0"
+    program = f"""
+@theorem
+def it():
+    with given({"G > 0" if positive else "G > -100"}):
+        return for_each_n(
+            N, {claim}, each=[{", ".join(_text(*one) for one in forms)}], large=[{large}]
+        )
+"""
+    shown = theorem(program).ok
+    values = [Fraction(k, 2) for k in range(-8, 9)]
+    counter = any(
+        (g > 0 if positive else g > -100)
+        and all(_holds(form, g, c, n) for form in forms for n in range(70))
+        and not eval(claim.replace("G", f"g").replace("c", "c"))  # noqa: S307
+        for g, c in product(values, values)
+    )
+    return shown, counter
+
+
+def test_no_claim_that_fails_for_some_row_is_shown() -> None:
+    shown = refused = 0
+    for seed in range(120):
+        was_shown, false = _attack(seed)
+        assert not (was_shown and false), f"seed {seed} showed a claim that fails for a row"
+        shown += was_shown
+        refused += not was_shown
+    assert shown + refused == 120
+    assert refused >= 60
