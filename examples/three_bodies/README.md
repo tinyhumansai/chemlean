@@ -89,6 +89,51 @@ what every start that stays must do, such as have room enough for its energy and
 kinds of them out for starts with no symmetry (one step of each is in words). What is left is one number. If no two hit,
 the three stay exactly if the far body turns back on each long trip, and the pair that it left keeps back a fixed share of
 the energy each time. Nobody knows how to show that for every trip. None of the 195 has an exact symmetry now.
+[`what_could_be_kept.chem.py`](what_could_be_kept.chem.py) tries the statements that one would hope are kept from one
+turn to the next, on exact runs of [`what_could_be_kept_map.py`](what_could_be_kept_map.py), and refutes most of
+them on named starts. [Note 8](notes/8-what-a-kept-quantity-would-be.md) says what is left.
+[`kam_for_the_195.chem.py`](kam_for_the_195.chem.py) measures, with [`kam_map.py`](kam_map.py), how near each
+start is to the two nested Kepler motions that KAM theorems start from, and [note 9](notes/9-kam-for-the-195.md)
+says why KAM gives none of them a finite proof.
+
+**What a proof would have to show.** [`the_end_state.chem.py`](the_end_state.chem.py) writes the question as a
+formula, STAY and NOHIT, and builds the tree down to it. A proof is an induction over the turns of the far body,
+with a set J of states: A, the start is in J; B, the motion carries J from one turn to the next; C, in J the pair
+keeps back a fixed margin and no two hit. The induction and the step from the margin to staying are proved. B is
+the one open leaf, and the volume that the motion keeps says what J has to be: a set made of whole motions. All
+three leaves are closed for a mirror with spin below its floor, and for the shapes of Euler and Lagrange. For a
+mirror in the window they are closed for one named start. For each of the 195 it says which sub-claim is needed,
+and which were refuted by longer runs: 106, so far, and 89 are open.
+
+**Every start with E < 0, as one tree.** [`negative_energy_tree.chem.py`](negative_energy_tree.chem.py) breaks the
+question "what happens in the end, and what can be decided?" into 27 leaves: 18 proved, 1 refuted, 4 assumed, and 4
+open. It covers each final motion (a hit; HE, PE, and OS, where one body goes out; and B, bounded). A hit and HE
+always get a finite witness that they do not stay. A yes is known only in the symmetric families. For PE and OS no test
+here says anything, and that is proved. Of the 1,337 starts with E < 0, 855 end at HE, 393 at a hit, and 89 are open.
+[Note 11](notes/11-the-negative-energy-tree.md) says what is new.
+
+[`leaves_a_and_c.chem.py`](leaves_a_and_c.chem.py) takes leaves A and C apart, for each kind of J: a number j, the
+energy of the near pair, three spins, and the families. A is one exact sign. C has its margin and its no-hit part
+proved, except that a margin of energy alone gives no distance. It finds that C holds at the turns only, so a hit
+between two turns is one more open claim, B2, next to B. It takes about 3 minutes.
+
+**Motions without a symmetry that stay.** Leaf B is open for every start without a symmetry.
+[`leaf_b_without_symmetry.chem.py`](leaf_b_without_symmetry.chem.py) takes J to be one closed motion: a
+motion that comes back to its own start, turned. It shows with exact bounds that a box of starts holds one,
+for masses 100, 2, 1 near the triangle of Lagrange, and for masses 3, 4, 5. On each, the three stay between
+two named distances for all time. The first has no symmetry at all, and that is shown too.
+[`leaf_b_three_alike.chem.py`](leaf_b_three_alike.chem.py) does the same for masses 3, 4, 5 with no symmetry
+at all; it takes about four minutes. **None of them is an exact start.** Each start is known to 15 or 18
+digits, so leaf A holds for a start that is shown to exist, and for none of the 195.
+[Note 12](notes/12-leaf-b-without-symmetry.md) says why this road was taken, and what stays open.
+
+**How wide could J be?** [`who_leaves_nearby.chem.py`](who_leaves_nearby.chem.py) turns the question round. A start
+that leaves or hits is in no J, so if one lies within delta of a start, no J holds the box of that half-width round
+it. [`who_leaves_nearby_map.py`](who_leaves_nearby_map.py) moves each number of the 94 open starts by at most delta,
+lets a float run guess which neighbours end soonest, and proves those with exact bounds. For 42 of the 94 a neighbour
+within 1/1000 is proved to leave or hit, and for 24 one within 1/10^9. Three of the 94 were proved to end themselves
+(1917, 1949, 1991), which leaves 91. For 52 no neighbour was proved, and most of those are two nested ellipses now.
+No start is shown to stay. [Note 10](notes/10-leaf-b-another-way.md) says what this bounds and what it does not.
 
 ## A yes or a no for every start
 
@@ -138,6 +183,7 @@ uv run chemlean --sorries examples/three_bodies/for_ever.chem.py
 | [`for_ever_staying`](for_ever_staying.chem.py) | Livelier motions that stay together. |
 | [`for_ever_fence`](for_ever_fence.chem.py) | Starts with energy enough to part that never do, as a fence stands around them. |
 | [`for_ever_fence_named`](for_ever_fence_named.chem.py) | One of those starts, written in whole numbers. It takes about 7 minutes. |
+| [`for_ever_fence_kam`](for_ever_fence_kam.chem.py) | The inequality of the KAM theorem that the named start rests on, on fractions, and what is exact about start B2. [`kam_b2_map.py`](kam_b2_map.py) measures the rest; [`kam_b2_taylor.py`](kam_b2_taylor.py), [`kam_b2_fence.py`](kam_b2_fence.py), and [`kam_b2_curve.py`](kam_b2_curve.py) bound it, with Taylor models (note 9, section 6). |
 | [`for_ever_cases`](for_ever_cases.chem.py) | Every start, as a tree of yes-or-no questions. |
 
 [`proof_of_the_ellipsoid`](proof_of_the_ellipsoid.chem.py) and [`proof_of_the_sums`](proof_of_the_sums.chem.py)
@@ -168,3 +214,9 @@ The goal is a method that decides the fate of *every* exact start. Each question
 | [5](notes/5-is-there-a-method-for-every-start.md) | Is there a method for every start? | Open for exact starts. Impossible if a start is known only by approximations. By hand, and not checked by an expert. |
 | [6](notes/6-how-many-starts-are-settled.md) | How many starts does it settle in practice? | Of 1,600 starts with equal masses and no spin, 44% within 2,000 steps: 34.5% fly apart by their energy alone, and 9.1% are shown to throw a body out. Measured with the program as it was before its faults were mended. |
 | [7](notes/7-when-a-no-for-ever-is-possible.md) | When can a finite calculation show that nobody ever leaves? | For two of the three bodies, on whole regions of starts. For all three, with some symmetry only. Otherwise not known. |
+| [8](notes/8-what-a-kept-quantity-would-be.md) | Is there a quantity, kept from one turn of the far body to the next, that shows the three stay? | None found. Every candidate that a run can judge failed on a named start; what is left is the question itself, a symmetry, or a KAM torus that no finite calculation can put a start on. |
+| [9](notes/9-kam-for-leaf-b-on-b2.md) | Can a KAM curve close Leaf B for start B2, where the third moves at 1/2? | Not yet. With Taylor models over complex discs every input is now a bound, and the inequality of the KAM theorem holds: 0.231 below 1, if the cited theorem holds. The start inside the curve, and Leaf B from it, are still open. |
+| [9](notes/9-kam-for-the-195.md) | Can KAM show that one of the 195 starts stays? | No. For none of them can a KAM theorem's hypotheses be checked: mu >= 3/880, where the only known number is 1e-85, and the theorems for any masses give no number. 65 are two nested Kepler ellipses now. With 3 or 4 free numbers a start must lie *on* a torus, which is a Diophantine inequality for every k; no finite proof of that is known. [`kam_for_the_195.chem.py`](kam_for_the_195.chem.py) has the table. |
+| [10](notes/10-leaf-b-another-way.md) | How wide could the set J of Leaf B be round an open start? | For 24 of the 94 open starts it cannot hold the box of half-width 1/10^9 round the start, and for 42 not that of 1/1000: an exact start that near is proved to leave or hit. Three of the 94 end themselves. For 52, mostly two nested ellipses, no neighbour was proved. No start is shown to stay. |
+| [11](notes/11-the-negative-energy-tree.md) | With E < 0, what happens in the end, and what can be decided? | A tree of 27 leaves. A hit and HE always get a witness; a yes only in a family; for PE and OS nothing here can say. What is left is leaf B, and Herman's question. |
+| [12](notes/12-leaf-b-without-symmetry.md) | Can leaf B be closed for a motion without a symmetry? | For three closed motions in boxes of starts, two of them with no symmetry at all, one with masses 3, 4, 5: proved, up to two textbook facts. For an exact start in fractions: no, and no step towards it is known. |
