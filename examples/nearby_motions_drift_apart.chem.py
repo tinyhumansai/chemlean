@@ -108,8 +108,8 @@ def two_nearby_paths_stay_close_for_a_sixth_of_a_second():
 #
 #     squared gap below a = 101/1000000 at the start, push d^2 <= s = 1/10000
 #     t = 0: below 0.000101
-#     t = 1/12: below 0.00012...
-#     t = 1/6: below 0.00020...
+#     t = 1/12: below 0.000139154081 ± 2.5e-14
+#     t = 1/6: below 0.0001881448907 ± 2.7e-15
 @main
 def how_far_apart_after_a_while():
     """The bound `a e^(3 t) + (s / 3) (e^(3 t) - 1)`, with e^(3 t) worked out with its error."""
